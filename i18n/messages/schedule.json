@@ -32,20 +32,6 @@
     }
   },
   {
-    "key": "schedule.android_automatic_run_count",
-    "zh-CN": "自动运行次数",
-    "en": "Automatic run count",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.android_cannot_request_notification",
     "zh-CN": "无法请求通知",
     "en": "Cannot request notification",
@@ -62,38 +48,10 @@
     }
   },
   {
-    "key": "schedule.android_changes_have_not_been_saved",
-    "zh-CN": "这次修改不会保存。",
-    "en": "Changes have not been saved.",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_check_project_updates_and_notify_me_of_noteworthy_changes",
+    "key": "schedule.prompt_example",
     "zh-CN": "检查项目的更新，有值得注意的变化再通知我。",
     "en": "Check project updates and notify me of noteworthy changes.",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_choose_a_project",
-    "zh-CN": "选项目",
-    "en": "Choose a project",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "新定时「要做什么」输入框的占位例子，写成一句可以照着改的话。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -115,20 +73,6 @@
       "web",
       "android",
       "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_choose_directory",
-    "zh-CN": "选目录",
-    "en": "Choose directory",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
     ],
     "status": {
       "zh-CN": "source",
@@ -187,14 +131,15 @@
     }
   },
   {
-    "key": "schedule.android_days",
+    "key": "schedule.days",
     "zh-CN": "天",
     "en": "Days",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "「每隔 3 天」里的单位，从菜单里选；前面是数字输入框。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -205,20 +150,6 @@
     "key": "schedule.android_delete_this_task",
     "zh-CN": "删除这个任务？",
     "en": "Delete this task?",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_end_date",
-    "zh-CN": "截止日期",
-    "en": "End date",
     "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -246,43 +177,15 @@
     }
   },
   {
-    "key": "schedule.android_for_example_asia_shanghai",
-    "zh-CN": "例如 Asia/Shanghai",
-    "en": "For example, Asia/Shanghai",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_hours",
+    "key": "schedule.hours",
     "zh-CN": "小时",
     "en": "Hours",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "「每隔 2 小时」里的单位，从菜单里选；前面是数字输入框。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_interval",
-    "zh-CN": "间隔",
-    "en": "Interval",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -470,56 +373,15 @@
     }
   },
   {
-    "key": "schedule.android_minutes",
+    "key": "schedule.minutes",
     "zh-CN": "分钟",
     "en": "Minutes",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "「每隔 30 分钟」里的单位，从菜单里选；前面是数字输入框。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_monday_to_friday",
-    "zh-CN": "周一到周五",
-    "en": "Monday to Friday",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_new_result_0653c4",
-    "zh-CN": "有新结果",
-    "en": "New result",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_positive_integer",
-    "zh-CN": "正整数",
-    "en": "Positive integer",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -534,22 +396,6 @@
     "params": {},
     "platforms": [
       "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_run_once_now_does_not_count_toward_automatic_runs_or",
-    "zh-CN": "立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。",
-    "en": "Run once now does not count toward automatic runs or the calendar day's limit. Deleting stops future scheduling; sent messages and opened conversations are kept.",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -573,14 +419,15 @@
     }
   },
   {
-    "key": "schedule.android_seconds",
+    "key": "schedule.seconds",
     "zh-CN": "秒",
     "en": "Seconds",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "「每隔 90 秒」里的单位，从菜单里选；前面是数字输入框。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -632,14 +479,15 @@
     }
   },
   {
-    "key": "schedule.android_unit",
+    "key": "schedule.unit",
     "zh-CN": "单位",
     "en": "Unit",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "读屏：选「每隔」后面那个单位的菜单。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -1195,7 +1043,7 @@
   },
   {
     "key": "schedule.the_first_run_is_after_a_full_interval_to",
-    "zh-CN": "第一次会在一个完整间隔后运行，想现在执行可以创建后点“立即运行一次”。",
+    "zh-CN": "第一次会在一个完整间隔后运行，想现在执行可以创建后点「立即运行一次」。",
     "en": "The first run is after a full interval. To run now, create the task and select “Run once now”.",
     "notes": "schedules 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
@@ -1829,9 +1677,41 @@
   },
   {
     "key": "schedule.what_should_the_agent_do",
-    "zh-CN": "让 agent 做什么",
-    "en": "What should the agent do",
-    "notes": "ScheduleText 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "zh-CN": "要做什么",
+    "en": "What to do",
+    "notes": "新定时页与定时详情页里消息那一组的标题，也是改消息那一页的标题。名词短语，尽量短。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.time_and_notification",
+    "zh-CN": "时间与通知",
+    "en": "Time and notifications",
+    "notes": "新定时页第二组的标题，下面是「什么时候」「完成后通知」两行。尽量短。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "schedule.how_it_runs",
+    "zh-CN": "运行方式",
+    "en": "How it runs",
+    "notes": "新定时页第三组的标题，下面是项目、CLI、权限、模型几行。尽量短。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1853,52 +1733,6 @@
       "web",
       "android",
       "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.discard_changes",
-    "zh-CN": "放弃修改？",
-    "en": "Discard changes?",
-    "notes": "ScheduleText 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.these_changes_will_not_be_saved",
-    "zh-CN": "这次修改不会保存。",
-    "en": "These changes will not be saved.",
-    "notes": "ScheduleText 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.discard_changes_schedule_text",
-    "zh-CN": "放弃修改",
-    "en": "Discard changes",
-    "notes": "ScheduleText 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
     ],
     "status": {
       "zh-CN": "source",
@@ -2652,10 +2486,26 @@
     }
   },
   {
+    "key": "schedule.run_history",
+    "zh-CN": "运行记录",
+    "en": "Runs",
+    "notes": "定时任务详情里过往运行列表的分组标题：上面没有「最新结果」卡也没有正在运行的卡时用（有的话用 schedule.earlier）。短标签，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "schedule.earlier",
     "zh-CN": "更早",
     "en": "Earlier",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "notes": "定时任务详情里过往运行列表的分组标题：上面有「最新结果」卡或正在运行的卡时用。短标签，无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -2828,21 +2678,6 @@
     }
   },
   {
-    "key": "schedule.model_and_permissions",
-    "zh-CN": "模型和权限",
-    "en": "Model and permissions",
-    "notes": "Schedules 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.select_permissions",
     "zh-CN": "请选择权限",
     "en": "Select permissions",
@@ -2852,21 +2687,6 @@
       "web",
       "android",
       "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.only_changes_this_task_it_still_runs_on_the",
-    "zh-CN": "只修改这个任务。它仍在原来的电脑运行；已开出的对话保留原来的设置。",
-    "en": "Only changes this task. It still runs on the original computer; existing conversations keep their settings.",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
     ],
     "status": {
       "zh-CN": "source",
@@ -2906,21 +2726,6 @@
     }
   },
   {
-    "key": "schedule.describe_the_scheduled_work_and_ask_the_agent_to",
-    "zh-CN": "描述要定时做的事，有结果时让 agent 通知你",
-    "en": "Describe the scheduled work and ask the agent to notify you of results",
-    "notes": "Schedules 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.if_blank_uses",
     "zh-CN": "留空会用：{value}",
     "en": "If blank, uses: {value}",
@@ -2945,11 +2750,12 @@
     "key": "schedule.schedule_messages_to_this_conversation",
     "zh-CN": "定时发到这个对话",
     "en": "Schedule messages to this conversation",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "notes": "从会话 ⋯ 菜单「定时发送…」打开的弹层标题。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -3088,11 +2894,12 @@
     "key": "schedule.notify_on_completion_by_default_when_off_only_the",
     "zh-CN": "只在 agent 主动通知时提醒你。",
     "en": "You are notified only when the agent chooses to.",
-    "notes": "Schedules 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。 本句紧接同段前一句，英文保留句前空格；中文不加空格。",
+    "notes": "新定时关掉「完成后通知」时，设置下面单独一行说明：之后只有 agent 自己要求通知才会提醒。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -3183,11 +2990,12 @@
     "key": "schedule.this_conversation_s_scheduled_tasks",
     "zh-CN": "这个对话的定时任务",
     "en": "This conversation’s scheduled tasks",
-    "notes": "Schedules 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "notes": "一个对话有好几个定时任务时，选要看哪一个的弹层标题。无变量。",
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -3701,20 +3509,6 @@
     }
   },
   {
-    "key": "schedule.ios_days",
-    "zh-CN": "天",
-    "en": "Days",
-    "notes": "iOS ScheduleTimingSheet.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.ios_delete_this_task",
     "zh-CN": "删除这个任务？",
     "en": "Delete this task?",
@@ -3745,52 +3539,10 @@
     }
   },
   {
-    "key": "schedule.ios_hours",
-    "zh-CN": "小时",
-    "en": "Hours",
-    "notes": "iOS ScheduleTimingSheet.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.ios_loading_tasks",
     "zh-CN": "正在读取任务…",
     "en": "Loading tasks…",
     "notes": "iOS ScheduleDetailScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.ios_manage_scheduled_task",
-    "zh-CN": "管理定时任务",
-    "en": "Manage scheduled task",
-    "notes": "iOS ScheduledChatRow.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.ios_minutes",
-    "zh-CN": "分钟",
-    "en": "Minutes",
-    "notes": "iOS ScheduleTimingSheet.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -3819,20 +3571,6 @@
     "zh-CN": "已读",
     "en": "Read",
     "notes": "iOS SchedulesScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.ios_seconds",
-    "zh-CN": "秒",
-    "en": "Seconds",
-    "notes": "iOS ScheduleTimingSheet.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -3911,20 +3649,6 @@
     "zh-CN": "未读",
     "en": "Unread",
     "notes": "iOS SchedulesScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.ios_unsaved_changes_will_be_lost",
-    "zh-CN": "这次修改不会保存。",
-    "en": "Unsaved changes will be lost.",
-    "notes": "iOS ScheduleMessageEditor.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4957,8 +4681,8 @@
   },
   {
     "key": "schedule.status_next_at",
-    "zh-CN": "下一个在 {time}",
-    "en": "Next at {time}",
+    "zh-CN": "下一个：{time}",
+    "en": "Next: {time}",
     "notes": "定时列表顶栏一句话现状副标题：没有待处理、运行中或未读结果时，显示最近一次计划运行时间。time 为本地化时间。",
     "params": {
       "time": {

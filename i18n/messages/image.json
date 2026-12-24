@@ -404,25 +404,6 @@
     }
   },
   {
-    "key": "image.ios_attachment_storage",
-    "zh-CN": "附件存储 · {value}",
-    "en": "Attachment storage · {value}",
-    "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 thisDeviceWord；用户内容和系统/CLI 原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "image.ios_cannot_decode_image",
     "zh-CN": "解不出图片",
     "en": "Cannot decode image",

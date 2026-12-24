@@ -303,22 +303,6 @@
     }
   },
   {
-    "en": "Select multiple",
-    "key": "dock.multiselect",
-    "notes": "停靠区及完整页中的提问/计划操作或状态。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "可多选"
-  },
-  {
     "en": "None of these?",
     "key": "dock.none_fit",
     "notes": "停靠区及完整页中的提问/计划操作或状态。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
@@ -413,27 +397,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "继续规划"
-  },
-  {
-    "en": "{title} · Plan awaiting approval",
-    "key": "dock.plan_title",
-    "notes": "会话停靠区的提问/计划/弹窗卡及完整页。完整句，保持变量位置和原有标点。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：title 为调用提供的显示参数，保持原有格式。",
-    "params": {
-      "title": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "{title} · 计划待批准"
   },
   {
     "en": "The plan has not loaded yet. View it in the terminal.",
@@ -536,38 +499,6 @@
     "zh-CN": "选好后提交"
   },
   {
-    "en": {
-      "forms": {
-        "one": "{count} selected",
-        "other": "{count} selected"
-      },
-      "plural": "count"
-    },
-    "key": "dock.selected",
-    "notes": "会话停靠区的提问/计划/弹窗卡及完整页。完整句，保持变量位置和原有标点。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：count 为非负数量（控制复数规则）。",
-    "params": {
-      "count": {
-        "example": 2,
-        "type": "integer"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": {
-      "forms": {
-        "other": "已选 {count} 项"
-      },
-      "plural": "count"
-    }
-  },
-  {
     "en": "Could not submit: {reason}",
     "key": "dock.submit_failed",
     "notes": "会话停靠区的提问/计划/弹窗卡及完整页。完整提示/历史行；参数可重排，不翻译用户内容。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：reason 为当前操作的失败详情，保持原文。",
@@ -637,7 +568,7 @@
     "zh-CN": "提交中…"
   },
   {
-    "en": "No, exit is selected by default. Press ↓ to select Yes, I trust this folder, then press ⏎",
+    "en": "“No, exit” is selected by default. Press ↓ to select “Yes, I trust this folder”, then press Return",
     "key": "dock.trust_folder",
     "notes": "停靠区及完整页中的提问/计划操作或状态。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
     "params": {},
@@ -650,7 +581,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "默认选中的是 No, exit。按 ↓ 选中 Yes, I trust this folder 再按 ⏎"
+    "zh-CN": "默认选中的是「No, exit」。按 ↓ 选中「Yes, I trust this folder」，再按回车"
   },
   {
     "en": "Option {num}",

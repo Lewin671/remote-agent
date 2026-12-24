@@ -96,38 +96,6 @@
     "zh-CN": "已取消"
   },
   {
-    "en": {
-      "forms": {
-        "one": "Canceled {count} message",
-        "other": "Canceled {count} messages"
-      },
-      "plural": "count"
-    },
-    "key": "queue.canceled_count",
-    "notes": "待发区底部 5 秒撤销提示条左侧文案。",
-    "params": {
-      "count": {
-        "example": 1,
-        "type": "integer"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": {
-      "forms": {
-        "other": "已取消 {count} 条"
-      },
-      "plural": "count"
-    }
-  },
-  {
     "en": "Deleting…",
     "key": "queue.canceling",
     "notes": "待发消息正在删除的状态文字。",
@@ -256,47 +224,6 @@
     "zh-CN": "输入框里还有未发送的内容"
   },
   {
-    "en": "Collapse",
-    "key": "queue.collapse",
-    "notes": "待发区展开全部后的收起按钮。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "收起"
-  },
-  {
-    "en": "{title} · {count}",
-    "key": "queue.group_count",
-    "notes": "待发区分组标题含多条时的带数量后缀格式。",
-    "params": {
-      "count": {
-        "example": 2,
-        "type": "integer"
-      },
-      "title": {
-        "example": "Send after",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "{title} · {count}"
-  },
-  {
     "en": "Not sent",
     "key": "queue.group_failed",
     "notes": "待发区红色分组标题：确定没发出去。",
@@ -327,38 +254,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "已中断，先不发"
-  },
-  {
-    "en": "Send after",
-    "key": "queue.group_queue",
-    "notes": "待发区分组标题：排在当前轮次之后依次发出。英文不用 queue。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "做完再发"
-  },
-  {
-    "en": "Sent after this step",
-    "key": "queue.group_steer",
-    "notes": "待发区分组标题：等当前步骤结束就送达。英文不用 steer。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "这一步结束就送达"
   },
   {
     "en": "May not have sent",
@@ -430,52 +325,6 @@
     "zh-CN": "忽略"
   },
   {
-    "en": "A queued message",
-    "key": "queue.ios_message",
-    "notes": "ChatRowViews.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "一条排队的消息"
-  },
-  {
-    "en": {
-      "forms": {
-        "one": "{count} not sent",
-        "other": "{count} not sent"
-      },
-      "plural": "count"
-    },
-    "key": "queue.keyboard_failed",
-    "notes": "键盘弹出时待发区折叠为一行，若存在没发出去的消息则在摘要后用红字追加的后缀。",
-    "params": {
-      "count": {
-        "example": 1,
-        "type": "integer"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": {
-      "forms": {
-        "other": "{count} 条没发出去"
-      },
-      "plural": "count"
-    }
-  },
-  {
     "en": {
       "forms": {
         "one": "{count} pending",
@@ -503,38 +352,6 @@
     "zh-CN": {
       "forms": {
         "other": "{count} 条待发"
-      },
-      "plural": "count"
-    }
-  },
-  {
-    "en": {
-      "forms": {
-        "one": "{count} more",
-        "other": "{count} more"
-      },
-      "plural": "count"
-    },
-    "key": "queue.more_items",
-    "notes": "待发区超过 3 条时只显示前 2 条，底部折叠行提示。",
-    "params": {
-      "count": {
-        "example": 5,
-        "type": "integer"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": {
-      "forms": {
-        "other": "还有 {count} 条"
       },
       "plural": "count"
     }
@@ -602,27 +419,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "正在发送…"
-  },
-  {
-    "en": "Scheduled {time}",
-    "key": "queue.scheduled_time",
-    "notes": "待发区定时任务消息正文前缀，time 为 HH:mm。",
-    "params": {
-      "time": {
-        "example": "15:00",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "定时 {time}"
   },
   {
     "en": "Insert now",
@@ -735,21 +531,5 @@
       "zh-CN": "source"
     },
     "zh-CN": "已送到终端，但没确认"
-  },
-  {
-    "en": "Undo",
-    "key": "queue.undo",
-    "notes": "待发区底部 5 秒撤销提示条右侧动作。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "撤销"
   }
 ]

@@ -125,13 +125,12 @@
     <string name="composer_android_unknown_reason" formatted="false">"Unknown reason"</string>
     <string name="composer_answer_first_placeholder" formatted="false">"Seen after you answer"</string>
     <string name="composer_computer_restarted" formatted="false">"remote-agent on the computer restarted while writing"</string>
+    <string name="composer_connect_computer_send" formatted="false">"Reconnect the computer to send"</string>
     <string name="composer_images_unrecognized">"%1$s did not recognize the images"</string>
     <string name="composer_images_wait_idle_note" formatted="false">"Images will send after this turn"</string>
-    <string name="composer_input_unconfirmed" formatted="false">"Could not confirm terminal input"</string>
     <string name="composer_ios_connect_send" formatted="false">"Connect to the server to send"</string>
     <string name="composer_message" formatted="false">"Message"</string>
     <string name="composer_message_fallback" formatted="false">"A message"</string>
-    <string name="composer_message_unconfirmed" formatted="false">"A message may not have been sent: written to terminal but unconfirmed"</string>
     <string name="composer_not_written" formatted="false">"Not written to terminal"</string>
     <string name="composer_plan_placeholder" formatted="false">"Add requirements for the plan…"</string>
     <string name="composer_ready_timeout" formatted="false">"Timed out waiting for the terminal"</string>
@@ -139,15 +138,12 @@
     <string name="composer_running_placeholder" formatted="false">"Add to this turn…"</string>
     <string name="composer_running_queue_placeholder" formatted="false">"Send after this turn…"</string>
     <string name="composer_send" formatted="false">"Send"</string>
-    <string name="composer_send_after" formatted="false">"Send after"</string>
-    <string name="composer_send_failure">"Not sent: %1$s"</string>
     <string name="composer_shortcut">"Message · %1$s to send"</string>
     <string name="composer_slash_note" formatted="false">"Content starting with / will be sent to the model as a regular message instead of running a slash command."</string>
     <string name="composer_slash_title" formatted="false">"Send as a regular message?"</string>
     <string name="composer_swarm_a11y" formatted="false">"Swarm multi-agent mode (this message only)"</string>
     <string name="composer_swarm_label" formatted="false">"Swarm"</string>
     <string name="composer_swarm_placeholder" formatted="false">"Describe a task to run as a Swarm…"</string>
-    <string name="composer_unconfirmed" formatted="false">"Possibly not sent: written to terminal but unconfirmed"</string>
     <string name="composer_write_failed" formatted="false">"Could not write to terminal"</string>
     <string name="connection_android_disconnected_at">"Disconnected at  %1$s"</string>
     <string name="connection_android_explanation" formatted="false">"This device is online, but the server is not responding. It may be stopped, restarting, or unreachable from this network. Reconnection will continue automatically, and missing content will be fetched once connected."</string>
@@ -263,7 +259,6 @@
         <item quantity="one">"%1$d more item"</item>
         <item quantity="other">"%1$d more items"</item>
     </plurals>
-    <string name="dock_multiselect" formatted="false">"Select multiple"</string>
     <string name="dock_none_fit" formatted="false">"None of these?"</string>
     <string name="dock_option_number">"Option %1$d"</string>
     <string name="dock_other_terminal" formatted="false">"Other answer: go to terminal"</string>
@@ -271,7 +266,6 @@
     <string name="dock_plan_full" formatted="false">"Full plan"</string>
     <string name="dock_plan_implement_record" formatted="false">"Approve plan"</string>
     <string name="dock_plan_keep" formatted="false">"Keep planning"</string>
-    <string name="dock_plan_title">"%1$s · Plan awaiting approval"</string>
     <string name="dock_plan_unread" formatted="false">"The plan has not loaded yet. View it in the terminal."</string>
     <string name="dock_question_answered" formatted="false">"Answered"</string>
     <string name="dock_question_changed" formatted="false">"Could not submit; the question in the terminal may have changed"</string>
@@ -282,17 +276,13 @@
     <string name="dock_question_unanswered" formatted="false">"Question closed without an answer"</string>
     <string name="dock_recommended" formatted="false">"Recommended"</string>
     <string name="dock_select_then_submit" formatted="false">"Select, then submit"</string>
-    <plurals name="dock_selected">
-        <item quantity="one">"%1$d selected"</item>
-        <item quantity="other">"%1$d selected"</item>
-    </plurals>
     <string name="dock_submit_failed">"Could not submit: %1$s"</string>
     <plurals name="dock_submit_selected">
         <item quantity="one">"Submit %1$d selection"</item>
         <item quantity="other">"Submit %1$d selections"</item>
     </plurals>
     <string name="dock_submitting" formatted="false">"Submitting…"</string>
-    <string name="dock_trust_folder" formatted="false">"No, exit is selected by default. Press ↓ to select Yes, I trust this folder, then press ⏎"</string>
+    <string name="dock_trust_folder" formatted="false">"“No, exit” is selected by default. Press ↓ to select “Yes, I trust this folder”, then press Return"</string>
     <string name="dock_waiting_confirmation" formatted="false">"Waiting for confirmation"</string>
     <string name="errors_android_cannot_find_the_server_check_your_network" formatted="false">"Cannot find the server. Check your network"</string>
     <string name="errors_android_invalid_server_address" formatted="false">"Invalid server address"</string>
@@ -379,7 +369,7 @@
     <string name="home_connection_label">"%1$s, check connection"</string>
     <string name="home_earlier_failed_retry">"Could not load earlier sessions: %1$s · Tap to retry"</string>
     <string name="home_earlier_offline" formatted="false">"Connect to the server to load earlier sessions"</string>
-    <string name="home_empty_project_start" formatted="false">"Tap “New task” at the bottom right to start one here."</string>
+    <string name="home_empty_project_start" formatted="false">"Tap “New task” to start one here."</string>
     <string name="home_filter_title" formatted="false">"Filter by title"</string>
     <string name="home_forked" formatted="false">"Forked"</string>
     <plurals name="home_idle_count">
@@ -397,7 +387,6 @@
     <string name="home_list_failed_retry">"Could not read the session list: %1$s · Tap to retry"</string>
     <string name="home_live" formatted="false">"In progress"</string>
     <string name="home_loading_earlier" formatted="false">"Loading earlier sessions…"</string>
-    <string name="home_manage_projects" formatted="false">"Manage projects"</string>
     <plurals name="home_matches">
         <item quantity="one">"%1$d session has “%2$s” in its title"</item>
         <item quantity="other">"%1$d sessions have “%2$s” in their title"</item>
@@ -406,14 +395,14 @@
         <item quantity="one">"%1$d session has “%2$s” in its title. Loading more"</item>
         <item quantity="other">"%1$d sessions have “%2$s” in their title. Loading more"</item>
     </plurals>
+    <string name="home_new_results" formatted="false">"New results"</string>
     <string name="home_new_schedule" formatted="false">"New schedule"</string>
     <string name="home_new_task" formatted="false">"New task"</string>
-    <string name="home_no_machines_setup">"This account has no computers yet. Tap “Add device” for a pairing code, then run %1$s on your computer, or add one on a managing client."</string>
+    <string name="home_no_machines_setup" formatted="false">"This account has no computers yet. Tap “Add device” for a pairing code, then join from your computer."</string>
     <string name="home_no_matches">"No sessions have “%1$s” in their title"</string>
     <string name="home_no_online_computer">"No computers are online. Run %1$s on your computer"</string>
     <string name="home_no_sessions" formatted="false">"No sessions yet"</string>
     <string name="home_nothing_waiting" formatted="false">"Nothing needs your attention"</string>
-    <string name="home_online_start">"%1$s is online. Start your first session."</string>
     <plurals name="home_other_idle">
         <item quantity="one">"%1$d other idle"</item>
         <item quantity="other">"%1$d others idle"</item>
@@ -437,7 +426,7 @@
     <string name="home_sessions_or_schedules" formatted="false">"Sessions or schedules"</string>
     <string name="home_sessions_tab" formatted="false">"Sessions"</string>
     <string name="home_sessions_unavailable" formatted="false">"Sessions are unavailable"</string>
-    <string name="home_start_first" formatted="false">"Start your first session"</string>
+    <string name="home_start_first" formatted="false">"Tap “New task” to start your first session."</string>
     <plurals name="home_status_computers_online">
         <item quantity="one">"%1$d computer online"</item>
         <item quantity="other">"%1$d computers online"</item>
@@ -695,13 +684,10 @@
     <string name="models_load_failed_reason">"Could not load models. Using %1$s’s own default model: %2$s"</string>
     <string name="models_orchestrator_executor" formatted="false">"Executor"</string>
     <string name="models_orchestrator_executor_desc" formatted="false">"Edits files, runs builds and tests"</string>
-    <string name="models_orchestrator_executor_line">"Executor · %1$s"</string>
     <string name="models_orchestrator_executor_model" formatted="false">"Executor model"</string>
     <string name="models_orchestrator_fixed_note">"Fixed to %2$s for planning and %1$s for execution"</string>
-    <string name="models_orchestrator_pair_title" formatted="false">"Active pairing"</string>
     <string name="models_orchestrator_planner" formatted="false">"Planner"</string>
     <string name="models_orchestrator_planner_desc" formatted="false">"Explores code, writes plans, and reviews progress"</string>
-    <string name="models_orchestrator_planner_line">"Planner · %1$s"</string>
     <string name="models_orchestrator_planner_model" formatted="false">"Planner model"</string>
     <string name="models_orchestrator_roles_label" formatted="false">"Orchestrator roles"</string>
     <string name="models_orchestrator_same_model_note" formatted="false">"Planner and executor match; runs directly as a single model"</string>
@@ -730,10 +716,11 @@
     <string name="modes_full_current_note" formatted="false">"Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to this session."</string>
     <string name="modes_full_desc" formatted="false">"Never asks you; everything runs right away"</string>
     <string name="modes_full_new_note" formatted="false">"Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to the new session."</string>
+    <string name="modes_full_only_at_start" formatted="false">"Can only be chosen when starting a session"</string>
     <string name="modes_full_title" formatted="false">"Switch to Full access?"</string>
     <string name="modes_locked_note" formatted="false">"A session started with Full access cannot return to a mode requiring approval. Start a new session to restore approvals."</string>
     <string name="modes_model_no_auto" formatted="false">"This model does not support Auto mode. Choose another approval mode before starting."</string>
-    <string name="modes_permission_notice" formatted="false">"Shows the mode reported by the terminal; switching to accept edits is not offered."</string>
+    <string name="modes_model_unsupported" formatted="false">"This model has no Auto mode"</string>
     <string name="modes_plan" formatted="false">"Plan"</string>
     <string name="modes_plan_desc" formatted="false">"Writes a plan first and acts after you approve it"</string>
     <string name="modes_switch" formatted="false">"Switch"</string>
@@ -744,14 +731,12 @@
     <string name="new_session_account_no_auto">"This account does not support Auto mode, but %1$s uses Auto by default for new projects. Change the default in “Settings › This computer” before starting."</string>
     <string name="new_session_android_abandon" formatted="false">"Abandon"</string>
     <string name="new_session_android_change_computer" formatted="false">"Change computer"</string>
-    <string name="new_session_android_change_machine_hint" formatted="false">"After changing computers, each CLI’s model starts from that computer’s defaults."</string>
     <string name="new_session_android_change_project" formatted="false">"Change project"</string>
-    <string name="new_session_android_choose_project" formatted="false">"New session · Choose a project"</string>
-    <string name="new_session_android_new_session" formatted="false">"New session"</string>
     <string name="new_session_android_start" formatted="false">"Start"</string>
     <string name="new_session_attachments_moved">"Switched to %1$s. Uploading attachments again"</string>
     <string name="new_session_change_defaults" formatted="false">"Change defaults"</string>
     <string name="new_session_change_machine" formatted="false">"Change computer"</string>
+    <string name="new_session_change_machine_hint" formatted="false">"After changing computers, each CLI’s model starts from that computer’s defaults."</string>
     <string name="new_session_change_model" formatted="false">"Change model"</string>
     <string name="new_session_choose_cli" formatted="false">"Which CLI?"</string>
     <string name="new_session_cli_disabled_fallback">"%2$s is disabled on %3$s. Using %1$s for this session"</string>
@@ -759,7 +744,6 @@
     <string name="new_session_cli_label">"CLI: %1$s"</string>
     <string name="new_session_cli_picker_label" formatted="false">"CLI"</string>
     <string name="new_session_default_model" formatted="false">"Default model"</string>
-    <string name="new_session_draft_kept" formatted="false">"Your draft is saved. Choose an online computer; the computer and CLI will not switch automatically."</string>
     <string name="new_session_enable_agent" formatted="false">"Enable"</string>
     <string name="new_session_expired_start" formatted="false">"The start is unconfirmed. Check the session list first. This request has expired and will not be retried or replaced."</string>
     <string name="new_session_expired_start_prompt">"It is unclear whether “%1$s” started. The request has expired and will not be resent. Check active sessions first."</string>
@@ -773,15 +757,12 @@
     <string name="new_session_machine_label">"Computer: %1$s"</string>
     <string name="new_session_machine_offline">"%1$s is offline"</string>
     <string name="new_session_model_no_auto">"This model has no Auto mode, but %1$s uses Auto by default for new projects. Choose another model or change the default in “Settings › This computer”."</string>
-    <string name="new_session_offline_draft">"%1$s is offline. The task has not started."</string>
     <string name="new_session_offline_no_start_named">"%1$s is offline. Cannot start a session now."</string>
-    <string name="new_session_offline_with_draft">"%1$s is offline. The task has not started. Your draft is saved. Choose an online computer."</string>
-    <string name="new_session_others_offline">"The other computers used by %1$s are also offline."</string>
+    <string name="new_session_offline_with_draft">"%1$s is offline and the task has not started. Your draft is saved. Continue on an online computer."</string>
     <string name="new_session_permissions" formatted="false">"Permissions"</string>
     <string name="new_session_project_label">"Project: %1$s"</string>
     <string name="new_session_project_session_label">"%1$s · New session"</string>
     <string name="new_session_prompt" formatted="false">"What would you like to do?"</string>
-    <string name="new_session_reading_cli">"Reading previous settings for %1$s…"</string>
     <string name="new_session_reading_previous" formatted="false">"Loading this project’s previous settings…"</string>
     <string name="new_session_reading_settings" formatted="false">"Loading settings…"</string>
     <string name="new_session_removed_blocked" formatted="false">"This project was removed. Add it again first."</string>
@@ -837,12 +818,10 @@
     <string name="projects_add_again" formatted="false">"Add again"</string>
     <string name="projects_adding" formatted="false">"Adding…"</string>
     <string name="projects_android_save_failed">"Could not save: %1$s"</string>
-    <string name="projects_android_settings" formatted="false">"Project settings"</string>
     <string name="projects_android_syncing" formatted="false">"Syncing…"</string>
     <string name="projects_android_view_home" formatted="false">"View this project on the home screen"</string>
     <string name="projects_changed_elsewhere" formatted="false">"Projects were updated on another client"</string>
     <string name="projects_choose" formatted="false">"Choose a project"</string>
-    <string name="projects_choose_directory" formatted="false">"Project · Choose a folder"</string>
     <string name="projects_computer_offline" formatted="false">"Computer offline"</string>
     <string name="projects_connect_to_edit" formatted="false">"Connect to the server to make changes"</string>
     <plurals name="projects_count">
@@ -864,7 +843,6 @@
     <string name="projects_new_choose_directory" formatted="false">"New project · Choose a folder"</string>
     <string name="projects_no_online" formatted="false">"No computers online"</string>
     <string name="projects_no_online_computers" formatted="false">"No computers are online. Run remote-agent daemon on your computer, then try again."</string>
-    <string name="projects_no_sessions" formatted="false">"This project has no sessions yet."</string>
     <string name="projects_no_subdirectories" formatted="false">"No subfolders"</string>
     <string name="projects_others" formatted="false">"Other"</string>
     <string name="projects_parent_directory" formatted="false">"Parent folder"</string>
@@ -883,12 +861,10 @@
     <string name="projects_remove_explanation" formatted="false">"Only removes the project from the list. Sessions, history, and the folder on your computer stay in place. Add the folder with “New project” to use it again."</string>
     <string name="projects_remove_note" formatted="false">"Removing a project only hides it from the list. Sessions and the folder on your computer stay in place."</string>
     <string name="projects_remove_title">"Remove %1$s?"</string>
-    <string name="projects_removed" formatted="false">"This project was removed from the list"</string>
     <string name="projects_save_failed_reason">"Could not save: %1$s"</string>
-    <string name="projects_saving_settings" formatted="false">"Saving project settings…"</string>
     <string name="projects_search" formatted="false">"Search projects"</string>
     <string name="projects_search_empty">"No projects with “%1$s” in their name or path"</string>
-    <string name="projects_settings_failed">"Could not save project settings: %1$s"</string>
+    <string name="projects_settings" formatted="false">"Project settings"</string>
     <string name="projects_syncing" formatted="false">"Syncing projects…"</string>
     <string name="projects_unknown" formatted="false">"Unknown project"</string>
     <string name="projects_unpin" formatted="false">"Unpin"</string>
@@ -902,12 +878,7 @@
     <string name="queue_cancel_all" formatted="false">"Delete all"</string>
     <string name="queue_cancel_failed" formatted="false">"Could not delete; still waiting"</string>
     <string name="queue_canceled" formatted="false">"Canceled"</string>
-    <plurals name="queue_canceled_count">
-        <item quantity="one">"Canceled %1$d message"</item>
-        <item quantity="other">"Canceled %1$d messages"</item>
-    </plurals>
     <string name="queue_canceling" formatted="false">"Deleting…"</string>
-    <string name="queue_collapse" formatted="false">"Collapse"</string>
     <string name="queue_delete" formatted="false">"Delete"</string>
     <string name="queue_divider_after_turn" formatted="false">"After this turn"</string>
     <string name="queue_edit" formatted="false">"Edit"</string>
@@ -915,37 +886,24 @@
     <string name="queue_edit_conflict_merge" formatted="false">"Merge into draft"</string>
     <string name="queue_edit_conflict_replace" formatted="false">"Replace draft"</string>
     <string name="queue_edit_conflict_title" formatted="false">"Unsent draft in input"</string>
-    <string name="queue_group_count">"%2$s · %1$d"</string>
     <string name="queue_group_failed" formatted="false">"Not sent"</string>
     <string name="queue_group_paused" formatted="false">"Interrupted, paused"</string>
-    <string name="queue_group_queue" formatted="false">"Send after"</string>
-    <string name="queue_group_steer" formatted="false">"Sent after this step"</string>
     <string name="queue_group_unsure" formatted="false">"May not have sent"</string>
     <string name="queue_group_wait_answer" formatted="false">"Sent after you answer"</string>
     <string name="queue_group_wait_ready">"Waiting for %1$s"</string>
     <string name="queue_ignore" formatted="false">"Ignore"</string>
-    <plurals name="queue_keyboard_failed">
-        <item quantity="one">"%1$d not sent"</item>
-        <item quantity="other">"%1$d not sent"</item>
-    </plurals>
     <plurals name="queue_keyboard_summary">
         <item quantity="one">"%1$d pending"</item>
         <item quantity="other">"%1$d pending"</item>
-    </plurals>
-    <plurals name="queue_more_items">
-        <item quantity="one">"%1$d more"</item>
-        <item quantity="other">"%1$d more"</item>
     </plurals>
     <string name="queue_other_message" formatted="false">"A message from another client"</string>
     <string name="queue_paused" formatted="false">"Paused"</string>
     <string name="queue_resume_failed" formatted="false">"Could not send; still paused"</string>
     <string name="queue_resuming" formatted="false">"Sending…"</string>
-    <string name="queue_scheduled_time">"Scheduled %1$s"</string>
     <string name="queue_send_now" formatted="false">"Insert now"</string>
     <string name="queue_status_image_wait_idle" formatted="false">"Images wait for turn end"</string>
     <string name="queue_status_steer" formatted="false">"Inserting after this step"</string>
     <string name="queue_unconfirmed_reason" formatted="false">"Sent to terminal, unconfirmed"</string>
-    <string name="queue_undo" formatted="false">"Undo"</string>
     <string name="queue_wait_terminal_draft" formatted="false">"Waiting for terminal draft to clear"</string>
     <string name="queue_wait_terminal_popup" formatted="false">"Waiting for terminal popup to close"</string>
     <string name="queue_wait_terminal_unrecognized" formatted="false">"Terminal input box unrecognized"</string>
@@ -1014,23 +972,13 @@
     <string name="schedule_agent_disabled_reason">"%1$s is disabled"</string>
     <string name="schedule_android_agent_notification" formatted="false">"agent notification"</string>
     <string name="schedule_android_agent_notification_completion_notification" formatted="false">"agent notification, completion notification"</string>
-    <string name="schedule_android_automatic_run_count" formatted="false">"Automatic run count"</string>
     <string name="schedule_android_cannot_request_notification" formatted="false">"Cannot request notification"</string>
-    <string name="schedule_android_changes_have_not_been_saved" formatted="false">"Changes have not been saved."</string>
-    <string name="schedule_android_check_project_updates_and_notify_me_of_noteworthy_changes" formatted="false">"Check project updates and notify me of noteworthy changes."</string>
-    <string name="schedule_android_choose_a_project" formatted="false">"Choose a project"</string>
     <string name="schedule_android_choose_a_time_type" formatted="false">"Choose a time type"</string>
-    <string name="schedule_android_choose_directory" formatted="false">"Choose directory"</string>
     <string name="schedule_android_computer_offline_tasks_cannot_be_edited" formatted="false">"Computer offline. Tasks cannot be edited"</string>
     <string name="schedule_android_connect_value1_to_edit_run_or_delete">"Connect %1$s to edit, run, or delete."</string>
     <string name="schedule_android_date" formatted="false">"Date"</string>
-    <string name="schedule_android_days" formatted="false">"Days"</string>
     <string name="schedule_android_delete_this_task" formatted="false">"Delete this task?"</string>
-    <string name="schedule_android_end_date" formatted="false">"End date"</string>
     <string name="schedule_android_follow_conversation" formatted="false">"Follow conversation"</string>
-    <string name="schedule_android_for_example_asia_shanghai" formatted="false">"For example, Asia/Shanghai"</string>
-    <string name="schedule_android_hours" formatted="false">"Hours"</string>
-    <string name="schedule_android_interval" formatted="false">"Interval"</string>
     <plurals name="schedule_android_large_every_days">
         <item quantity="one">"Every %2$s day"</item>
         <item quantity="other">"Every %2$s days"</item>
@@ -1051,18 +999,11 @@
         <item quantity="one">"%2$s run total"</item>
         <item quantity="other">"%2$s runs total"</item>
     </plurals>
-    <string name="schedule_android_minutes" formatted="false">"Minutes"</string>
-    <string name="schedule_android_monday_to_friday" formatted="false">"Monday to Friday"</string>
-    <string name="schedule_android_new_result_0653c4" formatted="false">"New result"</string>
-    <string name="schedule_android_positive_integer" formatted="false">"Positive integer"</string>
     <string name="schedule_android_read" formatted="false">"Read"</string>
-    <string name="schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" formatted="false">"Run once now does not count toward automatic runs or the calendar day\'s limit. Deleting stops future scheduling; sent messages and opened conversations are kept."</string>
     <string name="schedule_android_saving" formatted="false">"Saving…"</string>
-    <string name="schedule_android_seconds" formatted="false">"Seconds"</string>
     <string name="schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept" formatted="false">"Stop future scheduling. Sent messages and opened conversations are kept."</string>
     <string name="schedule_android_task_not_found_it_may_have_been_deleted_on_another" formatted="false">"Task not found. It may have been deleted on another device"</string>
     <string name="schedule_android_the_end_date_is_in_the_past" formatted="false">"The end date is in the past"</string>
-    <string name="schedule_android_unit" formatted="false">"Unit"</string>
     <string name="schedule_android_unknown_time" formatted="false">"Unknown time"</string>
     <string name="schedule_android_unread" formatted="false">"Unread"</string>
     <string name="schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" formatted="false">"Update remote-agent on this computer to manage scheduled tasks"</string>
@@ -1090,14 +1031,12 @@
     <string name="schedule_daily_at">"Daily %1$s"</string>
     <string name="schedule_date_and_time" formatted="false">"Date and time"</string>
     <string name="schedule_daylight_saving_time_skips_this_time_in_the_selected" formatted="false">"Daylight saving time skips this time in the selected zone. Choose another time."</string>
+    <string name="schedule_days" formatted="false">"Days"</string>
     <string name="schedule_delete" formatted="false">"Delete"</string>
     <string name="schedule_delete_task" formatted="false">"Delete task…"</string>
     <string name="schedule_delete_task_schedules" formatted="false">"Delete task?"</string>
     <string name="schedule_deleted" formatted="false">"Deleted"</string>
     <string name="schedule_delivery_before_the_computer_restarted_could_not_be_confirmed" formatted="false">"Delivery before the computer restarted could not be confirmed"</string>
-    <string name="schedule_describe_the_scheduled_work_and_ask_the_agent_to" formatted="false">"Describe the scheduled work and ask the agent to notify you of results"</string>
-    <string name="schedule_discard_changes" formatted="false">"Discard changes?"</string>
-    <string name="schedule_discard_changes_schedule_text" formatted="false">"Discard changes"</string>
     <string name="schedule_each_run_opens_a_new_conversation_grouped_under_this" formatted="false">"Each run opens a new conversation grouped under this task."</string>
     <string name="schedule_each_run_opens_a_new_conversation_grouped_under_this_schedules" formatted="false">"Each run opens a new conversation grouped under this task, outside the session list."</string>
     <string name="schedule_earlier" formatted="false">"Earlier"</string>
@@ -1134,6 +1073,8 @@
     <string name="schedule_has_not_run_yet" formatted="false">"Has not run yet"</string>
     <string name="schedule_hong_kong_time" formatted="false">"Hong Kong time"</string>
     <string name="schedule_hourly" formatted="false">"Hourly"</string>
+    <string name="schedule_hours" formatted="false">"Hours"</string>
+    <string name="schedule_how_it_runs" formatted="false">"How it runs"</string>
     <string name="schedule_if_blank_uses">"If blank, uses: %1$s"</string>
     <string name="schedule_in">"In “%1$s”"</string>
     <string name="schedule_in_conversation" formatted="false">"In conversation"</string>
@@ -1170,9 +1111,9 @@
     <string name="schedule_message_submission_unconfirmed" formatted="false">"Could not confirm whether the message reached the CLI"</string>
     <string name="schedule_messages_go_to_the_current_conversation_and_wait_for" formatted="false">"Messages go to the current conversation and wait for the current turn to end."</string>
     <string name="schedule_messages_will_go_to_the_current_conversation_and_wait" formatted="false">"Messages will go to the current conversation and wait for the running turn to end."</string>
+    <string name="schedule_minutes" formatted="false">"Minutes"</string>
     <string name="schedule_missing_target">"Task stopped: %1$s. This task only sends to the original conversation and will fail again if resumed."</string>
     <string name="schedule_missing_target_run">"The run at %2$s failed. Task stopped: %1$s. This task only sends to the original conversation and will fail again if resumed."</string>
-    <string name="schedule_model_and_permissions" formatted="false">"Model and permissions"</string>
     <string name="schedule_mon" formatted="false">"Mon"</string>
     <string name="schedule_needs_your_attention" formatted="false">"Needs your attention"</string>
     <string name="schedule_never" formatted="false">"Never"</string>
@@ -1193,13 +1134,13 @@
     <string name="schedule_offline_machines_notice">"%1$s not connected; showing previous state"</string>
     <string name="schedule_once_at">"%1$s, once"</string>
     <string name="schedule_once_schedules" formatted="false">"Once"</string>
-    <string name="schedule_only_changes_this_task_it_still_runs_on_the" formatted="false">"Only changes this task. It still runs on the original computer; existing conversations keep their settings."</string>
     <string name="schedule_opens_new_conversation" formatted="false">"Opens a new conversation"</string>
     <string name="schedule_pause" formatted="false">"Pause"</string>
     <string name="schedule_paused_the_schedule_expired_in_the_meantime" formatted="false">"Paused: the schedule expired in the meantime"</string>
     <string name="schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" formatted="false">"Plan mode cannot create execution tasks. Choose other permissions first."</string>
     <string name="schedule_project" formatted="false">"Project"</string>
     <string name="schedule_project_required" formatted="false">"Choose a project first"</string>
+    <string name="schedule_prompt_example" formatted="false">"Check project updates and notify me of noteworthy changes."</string>
     <string name="schedule_queued_event_recording_failed" formatted="false">"Message queued, but event recording did not complete"</string>
     <plurals name="schedule_quiet_runs">
         <item quantity="one">"%2$s · %1$d run, none notified you"</item>
@@ -1217,6 +1158,7 @@
     <string name="schedule_resume" formatted="false">"Resume"</string>
     <string name="schedule_retry_creation" formatted="false">"Retry creation"</string>
     <string name="schedule_retry_same_request" formatted="false">"Retry same request"</string>
+    <string name="schedule_run_history" formatted="false">"Runs"</string>
     <string name="schedule_run_in" formatted="false">"Run in"</string>
     <string name="schedule_run_in_progress_cannot_run" formatted="false">"A run is already in progress or queued"</string>
     <string name="schedule_run_limit_reached" formatted="false">"Reached the run limit"</string>
@@ -1239,6 +1181,7 @@
     <string name="schedule_sat" formatted="false">"Sat"</string>
     <string name="schedule_saving_blank_uses_the_message_s_first_sentence" formatted="false">"Saving blank uses the message’s first sentence"</string>
     <string name="schedule_schedule_messages_to_this_conversation" formatted="false">"Schedule messages to this conversation"</string>
+    <string name="schedule_seconds" formatted="false">"Seconds"</string>
     <string name="schedule_select_a_future_time" formatted="false">"Select a future time"</string>
     <string name="schedule_select_a_time" formatted="false">"Select a time"</string>
     <string name="schedule_select_at_least_one_day" formatted="false">"Select at least one day"</string>
@@ -1256,7 +1199,7 @@
         <item quantity="one">"%1$d new result"</item>
         <item quantity="other">"%1$d new results"</item>
     </plurals>
-    <string name="schedule_status_next_at">"Next at %1$s"</string>
+    <string name="schedule_status_next_at">"Next: %1$s"</string>
     <plurals name="schedule_status_paused">
         <item quantity="one">"%1$d paused"</item>
         <item quantity="other">"%1$d paused"</item>
@@ -1312,16 +1255,17 @@
     <string name="schedule_the_scheduled_message_is_paused_resume_or_cancel_it" formatted="false">"The scheduled message is paused. Resume or cancel it in the conversation first"</string>
     <string name="schedule_the_scheduled_message_was_canceled_before_delivery" formatted="false">"The scheduled message was canceled before delivery"</string>
     <string name="schedule_the_scheduled_message_was_canceled_before_delivery_the_task" formatted="false">"The scheduled message was canceled before delivery. The task stopped"</string>
-    <string name="schedule_these_changes_will_not_be_saved" formatted="false">"These changes will not be saved."</string>
     <string name="schedule_this_conversation_s_scheduled_tasks" formatted="false">"This conversation’s scheduled tasks"</string>
     <string name="schedule_this_task_could_not_be_found_if_the_computer" formatted="false">"This task could not be found. If the computer is offline with no cache, connect and retry."</string>
     <string name="schedule_thu" formatted="false">"Thu"</string>
     <string name="schedule_time" formatted="false">"Time"</string>
+    <string name="schedule_time_and_notification" formatted="false">"Time and notifications"</string>
     <string name="schedule_time_zone" formatted="false">"Time zone"</string>
     <string name="schedule_tokyo_time" formatted="false">"Tokyo time"</string>
     <string name="schedule_too_long_maximum_32_kb" formatted="false">"Too long. Maximum 32 KB."</string>
     <string name="schedule_tue" formatted="false">"Tue"</string>
     <string name="schedule_unconfirmed" formatted="false">"Unconfirmed"</string>
+    <string name="schedule_unit" formatted="false">"Unit"</string>
     <string name="schedule_unread_on_entry" formatted="false">"Unread on entry"</string>
     <string name="schedule_until">"Until %1$s"</string>
     <string name="schedule_until_reached" formatted="false">"Past the end time; this run was skipped"</string>
@@ -1338,7 +1282,7 @@
     <string name="schedule_weekdays_only" formatted="false">"Weekdays only"</string>
     <string name="schedule_weekly_at">"Weekly on %1$s at %2$s"</string>
     <string name="schedule_weekly_on" formatted="false">"Weekly"</string>
-    <string name="schedule_what_should_the_agent_do" formatted="false">"What should the agent do"</string>
+    <string name="schedule_what_should_the_agent_do" formatted="false">"What to do"</string>
     <string name="schedule_when" formatted="false">"When"</string>
     <string name="schedule_workdays_at">"Weekdays %1$s"</string>
     <string name="schedule_zone_time">"%1$s time"</string>
@@ -1348,59 +1292,44 @@
     <string name="security_abandon_unpublished_recovery_code" formatted="false">"Abandon unpublished recovery code"</string>
     <string name="security_abandon_unsigned_draft" formatted="false">"Abandon unsigned draft"</string>
     <string name="security_abandon_unsigned_operation" formatted="false">"Abandon unsigned operation"</string>
+    <string name="security_account_created_recovery_code_not_saved" formatted="false">"The account is ready. Its recovery code will not be shown again; if you did not save it, replace it right after entering the account."</string>
     <string name="security_account_public_key_missing_pair_again_or_use_a" formatted="false">"Account public key missing. Pair again or use a recovery code to restore it."</string>
     <string name="security_account_public_key_restored" formatted="false">"Account public key restored"</string>
     <string name="security_account_security" formatted="false">"Account security"</string>
+    <string name="security_add_another_device" formatted="false">"Add another device"</string>
     <string name="security_add_on_authority">"To add a computer or client, open Settings › Add device on the managing client (%1$s)."</string>
     <string name="security_after_removing_this_unfinished_pairing_generate_a_new_code" formatted="false">"After removing this unfinished pairing, generate a new code in Add device so the new device can join again."</string>
     <string name="security_after_submission_wait_48_hours_the_current_managing_client" formatted="false">"After submission, wait 48 hours. The current managing client can reject the request; history from before the recovery boundary will be unreadable."</string>
     <string name="security_allow_to_join" formatted="false">"Allow to join"</string>
     <string name="security_also_remove_old_devices" formatted="false">"Also remove old devices"</string>
     <string name="security_also_remove_old_devices_hint" formatted="false">"Existing entries for this device model were found. After approval succeeds, these old entries will be removed:"</string>
-    <string name="security_android_compare_the_4_patterns_on_the_managing_client_if_they" formatted="false">"Compare the 4 patterns on the managing client. If they match, confirm here first, then allow on the managing client."</string>
-    <string name="security_android_connecting" formatted="false">"Connecting…"</string>
-    <string name="security_android_control_validity_advice">"Valid until %1$s. Open this client daily; it renews automatically when eligible. After expiry, remote control pauses, while chat and history remain viewable."</string>
-    <string name="security_android_create_account" formatted="false">"Create account"</string>
     <string name="security_android_do_not_publish_yet" formatted="false">"Do not publish yet"</string>
-    <string name="security_android_enter_the_8_digit_pairing_code" formatted="false">"Enter the 8-digit pairing code"</string>
     <string name="security_android_exit_and_delete_local_keys_in_settings" formatted="false">"Exit and delete local keys in Settings"</string>
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_device" formatted="false">"First delete the account keys and cache on this device, then join with a pairing code."</string>
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_phone" formatted="false">"First delete the account keys and cache on this phone, then join with a pairing code."</string>
     <string name="security_android_generating" formatted="false">"Generating…"</string>
-    <string name="security_android_going_back_stops_this_wait_reject_the_old_request_on" formatted="false">"Going back stops this wait. Reject the old request on the managing client, then generate a new pairing code."</string>
     <string name="security_android_i_saved_it_start_using_the_app" formatted="false">"I saved it. Start using the app"</string>
     <string name="security_android_i_saved_the_new_recovery_code_offline" formatted="false">"I saved the new recovery code offline"</string>
     <string name="security_android_new_recovery_code_confirmed_saved_offline" formatted="false">"New recovery code confirmed saved offline"</string>
-    <string name="security_android_open_settings_add_device_on_the_managing_client_scan_its" formatted="false">"Open Settings › Add device on the managing client. Scan its QR code or enter the 8-digit pairing code here."</string>
-    <string name="security_android_optional" formatted="false">"Optional"</string>
     <string name="security_android_publishing" formatted="false">"Publishing…"</string>
-    <string name="security_android_reading_membership_state" formatted="false">"Reading membership state…"</string>
     <string name="security_android_recovery_can_now_be_completed" formatted="false">"Recovery can now be completed."</string>
-    <string name="security_android_recovery_code_shown_only_once" formatted="false">"Recovery code · Shown only once"</string>
     <string name="security_android_renew_on_authority" formatted="false">"Renew on the current managing client"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"Renews automatically when you return to the managing client. After expiry, remote control pauses, while chat and history remain viewable."</string>
     <string name="security_android_saving" formatted="false">"Saving…"</string>
-    <string name="security_android_scan_qr_code" formatted="false">"Scan QR code"</string>
-    <string name="security_android_setup_token_if_required_by_the_server" formatted="false">"Setup token (if required by the server)"</string>
-    <string name="security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto" formatted="false">"Someone is requesting management takeover with a recovery code. Veto it if this is not you."</string>
-    <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join."</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"This is not a remote-agent pairing QR code"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"This phone will become the managing client. The account root key and device identity are stored only on the phone. The recovery code appears once; prepare paper or a camera."</string>
     <string name="security_android_transfer_to">"Transfer to %1$s"</string>
-    <string name="security_android_use_this_to_recover_management_if_the_managing_client_is" formatted="false">"Use this to recover management if the managing client is lost. It only signs recovery statements and cannot decrypt content. If both the management key and recovery code are lost, the account must be recreated."</string>
-    <string name="security_android_waiting_for_managing_client_approval_and_completing_join" formatted="false">"Waiting for managing client approval and completing join…"</string>
-    <string name="security_android_write_it_down_or_photograph_it_before_publishing_publishing_immediately" formatted="false">"Write it down or photograph it before publishing. Publishing immediately invalidates the old code."</string>
     <string name="security_apply_again" formatted="false">"Apply again"</string>
+    <string name="security_approved_confirm_the_patterns_on_the_new_device" formatted="false">"Compare and confirm on the new device too. You can leave this page."</string>
     <string name="security_approved_waiting_for_the_new_device_to_finish_binding" formatted="false">"Approved. Waiting for the new device to finish binding…"</string>
     <string name="security_asked_the_browser_to_retain_data" formatted="false">"Asked the browser to retain data"</string>
     <string name="security_automatically_renews_when_you_return_to_the_managing_client" formatted="false">"Automatically renews when you return to the managing client. Remote control pauses after expiry; chat and history remain available. Cannot renew while the page is closed or frozen."</string>
     <string name="security_before_succession_pair_again_afterward_enter_the_new_recovery" formatted="false">"Before succession, pair again; afterward, enter the new recovery code to restore public information. Looking up public information does not start emergency recovery."</string>
     <string name="security_browser" formatted="false">"Browser"</string>
-    <string name="security_cancel_pairing" formatted="false">"Cancel pairing"</string>
     <string name="security_client" formatted="false">"Client"</string>
     <string name="security_compare_patterns" formatted="false">"Compare patterns"</string>
-    <string name="security_compare_the_4_patterns_on_the_new_device_confirm" formatted="false">"Compare the 4 patterns on the new device. Confirm there first, then allow here."</string>
-    <string name="security_compare_the_managing_client_s_4_patterns_if_they" formatted="false">"Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client."</string>
+    <string name="security_compare_the_4_patterns_on_the_new_device_confirm" formatted="false">"Compare the patterns on both devices. Confirm on the new device first, then allow here."</string>
+    <string name="security_compare_the_managing_client_s_4_patterns_if_they" formatted="false">"Compare the patterns on both devices. Confirm here first, then allow on the managing client."</string>
     <string name="security_complete_recovery" formatted="false">"Complete recovery"</string>
     <string name="security_completing_takeover_keep_this_page_in_the_foreground_and" formatted="false">"Completing takeover. Keep this page in the foreground and wait for remote control renewal."</string>
     <string name="security_computer_records_deleted" formatted="false">"Computer records deleted."</string>
@@ -1413,10 +1342,12 @@
     <string name="security_confirm_the_patterns_on_this_device_first" formatted="false">"Confirm the patterns on this device first"</string>
     <string name="security_confirm_transfer" formatted="false">"Confirm transfer"</string>
     <string name="security_confirmed_here_waiting_for_managing_client_approval_and_binding" formatted="false">"Confirmed here. Waiting for managing client approval and binding…"</string>
+    <string name="security_connecting" formatted="false">"Connecting…"</string>
     <string name="security_continue_creation" formatted="false">"Continue creation"</string>
     <string name="security_continue_original_draft" formatted="false">"Continue original draft"</string>
     <string name="security_control_ai_coding_clis_on_your_computer_from_any" formatted="false">"Continue using coding CLIs inside tmux on your computer from your phone or any browser."</string>
     <string name="security_create_account" formatted="false">"Create account"</string>
+    <string name="security_creation_unfinished_recovery_code_not_saved" formatted="false">"You did not finish creating this account, and its recovery code will not be shown again. If you saved it, continue; if not, exit and start over to get a new one."</string>
     <string name="security_current_managing_client" formatted="false">"Current managing client"</string>
     <string name="security_delete_local_keys_and_rejoin" formatted="false">"Delete local keys and rejoin?"</string>
     <string name="security_delete_records" formatted="false">"Delete records"</string>
@@ -1426,10 +1357,13 @@
     <string name="security_device_joined" formatted="false">"Device joined"</string>
     <string name="security_device_removed" formatted="false">"Device removed."</string>
     <string name="security_duration_48_hours" formatted="false">"48 hours"</string>
+    <string name="security_enter_the_8_digit_pairing_code" formatted="false">"Enter the 8-digit pairing code"</string>
+    <string name="security_enter_the_account" formatted="false">"Enter the account"</string>
     <string name="security_entry_e2ee_note" formatted="false">"The relay server forwards ciphertext only; keys stay on your device."</string>
     <string name="security_exit" formatted="false">"Exit"</string>
     <string name="security_exit_and_delete_local_keys" formatted="false">"Exit and delete local keys?"</string>
     <string name="security_exit_and_start_over" formatted="false">"Exit and start over"</string>
+    <string name="security_exit_and_start_over_ask" formatted="false">"Exit and start over?"</string>
     <string name="security_exiting" formatted="false">"Exiting…"</string>
     <string name="security_exiting_deletes_local_keys_you_will_need_to_pair" formatted="false">"Exiting deletes local keys. You will need to pair again."</string>
     <string name="security_finish_the_current_security_operation_before_renewing" formatted="false">"Finish the current security operation before renewing"</string>
@@ -1437,8 +1371,6 @@
     <string name="security_finish_the_original_security_operation_first" formatted="false">"Finish the original security operation first"</string>
     <string name="security_generate_and_save_a_recovery_code_on_the_successor" formatted="false">"Generate and save a recovery code on the successor device first"</string>
     <string name="security_generate_new_recovery_code" formatted="false">"Generate new recovery code"</string>
-    <string name="security_generate_pairing_code" formatted="false">"Generate pairing code"</string>
-    <string name="security_generate_recovery_code" formatted="false">"Generate recovery code"</string>
     <string name="security_generating" formatted="false">"Generating…"</string>
     <string name="security_i_saved_the_new_recovery_code_offline" formatted="false">"I saved the new recovery code offline"</string>
     <string name="security_if_this_browser_is_already_a_member_recovery_will" formatted="false">"If this browser is already a member, recovery will remove its old identity and rotate content keys. If interrupted, continue the original recovery."</string>
@@ -1446,32 +1378,33 @@
     <string name="security_invalid_recovery_code" formatted="false">"Invalid recovery code"</string>
     <string name="security_it_may_have_been_removed_or_the_service_may" formatted="false">"It may have been removed, or the service may have been rebuilt. Sessions on your computers are unaffected."</string>
     <string name="security_join" formatted="false">"Join"</string>
-    <string name="security_join_account" formatted="false">"Join account"</string>
     <string name="security_join_an_existing_account" formatted="false">"Join an existing account"</string>
     <string name="security_join_with_a_code_from_the_managing_client" formatted="false">"Join with a code from the managing client"</string>
     <string name="security_loading" formatted="false">"Loading…"</string>
     <string name="security_manage_on_authority">"Manage devices on the managing client (%1$s)."</string>
     <string name="security_management_transferred_waiting_for_the_successor_to_complete_takeover" formatted="false">"Management transferred. Waiting for the successor to complete takeover."</string>
+    <string name="security_new_device" formatted="false">"New device"</string>
     <string name="security_new_recovery_code" formatted="false">"New recovery code"</string>
     <string name="security_new_recovery_code_shown_only_once" formatted="false">"New recovery code · Shown only once"</string>
-    <string name="security_nothing_is_published_before_you_save_it_an_unpublished" formatted="false">"Nothing is published before you save it. An unpublished recovery code can be explicitly abandoned and regenerated next time."</string>
     <plurals name="security_old_devices_removal_incomplete">
         <item quantity="one">"The new device joined, but %1$d old device could not be removed automatically. Retry later or remove it manually in Devices."</item>
         <item quantity="other">"The new device joined, but %1$d old devices could not be removed automatically. Retry later or remove them manually in Devices."</item>
     </plurals>
     <string name="security_on_the_managing_client_open_settings_add_device_and" formatted="false">"On the managing client, open Settings › Add device and enter its 8-digit pairing code here."</string>
+    <string name="security_on_the_managing_client_open_settings_add_device_scan" formatted="false">"Open Settings › Add device on the managing client. Scan its QR code or enter the 8-digit pairing code here."</string>
+    <string name="security_on_the_original_computer_run_account_join">"On the original computer, run remote-agent account join and enter the code below. It picks up the sessions and history kept for %1$s."</string>
     <string name="security_once_the_successor_device_joins_and_confirms_saving_its" formatted="false">"Once the successor device joins and confirms saving its new recovery code, approve here. Transfer preserves accessible history and removes this device."</string>
     <string name="security_one_time_security_setup" formatted="false">"One-time security setup"</string>
-    <string name="security_only_this_computer_can_rejoin_its_original_archive_with" formatted="false">"Only this computer can rejoin its original archive with a new identity, preserving its sessions and history."</string>
     <string name="security_open_to_renew">"Open %1$s to renew."</string>
+    <string name="security_optional" formatted="false">"Optional"</string>
     <string name="security_original_recovery_code" formatted="false">"Original recovery code"</string>
     <string name="security_pair_again" formatted="false">"Pair again"</string>
     <string name="security_pair_valid_until">"Valid until %1$s"</string>
     <string name="security_pairing_canceled" formatted="false">"Pairing canceled"</string>
     <string name="security_pairing_code" formatted="false">"Pairing code"</string>
-    <string name="security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before" formatted="false">"Pairing delivery expired. Explicitly remove the unfinished candidate before starting over."</string>
+    <string name="security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before" formatted="false">"The new device did not finish joining in time. Remove the unfinished pairing in Settings › Clients, then generate a new code."</string>
     <string name="security_pairing_expired_or_was_canceled" formatted="false">"Pairing expired or was canceled"</string>
-    <string name="security_pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before" formatted="false">"Pairing was canceled. Explicitly remove the unfinished candidate before starting over."</string>
+    <string name="security_pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before" formatted="false">"The new device canceled. Remove the unfinished pairing in Settings › Clients, then generate a new code."</string>
     <string name="security_patterns_differ_return_to_code_entry" formatted="false">"Patterns differ, return to code entry"</string>
     <string name="security_patterns_match_the_new_device_confirmed_first" formatted="false">"Patterns match; the new device confirmed first"</string>
     <string name="security_patterns_match_trust_and_continue" formatted="false">"Patterns match, trust and continue"</string>
@@ -1480,6 +1413,7 @@
     <string name="security_prepare_recovery" formatted="false">"Prepare recovery"</string>
     <string name="security_processing" formatted="false">"Processing…"</string>
     <string name="security_publishing" formatted="false">"Publishing…"</string>
+    <string name="security_publishing_invalidates_the_old_code_leaving_keeps_it" formatted="false">"Publishing invalidates the old code right away. If you leave without publishing, the old code stays valid and this one is discarded."</string>
     <string name="security_qr_code_for_adding_a_device" formatted="false">"QR code for adding a device"</string>
     <string name="security_re_enter" formatted="false">"Re-enter"</string>
     <string name="security_reading" formatted="false">"Reading…"</string>
@@ -1487,6 +1421,8 @@
     <string name="security_recovery_code" formatted="false">"Recovery code"</string>
     <string name="security_recovery_code_for_restoring_public_information" formatted="false">"Recovery code for restoring public information"</string>
     <string name="security_recovery_code_saved_and_confirmed_waiting_for_the_current" formatted="false">"Recovery code saved and confirmed. Waiting for the current managing client’s approval; reopen this page to check."</string>
+    <string name="security_recovery_code_saved_finish_creating_the_account" formatted="false">"You have saved the recovery code. Finish creating the account; no new code is generated."</string>
+    <string name="security_recovery_code_shown_only_once" formatted="false">"Recovery code · Shown only once"</string>
     <string name="security_recovery_code_updated_the_previous_code_and_pending_recovery" formatted="false">"Recovery code updated. The previous code and pending recovery requests are invalidated."</string>
     <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"The new recovery code is still shown on this page. Write it down or photograph it offline now. It takes effect after 48 hours; if the original managing client rejects this recovery, this new code also becomes invalid."</string>
     <string name="security_recovery_rejected_new_code_invalid" formatted="false">"This recovery was rejected, and the new recovery code generated for it is also invalid. Apply again using the replacement recovery code from the original managing client."</string>
@@ -1514,12 +1450,13 @@
     <string name="security_return_to_account_creation_or_recovery_to_continue_the" formatted="false">"Return to account creation or recovery to continue the original draft"</string>
     <string name="security_returning_stops_this_wait_reject_the_old_request_on" formatted="false">"Returning stops this wait. Reject the old request on the managing client, then generate a new code."</string>
     <string name="security_save_the_new_recovery_code_first_then_ask_the" formatted="false">"Save the new recovery code first, then ask the current managing client to approve transfer. The current managing client will be removed; no 48-hour wait is needed."</string>
-    <string name="security_save_the_recovery_code_offline_anyone_with_it_can" formatted="false">"Save the recovery code offline. Anyone with it can request management takeover; do not send it to others."</string>
+    <string name="security_save_the_recovery_code_offline_anyone_with_it_can" formatted="false">"Use it to recover management if the managing client is lost. Save it offline and do not share it: anyone with it can request a takeover. If both are lost, the account must be recreated."</string>
     <string name="security_saved_notify_managing_client" formatted="false">"Saved, notify managing client"</string>
     <string name="security_saved_publish_replacement" formatted="false">"Saved, publish replacement"</string>
+    <string name="security_scan_qr_code" formatted="false">"Scan QR code"</string>
     <string name="security_security_state_may_be_out_of_date_connect_and" formatted="false">"Security state may be out of date. Connect and verify again."</string>
     <string name="security_server" formatted="false">"Server"</string>
-    <string name="security_setup_token_optional_with_open_registration" formatted="false">"Setup token (optional with open registration)"</string>
+    <string name="security_setup_token_if_required_by_the_server" formatted="false">"Setup token (if required by the server)"</string>
     <string name="security_someone_is_requesting_management_takeover_with_a_recovery_code">"Someone is requesting management takeover with a recovery code. It takes effect after %1$s. Reject it now if this was not you."</string>
     <string name="security_start_over" formatted="false">"Start over"</string>
     <string name="security_stopped_waiting_reject_the_old_request_on_the_managing" formatted="false">"Stopped waiting. Reject the old request on the managing client, then generate a new pairing code."</string>
@@ -1533,7 +1470,7 @@
     <string name="security_the_local_account_unfinished_registration_and_security_operations_will" formatted="false">"The local account, unfinished registration, and security operations will be cleared. You will need to pair again or create an account. Sessions and archives on the server will remain. Operations with an unknown outcome may have succeeded; verify them on the managing client."</string>
     <string name="security_the_managing_client_cannot_be_removed_directly_transfer_management" formatted="false">"The managing client cannot be removed directly. Transfer management first."</string>
     <string name="security_the_new_recovery_code_backup_is_unconfirmed_replace_the" formatted="false">"The new recovery code backup is unconfirmed. Replace the code and save it offline immediately."</string>
-    <string name="security_the_original_creation_draft_is_preserved_continue_with_the" formatted="false">"The original creation draft is preserved. Continue with the same account. The recovery code will not be shown again; if you have no backup, replace it immediately after entering the account."</string>
+    <string name="security_the_original_device_identity_keys_and_history_are_kept_scan" formatted="false">"The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join."</string>
     <string name="security_the_original_device_identity_keys_and_history_are_preserved" formatted="false">"The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, enter its 8-digit code here, then compare four patterns to finish binding."</string>
     <string name="security_the_original_recovery_draft_is_preserved_the_new_recovery" formatted="false">"The original recovery draft is preserved. The new recovery code will not be shown again; you can still finish the original recovery without saving it. Replace it immediately after entering the account."</string>
     <string name="security_the_page_is_paused_return_to_the_foreground_to" formatted="false">"The page is paused. Return to the foreground to continue security operations."</string>
@@ -1541,6 +1478,7 @@
     <string name="security_the_public_key_may_already_be_published_abandoning_only" formatted="false">"The public key may already be published. Abandoning only clears local preparation and does not withdraw the key seen by the managing client. If transferred, this device will still verify management and renew control; keep the saved recovery code."</string>
     <string name="security_the_security_operation_s_outcome_is_unverified_continue_the" formatted="false">"The security operation’s outcome is unverified. Continue the original operation first; exiting deletes the only completion materials."</string>
     <string name="security_the_server_does_not_recognize_this_device" formatted="false">"The server does not recognize this device"</string>
+    <string name="security_the_unfinished_account_is_deleted_from_this_device" formatted="false">"The unfinished account on this device is deleted. You can create one again and get a new recovery code."</string>
     <string name="security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon" formatted="false">"The unpublished pairing draft expired. You can explicitly abandon it and start over."</string>
     <string name="security_the_unpublished_pairing_draft_was_canceled_or_its_candidate" formatted="false">"The unpublished pairing draft was canceled or its candidate changed. You can explicitly abandon it and start over."</string>
     <string name="security_this_browser_will_be_the_only_managing_client_clearing" formatted="false">"This browser will be the only managing client. Clearing site data or switching browsers loses the management key; keep the recovery code offline. Using the app for daily management is recommended."</string>
@@ -1553,6 +1491,7 @@
     <string name="security_this_device_s_clock_is_behind_the_managing_client" formatted="false">"This device’s clock is behind the managing client. Operations will be refused. Correct the system time and time zone before joining."</string>
     <string name="security_this_page_and_the_server_or_pairing_device_use" formatted="false">"This page and the server or pairing device use different versions. Refresh to update and retry."</string>
     <string name="security_this_permanently_deletes_sessions_events_and_images_on_the" formatted="false">"This permanently deletes sessions, events, and images on the relay. Local computer files are unaffected. This does not remove the device."</string>
+    <string name="security_this_server_requires_a_setup_token" formatted="false">"This server requires a setup token to create an account. Enter the correct token and try again."</string>
     <string name="security_too_many_attempts_wait_a_minute_and_retry" formatted="false">"Too many attempts. Wait a minute and retry."</string>
     <string name="security_transfer_management" formatted="false">"Transfer management"</string>
     <string name="security_transfer_result_unverified_continue_the_original_operation" formatted="false">"Transfer result unverified. Continue the original operation."</string>
@@ -1566,11 +1505,9 @@
     <string name="security_waiting_for_the_new_device_to_enter_the_pairing" formatted="false">"Waiting for the new device to enter the pairing code…"</string>
     <string name="security_waiting_for_the_successor_device_to_generate_and_save" formatted="false">"Waiting for the successor device to generate and save a recovery code"</string>
     <string name="session_abandon_fork" formatted="false">"Abandon previous fork"</string>
-    <string name="session_android_collapse_title">"Collapse %1$s"</string>
     <string name="session_android_compacted_usage">"Context compacted · %2$s%% → %1$s%%"</string>
     <string name="session_android_fork_connected" formatted="false">"Available after connecting to the server"</string>
     <string name="session_android_interrupted_by">"Interrupted (%1$s)"</string>
-    <string name="session_android_thinking" formatted="false">"Thought process"</string>
     <string name="session_approval_resolved" formatted="false">"This approval has already been handled."</string>
     <string name="session_auto_title_hint" formatted="false">"Save an empty title to restore the automatic title"</string>
     <string name="session_back_task" formatted="false">"Back to task"</string>
@@ -1583,21 +1520,19 @@
     <string name="session_context" formatted="false">"Context"</string>
     <string name="session_context_tokens">"Context %2$s / %1$s"</string>
     <string name="session_context_used">"%1$d%% used"</string>
-    <string name="session_effort_locked" formatted="false">"Reasoning effort cannot be changed while running"</string>
     <string name="session_end" formatted="false">"End"</string>
     <string name="session_end_action" formatted="false">"End session…"</string>
     <string name="session_end_note">"%1$s on %2$s will close. History is kept, and you can resume later."</string>
     <string name="session_end_title" formatted="false">"End this session?"</string>
     <string name="session_ended" formatted="false">"Session ended"</string>
     <string name="session_ended_at">"Ended %1$s"</string>
-    <string name="session_ended_message_failed" formatted="false">"A message was not sent: session ended"</string>
     <string name="session_fork" formatted="false">"Fork session"</string>
     <string name="session_fork_after_pending" formatted="false">"Available after pending items are handled"</string>
     <string name="session_fork_after_turn" formatted="false">"Available after this turn"</string>
     <string name="session_fork_expired" formatted="false">"The previous fork is unconfirmed and has expired. It will not be retried. Check the session list first."</string>
     <string name="session_fork_failed">"Could not fork: %1$s"</string>
     <string name="session_fork_unknown" formatted="false">"The previous fork is unconfirmed. Tap again to resend the same request; the computer will not fork twice."</string>
-    <string name="session_forked_from">"%2$sForked from %1$s"</string>
+    <string name="session_forked_from">"%2$s · Forked from “%1$s”"</string>
     <string name="session_forking" formatted="false">"Forking…"</string>
     <string name="session_go_terminal" formatted="false">"Go to terminal"</string>
     <plurals name="session_history_unavailable">
@@ -1624,9 +1559,9 @@
     <string name="session_max_effort">"Up to %1$s"</string>
     <string name="session_mode_changed">"Approval mode switched to %1$s"</string>
     <string name="session_mode_changed_by">"%1$s switched approval mode to %2$s"</string>
-    <string name="session_model_changed">"Switched to %1$s"</string>
+    <string name="session_model_changed">"Model switched to %1$s"</string>
     <string name="session_model_changed_by">"%1$s switched model to %2$s"</string>
-    <string name="session_model_locked" formatted="false">"Model cannot be changed while running. Choose it when starting a new session."</string>
+    <string name="session_model_locked" formatted="false">"Choose the model and reasoning effort when starting a session. They cannot be changed while it runs."</string>
     <string name="session_model_switch_failed">"Could not switch to %1$s: %2$s"</string>
     <string name="session_models_failed">"Could not load model list: %1$s"</string>
     <string name="session_more_context">"More, context %1$d%%"</string>
@@ -1661,7 +1596,6 @@
     <string name="session_settings" formatted="false">"Session settings"</string>
     <string name="session_skeleton" formatted="false">"Content too large; view or answer in the terminal"</string>
     <string name="session_split" formatted="false">"Side by side"</string>
-    <string name="session_starting_agent">"Starting %1$s on %2$s…"</string>
     <string name="session_switch_after_turn" formatted="false">"This turn is running. Change model and reasoning effort after it ends."</string>
     <string name="session_switch_connected" formatted="false">"Disconnected from server. Reconnect to switch."</string>
     <string name="session_switch_idle" formatted="false">"Can only switch while idle; applies only to this session"</string>
@@ -1670,7 +1604,7 @@
     <string name="session_terminal_changes">"%2$s terminal %1$s"</string>
     <string name="session_terminal_mode_change">"switched approval mode to %1$s"</string>
     <string name="session_terminal_model_change">"switched model to %1$s"</string>
-    <string name="session_thinking" formatted="false">"Thinking"</string>
+    <string name="session_thinking" formatted="false">"Thought process"</string>
     <string name="session_title" formatted="false">"Conversation"</string>
     <string name="session_title_label" formatted="false">"Session title"</string>
     <string name="session_try_again" formatted="false">"Try again"</string>
@@ -1687,22 +1621,17 @@
     <string name="session_view" formatted="false">"View"</string>
     <string name="settings_about" formatted="false">"About"</string>
     <string name="settings_account_quota" formatted="false">"Account quota"</string>
-    <string name="settings_account_security_title" formatted="false">"Account security"</string>
     <string name="settings_add_device_footer_hint">"To add a computer or client, open Settings › Add device on the managing client (%1$s)."</string>
     <string name="settings_add_device_item" formatted="false">"Add device"</string>
     <string name="settings_add_first_computer" formatted="false">"Add first computer"</string>
     <string name="settings_added" formatted="false">"Added"</string>
     <string name="settings_android_allow_in_settings" formatted="false">"Allow in settings"</string>
     <string name="settings_android_allow_remote_agent_to_install_apps_in_system_settings_then" formatted="false">"Allow remote-agent to install apps in system settings, then return to continue."</string>
-    <string name="settings_android_allow_the_original_computer_to_resume_value1_s_retained_sessions">"Allow the original computer to resume %1$s\'s retained sessions and images. The old identity remains revoked. Enter the pairing code on the original computer."</string>
     <string name="settings_android_already_on_the_latest_published_version" formatted="false">"Already on the latest published version"</string>
-    <string name="settings_android_attachment_storage_this_phone" formatted="false">"Attachment storage · This phone"</string>
     <string name="settings_android_cannot_connect_to_the_release_address" formatted="false">"Cannot connect to the release address"</string>
     <string name="settings_android_cannot_open_the_system_installer" formatted="false">"Cannot open the system installer."</string>
     <string name="settings_android_checking_for_updates" formatted="false">"Checking for updates…"</string>
-    <string name="settings_android_clean_up_reclaimable_images" formatted="false">"Clean up reclaimable images?"</string>
     <string name="settings_android_code_paths_commands_and_terminal" formatted="false">"Code, paths, commands, and terminal"</string>
-    <string name="settings_android_compare_these_4_patterns_on_the_new_device_and_confirm" formatted="false">"Compare these 4 patterns on the new device and confirm there. It can join after confirmation. You can leave this page while waiting."</string>
     <string name="settings_android_core_libraries_bsd_3_clause" formatted="false">"Core libraries · BSD-3-Clause"</string>
     <string name="settings_android_core_protobuf_encoding" formatted="false">"Protobuf encoding for the shared core"</string>
     <string name="settings_android_could_not_check_for_updates_value1">"Could not check for updates: %1$s"</string>
@@ -1726,47 +1655,30 @@
     <string name="settings_android_invalid_release_information_format" formatted="false">"Invalid release information format"</string>
     <string name="settings_android_later" formatted="false">"Later"</string>
     <string name="settings_android_latin_text_and_numbers_in_the_interface" formatted="false">"Latin text and numbers in the interface"</string>
-    <string name="settings_android_new_computer" formatted="false">"New computer"</string>
-    <string name="settings_android_new_device" formatted="false">"New device"</string>
-    <string name="settings_android_new_device_joined" formatted="false">"New device joined"</string>
     <string name="settings_android_new_version_value1">"New version %1$s"</string>
     <string name="settings_android_new_version_value1_available">"New version %1$s available"</string>
     <string name="settings_android_open_source_licenses" formatted="false">"Open source licenses"</string>
-    <string name="settings_android_pairing_qr_code" formatted="false">"Pairing QR code"</string>
     <string name="settings_android_pending_and_unconfirmed_attachments" formatted="false">"Pending and unconfirmed attachments"</string>
     <string name="settings_android_recovery_code_qr_code" formatted="false">"Recovery code QR code"</string>
     <string name="settings_android_release_information_is_missing_value1">"Release information is missing %1$s"</string>
     <string name="settings_android_release_protocol_is_not_a_number" formatted="false">"Release protocol is not a number"</string>
     <string name="settings_android_release_size_is_not_a_number" formatted="false">"Release size is not a number"</string>
     <string name="settings_android_release_versioncode_is_not_a_number" formatted="false">"Release versionCode is not a number"</string>
-    <string name="settings_android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced" formatted="false">"Remove reclaimable originals and cache. Large images not yet synced will show previews only. Originals queued or in use, and session history, are kept."</string>
-    <string name="settings_android_requests_to_join" formatted="false">" requests to join"</string>
     <string name="settings_android_sarasa_fixed_sc_symbol_subset" formatted="false">"Sarasa Fixed SC (symbol subset)"</string>
-    <string name="settings_android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending" formatted="false">"Sessions end automatically after prolonged inactivity (not running, no pending actions, and no terminal input). You can resume at any time; chat history is kept."</string>
     <string name="settings_android_terminal_symbols" formatted="false">"Terminal symbols"</string>
     <string name="settings_android_the_downloaded_file_is_not_an_installation_package" formatted="false">"The downloaded file is not an installation package"</string>
     <string name="settings_android_the_downloaded_package_does_not_match_the_release_information" formatted="false">"The downloaded package does not match the release information"</string>
     <string name="settings_android_the_downloaded_package_is_not_remote_agent" formatted="false">"The downloaded package is not remote-agent"</string>
-    <string name="settings_android_the_phone_clock_is_ahead_of_the_server_remote_control" formatted="false">"The phone clock is ahead of the server. Remote control is paused. Correct the time in system settings."</string>
     <string name="settings_android_the_system_could_not_install_this_package" formatted="false">"The system could not install this package."</string>
     <string name="settings_android_the_system_will_confirm_installation_after_downloading_the_first_time" formatted="false">"The system will confirm installation after downloading. The first time, you will be asked to allow remote-agent to install apps."</string>
     <string name="settings_android_this_computer_is_outside_the_current_trusted_directory_check_the" formatted="false">"This computer is outside the current trusted directory. Check the receipt for its revocation status"</string>
     <string name="settings_android_this_release_changes_the_protocol_after_installing_also_update_remote" formatted="false">"This release changes the protocol. After installing, also update remote-agent on the computer to continue."</string>
-    <string name="settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained" formatted="false">"To resume a removed computer\'s sessions, open its retained archive and choose “Rejoin and resume sessions”."</string>
-    <string name="settings_android_unknown" formatted="false">"Unknown"</string>
     <string name="settings_android_update" formatted="false">"Update"</string>
-    <string name="settings_android_value1_approval_mode">"%1$s · Approval mode"</string>
-    <string name="settings_android_value1_default_model_for_new_sessions">"%1$s · Default model for new sessions"</string>
-    <string name="settings_android_value1_is_offline_connect_to_read_and_edit_new_session">"%1$s is offline. Connect to read and edit new-session defaults"</string>
     <string name="settings_android_version" formatted="false">"Version"</string>
     <string name="settings_android_viewing_cache" formatted="false">"Viewing cache"</string>
-    <string name="settings_android_waiting_for_a_new_device" formatted="false">"Waiting for a new device…"</string>
-    <string name="settings_android_waiting_for_the_new_device_to_confirm" formatted="false">"Waiting for the new device to confirm…"</string>
     <string name="settings_appearance" formatted="false">"Appearance"</string>
     <string name="settings_approval_timeout" formatted="false">"Approval timeout"</string>
     <string name="settings_attachment_storage" formatted="false">"Attachment storage"</string>
-    <string name="settings_attachments_are_stored_on_this_computer_session_files_remain" formatted="false">"Attachments are stored on this computer. Session files remain until the session ends; images being sent or used in execution are not cleared. The preview cache is limited to 150 MiB and reclaimed automatically."</string>
-    <string name="settings_automatically_end_idle_sessions" formatted="false">"End idle sessions"</string>
     <string name="settings_can_clear">"Can clear %1$s"</string>
     <string name="settings_can_free">"Can free %1$s"</string>
     <string name="settings_cannot_sign_in_to_the_relay_right_now" formatted="false">"Cannot sign in to the relay right now"</string>
@@ -1776,24 +1688,18 @@
     <string name="settings_clear_settings" formatted="false">"Clear"</string>
     <string name="settings_clears_reclaimable_originals_previews_and_unsynced_large_image_cache" formatted="false">"Clears reclaimable originals, previews, and unsynced large image cache. Queued and active originals, session files, and history remain; unsynced large images will show only previews."</string>
     <string name="settings_cli_disabled" formatted="false">"Disabled"</string>
-    <string name="settings_cli_disabled_explanation" formatted="false">"When disabled, hidden from new tasks, schedules, quota, and usage &amp; speed; earlier sessions and history stay available."</string>
     <string name="settings_cli_enable_on_computer" formatted="false">"Enable on this computer"</string>
     <string name="settings_cli_installed_version" formatted="false">"Installed version"</string>
     <string name="settings_cli_new_project_defaults_footer" formatted="false">"Used when a new project starts its first session; existing projects keep their last model and mode."</string>
     <string name="settings_cli_sheet_effort" formatted="false">"Reasoning effort"</string>
     <string name="settings_cli_sheet_mode" formatted="false">"Approval mode"</string>
     <string name="settings_cli_sheet_model" formatted="false">"Model"</string>
-    <string name="settings_cli_switches_a11y_locked">"%1$s, version %2$s, on, locked: keep at least one on"</string>
-    <string name="settings_cli_switches_a11y_row">"%1$s, version %3$s, %2$s"</string>
     <string name="settings_cli_switches_conflict" formatted="false">"Another client updated enabled CLIs; synced to the latest state"</string>
     <string name="settings_cli_switches_footer" formatted="false">"Disabled CLIs are hidden from new tasks, schedules, quota, and usage &amp; speed. Existing sessions and history remain available."</string>
     <string name="settings_cli_switches_keep_one" formatted="false">"Keep at least one on"</string>
     <string name="settings_cli_switches_lease_expired_footer" formatted="false">"Remote control is paused; renew on the managing device to make changes."</string>
     <string name="settings_cli_switches_offline_reason">"%1$s is offline. Showing the last synced state"</string>
-    <string name="settings_cli_switches_state_off" formatted="false">"off"</string>
-    <string name="settings_cli_switches_state_on" formatted="false">"on"</string>
     <string name="settings_cli_switches_update_error">"Could not update enabled CLIs: %1$s"</string>
-    <string name="settings_cli_unverified_badge" formatted="false">"Unverified"</string>
     <string name="settings_cli_unverified_short" formatted="false">"Unverified"</string>
     <string name="settings_client_name" formatted="false">"Client name"</string>
     <string name="settings_clients_add_client" formatted="false">"Add client"</string>
@@ -1826,7 +1732,6 @@
     <string name="settings_enable" formatted="false">"Enable"</string>
     <string name="settings_enable_security_notifications" formatted="false">"Turn on"</string>
     <string name="settings_exit_and_delete_local_keys" formatted="false">"Exit and delete local keys…"</string>
-    <string name="settings_follow_configuration">"Follow %1$s configuration"</string>
     <string name="settings_header_subtitle_pair">"%1$s · %2$s"</string>
     <string name="settings_how_to_enable" formatted="false">"How to enable"</string>
     <string name="settings_idle_close_off" formatted="false">"Off"</string>
@@ -1835,7 +1740,7 @@
     <string name="settings_ios_unsure_whether_the_computer_saved_this_change_reload_to" formatted="false">"Unsure whether the computer saved this change. Reload to use the computer’s settings."</string>
     <string name="settings_iphone_push_help" formatted="false">"On iPhone, add to Home Screen and open from there to receive push notifications: in Safari, tap Share, choose Add to Home Screen, then open its icon."</string>
     <string name="settings_last_used" formatted="false">"Last used"</string>
-    <string name="settings_less_than_0_1_mib" formatted="false">"Less than 0.1 MiB"</string>
+    <string name="settings_less_than_0_1_mib" formatted="false">"Less than 0.1 MB"</string>
     <string name="settings_licenses_view_full" formatted="false">"View text"</string>
     <string name="settings_licenses_web_fonts_title" formatted="false">"Fonts"</string>
     <string name="settings_licenses_web_icons_title" formatted="false">"Icons"</string>
@@ -1850,9 +1755,8 @@
     <string name="settings_machine_sub_version_mismatch_client" formatted="false">"Protocol mismatch; update this app"</string>
     <string name="settings_managing_client" formatted="false">"Managing client"</string>
     <string name="settings_name" formatted="false">"Name"</string>
-    <string name="settings_names_sync_encrypted_the_server_cannot_read_them_leave" formatted="false">"Names sync encrypted; the server cannot read them. Leave blank for the default name."</string>
+    <string name="settings_names_sync_encrypted" formatted="false">"Names sync encrypted; the server cannot read them"</string>
     <string name="settings_new_project_defaults" formatted="false">"New project defaults"</string>
-    <string name="settings_new_project_defaults_settings">"New project defaults · %1$s"</string>
     <string name="settings_no_computers_yet" formatted="false">"No computers yet."</string>
     <string name="settings_no_record" formatted="false">"No record"</string>
     <string name="settings_nothing_to_clear" formatted="false">"Nothing to clear"</string>
@@ -1898,6 +1802,7 @@
     <string name="settings_running_send_steer" formatted="false">"Send now"</string>
     <string name="settings_runs_on" formatted="false">"Runs on"</string>
     <string name="settings_save_error">"Could not save: %1$s"</string>
+    <string name="settings_saving_blank_uses_the_default_name" formatted="false">"Saving blank uses the default name"</string>
     <string name="settings_scheduled_task_results" formatted="false">"Scheduled task results"</string>
     <string name="settings_section_account_and_devices" formatted="false">"Account &amp; devices"</string>
     <string name="settings_section_coding_clis" formatted="false">"Coding CLIs"</string>
@@ -1922,7 +1827,6 @@
     <string name="settings_storage_legend_preview" formatted="false">"Preview cache"</string>
     <string name="settings_storage_legend_reserve" formatted="false">"Emergency reserve"</string>
     <string name="settings_storage_legend_uploaded" formatted="false">"Uploaded"</string>
-    <string name="settings_storage_limit" formatted="false">"Storage limit"</string>
     <string name="settings_storage_limit_headline">"Limit %1$s"</string>
     <string name="settings_storage_limit_row" formatted="false">"Storage limit"</string>
     <string name="settings_storage_page_footer" formatted="false">"Attachments stay on this computer; clearing frees reclaimable originals and preview cache while keeping files used by live sessions."</string>
@@ -1940,10 +1844,8 @@
     <string name="settings_this_device_was_removed_from_the_account" formatted="false">"This device was removed from the account"</string>
     <string name="settings_timeout_footer" formatted="false">"Unanswered approval requests are denied automatically after this time."</string>
     <string name="settings_times_are_shown_in_beijing_time_quotas_belong_to" formatted="false">"Times are shown in Beijing time. Quotas belong to the CLI’s signed-in account; other usage on that account may also count."</string>
-    <string name="settings_unanswered_approvals_are_denied_after_this_time" formatted="false">"Unanswered approvals are denied after this time"</string>
     <string name="settings_unfinished_pairing" formatted="false">"Unfinished pairing"</string>
     <string name="settings_unnamed" formatted="false">"Unnamed"</string>
-    <string name="settings_unverified" formatted="false">"Unverified · "</string>
     <string name="settings_up_to_date" formatted="false">"Up to date"</string>
     <string name="settings_uploaded_images_and_files" formatted="false">"Uploaded images and files"</string>
     <string name="settings_uploading">"Uploading %1$s"</string>
@@ -2004,7 +1906,7 @@
     <string name="shared_file_reason_disk_full" formatted="false">"phone storage is full"</string>
     <string name="shared_file_reason_unknown" formatted="false">"Unknown error"</string>
     <string name="shared_file_storage_received_files" formatted="false">"Received files"</string>
-    <string name="shared_file_subtitle_cleaned" formatted="false">"Session ended, file cleaned up"</string>
+    <string name="shared_file_subtitle_cleaned" formatted="false">"No longer on the computer"</string>
     <string name="shared_file_subtitle_downloading">"%1$s / %2$s"</string>
     <string name="shared_file_subtitle_downloading_eta">"%1$s / %3$s · ~%2$s left"</string>
     <string name="shared_file_subtitle_failed">"Couldn\'t download, %1$s"</string>
@@ -2109,7 +2011,6 @@
     <string name="time_weekday_wed">"Wed"</string>
     <string name="time_year_month_group">"%2$d/%1$d"</string>
     <string name="time_yesterday" formatted="false">"Yesterday"</string>
-    <string name="tools_android_background_label">"%1$s (background)"</string>
     <string name="tools_android_collapsed" formatted="false">"Collapsed"</string>
     <string name="tools_android_edit" formatted="false">"Edit"</string>
     <string name="tools_background" formatted="false">"Running in background"</string>

@@ -60,11 +60,6 @@
     "reason": "稳定的内部选项/列表键、测试定位标记或星期代码；仅用于身份/状态，不向用户显示。词法扫描器在移除邻近文案后把它识别为显示文字。"
   },
   {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/NewTaskModels.kt",
-    "literal": "standard",
-    "reason": "上下文窗口选择的稳定内部代码，用于选择标准窗口；显示标签独立翻译，不以文案判断状态。"
-  },
-  {
     "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/Project.kt",
     "literal": "machine",
     "reason": "项目设置子页的稳定路由代码，用于选择电脑页面，不显示给用户；提取附近文案后被词法扫描器误判。"
@@ -145,11 +140,6 @@
     "reason": "CSS class for file attachment layout, never rendered as text; lexical presentation sink false positive."
   },
   {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/ComposeBox.kt",
-    "literal": "attach",
-    "reason": "Internal composer popup discriminator; never displayed."
-  },
-  {
     "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/DarkCard.kt",
     "literal": "deny:${a.approvalId}",
     "reason": "Internal remember/saveable key for approval denial input; never displayed."
@@ -188,11 +178,6 @@
     "path": "android/core/src/main/kotlin/io/github/lewin671/remoteagent/core/Model.kt",
     "literal": "MCP",
     "reason": "Native tool protocol/brand identifier, preserved verbatim."
-  },
-  {
-    "path": "ios/RemoteAgent/UI/Design/Rows.swift",
-    "literal": "repeat",
-    "reason": "SF Symbol identifier for a repeating scheduled task; never displayed as text."
   },
   {
     "path": "ios/RemoteAgent/UI/Session/ChatRowViews.swift",
@@ -298,6 +283,11 @@
     "path": "ios/RemoteAgent/UI/Schedules/ScheduleTimingSheet.swift",
     "literal": "wed",
     "reason": "语言无关的星期选择代码，交给生成的 weekday selector；不是显示文案。"
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Schedules/ScheduleDetailScreen.swift",
+    "literal": "([0-9年月日/.,\\-]+)\\s+(\\d{1,2}:\\d{2})",
+    "reason": "匹配已生成的日期和时间、让它们不在中间断行的正则；不是显示文案。"
   },
   {
     "path": "ios/RemoteAgentCore/Sources/RACore/Agents.swift",
@@ -1616,37 +1606,12 @@
   },
   {
     "path": "web/src/views/Home.tsx",
-    "literal": "__all__",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
     "literal": "pv",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
     "path": "web/src/views/Home.tsx",
-    "literal": "tasks",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
     "literal": "tail",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": "sessions",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": " last",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": "home-note",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
@@ -1666,42 +1631,12 @@
   },
   {
     "path": "web/src/views/Home.tsx",
-    "literal": "0) return",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
     "literal": "; return",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
     "path": "web/src/views/Home.tsx",
-    "literal": "hot",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": "tc",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": "plist",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
     "literal": "edge-b",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": "chev",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Home.tsx",
-    "literal": "sess",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
@@ -1776,11 +1711,6 @@
   },
   {
     "path": "web/src/views/NewSession.tsx",
-    "literal": "ck",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/NewSession.tsx",
     "literal": "${projectKey}/${machineId}/${agent}",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
@@ -1847,11 +1777,6 @@
   {
     "path": "web/src/views/Projects.tsx",
     "literal": "mono",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/Projects.tsx",
-    "literal": "err",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
@@ -2001,11 +1926,6 @@
   },
   {
     "path": "web/src/views/Composer.tsx",
-    "literal": "Enter",
-    "reason": "KeyboardEvent.key identifier, never displayed."
-  },
-  {
-    "path": "web/src/views/Composer.tsx",
     "literal": "(); const [sendMenu, setSendMenu] = useState(defaultSendMenu); const hold = useRef",
     "reason": "Lexical JSX scanner false positive: TypeScript type arguments or code between angle brackets, not rendered text."
   },
@@ -2022,16 +1942,6 @@
   {
     "path": "web/src/views/Dock.tsx",
     "literal": "${sid}|${dock.itemId}|${what}",
-    "reason": "Interpolated composite label built solely from pre-localized i18n segments or dock keys."
-  },
-  {
-    "path": "web/src/views/Dock.tsx",
-    "literal": "${title} · ${agentName}",
-    "reason": "Interpolated composite label built solely from pre-localized i18n segments or dock keys."
-  },
-  {
-    "path": "web/src/views/Dock.tsx",
-    "literal": "${title}${timeText ? \" · \" + timeText : \"\"}",
     "reason": "Interpolated composite label built solely from pre-localized i18n segments or dock keys."
   },
   {
@@ -2135,19 +2045,9 @@
     "reason": "CSS class name, never rendered as user-visible text."
   },
   {
-    "path": "web/src/views/session/SessionTimelineRow.tsx",
-    "literal": "muted",
-    "reason": "CSS class name, never rendered as user-visible text."
-  },
-  {
     "path": "web/src/views/Session.tsx",
     "literal": "turnEnd",
     "reason": "Protobuf oneof case discriminant string, never displayed."
-  },
-  {
-    "path": "web/src/views/session/SessionTimelineRow.tsx",
-    "literal": "sep",
-    "reason": "CSS class name, never rendered as user-visible text."
   },
   {
     "path": "web/src/views/session/SessionTimelineRow.tsx",
@@ -2351,11 +2251,6 @@
   },
   {
     "path": "web/src/views/Schedules.tsx",
-    "literal": "sm",
-    "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
     "literal": "(null); const [menuOpen, setMenuOpen] = useState(false); const isSelected = item.selected || selected; const time = str(item.timeText), lead = str(item.lead), preview = str(item.preview), meta = str(item.metadata); const run = item.activeRun, look = ROW[item.group]; const canMark = !!item.actions?.canMarkRead || !!item.actions?.canMarkUnread; return (",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
@@ -2387,21 +2282,6 @@
   {
     "path": "web/src/views/Schedules.tsx",
     "literal": "whl",
-    "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "check",
-    "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "chev",
-    "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "dir",
     "reason": "Technical non-UI literal (CSS class, Banner variant, or RPC error/conflict code) matched by i18n scanner lookback."
   },
   {
@@ -2462,11 +2342,6 @@
   {
     "path": "web/src/views/Schedules.tsx",
     "literal": "; return (",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "= [ [ScheduleIntervalUnit.SECONDS, t(\"schedule.android_seconds\")], [ScheduleIntervalUnit.MINUTES, t(\"schedule.android_minutes\")], [ScheduleIntervalUnit.HOURS, t(\"schedule.android_hours\")], [ScheduleIntervalUnit.DAYS, t(\"schedule.android_days\")], ]; return (",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
   {
@@ -2885,11 +2760,6 @@
     "reason": "Android XML style attribute value for light windowBackground splash color, not user-facing text."
   },
   {
-    "path": "android/app/src/main/res/values-night/themes.xml",
-    "literal": "#FF0C0C0E",
-    "reason": "Android XML style attribute value for dark windowBackground splash color, not user-facing text."
-  },
-  {
     "path": "web/src/markdown.tsx",
     "literal": "‐-‧ -〿＀-￯]+)|(\\$\\$?|\\\\\\[|\\\\\\()/gu; const spanCache = new Map",
     "reason": "Lexical JSX scanner false positive: TypeScript generic type arguments between angle brackets, not rendered text."
@@ -3115,6 +2985,11 @@
     "reason": "Internal Jetpack Compose animation debug label, never rendered as UI text."
   },
   {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/Kit.kt",
+    "literal": "$value\\n$tail",
+    "reason": "Punctuation template joining already-localized text and device/model names; no untranslated copy."
+  },
+  {
     "path": "web/src/Workspace.tsx",
     "literal": "; else if (kind === \"settings\" && arg === \"clients\") page =",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
@@ -3181,17 +3056,7 @@
   },
   {
     "path": "web/src/views/MachineSettings.tsx",
-    "literal": " locked",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
     "literal": "(); const [directOpen, setDirectOpen] = useState(directOpenDefault); const [runtimeSheet, setRuntimeSheet] = useState",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": ") : !cli.enabled ? (",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
   {
@@ -3241,27 +3106,7 @@
   },
   {
     "path": "web/src/views/MachineSettings.tsx",
-    "literal": "cli-sh-ttl",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": "err",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": "gf",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
     "literal": "grp",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": "grp cli-sw-grp",
     "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
   },
   {
@@ -3286,27 +3131,12 @@
   },
   {
     "path": "web/src/views/MachineSettings.tsx",
-    "literal": "radiogroup",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
     "literal": "ring-svg",
     "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
   },
   {
     "path": "web/src/views/MachineSettings.tsx",
     "literal": "row",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": "row cli-sw-row",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": "row help",
     "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
   },
   {
@@ -3323,11 +3153,6 @@
     "path": "web/src/views/MachineSettings.tsx",
     "literal": "v.agent === activeCliAgent) : undefined; return (",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": "warn",
-    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
   },
   {
     "path": "web/src/views/Projects.tsx",
@@ -3363,11 +3188,6 @@
     "path": "web/src/views/Settings.tsx",
     "literal": "button",
     "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
-  },
-  {
-    "path": "web/src/views/MachineSettings.tsx",
-    "literal": ") : !vm.online ? (",
-    "reason": "TypeScript/JSX 语法结构片段（箭头函数与三元表达式符号之间的代码），并非用户可见文案；词法扫描器按 >...< 误判。"
   },
   {
     "path": "web/src/views/Settings.tsx",
@@ -3457,11 +3277,6 @@
   {
     "path": "web/src/views/session/SessionTimelineRow.tsx",
     "literal": "tx",
-    "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
-  },
-  {
-    "path": "web/src/views/session/SessionTimelineRow.tsx",
-    "literal": "notifyReceipt",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
   {
@@ -4265,6 +4080,21 @@
     "reason": "Lexical JSX scanner false positive: TypeScript statements between generic `>` and JSX `<`, not rendered text."
   },
   {
+    "path": "web/src/views/Dock.tsx",
+    "literal": "hot",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/Dock.tsx",
+    "literal": "page dpage",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/Dock.tsx",
+    "literal": "pending-content",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
     "path": "web/src/views/MachineStatus.tsx",
     "literal": "ms-sec",
     "reason": "CSS class name ('ms-sec'), never displayed to users."
@@ -4311,11 +4141,6 @@
   },
   {
     "path": "web/src/views/Usage.tsx",
-    "literal": "na",
-    "reason": "CSS class name ('na') for empty metric cells, never displayed to users."
-  },
-  {
-    "path": "web/src/views/Usage.tsx",
     "literal": "26 ? 2 : 3; const barInnerH = barH - topPad; const a11yLabel = renderText(vm.chartsA11yLabel, locale); const noSampleA11y = t(\"usage.no_sample_a11y\", undefined, locale); return (",
     "reason": "Lexical JSX scanner false positive: TypeScript statements between `>` and JSX `<`, not rendered text."
   },
@@ -4342,11 +4167,6 @@
   {
     "path": "web/src/views/SharedFiles.tsx",
     "literal": "sf-tile thumb",
-    "reason": "Internal state, CSS class, attribute value or React key; never rendered as text."
-  },
-  {
-    "path": "web/src/views/SharedFiles.tsx",
-    "literal": "sf-mi",
     "reason": "Internal state, CSS class, attribute value or React key; never rendered as text."
   },
   {
@@ -4845,6 +4665,16 @@
     "reason": "JSX lexical scan false positive spanning TypeScript arrow function and useRef generic; code statement, not UI copy."
   },
   {
+    "path": "web/src/sheets.tsx",
+    "literal": "fl",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/sheets.tsx",
+    "literal": "mi",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
     "path": "web/src/views/ApprovalCard.tsx",
     "literal": "); const denyBusy = cmdBusy; const denyFailed = !!cmdError; const canSubmitDeny = !lockedProp && !cmdBusy && (!cmdError || !!command?.canRetry || !!command?.canAbandon); const actions = (",
     "reason": "JSX lexical scan false positive spanning TypeScript statements between JSX blocks; not UI copy."
@@ -5245,9 +5075,9 @@
     "reason": "SF Symbol icon name passed to Label(systemImage:), never displayed as text."
   },
   {
-    "path": "ios/RemoteAgent/UI/Schedules/ScheduleConfigSheet.swift",
-    "literal": "Orchestrator",
-    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+    "path": "ios/RemoteAgent/UI/Project/NewTaskModelPicker.swift",
+    "literal": "orch-role-editor",
+    "reason": "Test tag or accessibility identifier used only by UI tests; never shown or read out."
   },
   {
     "path": "ios/RemoteAgent/UI/Schedules/ScheduleConfigSheet.swift",
@@ -5271,13 +5101,23 @@
   },
   {
     "path": "web/src/views/MachineSettings.tsx",
-    "literal": "button",
-    "reason": "HTML button type attribute value, never displayed to users."
+    "literal": "effort",
+    "reason": "Internal page, focus or role key compared in code; the visible title comes from the message source."
   },
   {
     "path": "web/src/views/MachineSettings.tsx",
-    "literal": "choice-back",
-    "reason": "CSS class name, never displayed to users."
+    "literal": "mode",
+    "reason": "Internal page, focus or role key compared in code; the visible title comes from the message source."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": "model",
+    "reason": "Internal page, focus or role key compared in code; the visible title comes from the message source."
+  },
+  {
+    "path": "web/src/views/MachineSettings.tsx",
+    "literal": "preset",
+    "reason": "Internal page, focus or role key compared in code; the visible title comes from the message source."
   },
   {
     "path": "web/src/views/NewSession.tsx",
@@ -5290,29 +5130,29 @@
     "reason": "CSS class name for trailing chevron icon, never displayed to users."
   },
   {
+    "path": "web/src/views/NewSession.tsx",
+    "literal": "n-${n.kind}-${idx}",
+    "reason": "React key, never rendered as text."
+  },
+  {
+    "path": "web/src/views/NewSession.tsx",
+    "literal": "off",
+    "reason": "State name of the status dot (a CSS class), never rendered as text."
+  },
+  {
+    "path": "web/src/views/NewSession.tsx",
+    "literal": "online",
+    "reason": "State name of the status dot (a CSS class), never rendered as text."
+  },
+  {
     "path": "web/src/views/NewTaskModels.tsx",
     "literal": "Orchestrator",
     "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
   },
   {
     "path": "web/src/views/NewTaskModels.tsx",
-    "literal": "orch-pair",
-    "reason": "CSS class name, never displayed to users."
-  },
-  {
-    "path": "web/src/views/NewTaskModels.tsx",
     "literal": ") : m.checked ? (",
     "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
-  },
-  {
-    "path": "web/src/views/NewTaskModels.tsx",
-    "literal": "orch-sub",
-    "reason": "CSS class name, never displayed to users."
-  },
-  {
-    "path": "web/src/views/NewTaskModels.tsx",
-    "literal": "hint orch-note",
-    "reason": "CSS class name, never displayed to users."
   },
   {
     "path": "web/src/views/NewTaskModels.tsx",
@@ -5335,14 +5175,29 @@
     "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
   },
   {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "Orchestrator",
-    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "hint",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "orch",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "planner",
+    "reason": "Internal page, focus or role key compared in code; the visible title comes from the message source."
+  },
+  {
+    "path": "web/src/views/NewTaskModels.tsx",
+    "literal": "tablist",
+    "reason": "ARIA role or HTML attribute value, never rendered as text."
   },
   {
     "path": "web/src/views/Schedules.tsx",
-    "literal": ": selected ?",
-    "reason": "Lexical JSX scanner false positive: TypeScript conditional expression between angle brackets, not rendered text."
+    "literal": "Orchestrator",
+    "reason": "Proper model family name from Antigravity CLI, intentionally not translated."
   },
   {
     "path": "web/src/views/Schedules.tsx",
@@ -5356,8 +5211,38 @@
   },
   {
     "path": "web/src/views/Schedules.tsx",
-    "literal": "choice-back",
-    "reason": "CSS class name, never displayed to users."
+    "literal": ": hint ?",
+    "reason": "Lexical JSX scanner false positive: TypeScript expression between angle brackets, not a rendered text node."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "body schedule-body",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "full even",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "grp schedule-what",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "label",
+    "reason": "CSS class name, never rendered as user-visible text."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "mode",
+    "reason": "Internal page, focus or role key compared in code; the visible title comes from the message source."
+  },
+  {
+    "path": "web/src/views/Schedules.tsx",
+    "literal": "schedule-body",
+    "reason": "CSS class name, never rendered as user-visible text."
   },
   {
     "path": "internal/usagestats/query.go",
@@ -5525,14 +5410,9 @@
     "reason": "Internal ComposerPicker slot key (send), never displayed to users."
   },
   {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/PendingTray.kt",
-    "literal": "pending-dot",
-    "reason": "Compose animation debug label, never displayed to users."
-  },
-  {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/PendingTray.kt",
-    "literal": "pending-dot-alpha",
-    "reason": "Compose animation debug label, never displayed to users."
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/ComposeBox.kt",
+    "literal": "attach-menu-card",
+    "reason": "Test tag or accessibility identifier used only by UI tests; never shown or read out."
   },
   {
     "path": "clientcore/screens/session_tray.go",
@@ -5938,5 +5818,45 @@
     "path": "ios/RemoteAgent/UI/Session/SessionSamples.swift",
     "literal": "重构 API 层与全量回归检查",
     "reason": "DEBUG-only demo fixture data (sample sessions and file cards for screenshots and UI tests); not compiled into release builds and never shown as product copy."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Join/AuthoritySetupScreen.swift",
+    "literal": "XXXX-XXXX-…",
+    "reason": "The shape of a recovery code, the same in every language; not product copy."
+  },
+  {
+    "path": "web/src/views/AuthoritySetup.tsx",
+    "literal": "XXXX-XXXX-…",
+    "reason": "The shape of a recovery code, the same in every language; not product copy."
+  },
+  {
+    "path": "web/src/views/Security.tsx",
+    "literal": "XXXX-XXXX-…",
+    "reason": "The shape of a recovery code, the same in every language; not product copy."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/ChatImages.kt",
+    "literal": "+$count",
+    "reason": "A number over the last picture of a row; no words."
+  },
+  {
+    "path": "ios/RemoteAgent/UI/Session/ChatImages.swift",
+    "literal": "+\\(count)",
+    "reason": "A number over the last picture of a row; no words."
+  },
+  {
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/DirectConnection.kt",
+    "literal": "direct-words",
+    "reason": "Compose animation label for tooling; never shown."
+  },
+  {
+    "path": "web/src/ui.tsx",
+    "literal": "done",
+    "reason": "ARIA role or HTML attribute value, never rendered as text."
+  },
+  {
+    "path": "web/src/ui.tsx",
+    "literal": "loading-row",
+    "reason": "CSS class name, never rendered as user-visible text."
   }
 ]

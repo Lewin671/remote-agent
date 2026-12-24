@@ -16,25 +16,6 @@
     "zh-CN": "放弃上次的分叉"
   },
   {
-    "en": "Collapse {title}",
-    "key": "session.android_collapse_title",
-    "notes": "Android 批次 B：Chat.kt 的现有显示文案，保留原中文措辞与标点。参数：title 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "title": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "收起{title}"
-  },
-  {
     "en": "Context compacted · {before}% → {after}%",
     "key": "session.android_compacted_usage",
     "notes": "Android 批次 B：Chat.kt 的现有显示文案，保留原中文措辞与标点。参数：before 为显示值/原始内容，不翻译用户或 CLI 内容；after 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
@@ -116,20 +97,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "已中断（{origin}）"
-  },
-  {
-    "en": "Thought process",
-    "key": "session.android_thinking",
-    "notes": "Android 批次 B：Chat.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "思考过程"
   },
   {
     "en": "This approval has already been handled.",
@@ -343,22 +310,6 @@
     "zh-CN": "已用 {percent}%"
   },
   {
-    "en": "Reasoning effort cannot be changed while running",
-    "key": "session.effort_locked",
-    "notes": "会话页的可视状态、历史提示或操作标签。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "运行中不能换推理强度"
-  },
-  {
     "en": "End",
     "key": "session.end",
     "notes": "会话页的可视状态、历史提示或操作标签。按钮/菜单项，描述该操作。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
@@ -469,22 +420,6 @@
     "zh-CN": "{time} 结束"
   },
   {
-    "en": "A message was not sent: session ended",
-    "key": "session.ended_message_failed",
-    "notes": "会话页的可视状态、历史提示或操作标签。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "有一条消息没发出去：会话已结束"
-  },
-  {
     "en": "Fork session",
     "key": "session.fork",
     "notes": "会话页的可视状态、历史提示或操作标签。按钮/菜单项，描述该操作。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
@@ -586,7 +521,7 @@
     "zh-CN": "上次的分叉结果不确定。再点会重发同一个请求，电脑收到过就不会再分叉一次"
   },
   {
-    "en": "{time}Forked from {source}",
+    "en": "{time} · Forked from “{source}”",
     "key": "session.forked_from",
     "notes": "会话页顶栏、菜单、历史行或恢复卡。分叉历史行；time 为日期时间（无时间为空），source 为会话链接槽位。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：source 为源会话链接的富文本槽位；time 为已按当前界面语言格式化的本地时间。",
     "params": {
@@ -608,7 +543,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "{time} 分叉自{source}"
+    "zh-CN": "{time} · 分叉自「{source}」"
   },
   {
     "en": "Forking…",
@@ -758,25 +693,6 @@
     "zh-CN": "{agent} 的回复"
   },
   {
-    "en": "Collapse {title}",
-    "key": "session.ios_collapse_title",
-    "notes": "ChatRowViews.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：title 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "title": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "收起{title}"
-  },
-  {
     "en": "Collapsed",
     "key": "session.ios_collapsed",
     "notes": "ChatRowViews.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
@@ -821,20 +737,6 @@
     "zh-CN": "展开"
   },
   {
-    "en": "Go to latest message",
-    "key": "session.ios_latest",
-    "notes": "ChatPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "回到最新消息"
-  },
-  {
     "en": "Message text",
     "key": "session.ios_message_text",
     "notes": "MessageTextSelection.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
@@ -847,20 +749,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "消息文字"
-  },
-  {
-    "en": "Reasoning",
-    "key": "session.ios_reasoning",
-    "notes": "ChatRowViews.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "思考过程"
   },
   {
     "en": "{agent} replied",
@@ -908,20 +796,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "长按文字，再拖动两端选择要复制的内容"
-  },
-  {
-    "en": "Title",
-    "key": "session.ios_title_field",
-    "notes": "SessionSheets.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "会话标题"
   },
   {
     "en": {
@@ -1089,7 +963,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "模式切换到 {value}"
+    "zh-CN": "审批模式切换到「{value}」"
   },
   {
     "en": "{origin} switched approval mode to {value}",
@@ -1114,10 +988,10 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "{origin} 将模式切到 {value}"
+    "zh-CN": "{origin} 把审批模式切到「{value}」"
   },
   {
-    "en": "Switched to {value}",
+    "en": "Model switched to {value}",
     "key": "session.model_changed",
     "notes": "会话页顶栏、菜单、历史行或恢复卡。历史设置变更，value 用加粗槽位显示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：value 为已有加粗节点的富文本槽位，不显示花括号。",
     "params": {
@@ -1135,7 +1009,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "切换到 {value}"
+    "zh-CN": "模型切换到 {value}"
   },
   {
     "en": "{origin} switched model to {value}",
@@ -1160,12 +1034,12 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "{origin} 将模型切到 {value}"
+    "zh-CN": "{origin} 把模型切到 {value}"
   },
   {
-    "en": "Model cannot be changed while running. Choose it when starting a new session.",
+    "en": "Choose the model and reasoning effort when starting a session. They cannot be changed while it runs.",
     "key": "session.model_locked",
-    "notes": "会话页的可视状态、历史提示或操作标签。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
+    "notes": "会话设置里模型和推理强度只读时，卡片下面的说明。说明正文允许多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1176,7 +1050,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "运行中不能换模型，新建会话时可选"
+    "zh-CN": "模型和推理强度在新建会话时选，运行中不能换"
   },
   {
     "en": "Could not switch to {model}: {reason}",
@@ -1759,31 +1633,6 @@
     "zh-CN": "并排"
   },
   {
-    "en": "Starting {agent} on {name}…",
-    "key": "session.starting_agent",
-    "notes": "会话页顶栏、菜单、历史行或恢复卡。完整提示/历史行；参数可重排，不翻译用户内容。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：agent 为CLI 品牌名，保持原文；name 为电脑/文件/图片的显示名（按调用提供）。",
-    "params": {
-      "agent": {
-        "example": "Example",
-        "type": "string"
-      },
-      "name": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "正在 {name} 上启动 {agent}…"
-  },
-  {
     "en": "This turn is running. Change model and reasoning effort after it ends.",
     "key": "session.switch_after_turn",
     "notes": "会话页的可视状态、历史提示或操作标签。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
@@ -1936,7 +1785,7 @@
     "zh-CN": "模型切到了 {value}"
   },
   {
-    "en": "Thinking",
+    "en": "Thought process",
     "key": "session.thinking",
     "notes": "会话页的可视状态、历史提示或操作标签。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
     "params": {},

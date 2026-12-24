@@ -1,59 +1,14 @@
 [
   {
-    "key": "security.android_compare_the_4_patterns_on_the_managing_client_if_they",
-    "zh-CN": "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。",
-    "en": "Compare the 4 patterns on the managing client. If they match, confirm here first, then allow on the managing client.",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_connecting",
+    "key": "security.connecting",
     "zh-CN": "正在连接…",
     "en": "Connecting…",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "加入账户时正在连接中继、提交配对码，跟在转圈后面。三端共用，空间紧凑。无变量。",
     "params": {},
     "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_control_validity_advice",
-    "zh-CN": "有效期至 {time}。建议每天打开本客户端；符合续期条件时自动续期；过期后远程控制暂停，聊天和历史仍可查看。",
-    "en": "Valid until {time}. Open this client daily; it renews automatically when eligible. After expiry, remote control pauses, while chat and history remain viewable.",
-    "notes": "Android 原有完整句；参数保留原始详情或已经本地化的字段，英文初稿待审。",
-    "params": {
-      "time": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_create_account",
-    "zh-CN": "创建账户",
-    "en": "Create account",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -75,13 +30,14 @@
     }
   },
   {
-    "key": "security.android_enter_the_8_digit_pairing_code",
+    "key": "security.enter_the_8_digit_pairing_code",
     "zh-CN": "输入 8 位配对码",
     "en": "Enter the 8-digit pairing code",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "手机端加入页配对码输入框的占位字，居中。空间紧凑。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -145,20 +101,6 @@
     }
   },
   {
-    "key": "security.android_going_back_stops_this_wait_reject_the_old_request_on",
-    "zh-CN": "返回后停止这次等待；请在管理端拒绝旧请求，再生成新的配对码。",
-    "en": "Going back stops this wait. Reject the old request on the managing client, then generate a new pairing code.",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_i_saved_it_start_using_the_app",
     "zh-CN": "我已保存，开始使用",
     "en": "I saved it. Start using the app",
@@ -203,13 +145,14 @@
     }
   },
   {
-    "key": "security.android_open_settings_add_device_on_the_managing_client_scan_its",
+    "key": "security.on_the_managing_client_open_settings_add_device_scan",
     "zh-CN": "在管理端打开「设置 › 添加设备」，扫它显示的二维码，或把 8 位配对码填在这里。",
     "en": "Open Settings › Add device on the managing client. Scan its QR code or enter the 8-digit pairing code here.",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "手机端加入页顶部的说明：配对码从哪里来，可以扫码也可以手填。可多行。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -217,13 +160,15 @@
     }
   },
   {
-    "key": "security.android_optional",
+    "key": "security.optional",
     "zh-CN": "可留空",
     "en": "Optional",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "输入框里的占位字：这一项可以不填。三端共用，空间紧凑。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -235,20 +180,6 @@
     "zh-CN": "正在发布…",
     "en": "Publishing…",
     "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_reading_membership_state",
-    "zh-CN": "正在读取成员状态…",
-    "en": "Reading membership state…",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -275,13 +206,15 @@
     }
   },
   {
-    "key": "security.android_recovery_code_shown_only_once",
+    "key": "security.recovery_code_shown_only_once",
     "zh-CN": "恢复码 · 只显示这一次",
     "en": "Recovery code · Shown only once",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "创建账户时恢复码上方的标题。三端共用；更换恢复码时用 security.new_recovery_code_shown_only_once。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -331,13 +264,14 @@
     }
   },
   {
-    "key": "security.android_scan_qr_code",
+    "key": "security.scan_qr_code",
     "zh-CN": "扫描二维码",
     "en": "Scan QR code",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "手机端加入页打开相机扫码的文字按钮。空间紧凑。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -345,13 +279,15 @@
     }
   },
   {
-    "key": "security.android_setup_token_if_required_by_the_server",
+    "key": "security.setup_token_if_required_by_the_server",
     "zh-CN": "Setup token（服务器要求时）",
     "en": "Setup token (if required by the server)",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "创建账户时 setup token 输入框的标签：服务器要求时才需要填。三端共用。Setup token 是服务器给出的名字，不翻译。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -359,27 +295,14 @@
     }
   },
   {
-    "key": "security.android_someone_is_requesting_management_takeover_with_a_recovery_code_veto",
-    "zh-CN": "有人正在用恢复码申请接管管理权。不是你本人就点了否决。",
-    "en": "Someone is requesting management takeover with a recovery code. Veto it if this is not you.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_the_original_device_identity_keys_and_history_are_kept_open",
+    "key": "security.the_original_device_identity_keys_and_history_are_kept_scan",
     "zh-CN": "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。",
     "en": "The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join.",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "手机端重新配对页顶部的说明：身份和历史都保留，接下来怎么做。可多行。无变量。",
     "params": {},
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -427,48 +350,6 @@
         "example": "Example"
       }
     },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_use_this_to_recover_management_if_the_managing_client_is",
-    "zh-CN": "管理端丢失时用它找回管理权；它只签恢复声明，不能解密内容。管理密钥和恢复码都丢失后只能重建账户。",
-    "en": "Use this to recover management if the managing client is lost. It only signs recovery statements and cannot decrypt content. If both the management key and recovery code are lost, the account must be recreated.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_waiting_for_managing_client_approval_and_completing_join",
-    "zh-CN": "等待管理端批准并完成加入…",
-    "en": "Waiting for managing client approval and completing join…",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_write_it_down_or_photograph_it_before_publishing_publishing_immediately",
-    "zh-CN": "先抄下来或拍照保存，再发布。发布成功后旧码立即作废。",
-    "en": "Write it down or photograph it before publishing. Publishing immediately invalidates the old code.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
     "platforms": [
       "android"
     ],
@@ -671,9 +552,9 @@
   },
   {
     "key": "security.compare_the_managing_client_s_4_patterns_if_they",
-    "zh-CN": "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。",
-    "en": "Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client.",
-    "notes": "Pairing 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "zh-CN": "核对两边的图案，先在这里确认，再到管理端允许。",
+    "en": "Compare the patterns on both devices. Confirm here first, then allow on the managing client.",
+    "notes": "4 个图案下面居中的一句话，手机上尽量一行放下。三端共用。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -769,22 +650,6 @@
     "key": "security.one_time_security_setup",
     "zh-CN": "一次性安全设置",
     "en": "One-time security setup",
-    "notes": "Pairing 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.join_account",
-    "zh-CN": "加入账户",
-    "en": "Join account",
     "notes": "Pairing 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -974,6 +839,38 @@
     }
   },
   {
+    "key": "security.exit_and_start_over_ask",
+    "zh-CN": "退出并重新开始？",
+    "en": "Exit and start over?",
+    "notes": "点「退出并重新开始」（security.exit_and_start_over）后确认框的标题，译法要一致。三端共用。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.the_unfinished_account_is_deleted_from_this_device",
+    "zh-CN": "这台设备上没建完的账户会被删除。之后可以重新创建，会得到新的恢复码。",
+    "en": "The unfinished account on this device is deleted. You can create one again and get a new recovery code.",
+    "notes": "账户还没建好时选择「退出并重新开始」，确认框里的说明。三端共用。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "security.exit_and_delete_local_keys",
     "zh-CN": "退出并删除本机密钥？",
     "en": "Exit and delete local keys?",
@@ -1055,9 +952,9 @@
   },
   {
     "key": "security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before",
-    "zh-CN": "配对已取消，请明确移除未完成候选后重新开始",
-    "en": "Pairing was canceled. Explicitly remove the unfinished candidate before starting over.",
-    "notes": "authority-client 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "zh-CN": "新设备取消了加入。先在「设置 › 客户端」移除这个未完成的配对，再重新生成配对码。",
+    "en": "The new device canceled. Remove the unfinished pairing in Settings › Clients, then generate a new code.",
+    "notes": "管理端允许加入以后，新设备那边取消了。显示在「添加设备」页的提示条里，可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1071,9 +968,9 @@
   },
   {
     "key": "security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before",
-    "zh-CN": "配对交付已失效，请明确移除未完成候选后重新开始",
-    "en": "Pairing delivery expired. Explicitly remove the unfinished candidate before starting over.",
-    "notes": "authority-client 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "zh-CN": "新设备没有在有效期内完成加入。先在「设置 › 客户端」移除这个未完成的配对，再重新生成配对码。",
+    "en": "The new device did not finish joining in time. Remove the unfinished pairing in Settings › Clients, then generate a new code.",
+    "notes": "管理端允许加入以后，新设备没有在有效期内确认图案。显示在「添加设备」页的提示条里，可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1551,9 +1448,9 @@
   },
   {
     "key": "security.save_the_recovery_code_offline_anyone_with_it_can",
-    "zh-CN": "请离线保存恢复码。任何拿到它的人都能申请接管管理权；不要发送给别人。",
-    "en": "Save the recovery code offline. Anyone with it can request management takeover; do not send it to others.",
-    "notes": "AuthorityKit 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "zh-CN": "管理端丢了时，用它找回管理权。请离线保存，不要发给别人：拿到它的人都能申请接管。管理端和恢复码都丢了，就只能重建账户。",
+    "en": "Use it to recover management if the managing client is lost. Save it offline and do not share it: anyone with it can request a takeover. If both are lost, the account must be recreated.",
+    "notes": "恢复码卡片下面的说明：做什么用、怎么保存、都丢了会怎样。三端共用，可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1742,26 +1639,10 @@
     }
   },
   {
-    "key": "security.the_original_creation_draft_is_preserved_continue_with_the",
-    "zh-CN": "原创建草稿已保留，继续同一个账户。恢复码不会再次显示；没有备份时，进入账户后立即换码。",
-    "en": "The original creation draft is preserved. Continue with the same account. The recovery code will not be shown again; if you have no backup, replace it immediately after entering the account.",
-    "notes": "AuthoritySetup 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.setup_token_optional_with_open_registration",
-    "zh-CN": "Setup token（开放注册可留空）",
-    "en": "Setup token (optional with open registration)",
-    "notes": "AuthoritySetup 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "key": "security.account_created_recovery_code_not_saved",
+    "zh-CN": "账户已经建好，恢复码不会再显示。如果没有保存，进入账户后请马上更换。",
+    "en": "The account is ready. Its recovery code will not be shown again; if you did not save it, replace it right after entering the account.",
+    "notes": "创建账户时 App 被关掉过、账户已经在服务器上建好但没有确认过保存恢复码时的提示条，下面的按钮是 security.enter_the_account。三端共用，可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1777,22 +1658,6 @@
     "key": "security.processing",
     "zh-CN": "处理中…",
     "en": "Processing…",
-    "notes": "AuthoritySetup 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.generate_recovery_code",
-    "zh-CN": "生成恢复码",
-    "en": "Generate recovery code",
     "notes": "AuthoritySetup 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -2243,11 +2108,16 @@
     }
   },
   {
-    "key": "security.only_this_computer_can_rejoin_its_original_archive_with",
-    "zh-CN": "只允许这台电脑以新身份接回原档案，保留原会话和历史。",
-    "en": "Only this computer can rejoin its original archive with a new identity, preserving its sessions and history.",
-    "notes": "DeviceManagement 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
+    "key": "security.on_the_original_computer_run_account_join",
+    "zh-CN": "在原来那台电脑上运行 remote-agent account join，输入下面的配对码，就能接着用「{name}」保留的会话和历史。",
+    "en": "On the original computer, run remote-agent account join and enter the code below. It picks up the sessions and history kept for {name}.",
+    "notes": "让一台被移除过的电脑重新加入时，配对码上面的说明。{name} 是那台电脑原来的名字。remote-agent account join 是命令，保持原文。三端共用，可多行。",
+    "params": {
+      "name": {
+        "type": "string",
+        "example": "BuildBox"
+      }
+    },
     "platforms": [
       "web",
       "android",
@@ -2262,22 +2132,6 @@
     "key": "security.generating",
     "zh-CN": "正在生成…",
     "en": "Generating…",
-    "notes": "DeviceManagement 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.generate_pairing_code",
-    "zh-CN": "生成配对码",
-    "en": "Generate pairing code",
     "notes": "DeviceManagement 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -2308,9 +2162,9 @@
   },
   {
     "key": "security.compare_the_4_patterns_on_the_new_device_confirm",
-    "zh-CN": "核对新设备上的 4 个图案。先在新设备确认，再在这里允许。",
-    "en": "Compare the 4 patterns on the new device. Confirm there first, then allow here.",
-    "notes": "DeviceManagement 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "zh-CN": "核对两边的图案，先在新设备上确认，再在这里允许。",
+    "en": "Compare the patterns on both devices. Confirm on the new device first, then allow here.",
+    "notes": "4 个图案下面居中的一句话，手机上尽量一行放下。三端共用。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -2355,6 +2209,38 @@
     }
   },
   {
+    "key": "security.new_device",
+    "zh-CN": "新设备",
+    "en": "New device",
+    "notes": "配对时还没有名字的新设备：「添加设备」页请求加入的一行，和「客户端」页里未完成的配对的标题。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.approved_confirm_the_patterns_on_the_new_device",
+    "zh-CN": "请在新设备上也核对并确认，可以离开这一页。",
+    "en": "Compare and confirm on the new device too. You can leave this page.",
+    "notes": "4 个图案下面居中的一句话，手机上尽量一行放下。三端共用。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "security.approved_waiting_for_the_new_device_to_finish_binding",
     "zh-CN": "已批准，等待新设备完成绑定…",
     "en": "Approved. Waiting for the new device to finish binding…",
@@ -2374,22 +2260,6 @@
     "key": "security.waiting_for_the_new_device_to_enter_the_pairing",
     "zh-CN": "等待新设备输入配对码…",
     "en": "Waiting for the new device to enter the pairing code…",
-    "notes": "DeviceManagement 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.cancel_pairing",
-    "zh-CN": "取消配对",
-    "en": "Cancel pairing",
     "notes": "DeviceManagement 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -2989,10 +2859,10 @@
     }
   },
   {
-    "key": "security.nothing_is_published_before_you_save_it_an_unpublished",
-    "zh-CN": "保存好之前不会发布。未发布的恢复码可在下次打开时明确放弃并重新生成。",
-    "en": "Nothing is published before you save it. An unpublished recovery code can be explicitly abandoned and regenerated next time.",
-    "notes": "Security 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "key": "security.publishing_invalidates_the_old_code_leaving_keeps_it",
+    "zh-CN": "发布后旧码立即作废。没发布就离开，旧码继续有效，这个新码作废。",
+    "en": "Publishing invalidates the old code right away. If you leave without publishing, the old code stays valid and this one is discarded.",
+    "notes": "更换恢复码：新码生成后、「我已保存，发布换码」按钮旁的说明，讲清发布和不发布各会怎样。三端共用，可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -3391,12 +3261,14 @@
     }
   },
   {
-    "key": "security.ios_add_another_device",
+    "key": "security.add_another_device",
     "zh-CN": "添加另一台设备",
     "en": "Add another device",
-    "notes": "iOS AddDeviceScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "设备加入以后的次要动作：再生成一个配对码。三端共用，空间紧凑。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -3423,20 +3295,6 @@
     "zh-CN": "允许使用相机",
     "en": "Allow camera access",
     "notes": "iOS QRScanner.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_approved_verifying_delivery_to_the_device_continue_the_original",
-    "zh-CN": "已批准，正在核实设备是否收到。请继续原操作。",
-    "en": "Approved. Verifying delivery to the device. Continue the original operation.",
-    "notes": "iOS AddDeviceScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -3522,20 +3380,6 @@
     }
   },
   {
-    "key": "security.ios_compare_the_managing_client_s_4_patterns_if_they",
-    "zh-CN": "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。",
-    "en": "Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client.",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.computer_records_deleted",
     "zh-CN": "电脑记录已删除。",
     "en": "Computer records deleted.",
@@ -3556,34 +3400,6 @@
     "zh-CN": "确认永久删除",
     "en": "Confirm permanent deletion",
     "notes": "iOS AccountDeletionScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_connecting",
-    "zh-CN": "正在连接…",
-    "en": "Connecting…",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_continue_creating_account",
-    "zh-CN": "继续创建账户",
-    "en": "Continue creating account",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -3705,20 +3521,6 @@
     }
   },
   {
-    "key": "security.ios_device_joined",
-    "zh-CN": "设备已加入",
-    "en": "Device joined.",
-    "notes": "iOS AddDeviceScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.device_removed",
     "zh-CN": "设备已移除。",
     "en": "Device removed.",
@@ -3735,22 +3537,8 @@
     }
   },
   {
-    "key": "security.ios_enter_8_digit_pairing_code",
-    "zh-CN": "输入 8 位配对码",
-    "en": "Enter 8-digit pairing code",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_enter_delete_account_to_confirm",
-    "zh-CN": "输入“删除账户”以确认",
+    "zh-CN": "输入「删除账户」以确认",
     "en": "Enter “Delete account” to confirm",
     "notes": "iOS AccountDeletionScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
@@ -3767,34 +3555,6 @@
     "zh-CN": "输入删除账户以确认",
     "en": "Enter Delete account to confirm",
     "notes": "iOS AccountDeletionScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_generate_another_pairing_code",
-    "zh-CN": "重新生成配对码",
-    "en": "Generate another pairing code",
-    "notes": "iOS AddDeviceScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_i_understand_there_is_no_backup_replace_the_code",
-    "zh-CN": "我知道尚未备份，完成后立即换码",
-    "en": "I understand there is no backup; replace the code immediately afterward",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -3823,20 +3583,6 @@
     "zh-CN": "如果请求发出后网络中断，账户可能已经删除。本机密钥暂时保留；重新连接核对状态，确认后可退出并清除本机密钥。",
     "en": "If the network drops after the request is sent, the account may already be deleted. Local keys are retained for now. Reconnect to verify, then exit and clear local keys after confirming.",
     "notes": "iOS AccountDeletionScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_on_the_managing_client_open_settings_add_device_scan",
-    "zh-CN": "在管理端打开「设置 › 添加设备」，扫它显示的二维码，或把 8 位配对码填在这里。",
-    "en": "On the managing client, open Settings › Add device. Scan its QR code or enter its 8-digit pairing code here.",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -3936,20 +3682,6 @@
     }
   },
   {
-    "key": "security.ios_prepare_account",
-    "zh-CN": "准备账户",
-    "en": "Prepare account",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_privacy_shield",
     "zh-CN": "隐私遮罩",
     "en": "Privacy shield",
@@ -4006,12 +3738,46 @@
     }
   },
   {
-    "key": "security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request",
-    "zh-CN": "恢复码已确认离线保存。继续原请求，不会生成另一份恢复码。",
-    "en": "Recovery code confirmed saved offline. Continue the original request without generating another code.",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "key": "security.recovery_code_saved_finish_creating_the_account",
+    "zh-CN": "恢复码已经保存过了，接着完成创建即可，不会生成新的恢复码。",
+    "en": "You have saved the recovery code. Finish creating the account; no new code is generated.",
+    "notes": "创建账户时，恢复码已确认保存、但创建还没完成（例如 App 被关掉过）时页面开头的说明。三端共用。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.creation_unfinished_recovery_code_not_saved",
+    "zh-CN": "上次创建到一半，当时的恢复码不会再显示。已经保存就接着创建；没有保存就退出并重新开始，会得到新的恢复码。",
+    "en": "You did not finish creating this account, and its recovery code will not be shown again. If you saved it, continue; if not, exit and start over to get a new one.",
+    "notes": "创建账户时 App 被关掉过、账户还没建好、也没有确认过保存恢复码时的提示条。「退出并重新开始」是下面的按钮 security.exit_and_start_over，译法要一致。三端共用，可多行。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.enter_the_account",
+    "zh-CN": "进入账户",
+    "en": "Enter the account",
+    "notes": "账户已经建好时的主按钮：进去开始使用。三端共用，空间紧凑。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -4062,62 +3828,6 @@
     }
   },
   {
-    "key": "security.ios_save_the_new_recovery_code",
-    "zh-CN": "保存新的恢复码",
-    "en": "Save the new recovery code",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_scan_qr_code",
-    "zh-CN": "扫描二维码",
-    "en": "Scan QR code",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_setup_token",
-    "zh-CN": "设置令牌",
-    "en": "Setup token",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_setup_token_if_required",
-    "zh-CN": "设置令牌（如需要）",
-    "en": "Setup token (if required)",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_the_ios_app_has_no_background_security_alerts_open",
     "zh-CN": "iOS 版没有后台安全提醒，建议每天打开一次，以免错过恢复申请。",
     "en": "The iOS app has no background security alerts. Open it daily to avoid missing recovery requests.",
@@ -4136,34 +3846,6 @@
     "zh-CN": "更换恢复码后，旧码立即作废；正在等待的恢复申请会被否决。",
     "en": "The old recovery code is immediately invalidated and pending recovery requests will be vetoed.",
     "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_the_original_device_identity_keys_and_history_are_preserved",
-    "zh-CN": "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后核对 4 个图案完成加入。日常使用不需要重复设置。",
-    "en": "The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, scan or enter its code, then compare four patterns to finish binding. This is only needed once.",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_the_previously_displayed_recovery_code_cannot_be_shown_again",
-    "zh-CN": "上次显示的恢复码无法再次显示。先核实并完成原请求，再立即更换恢复码。",
-    "en": "The previously displayed recovery code cannot be shown again. Verify and finish the original request, then replace the code immediately.",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4206,34 +3888,6 @@
     "zh-CN": "会先删除这台设备上的账户密钥和缓存，再用配对码加入。",
     "en": "This device’s account keys and cache will be deleted before joining with a pairing code.",
     "notes": "iOS RemovedScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_this_ipad",
-    "zh-CN": "这台 iPad",
-    "en": "this iPad",
-    "notes": "iOS JoinModel.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_this_phone",
-    "zh-CN": "这台手机",
-    "en": "this phone",
-    "notes": "iOS 设备称呼。保留现有中文。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4295,20 +3949,6 @@
     "zh-CN": "未知错误",
     "en": "Unknown error",
     "notes": "iOS Vault.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_waiting_for_managing_client_approval_and_binding",
-    "zh-CN": "等待管理端批准并完成绑定…",
-    "en": "Waiting for managing client approval and binding…",
-    "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4545,6 +4185,22 @@
     "zh-CN": "已启用抗量子加密（ML-KEM-768 与 ML-DSA-65）",
     "en": "Post-quantum encryption enabled (ML-KEM-768 and ML-DSA-65)",
     "notes": "账户安全页的抗量子加密状态说明。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.this_server_requires_a_setup_token",
+    "zh-CN": "这个服务器创建账户需要 setup token，请填写正确的 token 后重试。",
+    "en": "This server requires a setup token to create an account. Enter the correct token and try again.",
+    "notes": "创建账户时服务器拒绝：没填 setup token 或填错。显示在提示条里，可多行。Setup token 不翻译。无变量。",
     "params": {},
     "platforms": [
       "web",

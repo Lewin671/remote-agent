@@ -32,6 +32,22 @@
     }
   },
   {
+    "key": "modes.model_unsupported",
+    "zh-CN": "这个模型没有自动模式",
+    "en": "This model has no Auto mode",
+    "notes": "审批模式选择器里「自动」不能选时下面的一行原因：当前模型不支持。说明正文允许多行。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "modes.agy_ask_desc",
     "zh-CN": "需要审批时由你确认，超时自动拒绝",
     "en": "You confirm approval requests; automatically deny on timeout",
@@ -249,6 +265,22 @@
     }
   },
   {
+    "key": "modes.full_only_at_start",
+    "zh-CN": "只能在新建会话时选",
+    "en": "Can only be chosen when starting a session",
+    "notes": "审批模式选择器里「完全放行」不能选时下面的一行原因：这个会话启动时没有打开它，运行中切不过去。说明正文允许多行。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "modes.full_current_note",
     "zh-CN": "之后所有操作都不会再问你，手机上也收不到审批。只对这个会话生效。",
     "en": "Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to this session.",
@@ -316,22 +348,6 @@
     "key": "modes.model_no_auto",
     "zh-CN": "这个模型没有自动模式，换一种审批模式再开始",
     "en": "This model does not support Auto mode. Choose another approval mode before starting.",
-    "notes": "审批模式选择器的标签或说明。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "modes.permission_notice",
-    "zh-CN": "照实显示终端中的模式；不提供切到 accept edits 的按钮。",
-    "en": "Shows the mode reported by the terminal; switching to accept edits is not offered.",
     "notes": "审批模式选择器的标签或说明。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
     "params": {},
     "platforms": [

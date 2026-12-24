@@ -151,13 +151,12 @@ export interface MessageArgs {
   "composer.android_unknown_reason": { [name: string]: never };
   "composer.answer_first_placeholder": { [name: string]: never };
   "composer.computer_restarted": { [name: string]: never };
+  "composer.connect_computer_send": { [name: string]: never };
   "composer.images_unrecognized": { agent: string };
   "composer.images_wait_idle_note": { [name: string]: never };
-  "composer.input_unconfirmed": { [name: string]: never };
   "composer.ios_connect_send": { [name: string]: never };
   "composer.message": { [name: string]: never };
   "composer.message_fallback": { [name: string]: never };
-  "composer.message_unconfirmed": { [name: string]: never };
   "composer.not_written": { [name: string]: never };
   "composer.plan_placeholder": { [name: string]: never };
   "composer.ready_timeout": { [name: string]: never };
@@ -165,15 +164,12 @@ export interface MessageArgs {
   "composer.running_placeholder": { [name: string]: never };
   "composer.running_queue_placeholder": { [name: string]: never };
   "composer.send": { [name: string]: never };
-  "composer.send_after": { [name: string]: never };
-  "composer.send_failure": { reason: string };
   "composer.shortcut": { keys: string };
   "composer.slash_note": { [name: string]: never };
   "composer.slash_title": { [name: string]: never };
   "composer.swarm_a11y": { [name: string]: never };
   "composer.swarm_label": { [name: string]: never };
   "composer.swarm_placeholder": { [name: string]: never };
-  "composer.unconfirmed": { [name: string]: never };
   "composer.write_failed": { [name: string]: never };
   "connection.checking": { [name: string]: never };
   "connection.connected": { [name: string]: never };
@@ -268,7 +264,6 @@ export interface MessageArgs {
   "dock.handle": { [name: string]: never };
   "dock.handle_terminal": { [name: string]: never };
   "dock.more": { count: number };
-  "dock.multiselect": { [name: string]: never };
   "dock.none_fit": { [name: string]: never };
   "dock.option_number": { num: number };
   "dock.other_terminal": { [name: string]: never };
@@ -276,7 +271,6 @@ export interface MessageArgs {
   "dock.plan_full": { [name: string]: never };
   "dock.plan_implement_record": { [name: string]: never };
   "dock.plan_keep": { [name: string]: never };
-  "dock.plan_title": { title: string };
   "dock.plan_unread": { [name: string]: never };
   "dock.question_answered": { [name: string]: never };
   "dock.question_changed": { [name: string]: never };
@@ -284,7 +278,6 @@ export interface MessageArgs {
   "dock.question_unanswered": { [name: string]: never };
   "dock.recommended": { [name: string]: never };
   "dock.select_then_submit": { [name: string]: never };
-  "dock.selected": { count: number };
   "dock.submit_failed": { reason: string };
   "dock.submit_selected": { count: number };
   "dock.submitting": { [name: string]: never };
@@ -367,24 +360,22 @@ export interface MessageArgs {
   "home.ios_approval_remaining": { count: number };
   "home.ios_badge_tasks": { count: number };
   "home.ios_choose_task": { [name: string]: never };
-  "home.ios_new_results": { [name: string]: never };
   "home.lease_ended": { name: string };
   "home.lease_ending": { name: string; time: string };
   "home.list_failed": { reason: string };
   "home.list_failed_retry": { reason: string };
   "home.live": { [name: string]: never };
   "home.loading_earlier": { [name: string]: never };
-  "home.manage_projects": { [name: string]: never };
   "home.matches": { count: number; query: string };
   "home.matches_loading": { count: number; query: string };
+  "home.new_results": { [name: string]: never };
   "home.new_schedule": { [name: string]: never };
   "home.new_task": { [name: string]: never };
-  "home.no_machines_setup": { command: string };
+  "home.no_machines_setup": { [name: string]: never };
   "home.no_matches": { query: string };
   "home.no_online_computer": { command: string };
   "home.no_sessions": { [name: string]: never };
   "home.nothing_waiting": { [name: string]: never };
-  "home.online_start": { name: string };
   "home.other_idle": { count: number };
   "home.pending_label": { count: number };
   "home.project_no_sessions": { [name: string]: never };
@@ -581,13 +572,10 @@ export interface MessageArgs {
   "models.load_failed_reason": { agent: string; reason: string };
   "models.orchestrator_executor": { [name: string]: never };
   "models.orchestrator_executor_desc": { [name: string]: never };
-  "models.orchestrator_executor_line": { value: string };
   "models.orchestrator_executor_model": { [name: string]: never };
   "models.orchestrator_fixed_note": { executor: string; planner: string };
-  "models.orchestrator_pair_title": { [name: string]: never };
   "models.orchestrator_planner": { [name: string]: never };
   "models.orchestrator_planner_desc": { [name: string]: never };
-  "models.orchestrator_planner_line": { value: string };
   "models.orchestrator_planner_model": { [name: string]: never };
   "models.orchestrator_roles_label": { [name: string]: never };
   "models.orchestrator_same_model_note": { [name: string]: never };
@@ -616,10 +604,11 @@ export interface MessageArgs {
   "modes.full_current_note": { [name: string]: never };
   "modes.full_desc": { [name: string]: never };
   "modes.full_new_note": { [name: string]: never };
+  "modes.full_only_at_start": { [name: string]: never };
   "modes.full_title": { [name: string]: never };
   "modes.locked_note": { [name: string]: never };
   "modes.model_no_auto": { [name: string]: never };
-  "modes.permission_notice": { [name: string]: never };
+  "modes.model_unsupported": { [name: string]: never };
   "modes.plan": { [name: string]: never };
   "modes.plan_desc": { [name: string]: never };
   "modes.switch": { [name: string]: never };
@@ -632,6 +621,7 @@ export interface MessageArgs {
   "new_session.attachments_moved": { name: string };
   "new_session.change_defaults": { [name: string]: never };
   "new_session.change_machine": { [name: string]: never };
+  "new_session.change_machine_hint": { [name: string]: never };
   "new_session.change_model": { [name: string]: never };
   "new_session.choose_cli": { [name: string]: never };
   "new_session.cli_disabled_fallback": { agent: string; missing: string; name: string };
@@ -639,7 +629,6 @@ export interface MessageArgs {
   "new_session.cli_label": { agent: string };
   "new_session.cli_picker_label": { [name: string]: never };
   "new_session.default_model": { [name: string]: never };
-  "new_session.draft_kept": { [name: string]: never };
   "new_session.enable_agent": { [name: string]: never };
   "new_session.expired_start": { [name: string]: never };
   "new_session.expired_start_prompt": { prompt: string };
@@ -653,15 +642,12 @@ export interface MessageArgs {
   "new_session.machine_label": { name: string };
   "new_session.machine_offline": { name: string };
   "new_session.model_no_auto": { name: string };
-  "new_session.offline_draft": { name: string };
   "new_session.offline_no_start_named": { name: string };
   "new_session.offline_with_draft": { name: string };
-  "new_session.others_offline": { name: string };
   "new_session.permissions": { [name: string]: never };
   "new_session.project_label": { name: string };
   "new_session.project_session_label": { name: string };
   "new_session.prompt": { [name: string]: never };
-  "new_session.reading_cli": { agent: string };
   "new_session.reading_previous": { [name: string]: never };
   "new_session.reading_settings": { [name: string]: never };
   "new_session.removed_blocked": { [name: string]: never };
@@ -686,10 +672,8 @@ export interface MessageArgs {
   "notifications.the_browser_did_not_allow_notifications": { [name: string]: never };
   "projects.add_again": { [name: string]: never };
   "projects.adding": { [name: string]: never };
-  "projects.android_settings": { [name: string]: never };
   "projects.changed_elsewhere": { [name: string]: never };
   "projects.choose": { [name: string]: never };
-  "projects.choose_directory": { [name: string]: never };
   "projects.computer_offline": { [name: string]: never };
   "projects.connect_to_edit": { [name: string]: never };
   "projects.count": { count: number };
@@ -704,7 +688,6 @@ export interface MessageArgs {
   "projects.new_choose_directory": { [name: string]: never };
   "projects.no_online": { [name: string]: never };
   "projects.no_online_computers": { [name: string]: never };
-  "projects.no_sessions": { [name: string]: never };
   "projects.no_subdirectories": { [name: string]: never };
   "projects.others": { [name: string]: never };
   "projects.parent_directory": { [name: string]: never };
@@ -717,12 +700,10 @@ export interface MessageArgs {
   "projects.remove_explanation": { [name: string]: never };
   "projects.remove_note": { [name: string]: never };
   "projects.remove_title": { name: string };
-  "projects.removed": { [name: string]: never };
   "projects.save_failed_reason": { reason: string };
-  "projects.saving_settings": { [name: string]: never };
   "projects.search": { [name: string]: never };
   "projects.search_empty": { query: string };
-  "projects.settings_failed": { reason: string };
+  "projects.settings": { [name: string]: never };
   "projects.syncing": { [name: string]: never };
   "projects.unknown": { [name: string]: never };
   "projects.unpin": { [name: string]: never };
@@ -733,9 +714,7 @@ export interface MessageArgs {
   "queue.cancel_all": { [name: string]: never };
   "queue.cancel_failed": { [name: string]: never };
   "queue.canceled": { [name: string]: never };
-  "queue.canceled_count": { count: number };
   "queue.canceling": { [name: string]: never };
-  "queue.collapse": { [name: string]: never };
   "queue.delete": { [name: string]: never };
   "queue.divider_after_turn": { [name: string]: never };
   "queue.edit": { [name: string]: never };
@@ -743,28 +722,21 @@ export interface MessageArgs {
   "queue.edit_conflict_merge": { [name: string]: never };
   "queue.edit_conflict_replace": { [name: string]: never };
   "queue.edit_conflict_title": { [name: string]: never };
-  "queue.group_count": { count: number; title: string };
   "queue.group_failed": { [name: string]: never };
   "queue.group_paused": { [name: string]: never };
-  "queue.group_queue": { [name: string]: never };
-  "queue.group_steer": { [name: string]: never };
   "queue.group_unsure": { [name: string]: never };
   "queue.group_wait_answer": { [name: string]: never };
   "queue.group_wait_ready": { agent: string };
   "queue.ignore": { [name: string]: never };
-  "queue.keyboard_failed": { count: number };
   "queue.keyboard_summary": { count: number };
-  "queue.more_items": { count: number };
   "queue.other_message": { [name: string]: never };
   "queue.paused": { [name: string]: never };
   "queue.resume_failed": { [name: string]: never };
   "queue.resuming": { [name: string]: never };
-  "queue.scheduled_time": { time: string };
   "queue.send_now": { [name: string]: never };
   "queue.status_image_wait_idle": { [name: string]: never };
   "queue.status_steer": { [name: string]: never };
   "queue.unconfirmed_reason": { [name: string]: never };
-  "queue.undo": { [name: string]: never };
   "queue.wait_terminal_draft": { [name: string]: never };
   "queue.wait_terminal_popup": { [name: string]: never };
   "queue.wait_terminal_unrecognized": { [name: string]: never };
@@ -808,25 +780,17 @@ export interface MessageArgs {
   "schedule.android_agent_notification": { [name: string]: never };
   "schedule.android_agent_notification_completion_notification": { [name: string]: never };
   "schedule.android_cannot_request_notification": { [name: string]: never };
-  "schedule.android_choose_a_project": { [name: string]: never };
   "schedule.android_choose_a_time_type": { [name: string]: never };
   "schedule.android_computer_offline_tasks_cannot_be_edited": { [name: string]: never };
   "schedule.android_connect_value1_to_edit_run_or_delete": { value1: string };
-  "schedule.android_days": { [name: string]: never };
   "schedule.android_follow_conversation": { [name: string]: never };
-  "schedule.android_hours": { [name: string]: never };
-  "schedule.android_interval": { [name: string]: never };
   "schedule.android_large_every_days": { count: number; total: string };
   "schedule.android_large_every_hours": { count: number; total: string };
   "schedule.android_large_every_minutes": { count: number; total: string };
   "schedule.android_large_every_seconds": { count: number; total: string };
   "schedule.android_large_runs_total": { count: number; total: string };
-  "schedule.android_minutes": { [name: string]: never };
-  "schedule.android_run_once_now_does_not_count_toward_automatic_runs_or": { [name: string]: never };
   "schedule.android_saving": { [name: string]: never };
-  "schedule.android_seconds": { [name: string]: never };
   "schedule.android_the_end_date_is_in_the_past": { [name: string]: never };
-  "schedule.android_unit": { [name: string]: never };
   "schedule.android_unknown_time": { [name: string]: never };
   "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks": { [name: string]: never };
   "schedule.attention_resume": { reason: string };
@@ -853,14 +817,12 @@ export interface MessageArgs {
   "schedule.daily_at": { time: string };
   "schedule.date_and_time": { [name: string]: never };
   "schedule.daylight_saving_time_skips_this_time_in_the_selected": { [name: string]: never };
+  "schedule.days": { [name: string]: never };
   "schedule.delete": { [name: string]: never };
   "schedule.delete_task": { [name: string]: never };
   "schedule.delete_task_schedules": { [name: string]: never };
   "schedule.deleted": { [name: string]: never };
   "schedule.delivery_before_the_computer_restarted_could_not_be_confirmed": { [name: string]: never };
-  "schedule.describe_the_scheduled_work_and_ask_the_agent_to": { [name: string]: never };
-  "schedule.discard_changes": { [name: string]: never };
-  "schedule.discard_changes_schedule_text": { [name: string]: never };
   "schedule.each_run_opens_a_new_conversation_grouped_under_this": { [name: string]: never };
   "schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules": { [name: string]: never };
   "schedule.earlier": { [name: string]: never };
@@ -885,6 +847,8 @@ export interface MessageArgs {
   "schedule.has_not_run_yet": { [name: string]: never };
   "schedule.hong_kong_time": { [name: string]: never };
   "schedule.hourly": { [name: string]: never };
+  "schedule.hours": { [name: string]: never };
+  "schedule.how_it_runs": { [name: string]: never };
   "schedule.if_blank_uses": { value: string };
   "schedule.in": { value: string };
   "schedule.in_conversation": { [name: string]: never };
@@ -914,9 +878,9 @@ export interface MessageArgs {
   "schedule.message_submission_unconfirmed": { [name: string]: never };
   "schedule.messages_go_to_the_current_conversation_and_wait_for": { [name: string]: never };
   "schedule.messages_will_go_to_the_current_conversation_and_wait": { [name: string]: never };
+  "schedule.minutes": { [name: string]: never };
   "schedule.missing_target": { reason: string };
   "schedule.missing_target_run": { reason: string; time: string };
-  "schedule.model_and_permissions": { [name: string]: never };
   "schedule.mon": { [name: string]: never };
   "schedule.needs_your_attention": { [name: string]: never };
   "schedule.never": { [name: string]: never };
@@ -937,13 +901,13 @@ export interface MessageArgs {
   "schedule.offline_machines_notice": { machines: string };
   "schedule.once_at": { time: string };
   "schedule.once_schedules": { [name: string]: never };
-  "schedule.only_changes_this_task_it_still_runs_on_the": { [name: string]: never };
   "schedule.opens_new_conversation": { [name: string]: never };
   "schedule.pause": { [name: string]: never };
   "schedule.paused_the_schedule_expired_in_the_meantime": { [name: string]: never };
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": { [name: string]: never };
   "schedule.project": { [name: string]: never };
   "schedule.project_required": { [name: string]: never };
+  "schedule.prompt_example": { [name: string]: never };
   "schedule.queued_event_recording_failed": { [name: string]: never };
   "schedule.quiet_runs": { count: number; day: string };
   "schedule.random_window": { end: string; start: string };
@@ -958,6 +922,7 @@ export interface MessageArgs {
   "schedule.resume": { [name: string]: never };
   "schedule.retry_creation": { [name: string]: never };
   "schedule.retry_same_request": { [name: string]: never };
+  "schedule.run_history": { [name: string]: never };
   "schedule.run_in": { [name: string]: never };
   "schedule.run_in_progress_cannot_run": { [name: string]: never };
   "schedule.run_limit_reached": { [name: string]: never };
@@ -971,6 +936,7 @@ export interface MessageArgs {
   "schedule.sat": { [name: string]: never };
   "schedule.saving_blank_uses_the_message_s_first_sentence": { [name: string]: never };
   "schedule.schedule_messages_to_this_conversation": { [name: string]: never };
+  "schedule.seconds": { [name: string]: never };
   "schedule.select_a_future_time": { [name: string]: never };
   "schedule.select_a_time": { [name: string]: never };
   "schedule.select_at_least_one_day": { [name: string]: never };
@@ -1023,16 +989,17 @@ export interface MessageArgs {
   "schedule.the_scheduled_message_is_paused_resume_or_cancel_it": { [name: string]: never };
   "schedule.the_scheduled_message_was_canceled_before_delivery": { [name: string]: never };
   "schedule.the_scheduled_message_was_canceled_before_delivery_the_task": { [name: string]: never };
-  "schedule.these_changes_will_not_be_saved": { [name: string]: never };
   "schedule.this_conversation_s_scheduled_tasks": { [name: string]: never };
   "schedule.this_task_could_not_be_found_if_the_computer": { [name: string]: never };
   "schedule.thu": { [name: string]: never };
   "schedule.time": { [name: string]: never };
+  "schedule.time_and_notification": { [name: string]: never };
   "schedule.time_zone": { [name: string]: never };
   "schedule.tokyo_time": { [name: string]: never };
   "schedule.too_long_maximum_32_kb": { [name: string]: never };
   "schedule.tue": { [name: string]: never };
   "schedule.unconfirmed": { [name: string]: never };
+  "schedule.unit": { [name: string]: never };
   "schedule.unread_on_entry": { [name: string]: never };
   "schedule.until": { value: string };
   "schedule.until_reached": { [name: string]: never };
@@ -1056,9 +1023,11 @@ export interface MessageArgs {
   "security.abandon_unpublished_recovery_code": { [name: string]: never };
   "security.abandon_unsigned_draft": { [name: string]: never };
   "security.abandon_unsigned_operation": { [name: string]: never };
+  "security.account_created_recovery_code_not_saved": { [name: string]: never };
   "security.account_public_key_missing_pair_again_or_use_a": { [name: string]: never };
   "security.account_public_key_restored": { [name: string]: never };
   "security.account_security": { [name: string]: never };
+  "security.add_another_device": { [name: string]: never };
   "security.add_on_authority": { name: string };
   "security.after_removing_this_unfinished_pairing_generate_a_new_code": { [name: string]: never };
   "security.after_submission_wait_48_hours_the_current_managing_client": { [name: string]: never };
@@ -1069,12 +1038,12 @@ export interface MessageArgs {
   "security.android_recovery_can_now_be_completed": { [name: string]: never };
   "security.android_this_is_not_a_remote_agent_pairing_qr_code": { [name: string]: never };
   "security.apply_again": { [name: string]: never };
+  "security.approved_confirm_the_patterns_on_the_new_device": { [name: string]: never };
   "security.approved_waiting_for_the_new_device_to_finish_binding": { [name: string]: never };
   "security.asked_the_browser_to_retain_data": { [name: string]: never };
   "security.automatically_renews_when_you_return_to_the_managing_client": { [name: string]: never };
   "security.before_succession_pair_again_afterward_enter_the_new_recovery": { [name: string]: never };
   "security.browser": { [name: string]: never };
-  "security.cancel_pairing": { [name: string]: never };
   "security.client": { [name: string]: never };
   "security.compare_patterns": { [name: string]: never };
   "security.compare_the_4_patterns_on_the_new_device_confirm": { [name: string]: never };
@@ -1091,10 +1060,12 @@ export interface MessageArgs {
   "security.confirm_the_patterns_on_this_device_first": { [name: string]: never };
   "security.confirm_transfer": { [name: string]: never };
   "security.confirmed_here_waiting_for_managing_client_approval_and_binding": { [name: string]: never };
+  "security.connecting": { [name: string]: never };
   "security.continue_creation": { [name: string]: never };
   "security.continue_original_draft": { [name: string]: never };
   "security.control_ai_coding_clis_on_your_computer_from_any": { [name: string]: never };
   "security.create_account": { [name: string]: never };
+  "security.creation_unfinished_recovery_code_not_saved": { [name: string]: never };
   "security.current_managing_client": { [name: string]: never };
   "security.delete_local_keys_and_rejoin": { [name: string]: never };
   "security.delete_records": { [name: string]: never };
@@ -1104,10 +1075,12 @@ export interface MessageArgs {
   "security.device_joined": { [name: string]: never };
   "security.device_removed": { [name: string]: never };
   "security.duration_48_hours": { [name: string]: never };
+  "security.enter_the_account": { [name: string]: never };
   "security.entry_e2ee_note": { [name: string]: never };
   "security.exit": { [name: string]: never };
   "security.exit_and_delete_local_keys": { [name: string]: never };
   "security.exit_and_start_over": { [name: string]: never };
+  "security.exit_and_start_over_ask": { [name: string]: never };
   "security.exiting": { [name: string]: never };
   "security.exiting_deletes_local_keys_you_will_need_to_pair": { [name: string]: never };
   "security.finish_the_current_security_operation_before_renewing": { [name: string]: never };
@@ -1115,8 +1088,6 @@ export interface MessageArgs {
   "security.finish_the_original_security_operation_first": { [name: string]: never };
   "security.generate_and_save_a_recovery_code_on_the_successor": { [name: string]: never };
   "security.generate_new_recovery_code": { [name: string]: never };
-  "security.generate_pairing_code": { [name: string]: never };
-  "security.generate_recovery_code": { [name: string]: never };
   "security.generating": { [name: string]: never };
   "security.i_saved_the_new_recovery_code_offline": { [name: string]: never };
   "security.if_this_browser_is_already_a_member_recovery_will": { [name: string]: never };
@@ -1124,21 +1095,21 @@ export interface MessageArgs {
   "security.invalid_recovery_code": { [name: string]: never };
   "security.it_may_have_been_removed_or_the_service_may": { [name: string]: never };
   "security.join": { [name: string]: never };
-  "security.join_account": { [name: string]: never };
   "security.join_an_existing_account": { [name: string]: never };
   "security.join_with_a_code_from_the_managing_client": { [name: string]: never };
   "security.loading": { [name: string]: never };
   "security.manage_on_authority": { name: string };
   "security.management_transferred_waiting_for_the_successor_to_complete_takeover": { [name: string]: never };
+  "security.new_device": { [name: string]: never };
   "security.new_recovery_code": { [name: string]: never };
   "security.new_recovery_code_shown_only_once": { [name: string]: never };
-  "security.nothing_is_published_before_you_save_it_an_unpublished": { [name: string]: never };
   "security.old_devices_removal_incomplete": { count: number };
   "security.on_the_managing_client_open_settings_add_device_and": { [name: string]: never };
+  "security.on_the_original_computer_run_account_join": { name: string };
   "security.once_the_successor_device_joins_and_confirms_saving_its": { [name: string]: never };
   "security.one_time_security_setup": { [name: string]: never };
-  "security.only_this_computer_can_rejoin_its_original_archive_with": { [name: string]: never };
   "security.open_to_renew": { value: string };
+  "security.optional": { [name: string]: never };
   "security.original_recovery_code": { [name: string]: never };
   "security.pair_again": { [name: string]: never };
   "security.pair_valid_until": { time: string };
@@ -1155,6 +1126,7 @@ export interface MessageArgs {
   "security.prepare_recovery": { [name: string]: never };
   "security.processing": { [name: string]: never };
   "security.publishing": { [name: string]: never };
+  "security.publishing_invalidates_the_old_code_leaving_keeps_it": { [name: string]: never };
   "security.qr_code_for_adding_a_device": { [name: string]: never };
   "security.re_enter": { [name: string]: never };
   "security.reading": { [name: string]: never };
@@ -1162,6 +1134,8 @@ export interface MessageArgs {
   "security.recovery_code": { [name: string]: never };
   "security.recovery_code_for_restoring_public_information": { [name: string]: never };
   "security.recovery_code_saved_and_confirmed_waiting_for_the_current": { [name: string]: never };
+  "security.recovery_code_saved_finish_creating_the_account": { [name: string]: never };
+  "security.recovery_code_shown_only_once": { [name: string]: never };
   "security.recovery_code_updated_the_previous_code_and_pending_recovery": { [name: string]: never };
   "security.recovery_new_code_save_and_veto_notice": { [name: string]: never };
   "security.recovery_rejected_new_code_invalid": { [name: string]: never };
@@ -1194,7 +1168,7 @@ export interface MessageArgs {
   "security.saved_publish_replacement": { [name: string]: never };
   "security.security_state_may_be_out_of_date_connect_and": { [name: string]: never };
   "security.server": { [name: string]: never };
-  "security.setup_token_optional_with_open_registration": { [name: string]: never };
+  "security.setup_token_if_required_by_the_server": { [name: string]: never };
   "security.someone_is_requesting_management_takeover_with_a_recovery_code": { value: string };
   "security.start_over": { [name: string]: never };
   "security.stopped_waiting_reject_the_old_request_on_the_managing": { [name: string]: never };
@@ -1208,7 +1182,6 @@ export interface MessageArgs {
   "security.the_local_account_unfinished_registration_and_security_operations_will": { [name: string]: never };
   "security.the_managing_client_cannot_be_removed_directly_transfer_management": { [name: string]: never };
   "security.the_new_recovery_code_backup_is_unconfirmed_replace_the": { [name: string]: never };
-  "security.the_original_creation_draft_is_preserved_continue_with_the": { [name: string]: never };
   "security.the_original_device_identity_keys_and_history_are_preserved": { [name: string]: never };
   "security.the_original_recovery_draft_is_preserved_the_new_recovery": { [name: string]: never };
   "security.the_page_is_paused_return_to_the_foreground_to": { [name: string]: never };
@@ -1216,6 +1189,7 @@ export interface MessageArgs {
   "security.the_public_key_may_already_be_published_abandoning_only": { [name: string]: never };
   "security.the_security_operation_s_outcome_is_unverified_continue_the": { [name: string]: never };
   "security.the_server_does_not_recognize_this_device": { [name: string]: never };
+  "security.the_unfinished_account_is_deleted_from_this_device": { [name: string]: never };
   "security.the_unpublished_pairing_draft_expired_you_can_explicitly_abandon": { [name: string]: never };
   "security.the_unpublished_pairing_draft_was_canceled_or_its_candidate": { [name: string]: never };
   "security.this_browser_will_be_the_only_managing_client_clearing": { [name: string]: never };
@@ -1228,6 +1202,7 @@ export interface MessageArgs {
   "security.this_device_s_clock_is_behind_the_managing_client": { [name: string]: never };
   "security.this_page_and_the_server_or_pairing_device_use": { [name: string]: never };
   "security.this_permanently_deletes_sessions_events_and_images_on_the": { [name: string]: never };
+  "security.this_server_requires_a_setup_token": { [name: string]: never };
   "security.too_many_attempts_wait_a_minute_and_retry": { [name: string]: never };
   "security.transfer_management": { [name: string]: never };
   "security.transfer_result_unverified_continue_the_original_operation": { [name: string]: never };
@@ -1256,14 +1231,12 @@ export interface MessageArgs {
   "session.context": { [name: string]: never };
   "session.context_tokens": { total: string; used: string };
   "session.context_used": { percent: number };
-  "session.effort_locked": { [name: string]: never };
   "session.end": { [name: string]: never };
   "session.end_action": { [name: string]: never };
   "session.end_note": { agent: string; name: string };
   "session.end_title": { [name: string]: never };
   "session.ended": { [name: string]: never };
   "session.ended_at": { time: string };
-  "session.ended_message_failed": { [name: string]: never };
   "session.fork": { [name: string]: never };
   "session.fork_after_pending": { [name: string]: never };
   "session.fork_after_turn": { [name: string]: never };
@@ -1322,7 +1295,6 @@ export interface MessageArgs {
   "session.settings": { [name: string]: never };
   "session.skeleton": { [name: string]: never };
   "session.split": { [name: string]: never };
-  "session.starting_agent": { agent: string; name: string };
   "session.switch_after_turn": { [name: string]: never };
   "session.switch_connected": { [name: string]: never };
   "session.switch_idle": { [name: string]: never };
@@ -1348,7 +1320,6 @@ export interface MessageArgs {
   "session.view": { [name: string]: never };
   "settings.about": { [name: string]: never };
   "settings.account_quota": { [name: string]: never };
-  "settings.account_security_title": { [name: string]: never };
   "settings.add_device_footer_hint": { name: string };
   "settings.add_device_item": { [name: string]: never };
   "settings.add_first_computer": { [name: string]: never };
@@ -1362,8 +1333,6 @@ export interface MessageArgs {
   "settings.appearance": { [name: string]: never };
   "settings.approval_timeout": { [name: string]: never };
   "settings.attachment_storage": { [name: string]: never };
-  "settings.attachments_are_stored_on_this_computer_session_files_remain": { [name: string]: never };
-  "settings.automatically_end_idle_sessions": { [name: string]: never };
   "settings.can_clear": { value: string };
   "settings.can_free": { value: string };
   "settings.cannot_sign_in_to_the_relay_right_now": { [name: string]: never };
@@ -1373,24 +1342,18 @@ export interface MessageArgs {
   "settings.clear_settings": { [name: string]: never };
   "settings.clears_reclaimable_originals_previews_and_unsynced_large_image_cache": { [name: string]: never };
   "settings.cli_disabled": { [name: string]: never };
-  "settings.cli_disabled_explanation": { [name: string]: never };
   "settings.cli_enable_on_computer": { [name: string]: never };
   "settings.cli_installed_version": { [name: string]: never };
   "settings.cli_new_project_defaults_footer": { [name: string]: never };
   "settings.cli_sheet_effort": { [name: string]: never };
   "settings.cli_sheet_mode": { [name: string]: never };
   "settings.cli_sheet_model": { [name: string]: never };
-  "settings.cli_switches_a11y_locked": { name: string; version: string };
-  "settings.cli_switches_a11y_row": { name: string; state: string; version: string };
   "settings.cli_switches_conflict": { [name: string]: never };
   "settings.cli_switches_footer": { [name: string]: never };
   "settings.cli_switches_keep_one": { [name: string]: never };
   "settings.cli_switches_lease_expired_footer": { [name: string]: never };
   "settings.cli_switches_offline_reason": { name: string };
-  "settings.cli_switches_state_off": { [name: string]: never };
-  "settings.cli_switches_state_on": { [name: string]: never };
   "settings.cli_switches_update_error": { reason: string };
-  "settings.cli_unverified_badge": { [name: string]: never };
   "settings.cli_unverified_short": { [name: string]: never };
   "settings.client_name": { [name: string]: never };
   "settings.clients_add_client": { [name: string]: never };
@@ -1423,7 +1386,6 @@ export interface MessageArgs {
   "settings.enable": { [name: string]: never };
   "settings.enable_security_notifications": { [name: string]: never };
   "settings.exit_and_delete_local_keys": { [name: string]: never };
-  "settings.follow_configuration": { value: string };
   "settings.header_subtitle_pair": { left: string; right: string };
   "settings.how_to_enable": { [name: string]: never };
   "settings.idle_close_off": { [name: string]: never };
@@ -1447,9 +1409,8 @@ export interface MessageArgs {
   "settings.machine_sub_version_mismatch_client": { [name: string]: never };
   "settings.managing_client": { [name: string]: never };
   "settings.name": { [name: string]: never };
-  "settings.names_sync_encrypted_the_server_cannot_read_them_leave": { [name: string]: never };
+  "settings.names_sync_encrypted": { [name: string]: never };
   "settings.new_project_defaults": { [name: string]: never };
-  "settings.new_project_defaults_settings": { value: string };
   "settings.no_computers_yet": { [name: string]: never };
   "settings.no_record": { [name: string]: never };
   "settings.nothing_to_clear": { [name: string]: never };
@@ -1495,6 +1456,7 @@ export interface MessageArgs {
   "settings.running_send_steer": { [name: string]: never };
   "settings.runs_on": { [name: string]: never };
   "settings.save_error": { reason: string };
+  "settings.saving_blank_uses_the_default_name": { [name: string]: never };
   "settings.scheduled_task_results": { [name: string]: never };
   "settings.section_account_and_devices": { [name: string]: never };
   "settings.section_coding_clis": { [name: string]: never };
@@ -1519,7 +1481,6 @@ export interface MessageArgs {
   "settings.storage_legend_preview": { [name: string]: never };
   "settings.storage_legend_reserve": { [name: string]: never };
   "settings.storage_legend_uploaded": { [name: string]: never };
-  "settings.storage_limit": { [name: string]: never };
   "settings.storage_limit_headline": { limit: string };
   "settings.storage_limit_row": { [name: string]: never };
   "settings.storage_page_footer": { [name: string]: never };
@@ -1537,10 +1498,8 @@ export interface MessageArgs {
   "settings.this_device_was_removed_from_the_account": { [name: string]: never };
   "settings.timeout_footer": { [name: string]: never };
   "settings.times_are_shown_in_beijing_time_quotas_belong_to": { [name: string]: never };
-  "settings.unanswered_approvals_are_denied_after_this_time": { [name: string]: never };
   "settings.unfinished_pairing": { [name: string]: never };
   "settings.unnamed": { [name: string]: never };
-  "settings.unverified": { [name: string]: never };
   "settings.up_to_date": { [name: string]: never };
   "settings.uploaded_images_and_files": { [name: string]: never };
   "settings.uploading": { value: string };
@@ -1662,7 +1621,6 @@ export interface MessageArgs {
   "time.weekday": { day: string };
   "time.year_month_group": { month: number; year: number };
   "time.yesterday": { [name: string]: never };
-  "tools.android_background_label": { name: string };
   "tools.android_edit": { [name: string]: never };
   "tools.background": { [name: string]: never };
   "tools.background_agent": { [name: string]: never };
@@ -2102,13 +2060,12 @@ export const defaultMessages = {
   "composer.android_unknown_reason": "原因未知",
   "composer.answer_first_placeholder": "回答后它才会看到",
   "composer.computer_restarted": "电脑上的 remote-agent 写入时重启了",
+  "composer.connect_computer_send": "电脑连上后才能发送",
   "composer.images_unrecognized": "{agent} 没认出图片",
   "composer.images_wait_idle_note": "带图将在本轮结束后发送",
-  "composer.input_unconfirmed": "无法确认终端输入框的内容",
   "composer.ios_connect_send": "连上服务器后才能发送",
   "composer.message": "消息",
   "composer.message_fallback": "一条消息",
-  "composer.message_unconfirmed": "有一条消息可能没发出去：已送到终端但没确认",
   "composer.not_written": "没有写进终端",
   "composer.plan_placeholder": "补充你对计划的要求…",
   "composer.ready_timeout": "等终端就绪超时",
@@ -2116,15 +2073,12 @@ export const defaultMessages = {
   "composer.running_placeholder": "补充这一轮…",
   "composer.running_queue_placeholder": "排到下一轮…",
   "composer.send": "发送",
-  "composer.send_after": "做完再发",
-  "composer.send_failure": "没发出去：{reason}",
   "composer.shortcut": "消息 · {keys} 发送",
   "composer.slash_note": "以 / 开头的内容会作为普通消息发给模型，而不是执行斜杠命令。",
   "composer.slash_title": "作为普通消息发送？",
   "composer.swarm_a11y": "Swarm 并行协作模式（仅本次发送）",
   "composer.swarm_label": "Swarm",
   "composer.swarm_placeholder": "描述要并行拆分的 Swarm 任务…",
-  "composer.unconfirmed": "可能没发出去：已送到终端但没确认",
   "composer.write_failed": "写入终端失败",
   "connection.checking": "检测中…",
   "connection.connected": "已连接",
@@ -2244,7 +2198,6 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "dock.multiselect": "可多选",
   "dock.none_fit": "都不合适？",
   "dock.option_number": "选项 {num}",
   "dock.other_terminal": "其他回答：去终端",
@@ -2252,7 +2205,6 @@ export const defaultMessages = {
   "dock.plan_full": "计划全文",
   "dock.plan_implement_record": "批准执行计划",
   "dock.plan_keep": "继续规划",
-  "dock.plan_title": "{title} · 计划待批准",
   "dock.plan_unread": "计划的内容还没读到，可以去终端看",
   "dock.question_answered": "已回答",
   "dock.question_changed": "没能提交，终端里的问题可能已经变了",
@@ -2265,12 +2217,6 @@ export const defaultMessages = {
   "dock.question_unanswered": "提问已结束，没有回答",
   "dock.recommended": "推荐",
   "dock.select_then_submit": "选好后提交",
-  "dock.selected": {
-    "forms": {
-      "other": "已选 {count} 项"
-    },
-    "plural": "count"
-  },
   "dock.submit_failed": "没能提交：{reason}",
   "dock.submit_selected": {
     "forms": {
@@ -2279,7 +2225,7 @@ export const defaultMessages = {
     "plural": "count"
   },
   "dock.submitting": "提交中…",
-  "dock.trust_folder": "默认选中的是 No, exit。按 ↓ 选中 Yes, I trust this folder 再按 ⏎",
+  "dock.trust_folder": "默认选中的是「No, exit」。按 ↓ 选中「Yes, I trust this folder」，再按回车",
   "dock.waiting_confirmation": "等待确认",
   "errors.cannot_connect_to_terminal": "连不上终端",
   "errors.client_out_of_date": "这个客户端版本较旧，请更新后再试",
@@ -2351,7 +2297,7 @@ export const defaultMessages = {
   "home.connection_label": "{state}，连接检测",
   "home.earlier_failed_retry": "没能读取更早的会话：{reason} · 点这里重试",
   "home.earlier_offline": "连上服务器后读取更早的会话",
-  "home.empty_project_start": "点右下角的「新任务」在这里开始一个。",
+  "home.empty_project_start": "点「新任务」在这里开始一个。",
   "home.filter_title": "按标题筛选",
   "home.forked": "分叉",
   "home.idle_count": {
@@ -2373,14 +2319,12 @@ export const defaultMessages = {
     "plural": "count"
   },
   "home.ios_choose_task": "选一个任务查看结果",
-  "home.ios_new_results": "有新结果",
   "home.lease_ended": "远程控制已到期，电脑暂停更新。打开一次管理端（{name}）就会恢复。",
   "home.lease_ending": "远程控制 {time} 到期。打开一次管理端（{name}）就会续期。",
   "home.list_failed": "没能读取会话列表：{reason}",
   "home.list_failed_retry": "没能读取会话列表：{reason} · 点这里重试",
   "home.live": "进行中",
   "home.loading_earlier": "正在读取更早的会话…",
-  "home.manage_projects": "管理项目",
   "home.matches": {
     "forms": {
       "other": "{count} 个会话的标题里有「{query}」"
@@ -2393,14 +2337,14 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
+  "home.new_results": "有新结果",
   "home.new_schedule": "新定时",
   "home.new_task": "新任务",
-  "home.no_machines_setup": "这个账户还没有电脑。点「添加设备」生成配对码，再在电脑上用它运行 {command}，或者在管理端上添加。",
+  "home.no_machines_setup": "这个账户还没有电脑。点「添加设备」拿配对码，再到电脑上加入。",
   "home.no_matches": "没有标题里有「{query}」的会话",
   "home.no_online_computer": "没有在线的电脑。在电脑上运行 {command}",
   "home.no_sessions": "还没有会话",
   "home.nothing_waiting": "没有等你的事",
-  "home.online_start": "{name} 在线，可以开始第一个会话。",
   "home.other_idle": {
     "forms": {
       "other": "另有 {count} 个空闲"
@@ -2432,7 +2376,7 @@ export const defaultMessages = {
   "home.sessions_or_schedules": "会话或定时",
   "home.sessions_tab": "会话",
   "home.sessions_unavailable": "暂时读不到会话",
-  "home.start_first": "开始第一个会话",
+  "home.start_first": "点「新任务」开始第一个会话。",
   "home.status_computers_online": {
     "forms": {
       "other": "{count} 台电脑在线"
@@ -2712,13 +2656,10 @@ export const defaultMessages = {
   "models.load_failed_reason": "没能读取模型列表，会用 {agent} 自己的默认模型：{reason}",
   "models.orchestrator_executor": "执行",
   "models.orchestrator_executor_desc": "编辑文件、运行构建与测试",
-  "models.orchestrator_executor_line": "执行 · {value}",
   "models.orchestrator_executor_model": "执行模型",
   "models.orchestrator_fixed_note": "固定由 {planner} 规划、{executor} 执行",
-  "models.orchestrator_pair_title": "当前搭配",
   "models.orchestrator_planner": "规划",
   "models.orchestrator_planner_desc": "分析代码、制定方案与审查进度",
-  "models.orchestrator_planner_line": "规划 · {value}",
   "models.orchestrator_planner_model": "规划模型",
   "models.orchestrator_roles_label": "Orchestrator 角色",
   "models.orchestrator_same_model_note": "规划与执行配置相同，将直接以单模型运行",
@@ -2747,10 +2688,11 @@ export const defaultMessages = {
   "modes.full_current_note": "之后所有操作都不会再问你，手机上也收不到审批。只对这个会话生效。",
   "modes.full_desc": "不再问你，所有操作直接执行",
   "modes.full_new_note": "之后所有操作都不会再问你，手机上也收不到审批。只对这次新建的会话生效。",
+  "modes.full_only_at_start": "只能在新建会话时选",
   "modes.full_title": "切到完全放行？",
   "modes.locked_note": "以完全放行启动后本次会话内无法退回需审批的模式；要恢复审批请新建会话。",
   "modes.model_no_auto": "这个模型没有自动模式，换一种审批模式再开始",
-  "modes.permission_notice": "照实显示终端中的模式；不提供切到 accept edits 的按钮。",
+  "modes.model_unsupported": "这个模型没有自动模式",
   "modes.plan": "计划",
   "modes.plan_desc": "先写方案，你批准后再动手",
   "modes.switch": "切换",
@@ -2763,6 +2705,7 @@ export const defaultMessages = {
   "new_session.attachments_moved": "已换到 {name}，附件正在重新上传",
   "new_session.change_defaults": "去改默认",
   "new_session.change_machine": "换电脑",
+  "new_session.change_machine_hint": "换电脑后，各 CLI 的模型从那台电脑的默认设置开始。",
   "new_session.change_model": "换模型",
   "new_session.choose_cli": "用哪个 CLI",
   "new_session.cli_disabled_fallback": "{name} 已停用 {missing}，这次用 {agent}",
@@ -2770,7 +2713,6 @@ export const defaultMessages = {
   "new_session.cli_label": "CLI：{agent}",
   "new_session.cli_picker_label": "CLI",
   "new_session.default_model": "默认模型",
-  "new_session.draft_kept": "草稿已保留，请选择在线电脑；不自动换电脑或 CLI。",
   "new_session.enable_agent": "去启用",
   "new_session.expired_start": "不确定是否已经启动，请先看会话列表。这个请求已经过期，不会再发，也不会换成新的请求",
   "new_session.expired_start_prompt": "不确定「{prompt}」有没有启动，它已过期，不会再重发。请先看看进行中的会话",
@@ -2784,15 +2726,12 @@ export const defaultMessages = {
   "new_session.machine_label": "电脑：{name}",
   "new_session.machine_offline": "{name} 不在线",
   "new_session.model_no_auto": "这个模型没有自动模式，而 {name} 的新项目默认审批模式是自动。换一个模型，或到「设置 › 这台电脑」改默认",
-  "new_session.offline_draft": "{name} 已离线，任务尚未开始",
   "new_session.offline_no_start_named": "{name} 不在线，现在不能新建",
-  "new_session.offline_with_draft": "{name} 已离线，任务还没开始。草稿已保留，换一台在线的机器吧。",
-  "new_session.others_offline": "{name} 用过的其他电脑也都不在线。",
+  "new_session.offline_with_draft": "{name} 已离线，任务还没开始。草稿已保留，换一台在线的电脑就能继续。",
   "new_session.permissions": "权限",
   "new_session.project_label": "项目：{name}",
   "new_session.project_session_label": "{name} · 新会话",
   "new_session.prompt": "要做什么",
-  "new_session.reading_cli": "正在读取 {agent} 上次的设置…",
   "new_session.reading_previous": "正在读取这个项目上次的设置…",
   "new_session.reading_settings": "读取设置…",
   "new_session.removed_blocked": "这个项目已从列表移除，先重新添加",
@@ -2817,10 +2756,8 @@ export const defaultMessages = {
   "notifications.the_browser_did_not_allow_notifications": "浏览器没有允许通知",
   "projects.add_again": "重新添加",
   "projects.adding": "正在添加到项目列表…",
-  "projects.android_settings": "项目设置",
   "projects.changed_elsewhere": "项目列表已在另一客户端更新",
   "projects.choose": "选项目",
-  "projects.choose_directory": "项目 · 选目录",
   "projects.computer_offline": "电脑不在线",
   "projects.connect_to_edit": "连上服务器后才能修改",
   "projects.count": {
@@ -2845,7 +2782,6 @@ export const defaultMessages = {
   "projects.new_choose_directory": "新项目 · 选目录",
   "projects.no_online": "没有在线的电脑",
   "projects.no_online_computers": "没有在线的电脑。在电脑上运行 remote-agent daemon 后再来。",
-  "projects.no_sessions": "这个项目还没有会话",
   "projects.no_subdirectories": "没有子目录",
   "projects.others": "其他",
   "projects.parent_directory": "上一级",
@@ -2868,12 +2804,10 @@ export const defaultMessages = {
   "projects.remove_explanation": "只从项目列表里移除，会话、历史和电脑上的目录都不动。以后要用，再用「新项目」添加这个目录。",
   "projects.remove_note": "移除只是不再列出这个项目，会话和电脑上的目录都不动。",
   "projects.remove_title": "移除 {name}？",
-  "projects.removed": "这个项目已从列表移除",
   "projects.save_failed_reason": "没能保存：{reason}",
-  "projects.saving_settings": "正在保存项目设置…",
   "projects.search": "搜索项目",
   "projects.search_empty": "没有名字或路径里有「{query}」的项目",
-  "projects.settings_failed": "项目设置没能保存：{reason}",
+  "projects.settings": "项目设置",
   "projects.syncing": "正在同步项目列表…",
   "projects.unknown": "未知项目",
   "projects.unpin": "取消常用",
@@ -2889,14 +2823,7 @@ export const defaultMessages = {
   "queue.cancel_all": "全部删除",
   "queue.cancel_failed": "删除没成功，还在等待",
   "queue.canceled": "已取消",
-  "queue.canceled_count": {
-    "forms": {
-      "other": "已取消 {count} 条"
-    },
-    "plural": "count"
-  },
   "queue.canceling": "正在删除…",
-  "queue.collapse": "收起",
   "queue.delete": "删除",
   "queue.divider_after_turn": "本轮结束后",
   "queue.edit": "编辑",
@@ -2904,30 +2831,15 @@ export const defaultMessages = {
   "queue.edit_conflict_merge": "合并到输入框",
   "queue.edit_conflict_replace": "替换当前草稿",
   "queue.edit_conflict_title": "输入框里还有未发送的内容",
-  "queue.group_count": "{title} · {count}",
   "queue.group_failed": "没发出去",
   "queue.group_paused": "已中断，先不发",
-  "queue.group_queue": "做完再发",
-  "queue.group_steer": "这一步结束就送达",
   "queue.group_unsure": "可能没发出去",
   "queue.group_wait_answer": "等你回答后送达",
   "queue.group_wait_ready": "等 {agent} 就绪后发",
   "queue.ignore": "忽略",
-  "queue.keyboard_failed": {
-    "forms": {
-      "other": "{count} 条没发出去"
-    },
-    "plural": "count"
-  },
   "queue.keyboard_summary": {
     "forms": {
       "other": "{count} 条待发"
-    },
-    "plural": "count"
-  },
-  "queue.more_items": {
-    "forms": {
-      "other": "还有 {count} 条"
     },
     "plural": "count"
   },
@@ -2935,12 +2847,10 @@ export const defaultMessages = {
   "queue.paused": "已暂停",
   "queue.resume_failed": "发送没成功，仍已暂停",
   "queue.resuming": "正在发送…",
-  "queue.scheduled_time": "定时 {time}",
   "queue.send_now": "立即插入",
   "queue.status_image_wait_idle": "带图等本轮结束",
   "queue.status_steer": "本步后插入",
   "queue.unconfirmed_reason": "已送到终端，但没确认",
-  "queue.undo": "撤销",
   "queue.wait_terminal_draft": "终端有未发草稿，清完就发",
   "queue.wait_terminal_popup": "终端有弹窗，处理完就发",
   "queue.wait_terminal_unrecognized": "无法识别终端输入框",
@@ -2952,7 +2862,7 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "quota.exhausted": "{name} · {window}额度已用尽，不会自动切换 CLI 或模型",
+  "quota.exhausted": "{name}（{window}）额度已用尽，不会自动切换 CLI 或模型",
   "quota.exhausted_quota": "已用尽",
   "quota.failure": "没能读取 {name} 额度：{detail}",
   "quota.failure_no_reason": "没能读取 {name} 额度",
@@ -3021,7 +2931,7 @@ export const defaultMessages = {
   "quota.third_party_models_claude_gpt_oss": "第三方模型（Claude、GPT-OSS）",
   "quota.unknown_time": "数据时间未知，显示上次记录",
   "quota.waiting": "尚未收到 {name} 的额度。仅从这台电脑上由 remote-agent 管理的 CLI 会话读取；安装 CLI 或在其他会话中使用不会触发这里更新。",
-  "quota.warning": "{name} · {window}额度即将用尽，不会自动切换 CLI 或模型",
+  "quota.warning": "{name}（{window}）额度即将用尽，不会自动切换 CLI 或模型",
   "schedule.after_a_run_count": "运行指定次数",
   "schedule.agent_disabled_list_note": "{machine} 已停用 {agent}，启用或改用其他 CLI 后可恢复",
   "schedule.agent_disabled_pre_run": "{machine} 已停用 {agent}，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行",
@@ -3029,14 +2939,10 @@ export const defaultMessages = {
   "schedule.android_agent_notification": "agent 通知",
   "schedule.android_agent_notification_completion_notification": "agent 通知、完成后通知",
   "schedule.android_cannot_request_notification": "无法请求通知",
-  "schedule.android_choose_a_project": "选项目",
   "schedule.android_choose_a_time_type": "请选择时间类型",
   "schedule.android_computer_offline_tasks_cannot_be_edited": "电脑不在线，连上后才能修改任务",
   "schedule.android_connect_value1_to_edit_run_or_delete": "{value1} 连上后才能修改、运行或删除。",
-  "schedule.android_days": "天",
   "schedule.android_follow_conversation": "跟随对话",
-  "schedule.android_hours": "小时",
-  "schedule.android_interval": "间隔",
   "schedule.android_large_every_days": {
     "forms": {
       "other": "每 {total} 天"
@@ -3067,12 +2973,8 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "schedule.android_minutes": "分钟",
-  "schedule.android_run_once_now_does_not_count_toward_automatic_runs_or": "立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。",
   "schedule.android_saving": "保存中…",
-  "schedule.android_seconds": "秒",
   "schedule.android_the_end_date_is_in_the_past": "结束日期已经过去",
-  "schedule.android_unit": "单位",
   "schedule.android_unknown_time": "时间未知",
   "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks": "需要更新这台电脑上的 remote-agent 才能使用定时任务。",
   "schedule.attention_resume": "{reason}。恢复后从下一次开始，不会重发上次的消息。",
@@ -3099,14 +3001,12 @@ export const defaultMessages = {
   "schedule.daily_at": "每天 {time}",
   "schedule.date_and_time": "日期和时间",
   "schedule.daylight_saving_time_skips_this_time_in_the_selected": "这个时区在该时刻发生夏令时跳转，请换一个时间",
+  "schedule.days": "天",
   "schedule.delete": "删除",
   "schedule.delete_task": "删除任务…",
   "schedule.delete_task_schedules": "删除这个任务？",
   "schedule.deleted": "已删除",
   "schedule.delivery_before_the_computer_restarted_could_not_be_confirmed": "电脑重启前的发送结果无法确认",
-  "schedule.describe_the_scheduled_work_and_ask_the_agent_to": "描述要定时做的事，有结果时让 agent 通知你",
-  "schedule.discard_changes": "放弃修改？",
-  "schedule.discard_changes_schedule_text": "放弃修改",
   "schedule.each_run_opens_a_new_conversation_grouped_under_this": "每次新开一个对话，归在这个任务下面。",
   "schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules": "每次运行新开一个对话，归在这个任务下面，不进会话列表。",
   "schedule.earlier": "更早",
@@ -3151,6 +3051,8 @@ export const defaultMessages = {
   "schedule.has_not_run_yet": "还没有运行",
   "schedule.hong_kong_time": "香港时间",
   "schedule.hourly": "每小时",
+  "schedule.hours": "小时",
+  "schedule.how_it_runs": "运行方式",
   "schedule.if_blank_uses": "留空会用：{value}",
   "schedule.in": "在「{value}」里",
   "schedule.in_conversation": "在对话里",
@@ -3190,9 +3092,9 @@ export const defaultMessages = {
   "schedule.message_submission_unconfirmed": "无法确认消息是否已送达 CLI",
   "schedule.messages_go_to_the_current_conversation_and_wait_for": "消息发到当前对话，等待当前轮结束。",
   "schedule.messages_will_go_to_the_current_conversation_and_wait": "消息会发到当前对话，等待正在运行的一轮结束。",
+  "schedule.minutes": "分钟",
   "schedule.missing_target": "任务已停下：{reason}。这个任务只发到原来的对话，恢复后还会失败。",
   "schedule.missing_target_run": "{time} 的运行失败，任务已停下：{reason}。这个任务只发到原来的对话，恢复后还会失败。",
-  "schedule.model_and_permissions": "模型和权限",
   "schedule.mon": "一",
   "schedule.needs_your_attention": "需要你处理",
   "schedule.never": "不结束",
@@ -3213,13 +3115,13 @@ export const defaultMessages = {
   "schedule.offline_machines_notice": "{machines} 未连接，显示上次状态",
   "schedule.once_at": "{time}，一次",
   "schedule.once_schedules": "一次",
-  "schedule.only_changes_this_task_it_still_runs_on_the": "只修改这个任务。它仍在原来的电脑运行；已开出的对话保留原来的设置。",
   "schedule.opens_new_conversation": "新开对话",
   "schedule.pause": "暂停",
   "schedule.paused_the_schedule_expired_in_the_meantime": "已暂停：期间计划已到期",
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": "计划模式不能创建执行任务，请先选择其他权限",
   "schedule.project": "项目",
   "schedule.project_required": "请先选择一个项目",
+  "schedule.prompt_example": "检查项目的更新，有值得注意的变化再通知我。",
   "schedule.queued_event_recording_failed": "消息已加入队列，但事件记录未完成",
   "schedule.quiet_runs": {
     "forms": {
@@ -3239,6 +3141,7 @@ export const defaultMessages = {
   "schedule.resume": "恢复",
   "schedule.retry_creation": "重试创建",
   "schedule.retry_same_request": "重试同一请求",
+  "schedule.run_history": "运行记录",
   "schedule.run_in": "在哪运行",
   "schedule.run_in_progress_cannot_run": "已有运行在进行或排队中",
   "schedule.run_limit_reached": "已达到设定运行次数",
@@ -3267,6 +3170,7 @@ export const defaultMessages = {
   "schedule.sat": "六",
   "schedule.saving_blank_uses_the_message_s_first_sentence": "留空保存会用消息的第一句",
   "schedule.schedule_messages_to_this_conversation": "定时发到这个对话",
+  "schedule.seconds": "秒",
   "schedule.select_a_future_time": "请选择未来的时间",
   "schedule.select_a_time": "请选择时间",
   "schedule.select_at_least_one_day": "请至少选择一天",
@@ -3286,7 +3190,7 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "schedule.status_next_at": "下一个在 {time}",
+  "schedule.status_next_at": "下一个：{time}",
   "schedule.status_paused": {
     "forms": {
       "other": "{count} 个已暂停"
@@ -3341,7 +3245,7 @@ export const defaultMessages = {
   "schedule.the_agent_created_task_interval_is_too_short_the": "Agent 创建的任务间隔过短，任务已停下",
   "schedule.the_catch_up_window_expired_this_run_was_skipped": "已超过补跑时间，本次跳过",
   "schedule.the_computer_is_offline_connect_to_create_tasks": "电脑不在线，连上后才能创建任务。",
-  "schedule.the_first_run_is_after_a_full_interval_to": "第一次会在一个完整间隔后运行，想现在执行可以创建后点“立即运行一次”。",
+  "schedule.the_first_run_is_after_a_full_interval_to": "第一次会在一个完整间隔后运行，想现在执行可以创建后点「立即运行一次」。",
   "schedule.the_interval_must_be_at_least_1_second": "间隔至少为 1 秒",
   "schedule.the_message_could_not_be_queued": "消息没能加入待发队列",
   "schedule.the_message_was_not_delivered_to_the_cli": "消息没有送达 CLI",
@@ -3354,16 +3258,17 @@ export const defaultMessages = {
   "schedule.the_scheduled_message_is_paused_resume_or_cancel_it": "定时消息已暂停，请先在对话里恢复或取消这条消息",
   "schedule.the_scheduled_message_was_canceled_before_delivery": "定时消息在送达前被取消",
   "schedule.the_scheduled_message_was_canceled_before_delivery_the_task": "定时消息在送达前被取消，任务已停下",
-  "schedule.these_changes_will_not_be_saved": "这次修改不会保存。",
   "schedule.this_conversation_s_scheduled_tasks": "这个对话的定时任务",
   "schedule.this_task_could_not_be_found_if_the_computer": "找不到这个任务。电脑离线且没有缓存时，请连上电脑后重试。",
   "schedule.thu": "四",
   "schedule.time": "时间",
+  "schedule.time_and_notification": "时间与通知",
   "schedule.time_zone": "时区",
   "schedule.tokyo_time": "东京时间",
   "schedule.too_long_maximum_32_kb": "太长了，最多 32 KB",
   "schedule.tue": "二",
   "schedule.unconfirmed": "无法确认",
+  "schedule.unit": "单位",
   "schedule.unread_on_entry": "进入时未读",
   "schedule.until": "到 {value}",
   "schedule.until_reached": "已过结束时间，本次跳过",
@@ -3382,7 +3287,7 @@ export const defaultMessages = {
   "schedule.weekdays_only": "只在工作日",
   "schedule.weekly_at": "每周{days} {time}",
   "schedule.weekly_on": "每周",
-  "schedule.what_should_the_agent_do": "让 agent 做什么",
+  "schedule.what_should_the_agent_do": "要做什么",
   "schedule.when": "什么时候",
   "schedule.workdays_at": "工作日 {time}",
   "schedule.zone_time": "{city}时间",
@@ -3392,9 +3297,11 @@ export const defaultMessages = {
   "security.abandon_unpublished_recovery_code": "放弃未发布的恢复码",
   "security.abandon_unsigned_draft": "放弃未签名草稿",
   "security.abandon_unsigned_operation": "放弃未签名的操作",
+  "security.account_created_recovery_code_not_saved": "账户已经建好，恢复码不会再显示。如果没有保存，进入账户后请马上更换。",
   "security.account_public_key_missing_pair_again_or_use_a": "缺少账户公钥，请重新配对或用恢复码补齐",
   "security.account_public_key_restored": "账户公钥已补齐",
   "security.account_security": "账户安全",
+  "security.add_another_device": "添加另一台设备",
   "security.add_on_authority": "要添加电脑或客户端，在管理端（{name}）上打开「设置 › 添加设备」。",
   "security.after_removing_this_unfinished_pairing_generate_a_new_code": "移除这个未完成的配对后，可在「添加设备」生成新配对码，让新设备重新加入。",
   "security.after_submission_wait_48_hours_the_current_managing_client": "提交后需等待 48 小时。当前管理端可以否决申请；恢复后无法读取恢复边界之前的历史。",
@@ -3405,16 +3312,16 @@ export const defaultMessages = {
   "security.android_recovery_can_now_be_completed": "已经可以完成恢复。",
   "security.android_this_is_not_a_remote_agent_pairing_qr_code": "这不是 remote-agent 的配对二维码",
   "security.apply_again": "重新申请",
+  "security.approved_confirm_the_patterns_on_the_new_device": "请在新设备上也核对并确认，可以离开这一页。",
   "security.approved_waiting_for_the_new_device_to_finish_binding": "已批准，等待新设备完成绑定…",
   "security.asked_the_browser_to_retain_data": "已请求浏览器保留数据",
   "security.automatically_renews_when_you_return_to_the_managing_client": "回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。网页关闭或冻结时无法续期。",
   "security.before_succession_pair_again_afterward_enter_the_new_recovery": "接任前可重新配对，或在接任后输入新恢复码补齐公开资料。查询公开资料不会发起紧急恢复。",
   "security.browser": "浏览器",
-  "security.cancel_pairing": "取消配对",
   "security.client": "客户端",
   "security.compare_patterns": "核对图案",
-  "security.compare_the_4_patterns_on_the_new_device_confirm": "核对新设备上的 4 个图案。先在新设备确认，再在这里允许。",
-  "security.compare_the_managing_client_s_4_patterns_if_they": "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。",
+  "security.compare_the_4_patterns_on_the_new_device_confirm": "核对两边的图案，先在新设备上确认，再在这里允许。",
+  "security.compare_the_managing_client_s_4_patterns_if_they": "核对两边的图案，先在这里确认，再到管理端允许。",
   "security.complete_recovery": "完成恢复",
   "security.completing_takeover_keep_this_page_in_the_foreground_and": "正在完成接管，请保持页面在前台，等待远程控制续期。",
   "security.computer_records_deleted": "电脑记录已删除。",
@@ -3427,10 +3334,12 @@ export const defaultMessages = {
   "security.confirm_the_patterns_on_this_device_first": "请先在本机确认图案",
   "security.confirm_transfer": "确认交接",
   "security.confirmed_here_waiting_for_managing_client_approval_and_binding": "本机已确认，等待管理端批准并完成绑定…",
+  "security.connecting": "正在连接…",
   "security.continue_creation": "继续创建账户",
   "security.continue_original_draft": "继续原草稿",
   "security.control_ai_coding_clis_on_your_computer_from_any": "在手机或任何浏览器里，接着用电脑 tmux 里的编程 CLI。",
   "security.create_account": "创建账户",
+  "security.creation_unfinished_recovery_code_not_saved": "上次创建到一半，当时的恢复码不会再显示。已经保存就接着创建；没有保存就退出并重新开始，会得到新的恢复码。",
   "security.current_managing_client": "当前管理端",
   "security.delete_local_keys_and_rejoin": "删除本机密钥并重新加入？",
   "security.delete_records": "删除记录",
@@ -3440,10 +3349,12 @@ export const defaultMessages = {
   "security.device_joined": "设备已加入",
   "security.device_removed": "设备已移除。",
   "security.duration_48_hours": "48 小时",
+  "security.enter_the_account": "进入账户",
   "security.entry_e2ee_note": "中继服务器只转发密文，密钥留在你的设备里。",
   "security.exit": "退出",
   "security.exit_and_delete_local_keys": "退出并删除本机密钥？",
   "security.exit_and_start_over": "退出并重新开始",
+  "security.exit_and_start_over_ask": "退出并重新开始？",
   "security.exiting": "退出中…",
   "security.exiting_deletes_local_keys_you_will_need_to_pair": "退出会删除本机密钥，需要重新配对。",
   "security.finish_the_current_security_operation_before_renewing": "请先完成当前安全操作，再续期",
@@ -3451,8 +3362,6 @@ export const defaultMessages = {
   "security.finish_the_original_security_operation_first": "请先完成原安全操作",
   "security.generate_and_save_a_recovery_code_on_the_successor": "请先在接任设备生成并保存恢复码",
   "security.generate_new_recovery_code": "生成新的恢复码",
-  "security.generate_pairing_code": "生成配对码",
-  "security.generate_recovery_code": "生成恢复码",
   "security.generating": "正在生成…",
   "security.i_saved_the_new_recovery_code_offline": "我已离线保存新的恢复码",
   "security.if_this_browser_is_already_a_member_recovery_will": "若此浏览器已有成员身份，完成恢复时会自动移除旧身份并轮换内容密钥；中断后请继续原恢复。",
@@ -3460,15 +3369,14 @@ export const defaultMessages = {
   "security.invalid_recovery_code": "恢复码无效",
   "security.it_may_have_been_removed_or_the_service_may": "可能已被移除，或服务已重建。电脑上的会话不受影响。",
   "security.join": "加入",
-  "security.join_account": "加入账户",
   "security.join_an_existing_account": "加入已有账户",
   "security.join_with_a_code_from_the_managing_client": "用管理端给的配对码加入",
   "security.loading": "读取中…",
   "security.manage_on_authority": "设备管理请在管理端（{name}）上操作。",
   "security.management_transferred_waiting_for_the_successor_to_complete_takeover": "已交接管理权，等待接任设备完成接管。",
+  "security.new_device": "新设备",
   "security.new_recovery_code": "新的恢复码",
   "security.new_recovery_code_shown_only_once": "新的恢复码 · 只显示这一次",
-  "security.nothing_is_published_before_you_save_it_an_unpublished": "保存好之前不会发布。未发布的恢复码可在下次打开时明确放弃并重新生成。",
   "security.old_devices_removal_incomplete": {
     "forms": {
       "other": "新设备已加入，但有 {count} 台旧设备未能自动移除，请稍后重试或在设备列表中手动移除。"
@@ -3476,18 +3384,19 @@ export const defaultMessages = {
     "plural": "count"
   },
   "security.on_the_managing_client_open_settings_add_device_and": "在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里。",
+  "security.on_the_original_computer_run_account_join": "在原来那台电脑上运行 remote-agent account join，输入下面的配对码，就能接着用「{name}」保留的会话和历史。",
   "security.once_the_successor_device_joins_and_confirms_saving_its": "在接任设备加入账户并确认保存新恢复码后，在这里批准。交接保留可达历史，同时移除本机。",
   "security.one_time_security_setup": "一次性安全设置",
-  "security.only_this_computer_can_rejoin_its_original_archive_with": "只允许这台电脑以新身份接回原档案，保留原会话和历史。",
   "security.open_to_renew": "请打开{value}续期",
+  "security.optional": "可留空",
   "security.original_recovery_code": "原恢复码",
   "security.pair_again": "重新配对",
   "security.pair_valid_until": "有效期至 {time}",
   "security.pairing_canceled": "配对已取消",
   "security.pairing_code": "配对码",
-  "security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before": "配对交付已失效，请明确移除未完成候选后重新开始",
+  "security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before": "新设备没有在有效期内完成加入。先在「设置 › 客户端」移除这个未完成的配对，再重新生成配对码。",
   "security.pairing_expired_or_was_canceled": "配对已过期或被取消",
-  "security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before": "配对已取消，请明确移除未完成候选后重新开始",
+  "security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before": "新设备取消了加入。先在「设置 › 客户端」移除这个未完成的配对，再重新生成配对码。",
   "security.patterns_differ_return_to_code_entry": "图案不一致，返回填码",
   "security.patterns_match_the_new_device_confirmed_first": "图案一致，新设备已先确认",
   "security.patterns_match_trust_and_continue": "图案一致，信任并继续",
@@ -3496,6 +3405,7 @@ export const defaultMessages = {
   "security.prepare_recovery": "准备恢复",
   "security.processing": "处理中…",
   "security.publishing": "正在发布…",
+  "security.publishing_invalidates_the_old_code_leaving_keeps_it": "发布后旧码立即作废。没发布就离开，旧码继续有效，这个新码作废。",
   "security.qr_code_for_adding_a_device": "添加设备的配对二维码",
   "security.re_enter": "重填",
   "security.reading": "正在读取…",
@@ -3503,6 +3413,8 @@ export const defaultMessages = {
   "security.recovery_code": "恢复码",
   "security.recovery_code_for_restoring_public_information": "补齐资料的恢复码",
   "security.recovery_code_saved_and_confirmed_waiting_for_the_current": "恢复码已确认保存，等待当前管理端批准；可以重新打开此页查看。",
+  "security.recovery_code_saved_finish_creating_the_account": "恢复码已经保存过了，接着完成创建即可，不会生成新的恢复码。",
+  "security.recovery_code_shown_only_once": "恢复码 · 只显示这一次",
   "security.recovery_code_updated_the_previous_code_and_pending_recovery": "恢复码已更新，原恢复码和待处理恢复申请已作废。",
   "security.recovery_new_code_save_and_veto_notice": "新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。",
   "security.recovery_rejected_new_code_invalid": "这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。",
@@ -3530,12 +3442,12 @@ export const defaultMessages = {
   "security.return_to_account_creation_or_recovery_to_continue_the": "请回到创建或恢复流程继续原草稿",
   "security.returning_stops_this_wait_reject_the_old_request_on": "返回后停止这次等待；请在管理端拒绝旧请求，再生成新的配对码。",
   "security.save_the_new_recovery_code_first_then_ask_the": "先保存新的恢复码，再请当前管理端批准交接。当前管理端会被移除，不需要等待 48 小时。",
-  "security.save_the_recovery_code_offline_anyone_with_it_can": "请离线保存恢复码。任何拿到它的人都能申请接管管理权；不要发送给别人。",
+  "security.save_the_recovery_code_offline_anyone_with_it_can": "管理端丢了时，用它找回管理权。请离线保存，不要发给别人：拿到它的人都能申请接管。管理端和恢复码都丢了，就只能重建账户。",
   "security.saved_notify_managing_client": "我已保存，通知管理端",
   "security.saved_publish_replacement": "我已保存，发布换码",
   "security.security_state_may_be_out_of_date_connect_and": "安全状态可能过期，请联网后重新核实。",
   "security.server": "服务器",
-  "security.setup_token_optional_with_open_registration": "Setup token（开放注册可留空）",
+  "security.setup_token_if_required_by_the_server": "Setup token（服务器要求时）",
   "security.someone_is_requesting_management_takeover_with_a_recovery_code": "有人正在用恢复码申请接管管理权，{value} 后生效。不是你本人就现在否决。",
   "security.start_over": "重新开始",
   "security.stopped_waiting_reject_the_old_request_on_the_managing": "已停止这次等待。请在管理端拒绝旧请求，再生成新的配对码。",
@@ -3549,7 +3461,6 @@ export const defaultMessages = {
   "security.the_local_account_unfinished_registration_and_security_operations_will": "本机账户、未完成的注册和安全操作会被清除，需要重新配对或创建。服务器上的会话和档案不会被删除；结果未明的操作可能已经成功，请在管理端核实。",
   "security.the_managing_client_cannot_be_removed_directly_transfer_management": "管理端不能被普通删除，请先交接",
   "security.the_new_recovery_code_backup_is_unconfirmed_replace_the": "新恢复码尚未确认备份，请立即换码并离线保存。",
-  "security.the_original_creation_draft_is_preserved_continue_with_the": "原创建草稿已保留，继续同一个账户。恢复码不会再次显示；没有备份时，进入账户后立即换码。",
   "security.the_original_device_identity_keys_and_history_are_preserved": "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里，再核对 4 个图案完成加入。",
   "security.the_original_recovery_draft_is_preserved_the_new_recovery": "原恢复草稿已保留。新恢复码不会再次显示；未保存时仍可完成原恢复，进入账户后立即换码。",
   "security.the_page_is_paused_return_to_the_foreground_to": "页面已暂停，请回到前台继续安全操作",
@@ -3557,6 +3468,7 @@ export const defaultMessages = {
   "security.the_public_key_may_already_be_published_abandoning_only": "接任公钥可能已经发布，放弃只清除本机准备，不会撤回管理端已看到的公钥。若已交接，本机仍会核实管理权并续期；请保留已保存的恢复码。",
   "security.the_security_operation_s_outcome_is_unverified_continue_the": "安全操作结果尚未核实，请先继续原操作；退出会删除唯一完成材料。",
   "security.the_server_does_not_recognize_this_device": "服务器不认识这台设备",
+  "security.the_unfinished_account_is_deleted_from_this_device": "这台设备上没建完的账户会被删除。之后可以重新创建，会得到新的恢复码。",
   "security.the_unpublished_pairing_draft_expired_you_can_explicitly_abandon": "配对草稿已过期，尚未发布，可明确放弃后重新开始",
   "security.the_unpublished_pairing_draft_was_canceled_or_its_candidate": "配对草稿已取消或候选改变，尚未发布，可明确放弃后重新开始",
   "security.this_browser_will_be_the_only_managing_client_clearing": "此浏览器将是唯一管理端。清理网站数据或换浏览器会丢失管理密钥；恢复码必须离线保存。日常建议用 App 管理。",
@@ -3569,6 +3481,7 @@ export const defaultMessages = {
   "security.this_device_s_clock_is_behind_the_managing_client": "本机时间比管理端慢，操作会被拒绝。请校准系统时间和时区后再加入。",
   "security.this_page_and_the_server_or_pairing_device_use": "这个网页和服务器或发起配对的设备版本不同，请刷新页面更新后再试",
   "security.this_permanently_deletes_sessions_events_and_images_on_the": "将删除中继上的会话、事件和图片，无法撤销。不会删除电脑本地文件，也不会代替移除设备。",
+  "security.this_server_requires_a_setup_token": "这个服务器创建账户需要 setup token，请填写正确的 token 后重试。",
   "security.too_many_attempts_wait_a_minute_and_retry": "试得太频繁了，等一分钟再试",
   "security.transfer_management": "交接管理权",
   "security.transfer_result_unverified_continue_the_original_operation": "交接结果尚未核实，请继续原操作。",
@@ -3597,21 +3510,19 @@ export const defaultMessages = {
   "session.context": "上下文占用",
   "session.context_tokens": "上下文占用 {used} / {total}",
   "session.context_used": "已用 {percent}%",
-  "session.effort_locked": "运行中不能换推理强度",
   "session.end": "结束",
   "session.end_action": "结束会话…",
   "session.end_note": "{name} 上的 {agent} 会被关掉，聊天记录保留，之后可以恢复。",
   "session.end_title": "结束这个会话？",
   "session.ended": "会话已结束",
   "session.ended_at": "{time} 结束",
-  "session.ended_message_failed": "有一条消息没发出去：会话已结束",
   "session.fork": "分叉会话",
   "session.fork_after_pending": "处理完等待事项后可用",
   "session.fork_after_turn": "这一轮结束后可用",
   "session.fork_expired": "不确定上次有没有分叉出新会话，它已过期，不会再重发。请先看看会话列表",
   "session.fork_failed": "没能分叉：{reason}",
   "session.fork_unknown": "上次的分叉结果不确定。再点会重发同一个请求，电脑收到过就不会再分叉一次",
-  "session.forked_from": "{time} 分叉自{source}",
+  "session.forked_from": "{time} · 分叉自「{source}」",
   "session.forking": "正在分叉…",
   "session.go_terminal": "去终端",
   "session.history_unavailable": {
@@ -3642,11 +3553,11 @@ export const defaultMessages = {
   "session.load_earlier_messages": "查看更早的消息",
   "session.loading_earlier": "正在读取更早的记录…",
   "session.max_effort": "最高 {effort}",
-  "session.mode_changed": "模式切换到 {value}",
-  "session.mode_changed_by": "{origin} 将模式切到 {value}",
-  "session.model_changed": "切换到 {value}",
-  "session.model_changed_by": "{origin} 将模型切到 {value}",
-  "session.model_locked": "运行中不能换模型，新建会话时可选",
+  "session.mode_changed": "审批模式切换到「{value}」",
+  "session.mode_changed_by": "{origin} 把审批模式切到「{value}」",
+  "session.model_changed": "模型切换到 {value}",
+  "session.model_changed_by": "{origin} 把模型切到 {value}",
+  "session.model_locked": "模型和推理强度在新建会话时选，运行中不能换",
   "session.model_switch_failed": "没能切到 {model}：{reason}",
   "session.models_failed": "没能读取模型列表：{reason}",
   "session.more_context": "更多，上下文占用 {percent}%",
@@ -3683,7 +3594,6 @@ export const defaultMessages = {
   "session.settings": "会话设置",
   "session.skeleton": "内容过大，请在终端查看/回答",
   "session.split": "并排",
-  "session.starting_agent": "正在 {name} 上启动 {agent}…",
   "session.switch_after_turn": "这一轮在运行，结束后才能切换模型和推理强度",
   "session.switch_connected": "和服务器断线了，连上后才能切换",
   "session.switch_idle": "只在空闲时能切换，只改当前会话",
@@ -3709,7 +3619,6 @@ export const defaultMessages = {
   "session.view": "视图",
   "settings.about": "关于",
   "settings.account_quota": "账户额度",
-  "settings.account_security_title": "账户安全",
   "settings.add_device_footer_hint": "要添加电脑或客户端，在管理端（{name}）上打开「设置 › 添加设备」。",
   "settings.add_device_item": "添加设备",
   "settings.add_first_computer": "添加第一台电脑",
@@ -3723,8 +3632,6 @@ export const defaultMessages = {
   "settings.appearance": "外观",
   "settings.approval_timeout": "审批超时",
   "settings.attachment_storage": "附件存储",
-  "settings.attachments_are_stored_on_this_computer_session_files_remain": "附件存在这台电脑上。会话使用过的文件保留到会话结束；正在发送和执行中用到的图片不会被清理。预览缓存最多 150 MiB，自动回收。",
-  "settings.automatically_end_idle_sessions": "空闲自动结束会话",
   "settings.can_clear": "可清理 {value}",
   "settings.can_free": "可释放 {value}",
   "settings.cannot_sign_in_to_the_relay_right_now": "暂时无法登录中继",
@@ -3734,24 +3641,18 @@ export const defaultMessages = {
   "settings.clear_settings": "清理",
   "settings.clears_reclaimable_originals_previews_and_unsynced_large_image_cache": "清除可回收原图、预览和待同步的大图缓存。排队与当前执行中的原图、会话文件和历史保留；尚未同步的大图会只显示预览。",
   "settings.cli_disabled": "已停用",
-  "settings.cli_disabled_explanation": "停用后不出现在这台电脑的新任务、新定时、额度和用量与速度里；停用前已创建的会话和历史照常可用。",
   "settings.cli_enable_on_computer": "在此电脑启用",
   "settings.cli_installed_version": "已安装版本",
   "settings.cli_new_project_defaults_footer": "新项目首次创建会话时采用；已有项目保留各自上次使用的模型与模式。",
   "settings.cli_sheet_effort": "推理强度",
   "settings.cli_sheet_mode": "审批模式",
   "settings.cli_sheet_model": "模型",
-  "settings.cli_switches_a11y_locked": "{name}，版本 {version}，已开启，不可关闭：至少保留一个启用",
-  "settings.cli_switches_a11y_row": "{name}，版本 {version}，{state}",
   "settings.cli_switches_conflict": "另一台客户端刚刚修改了启用的 CLI，已同步为最新状态",
   "settings.cli_switches_footer": "停用的 CLI 不出现在新任务、新定时、额度和用量与速度里；已有会话和历史照常可用。",
   "settings.cli_switches_keep_one": "至少保留一个启用",
   "settings.cli_switches_lease_expired_footer": "远程控制已暂停，在管理端续期后可修改。",
   "settings.cli_switches_offline_reason": "{name} 未连接，显示的是上次的状态",
-  "settings.cli_switches_state_off": "已停用",
-  "settings.cli_switches_state_on": "已开启",
   "settings.cli_switches_update_error": "没能更新启用的 CLI：{reason}",
-  "settings.cli_unverified_badge": "版本未验证",
   "settings.cli_unverified_short": "未验证",
   "settings.client_name": "客户端名称",
   "settings.clients_add_client": "添加新客户端",
@@ -3784,7 +3685,6 @@ export const defaultMessages = {
   "settings.enable": "开启",
   "settings.enable_security_notifications": "开启",
   "settings.exit_and_delete_local_keys": "退出并删除本机密钥…",
-  "settings.follow_configuration": "跟随 {value} 配置",
   "settings.header_subtitle_pair": "{left} · {right}",
   "settings.how_to_enable": "怎么打开",
   "settings.idle_close_off": "关闭",
@@ -3793,7 +3693,7 @@ export const defaultMessages = {
   "settings.ios_unsure_whether_the_computer_saved_this_change_reload_to": "不确定电脑有没有保存这次修改，重新读取后以电脑上的为准",
   "settings.iphone_push_help": "iPhone 要先「添加到主屏幕」，从主屏幕打开才能收推送：在 Safari 里点分享按钮，选「添加到主屏幕」，再从主屏幕上的图标打开。",
   "settings.last_used": "上次使用",
-  "settings.less_than_0_1_mib": "不到 0.1 MiB",
+  "settings.less_than_0_1_mib": "不到 0.1 MB",
   "settings.licenses_view_full": "查看全文",
   "settings.licenses_web_fonts_title": "字体",
   "settings.licenses_web_icons_title": "图标",
@@ -3808,9 +3708,8 @@ export const defaultMessages = {
   "settings.machine_sub_version_mismatch_client": "协议版本不一致，需更新此应用",
   "settings.managing_client": "管理端",
   "settings.name": "名称",
-  "settings.names_sync_encrypted_the_server_cannot_read_them_leave": "名称加密后同步，服务器看不到。留空就用默认名称。",
+  "settings.names_sync_encrypted": "名称加密后同步，服务器看不到",
   "settings.new_project_defaults": "新项目默认设置",
-  "settings.new_project_defaults_settings": "新项目默认设置 · {value}",
   "settings.no_computers_yet": "还没有电脑",
   "settings.no_record": "没有记录",
   "settings.nothing_to_clear": "没有可清理的",
@@ -3856,6 +3755,7 @@ export const defaultMessages = {
   "settings.running_send_steer": "插入这一轮",
   "settings.runs_on": "运行在",
   "settings.save_error": "没能保存：{reason}",
+  "settings.saving_blank_uses_the_default_name": "留空保存会用默认名称",
   "settings.scheduled_task_results": "定时任务结果",
   "settings.section_account_and_devices": "账户与设备",
   "settings.section_coding_clis": "编程 CLI",
@@ -3880,7 +3780,6 @@ export const defaultMessages = {
   "settings.storage_legend_preview": "预览缓存",
   "settings.storage_legend_reserve": "应急预留",
   "settings.storage_legend_uploaded": "上传附件",
-  "settings.storage_limit": "空间上限",
   "settings.storage_limit_headline": "上限 {limit}",
   "settings.storage_limit_row": "存储上限",
   "settings.storage_page_footer": "附件保存在这台电脑上；清理只释放可回收原图与预览缓存，进行中会话引用的文件保留。",
@@ -3898,10 +3797,8 @@ export const defaultMessages = {
   "settings.this_device_was_removed_from_the_account": "本机已被移出账户",
   "settings.timeout_footer": "超时未处理的审批请求会自动拒绝。",
   "settings.times_are_shown_in_beijing_time_quotas_belong_to": "时间按北京时间显示。额度属于 CLI 登录账户，该账户的其他使用也可能计入。",
-  "settings.unanswered_approvals_are_denied_after_this_time": "没人处理的审批过了这个时间就拒绝。",
   "settings.unfinished_pairing": "未完成的配对",
   "settings.unnamed": "未命名",
-  "settings.unverified": "未验证 · ",
   "settings.up_to_date": "已是最新版本",
   "settings.uploaded_images_and_files": "上传的图片和文件",
   "settings.uploading": "正在上传 {value}",
@@ -3964,7 +3861,7 @@ export const defaultMessages = {
   "shared_file.reason_disconnected": "连接断了",
   "shared_file.reason_disk_full": "手机空间不足",
   "shared_file.reason_unknown": "未知原因",
-  "shared_file.subtitle_cleaned": "会话已结束，文件已清理",
+  "shared_file.subtitle_cleaned": "文件已不在电脑上",
   "shared_file.subtitle_downloading": "{downloaded} / {total}",
   "shared_file.subtitle_downloading_eta": "{downloaded} / {total} · 约 {eta}",
   "shared_file.subtitle_failed": "没下载下来，{reason}",
@@ -4075,7 +3972,6 @@ export const defaultMessages = {
   },
   "time.year_month_group": "{year} 年 {month} 月",
   "time.yesterday": "昨天",
-  "tools.android_background_label": "{name}（后台）",
   "tools.android_edit": "编辑",
   "tools.background": "后台运行",
   "tools.background_agent": "按模型的要求在后台运行；它什么时候结束这里不知道，请到终端确认。",

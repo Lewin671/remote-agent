@@ -528,9 +528,9 @@
   },
   {
     "key": "shared_file.subtitle_cleaned",
-    "zh-CN": "会话已结束，文件已清理",
-    "en": "Session ended, file cleaned up",
-    "notes": "文件卡片副标题：未下载且会话已结束或电脑端副本已被清理。",
+    "zh-CN": "文件已不在电脑上",
+    "en": "No longer on the computer",
+    "notes": "文件卡片副标题：还没下载，而电脑上已经没有这份文件（会话结束后被清理，或分叉出来的会话里本来就没有）。",
     "params": {},
     "platforms": [
       "android",

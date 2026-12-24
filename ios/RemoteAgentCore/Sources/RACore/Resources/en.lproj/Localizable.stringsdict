@@ -162,22 +162,6 @@
 			<string>Question %2$lld of %1$lld</string>
 		</dict>
 	</dict>
-	<key>dock_selected</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>%1$lld selected</string>
-			<key>other</key>
-			<string>%1$lld selected</string>
-		</dict>
-	</dict>
 	<key>dock_submit_selected</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -722,38 +706,6 @@
 			<string>%1$lld projects</string>
 		</dict>
 	</dict>
-	<key>projects_ios_active_prefix</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>%1$lld active · </string>
-			<key>other</key>
-			<string>%1$lld active · </string>
-		</dict>
-	</dict>
-	<key>projects_ios_ended_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>Ended %1$lld</string>
-			<key>other</key>
-			<string>Ended %1$lld</string>
-		</dict>
-	</dict>
 	<key>projects_live_count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -818,38 +770,6 @@
 			<string>%1$lld attachments</string>
 		</dict>
 	</dict>
-	<key>queue_canceled_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>Canceled %1$lld message</string>
-			<key>other</key>
-			<string>Canceled %1$lld messages</string>
-		</dict>
-	</dict>
-	<key>queue_keyboard_failed</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>%1$lld not sent</string>
-			<key>other</key>
-			<string>%1$lld not sent</string>
-		</dict>
-	</dict>
 	<key>queue_keyboard_summary</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -864,22 +784,6 @@
 			<string>%1$lld pending</string>
 			<key>other</key>
 			<string>%1$lld pending</string>
-		</dict>
-	</dict>
-	<key>queue_more_items</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>one</key>
-			<string>%1$lld more</string>
-			<key>other</key>
-			<string>%1$lld more</string>
 		</dict>
 	</dict>
 	<key>quota_days</key>

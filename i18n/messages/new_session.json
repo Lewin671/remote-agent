@@ -67,13 +67,15 @@
     }
   },
   {
-    "key": "new_session.android_change_machine_hint",
+    "key": "new_session.change_machine_hint",
     "zh-CN": "换电脑后，各 CLI 的模型从那台电脑的默认设置开始。",
     "en": "After changing computers, each CLI’s model starts from that computer’s defaults.",
-    "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
+    "notes": "新任务和项目设置里选电脑的列表下面的说明。",
     "params": {},
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -84,34 +86,6 @@
     "key": "new_session.android_change_project",
     "zh-CN": "换项目",
     "en": "Change project",
-    "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.android_choose_project",
-    "zh-CN": "新会话 · 选项目",
-    "en": "New session · Choose a project",
-    "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.android_new_session",
-    "zh-CN": "新会话",
-    "en": "New session",
     "notes": " Android 批次 A，保留当前中文原句。短标签保持紧凑，说明可换行；变量为当前界面的名称、数量或原始诊断，不翻译用户/CLI 原文。",
     "params": {},
     "platforms": [
@@ -352,20 +326,6 @@
     }
   },
   {
-    "key": "new_session.ios_abandon",
-    "zh-CN": "放弃",
-    "en": "Abandon",
-    "notes": "未知启动结果的放弃操作；网页为放弃这次启动。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "new_session.ios_attach",
     "zh-CN": "添加附件",
     "en": "Add attachment",
@@ -400,34 +360,6 @@
     "zh-CN": "换项目",
     "en": "Change project",
     "notes": "新任务标题读屏提示。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.ios_choose_project",
-    "zh-CN": "新会话 · 选项目",
-    "en": "New session · Choose a project",
-    "notes": "新会话选择项目标题。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.ios_cli_label",
-    "zh-CN": "新会话使用的 CLI",
-    "en": "CLI for the new session",
-    "notes": "项目内新会话 CLI 控件读屏标签。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
     "params": {},
     "platforms": [
       "ios"
@@ -476,20 +408,6 @@
     }
   },
   {
-    "key": "new_session.ios_describe",
-    "zh-CN": "描述任务…",
-    "en": "Describe the task…",
-    "notes": "项目内紧凑输入框占位及读屏标签。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "new_session.ios_prompt_label",
     "zh-CN": "要做什么",
     "en": "What would you like to do",
@@ -504,43 +422,10 @@
     }
   },
   {
-    "key": "new_session.ios_settings_label",
-    "zh-CN": "新会话的设置：{summary}",
-    "en": "New session settings: {summary}",
-    "notes": "项目页新会话配置摘要读屏标签。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {
-      "summary": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "new_session.ios_start",
     "zh-CN": "开始",
     "en": "Start",
     "notes": "新任务发送按钮读屏标签。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.ios_where",
-    "zh-CN": "在哪个项目",
-    "en": "Which project",
-    "notes": "新任务的选择项目弹层标题。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
     "params": {},
     "platforms": [
       "ios"
@@ -715,9 +600,9 @@
   },
   {
     "key": "new_session.offline_with_draft",
-    "zh-CN": "{name} 已离线，任务还没开始。草稿已保留，换一台在线的机器吧。",
-    "en": "{name} is offline. The task has not started. Your draft is saved. Choose an online computer.",
-    "notes": "新任务有草稿且电脑离线时的横幅正文；name 是选中的电脑显示名。允许多行，强调草稿保留。",
+    "zh-CN": "{name} 已离线，任务还没开始。草稿已保留，换一台在线的电脑就能继续。",
+    "en": "{name} is offline and the task has not started. Your draft is saved. Continue on an online computer.",
+    "notes": "新任务有草稿且电脑离线时的提示；name 是选中的电脑显示名。允许多行，强调草稿保留。下面可能跟着几行「改用某台电脑」。",
     "params": {
       "name": {
         "type": "string",
@@ -992,7 +877,7 @@
     "key": "new_session.use_machine",
     "zh-CN": "改用 {name}",
     "en": "Use {name}",
-    "notes": "新任务机器选择弹层中改用另一电脑的按钮文字；name 是目标电脑显示名。列表行可换行。",
+    "notes": "电脑离线提示下面的行，点了就改到那台电脑上开始新任务；name 是目标电脑显示名。列表行可换行。",
     "params": {
       "name": {
         "type": "string",
@@ -1015,85 +900,6 @@
     "en": "Permissions",
     "notes": "NewSession 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.reading_cli",
-    "zh-CN": "正在读取 {agent} 上次的设置…",
-    "en": "Reading previous settings for {agent}…",
-    "notes": "读取选定 CLI 上次项目设置时的提示；agent 为 CLI 名。",
-    "params": {
-      "agent": {
-        "type": "string",
-        "example": "Codex"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.offline_draft",
-    "zh-CN": "{name} 已离线，任务尚未开始",
-    "en": "{name} is offline. The task has not started.",
-    "notes": "原选定电脑离线但草稿保留时的标题。",
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "MacBook"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.draft_kept",
-    "zh-CN": "草稿已保留，请选择在线电脑；不自动换电脑或 CLI。",
-    "en": "Your draft is saved. Choose an online computer; the computer and CLI will not switch automatically.",
-    "notes": "离线草稿多电脑选择卡片的说明副标题。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "new_session.others_offline",
-    "zh-CN": "{name} 用过的其他电脑也都不在线。",
-    "en": "The other computers used by {name} are also offline.",
-    "notes": "该项目曾用过的其他电脑全部离线时显示在选项下方的提示。",
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "app"
-      }
-    },
     "platforms": [
       "web",
       "android",

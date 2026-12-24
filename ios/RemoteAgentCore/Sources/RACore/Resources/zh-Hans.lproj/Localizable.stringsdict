@@ -142,20 +142,6 @@
 			<string>第 %2$lld 题，共 %1$lld 题</string>
 		</dict>
 	</dict>
-	<key>dock_selected</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>已选 %1$lld 项</string>
-		</dict>
-	</dict>
 	<key>dock_submit_selected</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -632,34 +618,6 @@
 			<string>%1$lld 个项目</string>
 		</dict>
 	</dict>
-	<key>projects_ios_active_prefix</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>%1$lld 个进行中 · </string>
-		</dict>
-	</dict>
-	<key>projects_ios_ended_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>已结束 %1$lld</string>
-		</dict>
-	</dict>
 	<key>projects_live_count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -716,34 +674,6 @@
 			<string>%1$lld 个附件</string>
 		</dict>
 	</dict>
-	<key>queue_canceled_count</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>已取消 %1$lld 条</string>
-		</dict>
-	</dict>
-	<key>queue_keyboard_failed</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>%1$lld 条没发出去</string>
-		</dict>
-	</dict>
 	<key>queue_keyboard_summary</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -756,20 +686,6 @@
 			<string>lld</string>
 			<key>other</key>
 			<string>%1$lld 条待发</string>
-		</dict>
-	</dict>
-	<key>queue_more_items</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@count@</string>
-		<key>count</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>还有 %1$lld 条</string>
 		</dict>
 	</dict>
 	<key>quota_days</key>

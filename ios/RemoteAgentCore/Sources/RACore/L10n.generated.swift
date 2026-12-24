@@ -131,10 +131,11 @@ public enum L10n {
     public static func commonCopied(locale: String = MessageLocale.current) -> String { f("common_copied", locale) }
     public static func commonCopy(locale: String = MessageLocale.current) -> String { f("common_copy", locale) }
     public static func commonDetails(locale: String = MessageLocale.current) -> String { f("common_details", locale) }
+    public static func commonDiscardChanges(locale: String = MessageLocale.current) -> String { f("common_discard_changes", locale) }
+    public static func commonDiscardChangesTitle(locale: String = MessageLocale.current) -> String { f("common_discard_changes_title", locale) }
     public static func commonDone(locale: String = MessageLocale.current) -> String { f("common_done", locale) }
     public static func commonGotIt(locale: String = MessageLocale.current) -> String { f("common_got_it", locale) }
     public static func commonIosAttention(locale: String = MessageLocale.current) -> String { f("common_ios_attention", locale) }
-    public static func commonIosListSeparator(locale: String = MessageLocale.current) -> String { f("common_ios_list_separator", locale) }
     public static func commonIosLoading(locale: String = MessageLocale.current) -> String { f("common_ios_loading", locale) }
     public static func commonIosMore(locale: String = MessageLocale.current) -> String { f("common_ios_more", locale) }
     public static func commonIosOffline(locale: String = MessageLocale.current) -> String { f("common_ios_offline", locale) }
@@ -142,6 +143,7 @@ public enum L10n {
     public static func commonIosSaveFailed(reason: String, locale: String = MessageLocale.current) -> String { f("common_ios_save_failed", locale, [reason]) }
     public static func commonIosSaving(locale: String = MessageLocale.current) -> String { f("common_ios_saving", locale) }
     public static func commonIosSpokenSeparator(locale: String = MessageLocale.current) -> String { f("common_ios_spoken_separator", locale) }
+    public static func commonKeepEditing(locale: String = MessageLocale.current) -> String { f("common_keep_editing", locale) }
     public static func commonListSeparator(locale: String = MessageLocale.current) -> String { f("common_list_separator", locale) }
     public static func commonLoading(locale: String = MessageLocale.current) -> String { f("common_loading", locale) }
     public static func commonMachine(locale: String = MessageLocale.current) -> String { f("common_machine", locale) }
@@ -162,13 +164,12 @@ public enum L10n {
     public static func composerAndroidUnknownReason(locale: String = MessageLocale.current) -> String { f("composer_android_unknown_reason", locale) }
     public static func composerAnswerFirstPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_answer_first_placeholder", locale) }
     public static func composerComputerRestarted(locale: String = MessageLocale.current) -> String { f("composer_computer_restarted", locale) }
+    public static func composerConnectComputerSend(locale: String = MessageLocale.current) -> String { f("composer_connect_computer_send", locale) }
     public static func composerImagesUnrecognized(agent: String, locale: String = MessageLocale.current) -> String { f("composer_images_unrecognized", locale, [agent]) }
     public static func composerImagesWaitIdleNote(locale: String = MessageLocale.current) -> String { f("composer_images_wait_idle_note", locale) }
-    public static func composerInputUnconfirmed(locale: String = MessageLocale.current) -> String { f("composer_input_unconfirmed", locale) }
     public static func composerIosConnectSend(locale: String = MessageLocale.current) -> String { f("composer_ios_connect_send", locale) }
     public static func composerMessage(locale: String = MessageLocale.current) -> String { f("composer_message", locale) }
     public static func composerMessageFallback(locale: String = MessageLocale.current) -> String { f("composer_message_fallback", locale) }
-    public static func composerMessageUnconfirmed(locale: String = MessageLocale.current) -> String { f("composer_message_unconfirmed", locale) }
     public static func composerNotWritten(locale: String = MessageLocale.current) -> String { f("composer_not_written", locale) }
     public static func composerPlanPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_plan_placeholder", locale) }
     public static func composerReadyTimeout(locale: String = MessageLocale.current) -> String { f("composer_ready_timeout", locale) }
@@ -176,15 +177,12 @@ public enum L10n {
     public static func composerRunningPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_running_placeholder", locale) }
     public static func composerRunningQueuePlaceholder(locale: String = MessageLocale.current) -> String { f("composer_running_queue_placeholder", locale) }
     public static func composerSend(locale: String = MessageLocale.current) -> String { f("composer_send", locale) }
-    public static func composerSendAfter(locale: String = MessageLocale.current) -> String { f("composer_send_after", locale) }
-    public static func composerSendFailure(reason: String, locale: String = MessageLocale.current) -> String { f("composer_send_failure", locale, [reason]) }
     public static func composerShortcut(keys: String, locale: String = MessageLocale.current) -> String { f("composer_shortcut", locale, [keys]) }
     public static func composerSlashNote(locale: String = MessageLocale.current) -> String { f("composer_slash_note", locale) }
     public static func composerSlashTitle(locale: String = MessageLocale.current) -> String { f("composer_slash_title", locale) }
     public static func composerSwarmA11Y(locale: String = MessageLocale.current) -> String { f("composer_swarm_a11y", locale) }
     public static func composerSwarmLabel(locale: String = MessageLocale.current) -> String { f("composer_swarm_label", locale) }
     public static func composerSwarmPlaceholder(locale: String = MessageLocale.current) -> String { f("composer_swarm_placeholder", locale) }
-    public static func composerUnconfirmed(locale: String = MessageLocale.current) -> String { f("composer_unconfirmed", locale) }
     public static func composerWriteFailed(locale: String = MessageLocale.current) -> String { f("composer_write_failed", locale) }
     public static func connectionChecking(locale: String = MessageLocale.current) -> String { f("connection_checking", locale) }
     public static func connectionConnected(locale: String = MessageLocale.current) -> String { f("connection_connected", locale) }
@@ -285,7 +283,6 @@ public enum L10n {
     public static func dockHandleTerminal(locale: String = MessageLocale.current) -> String { f("dock_handle_terminal", locale) }
     public static func dockIosQuestionAnswered(locale: String = MessageLocale.current) -> String { f("dock_ios_question_answered", locale) }
     public static func dockMore(count: Int, locale: String = MessageLocale.current) -> String { f("dock_more", locale, [Int64(count)]) }
-    public static func dockMultiselect(locale: String = MessageLocale.current) -> String { f("dock_multiselect", locale) }
     public static func dockNoneFit(locale: String = MessageLocale.current) -> String { f("dock_none_fit", locale) }
     public static func dockOptionNumber(num: Int, locale: String = MessageLocale.current) -> String { f("dock_option_number", locale, [Int64(num)]) }
     public static func dockOtherTerminal(locale: String = MessageLocale.current) -> String { f("dock_other_terminal", locale) }
@@ -293,7 +290,6 @@ public enum L10n {
     public static func dockPlanFull(locale: String = MessageLocale.current) -> String { f("dock_plan_full", locale) }
     public static func dockPlanImplementRecord(locale: String = MessageLocale.current) -> String { f("dock_plan_implement_record", locale) }
     public static func dockPlanKeep(locale: String = MessageLocale.current) -> String { f("dock_plan_keep", locale) }
-    public static func dockPlanTitle(title: String, locale: String = MessageLocale.current) -> String { f("dock_plan_title", locale, [title]) }
     public static func dockPlanUnread(locale: String = MessageLocale.current) -> String { f("dock_plan_unread", locale) }
     public static func dockQuestionAnswered(locale: String = MessageLocale.current) -> String { f("dock_question_answered", locale) }
     public static func dockQuestionChanged(locale: String = MessageLocale.current) -> String { f("dock_question_changed", locale) }
@@ -301,7 +297,6 @@ public enum L10n {
     public static func dockQuestionUnanswered(locale: String = MessageLocale.current) -> String { f("dock_question_unanswered", locale) }
     public static func dockRecommended(locale: String = MessageLocale.current) -> String { f("dock_recommended", locale) }
     public static func dockSelectThenSubmit(locale: String = MessageLocale.current) -> String { f("dock_select_then_submit", locale) }
-    public static func dockSelected(count: Int, locale: String = MessageLocale.current) -> String { f("dock_selected", locale, [Int64(count)]) }
     public static func dockSubmitFailed(reason: String, locale: String = MessageLocale.current) -> String { f("dock_submit_failed", locale, [reason]) }
     public static func dockSubmitSelected(count: Int, locale: String = MessageLocale.current) -> String { f("dock_submit_selected", locale, [Int64(count)]) }
     public static func dockSubmitting(locale: String = MessageLocale.current) -> String { f("dock_submitting", locale) }
@@ -388,24 +383,22 @@ public enum L10n {
     public static func homeIosChangeScope(locale: String = MessageLocale.current) -> String { f("home_ios_change_scope", locale) }
     public static func homeIosChooseSession(locale: String = MessageLocale.current) -> String { f("home_ios_choose_session", locale) }
     public static func homeIosChooseTask(locale: String = MessageLocale.current) -> String { f("home_ios_choose_task", locale) }
-    public static func homeIosNewResults(locale: String = MessageLocale.current) -> String { f("home_ios_new_results", locale) }
     public static func homeLeaseEnded(name: String, locale: String = MessageLocale.current) -> String { f("home_lease_ended", locale, [name]) }
     public static func homeLeaseEnding(name: String, time: String, locale: String = MessageLocale.current) -> String { f("home_lease_ending", locale, [name, time]) }
     public static func homeListFailed(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed", locale, [reason]) }
     public static func homeListFailedRetry(reason: String, locale: String = MessageLocale.current) -> String { f("home_list_failed_retry", locale, [reason]) }
     public static func homeLive(locale: String = MessageLocale.current) -> String { f("home_live", locale) }
     public static func homeLoadingEarlier(locale: String = MessageLocale.current) -> String { f("home_loading_earlier", locale) }
-    public static func homeManageProjects(locale: String = MessageLocale.current) -> String { f("home_manage_projects", locale) }
     public static func homeMatches(count: Int, query: String, locale: String = MessageLocale.current) -> String { f("home_matches", locale, [Int64(count), query]) }
     public static func homeMatchesLoading(count: Int, query: String, locale: String = MessageLocale.current) -> String { f("home_matches_loading", locale, [Int64(count), query]) }
+    public static func homeNewResults(locale: String = MessageLocale.current) -> String { f("home_new_results", locale) }
     public static func homeNewSchedule(locale: String = MessageLocale.current) -> String { f("home_new_schedule", locale) }
     public static func homeNewTask(locale: String = MessageLocale.current) -> String { f("home_new_task", locale) }
-    public static func homeNoMachinesSetup(command: String, locale: String = MessageLocale.current) -> String { f("home_no_machines_setup", locale, [command]) }
+    public static func homeNoMachinesSetup(locale: String = MessageLocale.current) -> String { f("home_no_machines_setup", locale) }
     public static func homeNoMatches(query: String, locale: String = MessageLocale.current) -> String { f("home_no_matches", locale, [query]) }
     public static func homeNoOnlineComputer(command: String, locale: String = MessageLocale.current) -> String { f("home_no_online_computer", locale, [command]) }
     public static func homeNoSessions(locale: String = MessageLocale.current) -> String { f("home_no_sessions", locale) }
     public static func homeNothingWaiting(locale: String = MessageLocale.current) -> String { f("home_nothing_waiting", locale) }
-    public static func homeOnlineStart(name: String, locale: String = MessageLocale.current) -> String { f("home_online_start", locale, [name]) }
     public static func homeOtherIdle(count: Int, locale: String = MessageLocale.current) -> String { f("home_other_idle", locale, [Int64(count)]) }
     public static func homePendingLabel(count: Int, locale: String = MessageLocale.current) -> String { f("home_pending_label", locale, [Int64(count)]) }
     public static func homeProjectNoSessions(locale: String = MessageLocale.current) -> String { f("home_project_no_sessions", locale) }
@@ -451,7 +444,6 @@ public enum L10n {
     public static func imageImageExceeds20Mb(locale: String = MessageLocale.current) -> String { f("image_image_exceeds_20_mb", locale) }
     public static func imageImageExceeds20MbTurnOffOriginalAndSend(locale: String = MessageLocale.current) -> String { f("image_image_exceeds_20_mb_turn_off_original_and_send", locale) }
     public static func imageIosActionsHint(locale: String = MessageLocale.current) -> String { f("image_ios_actions_hint", locale) }
-    public static func imageIosAttachmentStorage(value: String, locale: String = MessageLocale.current) -> String { f("image_ios_attachment_storage", locale, [value]) }
     public static func imageIosCannotDecodeImage(locale: String = MessageLocale.current) -> String { f("image_ios_cannot_decode_image", locale) }
     public static func imageIosCannotDecodeThisImage(locale: String = MessageLocale.current) -> String { f("image_ios_cannot_decode_this_image", locale) }
     public static func imageIosCannotReadThisVideoSelectItAgain(locale: String = MessageLocale.current) -> String { f("image_ios_cannot_read_this_video_select_it_again", locale) }
@@ -638,13 +630,10 @@ public enum L10n {
     public static func modelsLoadFailedReason(agent: String, reason: String, locale: String = MessageLocale.current) -> String { f("models_load_failed_reason", locale, [agent, reason]) }
     public static func modelsOrchestratorExecutor(locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor", locale) }
     public static func modelsOrchestratorExecutorDesc(locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor_desc", locale) }
-    public static func modelsOrchestratorExecutorLine(value: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor_line", locale, [value]) }
     public static func modelsOrchestratorExecutorModel(locale: String = MessageLocale.current) -> String { f("models_orchestrator_executor_model", locale) }
     public static func modelsOrchestratorFixedNote(executor: String, planner: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_fixed_note", locale, [executor, planner]) }
-    public static func modelsOrchestratorPairTitle(locale: String = MessageLocale.current) -> String { f("models_orchestrator_pair_title", locale) }
     public static func modelsOrchestratorPlanner(locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner", locale) }
     public static func modelsOrchestratorPlannerDesc(locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner_desc", locale) }
-    public static func modelsOrchestratorPlannerLine(value: String, locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner_line", locale, [value]) }
     public static func modelsOrchestratorPlannerModel(locale: String = MessageLocale.current) -> String { f("models_orchestrator_planner_model", locale) }
     public static func modelsOrchestratorRolesLabel(locale: String = MessageLocale.current) -> String { f("models_orchestrator_roles_label", locale) }
     public static func modelsOrchestratorSameModelNote(locale: String = MessageLocale.current) -> String { f("models_orchestrator_same_model_note", locale) }
@@ -673,10 +662,11 @@ public enum L10n {
     public static func modesFullCurrentNote(locale: String = MessageLocale.current) -> String { f("modes_full_current_note", locale) }
     public static func modesFullDesc(locale: String = MessageLocale.current) -> String { f("modes_full_desc", locale) }
     public static func modesFullNewNote(locale: String = MessageLocale.current) -> String { f("modes_full_new_note", locale) }
+    public static func modesFullOnlyAtStart(locale: String = MessageLocale.current) -> String { f("modes_full_only_at_start", locale) }
     public static func modesFullTitle(locale: String = MessageLocale.current) -> String { f("modes_full_title", locale) }
     public static func modesLockedNote(locale: String = MessageLocale.current) -> String { f("modes_locked_note", locale) }
     public static func modesModelNoAuto(locale: String = MessageLocale.current) -> String { f("modes_model_no_auto", locale) }
-    public static func modesPermissionNotice(locale: String = MessageLocale.current) -> String { f("modes_permission_notice", locale) }
+    public static func modesModelUnsupported(locale: String = MessageLocale.current) -> String { f("modes_model_unsupported", locale) }
     public static func modesPlan(locale: String = MessageLocale.current) -> String { f("modes_plan", locale) }
     public static func modesPlanDesc(locale: String = MessageLocale.current) -> String { f("modes_plan_desc", locale) }
     public static func modesSwitch(locale: String = MessageLocale.current) -> String { f("modes_switch", locale) }
@@ -689,6 +679,7 @@ public enum L10n {
     public static func newSessionAttachmentsMoved(name: String, locale: String = MessageLocale.current) -> String { f("new_session_attachments_moved", locale, [name]) }
     public static func newSessionChangeDefaults(locale: String = MessageLocale.current) -> String { f("new_session_change_defaults", locale) }
     public static func newSessionChangeMachine(locale: String = MessageLocale.current) -> String { f("new_session_change_machine", locale) }
+    public static func newSessionChangeMachineHint(locale: String = MessageLocale.current) -> String { f("new_session_change_machine_hint", locale) }
     public static func newSessionChangeModel(locale: String = MessageLocale.current) -> String { f("new_session_change_model", locale) }
     public static func newSessionChooseCli(locale: String = MessageLocale.current) -> String { f("new_session_choose_cli", locale) }
     public static func newSessionCliDisabledFallback(agent: String, missing: String, name: String, locale: String = MessageLocale.current) -> String { f("new_session_cli_disabled_fallback", locale, [agent, missing, name]) }
@@ -696,25 +687,18 @@ public enum L10n {
     public static func newSessionCliLabel(agent: String, locale: String = MessageLocale.current) -> String { f("new_session_cli_label", locale, [agent]) }
     public static func newSessionCliPickerLabel(locale: String = MessageLocale.current) -> String { f("new_session_cli_picker_label", locale) }
     public static func newSessionDefaultModel(locale: String = MessageLocale.current) -> String { f("new_session_default_model", locale) }
-    public static func newSessionDraftKept(locale: String = MessageLocale.current) -> String { f("new_session_draft_kept", locale) }
     public static func newSessionEnableAgent(locale: String = MessageLocale.current) -> String { f("new_session_enable_agent", locale) }
     public static func newSessionExpiredStart(locale: String = MessageLocale.current) -> String { f("new_session_expired_start", locale) }
     public static func newSessionExpiredStartPrompt(prompt: String, locale: String = MessageLocale.current) -> String { f("new_session_expired_start_prompt", locale, [prompt]) }
     public static func newSessionFirstMessage(locale: String = MessageLocale.current) -> String { f("new_session_first_message", locale) }
     public static func newSessionFollowCli(locale: String = MessageLocale.current) -> String { f("new_session_follow_cli", locale) }
-    public static func newSessionIosAbandon(locale: String = MessageLocale.current) -> String { f("new_session_ios_abandon", locale) }
     public static func newSessionIosAttach(locale: String = MessageLocale.current) -> String { f("new_session_ios_attach", locale) }
     public static func newSessionIosChangeComputer(locale: String = MessageLocale.current) -> String { f("new_session_ios_change_computer", locale) }
     public static func newSessionIosChangeProject(locale: String = MessageLocale.current) -> String { f("new_session_ios_change_project", locale) }
-    public static func newSessionIosChooseProject(locale: String = MessageLocale.current) -> String { f("new_session_ios_choose_project", locale) }
-    public static func newSessionIosCliLabel(locale: String = MessageLocale.current) -> String { f("new_session_ios_cli_label", locale) }
     public static func newSessionIosCliNamed(name: String, locale: String = MessageLocale.current) -> String { f("new_session_ios_cli_named", locale, [name]) }
     public static func newSessionIosComputerLabel(name: String, locale: String = MessageLocale.current) -> String { f("new_session_ios_computer_label", locale, [name]) }
-    public static func newSessionIosDescribe(locale: String = MessageLocale.current) -> String { f("new_session_ios_describe", locale) }
     public static func newSessionIosPromptLabel(locale: String = MessageLocale.current) -> String { f("new_session_ios_prompt_label", locale) }
-    public static func newSessionIosSettingsLabel(summary: String, locale: String = MessageLocale.current) -> String { f("new_session_ios_settings_label", locale, [summary]) }
     public static func newSessionIosStart(locale: String = MessageLocale.current) -> String { f("new_session_ios_start", locale) }
-    public static func newSessionIosWhere(locale: String = MessageLocale.current) -> String { f("new_session_ios_where", locale) }
     public static func newSessionLocation(project: String, locale: String = MessageLocale.current) -> String { f("new_session_location", locale, [project]) }
     public static func newSessionLocationCli(cli: String, project: String, locale: String = MessageLocale.current) -> String { f("new_session_location_cli", locale, [cli, project]) }
     public static func newSessionLocationMachine(machine: String, project: String, locale: String = MessageLocale.current) -> String { f("new_session_location_machine", locale, [machine, project]) }
@@ -722,15 +706,12 @@ public enum L10n {
     public static func newSessionMachineLabel(name: String, locale: String = MessageLocale.current) -> String { f("new_session_machine_label", locale, [name]) }
     public static func newSessionMachineOffline(name: String, locale: String = MessageLocale.current) -> String { f("new_session_machine_offline", locale, [name]) }
     public static func newSessionModelNoAuto(name: String, locale: String = MessageLocale.current) -> String { f("new_session_model_no_auto", locale, [name]) }
-    public static func newSessionOfflineDraft(name: String, locale: String = MessageLocale.current) -> String { f("new_session_offline_draft", locale, [name]) }
     public static func newSessionOfflineNoStartNamed(name: String, locale: String = MessageLocale.current) -> String { f("new_session_offline_no_start_named", locale, [name]) }
     public static func newSessionOfflineWithDraft(name: String, locale: String = MessageLocale.current) -> String { f("new_session_offline_with_draft", locale, [name]) }
-    public static func newSessionOthersOffline(name: String, locale: String = MessageLocale.current) -> String { f("new_session_others_offline", locale, [name]) }
     public static func newSessionPermissions(locale: String = MessageLocale.current) -> String { f("new_session_permissions", locale) }
     public static func newSessionProjectLabel(name: String, locale: String = MessageLocale.current) -> String { f("new_session_project_label", locale, [name]) }
     public static func newSessionProjectSessionLabel(name: String, locale: String = MessageLocale.current) -> String { f("new_session_project_session_label", locale, [name]) }
     public static func newSessionPrompt(locale: String = MessageLocale.current) -> String { f("new_session_prompt", locale) }
-    public static func newSessionReadingCli(agent: String, locale: String = MessageLocale.current) -> String { f("new_session_reading_cli", locale, [agent]) }
     public static func newSessionReadingPrevious(locale: String = MessageLocale.current) -> String { f("new_session_reading_previous", locale) }
     public static func newSessionReadingSettings(locale: String = MessageLocale.current) -> String { f("new_session_reading_settings", locale) }
     public static func newSessionRemovedBlocked(locale: String = MessageLocale.current) -> String { f("new_session_removed_blocked", locale) }
@@ -755,25 +736,17 @@ public enum L10n {
     public static func notificationsTheBrowserDidNotAllowNotifications(locale: String = MessageLocale.current) -> String { f("notifications_the_browser_did_not_allow_notifications", locale) }
     public static func projectsAddAgain(locale: String = MessageLocale.current) -> String { f("projects_add_again", locale) }
     public static func projectsAdding(locale: String = MessageLocale.current) -> String { f("projects_adding", locale) }
-    public static func projectsAndroidSettings(locale: String = MessageLocale.current) -> String { f("projects_android_settings", locale) }
     public static func projectsChangedElsewhere(locale: String = MessageLocale.current) -> String { f("projects_changed_elsewhere", locale) }
     public static func projectsChoose(locale: String = MessageLocale.current) -> String { f("projects_choose", locale) }
-    public static func projectsChooseDirectory(locale: String = MessageLocale.current) -> String { f("projects_choose_directory", locale) }
     public static func projectsComputerOffline(locale: String = MessageLocale.current) -> String { f("projects_computer_offline", locale) }
     public static func projectsConnectToEdit(locale: String = MessageLocale.current) -> String { f("projects_connect_to_edit", locale) }
     public static func projectsCount(count: Int, locale: String = MessageLocale.current) -> String { f("projects_count", locale, [Int64(count)]) }
     public static func projectsDirectoryFailed(reason: String, locale: String = MessageLocale.current) -> String { f("projects_directory_failed", locale, [reason]) }
     public static func projectsFilterMachineSubtitle(name: String, locale: String = MessageLocale.current) -> String { f("projects_filter_machine_subtitle", locale, [name]) }
     public static func projectsFilterShowAll(locale: String = MessageLocale.current) -> String { f("projects_filter_show_all", locale) }
-    public static func projectsIosActivePrefix(count: Int, locale: String = MessageLocale.current) -> String { f("projects_ios_active_prefix", locale, [Int64(count)]) }
-    public static func projectsIosAdding(locale: String = MessageLocale.current) -> String { f("projects_ios_adding", locale) }
     public static func projectsIosCollapsed(locale: String = MessageLocale.current) -> String { f("projects_ios_collapsed", locale) }
     public static func projectsIosCurrentDirectory(path: String, locale: String = MessageLocale.current) -> String { f("projects_ios_current_directory", locale, [path]) }
-    public static func projectsIosEndedCount(count: Int, locale: String = MessageLocale.current) -> String { f("projects_ios_ended_count", locale, [Int64(count)]) }
     public static func projectsIosExpanded(locale: String = MessageLocale.current) -> String { f("projects_ios_expanded", locale) }
-    public static func projectsIosRecentEnded(locale: String = MessageLocale.current) -> String { f("projects_ios_recent_ended", locale) }
-    public static func projectsIosSavingSettings(locale: String = MessageLocale.current) -> String { f("projects_ios_saving_settings", locale) }
-    public static func projectsIosSettings(locale: String = MessageLocale.current) -> String { f("projects_ios_settings", locale) }
     public static func projectsIosSyncing(locale: String = MessageLocale.current) -> String { f("projects_ios_syncing", locale) }
     public static func projectsIosViewHome(locale: String = MessageLocale.current) -> String { f("projects_ios_view_home", locale) }
     public static func projectsLiveCount(count: Int, locale: String = MessageLocale.current) -> String { f("projects_live_count", locale, [Int64(count)]) }
@@ -784,7 +757,6 @@ public enum L10n {
     public static func projectsNewChooseDirectory(locale: String = MessageLocale.current) -> String { f("projects_new_choose_directory", locale) }
     public static func projectsNoOnline(locale: String = MessageLocale.current) -> String { f("projects_no_online", locale) }
     public static func projectsNoOnlineComputers(locale: String = MessageLocale.current) -> String { f("projects_no_online_computers", locale) }
-    public static func projectsNoSessions(locale: String = MessageLocale.current) -> String { f("projects_no_sessions", locale) }
     public static func projectsNoSubdirectories(locale: String = MessageLocale.current) -> String { f("projects_no_subdirectories", locale) }
     public static func projectsOthers(locale: String = MessageLocale.current) -> String { f("projects_others", locale) }
     public static func projectsParentDirectory(locale: String = MessageLocale.current) -> String { f("projects_parent_directory", locale) }
@@ -797,12 +769,10 @@ public enum L10n {
     public static func projectsRemoveExplanation(locale: String = MessageLocale.current) -> String { f("projects_remove_explanation", locale) }
     public static func projectsRemoveNote(locale: String = MessageLocale.current) -> String { f("projects_remove_note", locale) }
     public static func projectsRemoveTitle(name: String, locale: String = MessageLocale.current) -> String { f("projects_remove_title", locale, [name]) }
-    public static func projectsRemoved(locale: String = MessageLocale.current) -> String { f("projects_removed", locale) }
     public static func projectsSaveFailedReason(reason: String, locale: String = MessageLocale.current) -> String { f("projects_save_failed_reason", locale, [reason]) }
-    public static func projectsSavingSettings(locale: String = MessageLocale.current) -> String { f("projects_saving_settings", locale) }
     public static func projectsSearch(locale: String = MessageLocale.current) -> String { f("projects_search", locale) }
     public static func projectsSearchEmpty(query: String, locale: String = MessageLocale.current) -> String { f("projects_search_empty", locale, [query]) }
-    public static func projectsSettingsFailed(reason: String, locale: String = MessageLocale.current) -> String { f("projects_settings_failed", locale, [reason]) }
+    public static func projectsSettings(locale: String = MessageLocale.current) -> String { f("projects_settings", locale) }
     public static func projectsSyncing(locale: String = MessageLocale.current) -> String { f("projects_syncing", locale) }
     public static func projectsUnknown(locale: String = MessageLocale.current) -> String { f("projects_unknown", locale) }
     public static func projectsUnpin(locale: String = MessageLocale.current) -> String { f("projects_unpin", locale) }
@@ -813,9 +783,7 @@ public enum L10n {
     public static func queueCancelAll(locale: String = MessageLocale.current) -> String { f("queue_cancel_all", locale) }
     public static func queueCancelFailed(locale: String = MessageLocale.current) -> String { f("queue_cancel_failed", locale) }
     public static func queueCanceled(locale: String = MessageLocale.current) -> String { f("queue_canceled", locale) }
-    public static func queueCanceledCount(count: Int, locale: String = MessageLocale.current) -> String { f("queue_canceled_count", locale, [Int64(count)]) }
     public static func queueCanceling(locale: String = MessageLocale.current) -> String { f("queue_canceling", locale) }
-    public static func queueCollapse(locale: String = MessageLocale.current) -> String { f("queue_collapse", locale) }
     public static func queueDelete(locale: String = MessageLocale.current) -> String { f("queue_delete", locale) }
     public static func queueDividerAfterTurn(locale: String = MessageLocale.current) -> String { f("queue_divider_after_turn", locale) }
     public static func queueEdit(locale: String = MessageLocale.current) -> String { f("queue_edit", locale) }
@@ -823,29 +791,21 @@ public enum L10n {
     public static func queueEditConflictMerge(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_merge", locale) }
     public static func queueEditConflictReplace(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_replace", locale) }
     public static func queueEditConflictTitle(locale: String = MessageLocale.current) -> String { f("queue_edit_conflict_title", locale) }
-    public static func queueGroupCount(count: Int, title: String, locale: String = MessageLocale.current) -> String { f("queue_group_count", locale, [Int64(count), title]) }
     public static func queueGroupFailed(locale: String = MessageLocale.current) -> String { f("queue_group_failed", locale) }
     public static func queueGroupPaused(locale: String = MessageLocale.current) -> String { f("queue_group_paused", locale) }
-    public static func queueGroupQueue(locale: String = MessageLocale.current) -> String { f("queue_group_queue", locale) }
-    public static func queueGroupSteer(locale: String = MessageLocale.current) -> String { f("queue_group_steer", locale) }
     public static func queueGroupUnsure(locale: String = MessageLocale.current) -> String { f("queue_group_unsure", locale) }
     public static func queueGroupWaitAnswer(locale: String = MessageLocale.current) -> String { f("queue_group_wait_answer", locale) }
     public static func queueGroupWaitReady(agent: String, locale: String = MessageLocale.current) -> String { f("queue_group_wait_ready", locale, [agent]) }
     public static func queueIgnore(locale: String = MessageLocale.current) -> String { f("queue_ignore", locale) }
-    public static func queueIosMessage(locale: String = MessageLocale.current) -> String { f("queue_ios_message", locale) }
-    public static func queueKeyboardFailed(count: Int, locale: String = MessageLocale.current) -> String { f("queue_keyboard_failed", locale, [Int64(count)]) }
     public static func queueKeyboardSummary(count: Int, locale: String = MessageLocale.current) -> String { f("queue_keyboard_summary", locale, [Int64(count)]) }
-    public static func queueMoreItems(count: Int, locale: String = MessageLocale.current) -> String { f("queue_more_items", locale, [Int64(count)]) }
     public static func queueOtherMessage(locale: String = MessageLocale.current) -> String { f("queue_other_message", locale) }
     public static func queuePaused(locale: String = MessageLocale.current) -> String { f("queue_paused", locale) }
     public static func queueResumeFailed(locale: String = MessageLocale.current) -> String { f("queue_resume_failed", locale) }
     public static func queueResuming(locale: String = MessageLocale.current) -> String { f("queue_resuming", locale) }
-    public static func queueScheduledTime(time: String, locale: String = MessageLocale.current) -> String { f("queue_scheduled_time", locale, [time]) }
     public static func queueSendNow(locale: String = MessageLocale.current) -> String { f("queue_send_now", locale) }
     public static func queueStatusImageWaitIdle(locale: String = MessageLocale.current) -> String { f("queue_status_image_wait_idle", locale) }
     public static func queueStatusSteer(locale: String = MessageLocale.current) -> String { f("queue_status_steer", locale) }
     public static func queueUnconfirmedReason(locale: String = MessageLocale.current) -> String { f("queue_unconfirmed_reason", locale) }
-    public static func queueUndo(locale: String = MessageLocale.current) -> String { f("queue_undo", locale) }
     public static func queueWaitTerminalDraft(locale: String = MessageLocale.current) -> String { f("queue_wait_terminal_draft", locale) }
     public static func queueWaitTerminalPopup(locale: String = MessageLocale.current) -> String { f("queue_wait_terminal_popup", locale) }
     public static func queueWaitTerminalUnrecognized(locale: String = MessageLocale.current) -> String { f("queue_wait_terminal_unrecognized", locale) }
@@ -888,7 +848,6 @@ public enum L10n {
     public static func scheduleAndroidAgentNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_agent_notification", locale) }
     public static func scheduleAndroidAgentNotificationCompletionNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_agent_notification_completion_notification", locale) }
     public static func scheduleAndroidCannotRequestNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_cannot_request_notification", locale) }
-    public static func scheduleAndroidChooseAProject(locale: String = MessageLocale.current) -> String { f("schedule_android_choose_a_project", locale) }
     public static func scheduleAndroidChooseATimeType(locale: String = MessageLocale.current) -> String { f("schedule_android_choose_a_time_type", locale) }
     public static func scheduleAndroidComputerOfflineTasksCannotBeEdited(locale: String = MessageLocale.current) -> String { f("schedule_android_computer_offline_tasks_cannot_be_edited", locale) }
     public static func scheduleAndroidConnectValue1ToEditRunOrDelete(value1: String, locale: String = MessageLocale.current) -> String { f("schedule_android_connect_value1_to_edit_run_or_delete", locale, [value1]) }
@@ -898,7 +857,6 @@ public enum L10n {
     public static func scheduleAndroidLargeEveryMinutes(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_every_minutes", locale, [Int64(count), total]) }
     public static func scheduleAndroidLargeEverySeconds(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_every_seconds", locale, [Int64(count), total]) }
     public static func scheduleAndroidLargeRunsTotal(count: Int, total: String, locale: String = MessageLocale.current) -> String { f("schedule_android_large_runs_total", locale, [Int64(count), total]) }
-    public static func scheduleAndroidRunOnceNowDoesNotCountTowardAutomaticRunsOr(locale: String = MessageLocale.current) -> String { f("schedule_android_run_once_now_does_not_count_toward_automatic_runs_or", locale) }
     public static func scheduleAndroidSaving(locale: String = MessageLocale.current) -> String { f("schedule_android_saving", locale) }
     public static func scheduleAndroidTheEndDateIsInThePast(locale: String = MessageLocale.current) -> String { f("schedule_android_the_end_date_is_in_the_past", locale) }
     public static func scheduleAndroidUnknownTime(locale: String = MessageLocale.current) -> String { f("schedule_android_unknown_time", locale) }
@@ -927,11 +885,11 @@ public enum L10n {
     public static func scheduleDailyAt(time: String, locale: String = MessageLocale.current) -> String { f("schedule_daily_at", locale, [time]) }
     public static func scheduleDateAndTime(locale: String = MessageLocale.current) -> String { f("schedule_date_and_time", locale) }
     public static func scheduleDaylightSavingTimeSkipsThisTimeInTheSelected(locale: String = MessageLocale.current) -> String { f("schedule_daylight_saving_time_skips_this_time_in_the_selected", locale) }
+    public static func scheduleDays(locale: String = MessageLocale.current) -> String { f("schedule_days", locale) }
     public static func scheduleDelete(locale: String = MessageLocale.current) -> String { f("schedule_delete", locale) }
     public static func scheduleDeleteTask(locale: String = MessageLocale.current) -> String { f("schedule_delete_task", locale) }
     public static func scheduleDeleted(locale: String = MessageLocale.current) -> String { f("schedule_deleted", locale) }
     public static func scheduleDeliveryBeforeTheComputerRestartedCouldNotBeConfirmed(locale: String = MessageLocale.current) -> String { f("schedule_delivery_before_the_computer_restarted_could_not_be_confirmed", locale) }
-    public static func scheduleDiscardChanges(locale: String = MessageLocale.current) -> String { f("schedule_discard_changes", locale) }
     public static func scheduleEachRunOpensANewConversationGroupedUnderThis(locale: String = MessageLocale.current) -> String { f("schedule_each_run_opens_a_new_conversation_grouped_under_this", locale) }
     public static func scheduleEachRunOpensANewConversationGroupedUnderThisSchedules(locale: String = MessageLocale.current) -> String { f("schedule_each_run_opens_a_new_conversation_grouped_under_this_schedules", locale) }
     public static func scheduleEarlier(locale: String = MessageLocale.current) -> String { f("schedule_earlier", locale) }
@@ -955,27 +913,23 @@ public enum L10n {
     public static func scheduleHasNotRunYet(locale: String = MessageLocale.current) -> String { f("schedule_has_not_run_yet", locale) }
     public static func scheduleHongKongTime(locale: String = MessageLocale.current) -> String { f("schedule_hong_kong_time", locale) }
     public static func scheduleHourly(locale: String = MessageLocale.current) -> String { f("schedule_hourly", locale) }
+    public static func scheduleHours(locale: String = MessageLocale.current) -> String { f("schedule_hours", locale) }
+    public static func scheduleHowItRuns(locale: String = MessageLocale.current) -> String { f("schedule_how_it_runs", locale) }
     public static func scheduleIfBlankUses(value: String, locale: String = MessageLocale.current) -> String { f("schedule_if_blank_uses", locale, [value]) }
     public static func scheduleIn(value: String, locale: String = MessageLocale.current) -> String { f("schedule_in", locale, [value]) }
     public static func scheduleInConversation(locale: String = MessageLocale.current) -> String { f("schedule_in_conversation", locale) }
     public static func scheduleIosAttentionOnce(reason: String, locale: String = MessageLocale.current) -> String { f("schedule_ios_attention_once", locale, [reason]) }
     public static func scheduleIosChooseAValidIanaTimeZone(locale: String = MessageLocale.current) -> String { f("schedule_ios_choose_a_valid_iana_time_zone", locale) }
-    public static func scheduleIosDays(locale: String = MessageLocale.current) -> String { f("schedule_ios_days", locale) }
     public static func scheduleIosDeleteThisTask(locale: String = MessageLocale.current) -> String { f("schedule_ios_delete_this_task", locale) }
     public static func scheduleIosEnterAValidInterval(locale: String = MessageLocale.current) -> String { f("schedule_ios_enter_a_valid_interval", locale) }
-    public static func scheduleIosHours(locale: String = MessageLocale.current) -> String { f("schedule_ios_hours", locale) }
     public static func scheduleIosLoadingTasks(locale: String = MessageLocale.current) -> String { f("schedule_ios_loading_tasks", locale) }
-    public static func scheduleIosManageScheduledTask(locale: String = MessageLocale.current) -> String { f("schedule_ios_manage_scheduled_task", locale) }
-    public static func scheduleIosMinutes(locale: String = MessageLocale.current) -> String { f("schedule_ios_minutes", locale) }
     public static func scheduleIosNeedsAttention(locale: String = MessageLocale.current) -> String { f("schedule_ios_needs_attention", locale) }
     public static func scheduleIosRead(locale: String = MessageLocale.current) -> String { f("schedule_ios_read", locale) }
-    public static func scheduleIosSeconds(locale: String = MessageLocale.current) -> String { f("schedule_ios_seconds", locale) }
     public static func scheduleIosStopsFutureAutomaticRunsMessagesAlreadySentAndConversations(locale: String = MessageLocale.current) -> String { f("schedule_ios_stops_future_automatic_runs_messages_already_sent_and_conversations", locale) }
     public static func scheduleIosTakeoverNotice(notice: String, locale: String = MessageLocale.current) -> String { f("schedule_ios_takeover_notice", locale, [notice]) }
     public static func scheduleIosTaskDetails(locale: String = MessageLocale.current) -> String { f("schedule_ios_task_details", locale) }
     public static func scheduleIosTaskNotFound(locale: String = MessageLocale.current) -> String { f("schedule_ios_task_not_found", locale) }
     public static func scheduleIosUnread(locale: String = MessageLocale.current) -> String { f("schedule_ios_unread", locale) }
-    public static func scheduleIosUnsavedChangesWillBeLost(locale: String = MessageLocale.current) -> String { f("schedule_ios_unsaved_changes_will_be_lost", locale) }
     public static func scheduleJitterHint(locale: String = MessageLocale.current) -> String { f("schedule_jitter_hint", locale) }
     public static func scheduleJitterLabel(locale: String = MessageLocale.current) -> String { f("schedule_jitter_label", locale) }
     public static func scheduleJitterNone(locale: String = MessageLocale.current) -> String { f("schedule_jitter_none", locale) }
@@ -998,6 +952,7 @@ public enum L10n {
     public static func scheduleMessageSubmissionUnconfirmed(locale: String = MessageLocale.current) -> String { f("schedule_message_submission_unconfirmed", locale) }
     public static func scheduleMessagesGoToTheCurrentConversationAndWaitFor(locale: String = MessageLocale.current) -> String { f("schedule_messages_go_to_the_current_conversation_and_wait_for", locale) }
     public static func scheduleMessagesWillGoToTheCurrentConversationAndWait(locale: String = MessageLocale.current) -> String { f("schedule_messages_will_go_to_the_current_conversation_and_wait", locale) }
+    public static func scheduleMinutes(locale: String = MessageLocale.current) -> String { f("schedule_minutes", locale) }
     public static func scheduleMissingTarget(reason: String, locale: String = MessageLocale.current) -> String { f("schedule_missing_target", locale, [reason]) }
     public static func scheduleMissingTargetRun(reason: String, time: String, locale: String = MessageLocale.current) -> String { f("schedule_missing_target_run", locale, [reason, time]) }
     public static func scheduleMon(locale: String = MessageLocale.current) -> String { f("schedule_mon", locale) }
@@ -1015,6 +970,7 @@ public enum L10n {
     public static func scheduleNotConnectedShowingThePreviousState(locale: String = MessageLocale.current) -> String { f("schedule_not_connected_showing_the_previous_state", locale) }
     public static func scheduleNotifiedYou(locale: String = MessageLocale.current) -> String { f("schedule_notified_you", locale) }
     public static func scheduleNotifyOnCompletion(locale: String = MessageLocale.current) -> String { f("schedule_notify_on_completion", locale) }
+    public static func scheduleNotifyOnCompletionByDefaultWhenOffOnlyThe(locale: String = MessageLocale.current) -> String { f("schedule_notify_on_completion_by_default_when_off_only_the", locale) }
     public static func scheduleOfflineMachinesNotice(machines: String, locale: String = MessageLocale.current) -> String { f("schedule_offline_machines_notice", locale, [machines]) }
     public static func scheduleOnceAt(time: String, locale: String = MessageLocale.current) -> String { f("schedule_once_at", locale, [time]) }
     public static func scheduleOnceSchedules(locale: String = MessageLocale.current) -> String { f("schedule_once_schedules", locale) }
@@ -1024,6 +980,7 @@ public enum L10n {
     public static func schedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions(locale: String = MessageLocale.current) -> String { f("schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions", locale) }
     public static func scheduleProject(locale: String = MessageLocale.current) -> String { f("schedule_project", locale) }
     public static func scheduleProjectRequired(locale: String = MessageLocale.current) -> String { f("schedule_project_required", locale) }
+    public static func schedulePromptExample(locale: String = MessageLocale.current) -> String { f("schedule_prompt_example", locale) }
     public static func scheduleQueuedEventRecordingFailed(locale: String = MessageLocale.current) -> String { f("schedule_queued_event_recording_failed", locale) }
     public static func scheduleQuietRuns(count: Int, day: String, locale: String = MessageLocale.current) -> String { f("schedule_quiet_runs", locale, [Int64(count), day]) }
     public static func scheduleRandomWindow(end: String, start: String, locale: String = MessageLocale.current) -> String { f("schedule_random_window", locale, [end, start]) }
@@ -1038,6 +995,7 @@ public enum L10n {
     public static func scheduleResume(locale: String = MessageLocale.current) -> String { f("schedule_resume", locale) }
     public static func scheduleRetryCreation(locale: String = MessageLocale.current) -> String { f("schedule_retry_creation", locale) }
     public static func scheduleRetrySameRequest(locale: String = MessageLocale.current) -> String { f("schedule_retry_same_request", locale) }
+    public static func scheduleRunHistory(locale: String = MessageLocale.current) -> String { f("schedule_run_history", locale) }
     public static func scheduleRunIn(locale: String = MessageLocale.current) -> String { f("schedule_run_in", locale) }
     public static func scheduleRunInProgressCannotRun(locale: String = MessageLocale.current) -> String { f("schedule_run_in_progress_cannot_run", locale) }
     public static func scheduleRunLimitReached(locale: String = MessageLocale.current) -> String { f("schedule_run_limit_reached", locale) }
@@ -1050,6 +1008,8 @@ public enum L10n {
     public static func scheduleRunsTotal(count: Int, locale: String = MessageLocale.current) -> String { f("schedule_runs_total", locale, [Int64(count)]) }
     public static func scheduleSat(locale: String = MessageLocale.current) -> String { f("schedule_sat", locale) }
     public static func scheduleSavingBlankUsesTheMessageSFirstSentence(locale: String = MessageLocale.current) -> String { f("schedule_saving_blank_uses_the_message_s_first_sentence", locale) }
+    public static func scheduleScheduleMessagesToThisConversation(locale: String = MessageLocale.current) -> String { f("schedule_schedule_messages_to_this_conversation", locale) }
+    public static func scheduleSeconds(locale: String = MessageLocale.current) -> String { f("schedule_seconds", locale) }
     public static func scheduleSelectAFutureTime(locale: String = MessageLocale.current) -> String { f("schedule_select_a_future_time", locale) }
     public static func scheduleSelectATime(locale: String = MessageLocale.current) -> String { f("schedule_select_a_time", locale) }
     public static func scheduleSelectAtLeastOneDay(locale: String = MessageLocale.current) -> String { f("schedule_select_at_least_one_day", locale) }
@@ -1101,14 +1061,17 @@ public enum L10n {
     public static func scheduleTheScheduledMessageIsPausedResumeOrCancelIt(locale: String = MessageLocale.current) -> String { f("schedule_the_scheduled_message_is_paused_resume_or_cancel_it", locale) }
     public static func scheduleTheScheduledMessageWasCanceledBeforeDelivery(locale: String = MessageLocale.current) -> String { f("schedule_the_scheduled_message_was_canceled_before_delivery", locale) }
     public static func scheduleTheScheduledMessageWasCanceledBeforeDeliveryTheTask(locale: String = MessageLocale.current) -> String { f("schedule_the_scheduled_message_was_canceled_before_delivery_the_task", locale) }
+    public static func scheduleThisConversationSScheduledTasks(locale: String = MessageLocale.current) -> String { f("schedule_this_conversation_s_scheduled_tasks", locale) }
     public static func scheduleThisTaskCouldNotBeFoundIfTheComputer(locale: String = MessageLocale.current) -> String { f("schedule_this_task_could_not_be_found_if_the_computer", locale) }
     public static func scheduleThu(locale: String = MessageLocale.current) -> String { f("schedule_thu", locale) }
     public static func scheduleTime(locale: String = MessageLocale.current) -> String { f("schedule_time", locale) }
+    public static func scheduleTimeAndNotification(locale: String = MessageLocale.current) -> String { f("schedule_time_and_notification", locale) }
     public static func scheduleTimeZone(locale: String = MessageLocale.current) -> String { f("schedule_time_zone", locale) }
     public static func scheduleTokyoTime(locale: String = MessageLocale.current) -> String { f("schedule_tokyo_time", locale) }
     public static func scheduleTooLongMaximum32Kb(locale: String = MessageLocale.current) -> String { f("schedule_too_long_maximum_32_kb", locale) }
     public static func scheduleTue(locale: String = MessageLocale.current) -> String { f("schedule_tue", locale) }
     public static func scheduleUnconfirmed(locale: String = MessageLocale.current) -> String { f("schedule_unconfirmed", locale) }
+    public static func scheduleUnit(locale: String = MessageLocale.current) -> String { f("schedule_unit", locale) }
     public static func scheduleUnreadOnEntry(locale: String = MessageLocale.current) -> String { f("schedule_unread_on_entry", locale) }
     public static func scheduleUntil(value: String, locale: String = MessageLocale.current) -> String { f("schedule_until", locale, [value]) }
     public static func scheduleUntilReached(locale: String = MessageLocale.current) -> String { f("schedule_until_reached", locale) }
@@ -1132,9 +1095,11 @@ public enum L10n {
     public static func securityAbandonUnpublishedRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_abandon_unpublished_recovery_code", locale) }
     public static func securityAbandonUnsignedDraft(locale: String = MessageLocale.current) -> String { f("security_abandon_unsigned_draft", locale) }
     public static func securityAbandonUnsignedOperation(locale: String = MessageLocale.current) -> String { f("security_abandon_unsigned_operation", locale) }
+    public static func securityAccountCreatedRecoveryCodeNotSaved(locale: String = MessageLocale.current) -> String { f("security_account_created_recovery_code_not_saved", locale) }
     public static func securityAccountPublicKeyMissingPairAgainOrUseA(locale: String = MessageLocale.current) -> String { f("security_account_public_key_missing_pair_again_or_use_a", locale) }
     public static func securityAccountPublicKeyRestored(locale: String = MessageLocale.current) -> String { f("security_account_public_key_restored", locale) }
     public static func securityAccountSecurity(locale: String = MessageLocale.current) -> String { f("security_account_security", locale) }
+    public static func securityAddAnotherDevice(locale: String = MessageLocale.current) -> String { f("security_add_another_device", locale) }
     public static func securityAddOnAuthority(name: String, locale: String = MessageLocale.current) -> String { f("security_add_on_authority", locale, [name]) }
     public static func securityAfterRemovingThisUnfinishedPairingGenerateANewCode(locale: String = MessageLocale.current) -> String { f("security_after_removing_this_unfinished_pairing_generate_a_new_code", locale) }
     public static func securityAfterSubmissionWait48HoursTheCurrentManagingClient(locale: String = MessageLocale.current) -> String { f("security_after_submission_wait_48_hours_the_current_managing_client", locale) }
@@ -1145,12 +1110,12 @@ public enum L10n {
     public static func securityAndroidRecoveryCanNowBeCompleted(locale: String = MessageLocale.current) -> String { f("security_android_recovery_can_now_be_completed", locale) }
     public static func securityAndroidThisIsNotARemoteAgentPairingQrCode(locale: String = MessageLocale.current) -> String { f("security_android_this_is_not_a_remote_agent_pairing_qr_code", locale) }
     public static func securityApplyAgain(locale: String = MessageLocale.current) -> String { f("security_apply_again", locale) }
+    public static func securityApprovedConfirmThePatternsOnTheNewDevice(locale: String = MessageLocale.current) -> String { f("security_approved_confirm_the_patterns_on_the_new_device", locale) }
     public static func securityApprovedWaitingForTheNewDeviceToFinishBinding(locale: String = MessageLocale.current) -> String { f("security_approved_waiting_for_the_new_device_to_finish_binding", locale) }
     public static func securityAskedTheBrowserToRetainData(locale: String = MessageLocale.current) -> String { f("security_asked_the_browser_to_retain_data", locale) }
     public static func securityAutomaticallyRenewsWhenYouReturnToTheManagingClient(locale: String = MessageLocale.current) -> String { f("security_automatically_renews_when_you_return_to_the_managing_client", locale) }
     public static func securityBeforeSuccessionPairAgainAfterwardEnterTheNewRecovery(locale: String = MessageLocale.current) -> String { f("security_before_succession_pair_again_afterward_enter_the_new_recovery", locale) }
     public static func securityBrowser(locale: String = MessageLocale.current) -> String { f("security_browser", locale) }
-    public static func securityCancelPairing(locale: String = MessageLocale.current) -> String { f("security_cancel_pairing", locale) }
     public static func securityClient(locale: String = MessageLocale.current) -> String { f("security_client", locale) }
     public static func securityComparePatterns(locale: String = MessageLocale.current) -> String { f("security_compare_patterns", locale) }
     public static func securityCompareThe4PatternsOnTheNewDeviceConfirm(locale: String = MessageLocale.current) -> String { f("security_compare_the_4_patterns_on_the_new_device_confirm", locale) }
@@ -1167,10 +1132,12 @@ public enum L10n {
     public static func securityConfirmThePatternsOnThisDeviceFirst(locale: String = MessageLocale.current) -> String { f("security_confirm_the_patterns_on_this_device_first", locale) }
     public static func securityConfirmTransfer(locale: String = MessageLocale.current) -> String { f("security_confirm_transfer", locale) }
     public static func securityConfirmedHereWaitingForManagingClientApprovalAndBinding(locale: String = MessageLocale.current) -> String { f("security_confirmed_here_waiting_for_managing_client_approval_and_binding", locale) }
+    public static func securityConnecting(locale: String = MessageLocale.current) -> String { f("security_connecting", locale) }
     public static func securityContinueCreation(locale: String = MessageLocale.current) -> String { f("security_continue_creation", locale) }
     public static func securityContinueOriginalDraft(locale: String = MessageLocale.current) -> String { f("security_continue_original_draft", locale) }
     public static func securityControlAiCodingClisOnYourComputerFromAny(locale: String = MessageLocale.current) -> String { f("security_control_ai_coding_clis_on_your_computer_from_any", locale) }
     public static func securityCreateAccount(locale: String = MessageLocale.current) -> String { f("security_create_account", locale) }
+    public static func securityCreationUnfinishedRecoveryCodeNotSaved(locale: String = MessageLocale.current) -> String { f("security_creation_unfinished_recovery_code_not_saved", locale) }
     public static func securityCurrentManagingClient(locale: String = MessageLocale.current) -> String { f("security_current_managing_client", locale) }
     public static func securityDeleteLocalKeysAndRejoin(locale: String = MessageLocale.current) -> String { f("security_delete_local_keys_and_rejoin", locale) }
     public static func securityDeleteRecords(locale: String = MessageLocale.current) -> String { f("security_delete_records", locale) }
@@ -1180,10 +1147,13 @@ public enum L10n {
     public static func securityDeviceJoined(locale: String = MessageLocale.current) -> String { f("security_device_joined", locale) }
     public static func securityDeviceRemoved(locale: String = MessageLocale.current) -> String { f("security_device_removed", locale) }
     public static func securityDuration48Hours(locale: String = MessageLocale.current) -> String { f("security_duration_48_hours", locale) }
+    public static func securityEnterThe8DigitPairingCode(locale: String = MessageLocale.current) -> String { f("security_enter_the_8_digit_pairing_code", locale) }
+    public static func securityEnterTheAccount(locale: String = MessageLocale.current) -> String { f("security_enter_the_account", locale) }
     public static func securityEntryE2EeNote(locale: String = MessageLocale.current) -> String { f("security_entry_e2ee_note", locale) }
     public static func securityExit(locale: String = MessageLocale.current) -> String { f("security_exit", locale) }
     public static func securityExitAndDeleteLocalKeys(locale: String = MessageLocale.current) -> String { f("security_exit_and_delete_local_keys", locale) }
     public static func securityExitAndStartOver(locale: String = MessageLocale.current) -> String { f("security_exit_and_start_over", locale) }
+    public static func securityExitAndStartOverAsk(locale: String = MessageLocale.current) -> String { f("security_exit_and_start_over_ask", locale) }
     public static func securityExiting(locale: String = MessageLocale.current) -> String { f("security_exiting", locale) }
     public static func securityExitingDeletesLocalKeysYouWillNeedToPair(locale: String = MessageLocale.current) -> String { f("security_exiting_deletes_local_keys_you_will_need_to_pair", locale) }
     public static func securityFinishTheCurrentSecurityOperationBeforeRenewing(locale: String = MessageLocale.current) -> String { f("security_finish_the_current_security_operation_before_renewing", locale) }
@@ -1191,27 +1161,20 @@ public enum L10n {
     public static func securityFinishTheOriginalSecurityOperationFirst(locale: String = MessageLocale.current) -> String { f("security_finish_the_original_security_operation_first", locale) }
     public static func securityGenerateAndSaveARecoveryCodeOnTheSuccessor(locale: String = MessageLocale.current) -> String { f("security_generate_and_save_a_recovery_code_on_the_successor", locale) }
     public static func securityGenerateNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_generate_new_recovery_code", locale) }
-    public static func securityGeneratePairingCode(locale: String = MessageLocale.current) -> String { f("security_generate_pairing_code", locale) }
-    public static func securityGenerateRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_generate_recovery_code", locale) }
     public static func securityGenerating(locale: String = MessageLocale.current) -> String { f("security_generating", locale) }
     public static func securityISavedTheNewRecoveryCodeOffline(locale: String = MessageLocale.current) -> String { f("security_i_saved_the_new_recovery_code_offline", locale) }
     public static func securityIfThisBrowserIsAlreadyAMemberRecoveryWill(locale: String = MessageLocale.current) -> String { f("security_if_this_browser_is_already_a_member_recovery_will", locale) }
     public static func securityInvalidPairingKey(locale: String = MessageLocale.current) -> String { f("security_invalid_pairing_key", locale) }
     public static func securityInvalidRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_invalid_recovery_code", locale) }
     public static func securityIosASecurityOperationIsUnfinishedRetryOrVerifyIts(locale: String = MessageLocale.current) -> String { f("security_ios_a_security_operation_is_unfinished_retry_or_verify_its", locale) }
-    public static func securityIosAddAnotherDevice(locale: String = MessageLocale.current) -> String { f("security_ios_add_another_device", locale) }
     public static func securityIosAllDevicesWillDisconnectDataOnTheRelayCannot(locale: String = MessageLocale.current) -> String { f("security_ios_all_devices_will_disconnect_data_on_the_relay_cannot", locale) }
     public static func securityIosAllowCameraAccess(locale: String = MessageLocale.current) -> String { f("security_ios_allow_camera_access", locale) }
-    public static func securityIosApprovedVerifyingDeliveryToTheDeviceContinueTheOriginal(locale: String = MessageLocale.current) -> String { f("security_ios_approved_verifying_delivery_to_the_device_continue_the_original", locale) }
     public static func securityIosAutomaticallyRenewsWhenYouReturnToTheManagingClient(locale: String = MessageLocale.current) -> String { f("security_ios_automatically_renews_when_you_return_to_the_managing_client", locale) }
     public static func securityIosCameraAccessIsRequiredToScanYouCanAlso(locale: String = MessageLocale.current) -> String { f("security_ios_camera_access_is_required_to_scan_you_can_also", locale) }
     public static func securityIosCameraPreviewLookingForAPairingQrCode(locale: String = MessageLocale.current) -> String { f("security_ios_camera_preview_looking_for_a_pairing_qr_code", locale) }
     public static func securityIosCannotAccountKeysWhileTheDeviceIsLockedUnlock(value: String, locale: String = MessageLocale.current) -> String { f("security_ios_cannot_account_keys_while_the_device_is_locked_unlock", locale, [value]) }
     public static func securityIosCannotReadAccountKeysFromKeychainRejoinTheAccount(locale: String = MessageLocale.current) -> String { f("security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account", locale) }
-    public static func securityIosCompareTheManagingClientS4PatternsIfThey(locale: String = MessageLocale.current) -> String { f("security_ios_compare_the_managing_client_s_4_patterns_if_they", locale) }
     public static func securityIosConfirmPermanentDeletion(locale: String = MessageLocale.current) -> String { f("security_ios_confirm_permanent_deletion", locale) }
-    public static func securityIosConnecting(locale: String = MessageLocale.current) -> String { f("security_ios_connecting", locale) }
-    public static func securityIosContinueCreatingAccount(locale: String = MessageLocale.current) -> String { f("security_ios_continue_creating_account", locale) }
     public static func securityIosCopyPairingCode(locale: String = MessageLocale.current) -> String { f("security_ios_copy_pairing_code", locale) }
     public static func securityIosCouldNotAccountKeysInKeychain(detail: String, extra: String, value: String, locale: String = MessageLocale.current) -> String { f("security_ios_could_not_account_keys_in_keychain", locale, [detail, extra, value]) }
     public static func securityIosCurrentRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_current_recovery_code", locale) }
@@ -1219,65 +1182,50 @@ public enum L10n {
     public static func securityIosDeleteFromTheCurrentAccountSManagingClientIf(locale: String = MessageLocale.current) -> String { f("security_ios_delete_from_the_current_account_s_managing_client_if", locale) }
     public static func securityIosDeleting(locale: String = MessageLocale.current) -> String { f("security_ios_deleting", locale) }
     public static func securityIosDemoDataWillNotSendADeletionRequest(locale: String = MessageLocale.current) -> String { f("security_ios_demo_data_will_not_send_a_deletion_request", locale) }
-    public static func securityIosDeviceJoined(locale: String = MessageLocale.current) -> String { f("security_ios_device_joined", locale) }
-    public static func securityIosEnter8DigitPairingCode(locale: String = MessageLocale.current) -> String { f("security_ios_enter_8_digit_pairing_code", locale) }
     public static func securityIosEnterDeleteAccountToConfirm(locale: String = MessageLocale.current) -> String { f("security_ios_enter_delete_account_to_confirm", locale) }
     public static func securityIosEnterDeleteAccountToConfirm136(locale: String = MessageLocale.current) -> String { f("security_ios_enter_delete_account_to_confirm_136", locale) }
-    public static func securityIosGenerateAnotherPairingCode(locale: String = MessageLocale.current) -> String { f("security_ios_generate_another_pairing_code", locale) }
-    public static func securityIosIUnderstandThereIsNoBackupReplaceTheCode(locale: String = MessageLocale.current) -> String { f("security_ios_i_understand_there_is_no_backup_replace_the_code", locale) }
     public static func securityIosIfSuccessorPreparationReportsAMissingAccountPublicKey(locale: String = MessageLocale.current) -> String { f("security_ios_if_successor_preparation_reports_a_missing_account_public_key", locale) }
     public static func securityIosIfTheNetworkDropsAfterTheRequestIsSent(locale: String = MessageLocale.current) -> String { f("security_ios_if_the_network_drops_after_the_request_is_sent", locale) }
-    public static func securityIosOnTheManagingClientOpenSettingsAddDeviceScan(locale: String = MessageLocale.current) -> String { f("security_ios_on_the_managing_client_open_settings_add_device_scan", locale) }
     public static func securityIosOriginalCliSessionsAndProjectFilesOnComputersAnd(locale: String = MessageLocale.current) -> String { f("security_ios_original_cli_sessions_and_project_files_on_computers_and", locale) }
     public static func securityIosPairAgainAndPreserveIdentity(locale: String = MessageLocale.current) -> String { f("security_ios_pair_again_and_preserve_identity", locale) }
     public static func securityIosPairPatterns(patterns: String, locale: String = MessageLocale.current) -> String { f("security_ios_pair_patterns", locale, [patterns]) }
     public static func securityIosPermanentlyDeleteAccount(locale: String = MessageLocale.current) -> String { f("security_ios_permanently_delete_account", locale) }
     public static func securityIosPermanentlyDeleteTheEntireAccount(locale: String = MessageLocale.current) -> String { f("security_ios_permanently_delete_the_entire_account", locale) }
     public static func securityIosPlaceTheManagingClientSPairingQrCodeIn(locale: String = MessageLocale.current) -> String { f("security_ios_place_the_managing_client_s_pairing_qr_code_in", locale) }
-    public static func securityIosPrepareAccount(locale: String = MessageLocale.current) -> String { f("security_ios_prepare_account", locale) }
     public static func securityIosPrivacyShield(locale: String = MessageLocale.current) -> String { f("security_ios_privacy_shield", locale) }
     public static func securityIosPublish(locale: String = MessageLocale.current) -> String { f("security_ios_publish", locale) }
     public static func securityIosPublishNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_publish_new_recovery_code", locale) }
     public static func securityIosRead(locale: String = MessageLocale.current) -> String { f("security_ios_read", locale) }
-    public static func securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request", locale) }
     public static func securityIosRenewing(locale: String = MessageLocale.current) -> String { f("security_ios_renewing", locale) }
     public static func securityIosRestoreAccountPublicKeyInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_account_public_key_information", locale) }
     public static func securityIosRestoreInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_information", locale) }
-    public static func securityIosSaveTheNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_save_the_new_recovery_code", locale) }
-    public static func securityIosScanQrCode(locale: String = MessageLocale.current) -> String { f("security_ios_scan_qr_code", locale) }
-    public static func securityIosSetupToken(locale: String = MessageLocale.current) -> String { f("security_ios_setup_token", locale) }
-    public static func securityIosSetupTokenIfRequired(locale: String = MessageLocale.current) -> String { f("security_ios_setup_token_if_required", locale) }
     public static func securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen(locale: String = MessageLocale.current) -> String { f("security_ios_the_ios_app_has_no_background_security_alerts_open", locale) }
     public static func securityIosTheOldRecoveryCodeIsImmediatelyInvalidatedAndPending(locale: String = MessageLocale.current) -> String { f("security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending", locale) }
-    public static func securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved(locale: String = MessageLocale.current) -> String { f("security_ios_the_original_device_identity_keys_and_history_are_preserved", locale) }
-    public static func securityIosThePreviouslyDisplayedRecoveryCodeCannotBeShownAgain(locale: String = MessageLocale.current) -> String { f("security_ios_the_previously_displayed_recovery_code_cannot_be_shown_again", locale) }
     public static func securityIosThisDeletesTheEntireAccountOnTheCurrentRelay(locale: String = MessageLocale.current) -> String { f("security_ios_this_deletes_the_entire_account_on_the_current_relay", locale) }
     public static func securityIosThisDeviceHasNoAvailableCameraGoBackTo(locale: String = MessageLocale.current) -> String { f("security_ios_this_device_has_no_available_camera_go_back_to", locale) }
     public static func securityIosThisDeviceSAccountKeysAndCacheWillBe(locale: String = MessageLocale.current) -> String { f("security_ios_this_device_s_account_keys_and_cache_will_be", locale) }
-    public static func securityIosThisIpad(locale: String = MessageLocale.current) -> String { f("security_ios_this_ipad", locale) }
-    public static func securityIosThisPhone(locale: String = MessageLocale.current) -> String { f("security_ios_this_phone", locale) }
     public static func securityIosThisPhoneSAccountKeysAndCacheWillBe(locale: String = MessageLocale.current) -> String { f("security_ios_this_phone_s_account_keys_and_cache_will_be", locale) }
     public static func securityIosTransferManagement(locale: String = MessageLocale.current) -> String { f("security_ios_transfer_management", locale) }
     public static func securityIosTransferTo(value: String, locale: String = MessageLocale.current) -> String { f("security_ios_transfer_to", locale, [value]) }
     public static func securityIosUnknownError(locale: String = MessageLocale.current) -> String { f("security_ios_unknown_error", locale) }
-    public static func securityIosWaitingForManagingClientApprovalAndBinding(locale: String = MessageLocale.current) -> String { f("security_ios_waiting_for_managing_client_approval_and_binding", locale) }
     public static func securityItMayHaveBeenRemovedOrTheServiceMay(locale: String = MessageLocale.current) -> String { f("security_it_may_have_been_removed_or_the_service_may", locale) }
     public static func securityJoin(locale: String = MessageLocale.current) -> String { f("security_join", locale) }
-    public static func securityJoinAccount(locale: String = MessageLocale.current) -> String { f("security_join_account", locale) }
     public static func securityJoinAnExistingAccount(locale: String = MessageLocale.current) -> String { f("security_join_an_existing_account", locale) }
     public static func securityJoinWithACodeFromTheManagingClient(locale: String = MessageLocale.current) -> String { f("security_join_with_a_code_from_the_managing_client", locale) }
     public static func securityLoading(locale: String = MessageLocale.current) -> String { f("security_loading", locale) }
     public static func securityManageOnAuthority(name: String, locale: String = MessageLocale.current) -> String { f("security_manage_on_authority", locale, [name]) }
     public static func securityManagementTransferredWaitingForTheSuccessorToCompleteTakeover(locale: String = MessageLocale.current) -> String { f("security_management_transferred_waiting_for_the_successor_to_complete_takeover", locale) }
+    public static func securityNewDevice(locale: String = MessageLocale.current) -> String { f("security_new_device", locale) }
     public static func securityNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_new_recovery_code", locale) }
     public static func securityNewRecoveryCodeShownOnlyOnce(locale: String = MessageLocale.current) -> String { f("security_new_recovery_code_shown_only_once", locale) }
-    public static func securityNothingIsPublishedBeforeYouSaveItAnUnpublished(locale: String = MessageLocale.current) -> String { f("security_nothing_is_published_before_you_save_it_an_unpublished", locale) }
     public static func securityOldDevicesRemovalIncomplete(count: Int, locale: String = MessageLocale.current) -> String { f("security_old_devices_removal_incomplete", locale, [Int64(count)]) }
     public static func securityOnTheManagingClientOpenSettingsAddDeviceAnd(locale: String = MessageLocale.current) -> String { f("security_on_the_managing_client_open_settings_add_device_and", locale) }
+    public static func securityOnTheManagingClientOpenSettingsAddDeviceScan(locale: String = MessageLocale.current) -> String { f("security_on_the_managing_client_open_settings_add_device_scan", locale) }
+    public static func securityOnTheOriginalComputerRunAccountJoin(name: String, locale: String = MessageLocale.current) -> String { f("security_on_the_original_computer_run_account_join", locale, [name]) }
     public static func securityOnceTheSuccessorDeviceJoinsAndConfirmsSavingIts(locale: String = MessageLocale.current) -> String { f("security_once_the_successor_device_joins_and_confirms_saving_its", locale) }
     public static func securityOneTimeSecuritySetup(locale: String = MessageLocale.current) -> String { f("security_one_time_security_setup", locale) }
-    public static func securityOnlyThisComputerCanRejoinItsOriginalArchiveWith(locale: String = MessageLocale.current) -> String { f("security_only_this_computer_can_rejoin_its_original_archive_with", locale) }
     public static func securityOpenToRenew(value: String, locale: String = MessageLocale.current) -> String { f("security_open_to_renew", locale, [value]) }
+    public static func securityOptional(locale: String = MessageLocale.current) -> String { f("security_optional", locale) }
     public static func securityOriginalRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_original_recovery_code", locale) }
     public static func securityPairAgain(locale: String = MessageLocale.current) -> String { f("security_pair_again", locale) }
     public static func securityPairValidUntil(time: String, locale: String = MessageLocale.current) -> String { f("security_pair_valid_until", locale, [time]) }
@@ -1294,6 +1242,7 @@ public enum L10n {
     public static func securityPrepareRecovery(locale: String = MessageLocale.current) -> String { f("security_prepare_recovery", locale) }
     public static func securityProcessing(locale: String = MessageLocale.current) -> String { f("security_processing", locale) }
     public static func securityPublishing(locale: String = MessageLocale.current) -> String { f("security_publishing", locale) }
+    public static func securityPublishingInvalidatesTheOldCodeLeavingKeepsIt(locale: String = MessageLocale.current) -> String { f("security_publishing_invalidates_the_old_code_leaving_keeps_it", locale) }
     public static func securityQrCodeForAddingADevice(locale: String = MessageLocale.current) -> String { f("security_qr_code_for_adding_a_device", locale) }
     public static func securityReEnter(locale: String = MessageLocale.current) -> String { f("security_re_enter", locale) }
     public static func securityReading(locale: String = MessageLocale.current) -> String { f("security_reading", locale) }
@@ -1301,6 +1250,8 @@ public enum L10n {
     public static func securityRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_recovery_code", locale) }
     public static func securityRecoveryCodeForRestoringPublicInformation(locale: String = MessageLocale.current) -> String { f("security_recovery_code_for_restoring_public_information", locale) }
     public static func securityRecoveryCodeSavedAndConfirmedWaitingForTheCurrent(locale: String = MessageLocale.current) -> String { f("security_recovery_code_saved_and_confirmed_waiting_for_the_current", locale) }
+    public static func securityRecoveryCodeSavedFinishCreatingTheAccount(locale: String = MessageLocale.current) -> String { f("security_recovery_code_saved_finish_creating_the_account", locale) }
+    public static func securityRecoveryCodeShownOnlyOnce(locale: String = MessageLocale.current) -> String { f("security_recovery_code_shown_only_once", locale) }
     public static func securityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery(locale: String = MessageLocale.current) -> String { f("security_recovery_code_updated_the_previous_code_and_pending_recovery", locale) }
     public static func securityRecoveryNewCodeSaveAndVetoNotice(locale: String = MessageLocale.current) -> String { f("security_recovery_new_code_save_and_veto_notice", locale) }
     public static func securityRecoveryRejectedNewCodeInvalid(locale: String = MessageLocale.current) -> String { f("security_recovery_rejected_new_code_invalid", locale) }
@@ -1331,9 +1282,10 @@ public enum L10n {
     public static func securitySaveTheRecoveryCodeOfflineAnyoneWithItCan(locale: String = MessageLocale.current) -> String { f("security_save_the_recovery_code_offline_anyone_with_it_can", locale) }
     public static func securitySavedNotifyManagingClient(locale: String = MessageLocale.current) -> String { f("security_saved_notify_managing_client", locale) }
     public static func securitySavedPublishReplacement(locale: String = MessageLocale.current) -> String { f("security_saved_publish_replacement", locale) }
+    public static func securityScanQrCode(locale: String = MessageLocale.current) -> String { f("security_scan_qr_code", locale) }
     public static func securitySecurityStateMayBeOutOfDateConnectAnd(locale: String = MessageLocale.current) -> String { f("security_security_state_may_be_out_of_date_connect_and", locale) }
     public static func securityServer(locale: String = MessageLocale.current) -> String { f("security_server", locale) }
-    public static func securitySetupTokenOptionalWithOpenRegistration(locale: String = MessageLocale.current) -> String { f("security_setup_token_optional_with_open_registration", locale) }
+    public static func securitySetupTokenIfRequiredByTheServer(locale: String = MessageLocale.current) -> String { f("security_setup_token_if_required_by_the_server", locale) }
     public static func securitySomeoneIsRequestingManagementTakeoverWithARecoveryCode(value: String, locale: String = MessageLocale.current) -> String { f("security_someone_is_requesting_management_takeover_with_a_recovery_code", locale, [value]) }
     public static func securityStartOver(locale: String = MessageLocale.current) -> String { f("security_start_over", locale) }
     public static func securityStoppedWaitingRejectTheOldRequestOnTheManaging(locale: String = MessageLocale.current) -> String { f("security_stopped_waiting_reject_the_old_request_on_the_managing", locale) }
@@ -1347,7 +1299,7 @@ public enum L10n {
     public static func securityTheLocalAccountUnfinishedRegistrationAndSecurityOperationsWill(locale: String = MessageLocale.current) -> String { f("security_the_local_account_unfinished_registration_and_security_operations_will", locale) }
     public static func securityTheManagingClientCannotBeRemovedDirectlyTransferManagement(locale: String = MessageLocale.current) -> String { f("security_the_managing_client_cannot_be_removed_directly_transfer_management", locale) }
     public static func securityTheNewRecoveryCodeBackupIsUnconfirmedReplaceThe(locale: String = MessageLocale.current) -> String { f("security_the_new_recovery_code_backup_is_unconfirmed_replace_the", locale) }
-    public static func securityTheOriginalCreationDraftIsPreservedContinueWithThe(locale: String = MessageLocale.current) -> String { f("security_the_original_creation_draft_is_preserved_continue_with_the", locale) }
+    public static func securityTheOriginalDeviceIdentityKeysAndHistoryAreKeptScan(locale: String = MessageLocale.current) -> String { f("security_the_original_device_identity_keys_and_history_are_kept_scan", locale) }
     public static func securityTheOriginalDeviceIdentityKeysAndHistoryArePreserved(locale: String = MessageLocale.current) -> String { f("security_the_original_device_identity_keys_and_history_are_preserved", locale) }
     public static func securityTheOriginalRecoveryDraftIsPreservedTheNewRecovery(locale: String = MessageLocale.current) -> String { f("security_the_original_recovery_draft_is_preserved_the_new_recovery", locale) }
     public static func securityThePageIsPausedReturnToTheForegroundTo(locale: String = MessageLocale.current) -> String { f("security_the_page_is_paused_return_to_the_foreground_to", locale) }
@@ -1355,6 +1307,7 @@ public enum L10n {
     public static func securityThePublicKeyMayAlreadyBePublishedAbandoningOnly(locale: String = MessageLocale.current) -> String { f("security_the_public_key_may_already_be_published_abandoning_only", locale) }
     public static func securityTheSecurityOperationSOutcomeIsUnverifiedContinueThe(locale: String = MessageLocale.current) -> String { f("security_the_security_operation_s_outcome_is_unverified_continue_the", locale) }
     public static func securityTheServerDoesNotRecognizeThisDevice(locale: String = MessageLocale.current) -> String { f("security_the_server_does_not_recognize_this_device", locale) }
+    public static func securityTheUnfinishedAccountIsDeletedFromThisDevice(locale: String = MessageLocale.current) -> String { f("security_the_unfinished_account_is_deleted_from_this_device", locale) }
     public static func securityTheUnpublishedPairingDraftExpiredYouCanExplicitlyAbandon(locale: String = MessageLocale.current) -> String { f("security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon", locale) }
     public static func securityTheUnpublishedPairingDraftWasCanceledOrItsCandidate(locale: String = MessageLocale.current) -> String { f("security_the_unpublished_pairing_draft_was_canceled_or_its_candidate", locale) }
     public static func securityThisBrowserWillBeTheOnlyManagingClientClearing(locale: String = MessageLocale.current) -> String { f("security_this_browser_will_be_the_only_managing_client_clearing", locale) }
@@ -1367,6 +1320,7 @@ public enum L10n {
     public static func securityThisDeviceSClockIsBehindTheManagingClient(locale: String = MessageLocale.current) -> String { f("security_this_device_s_clock_is_behind_the_managing_client", locale) }
     public static func securityThisPageAndTheServerOrPairingDeviceUse(locale: String = MessageLocale.current) -> String { f("security_this_page_and_the_server_or_pairing_device_use", locale) }
     public static func securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe(locale: String = MessageLocale.current) -> String { f("security_this_permanently_deletes_sessions_events_and_images_on_the", locale) }
+    public static func securityThisServerRequiresASetupToken(locale: String = MessageLocale.current) -> String { f("security_this_server_requires_a_setup_token", locale) }
     public static func securityTooManyAttemptsWaitAMinuteAndRetry(locale: String = MessageLocale.current) -> String { f("security_too_many_attempts_wait_a_minute_and_retry", locale) }
     public static func securityTransferManagement(locale: String = MessageLocale.current) -> String { f("security_transfer_management", locale) }
     public static func securityTransferResultUnverifiedContinueTheOriginalOperation(locale: String = MessageLocale.current) -> String { f("security_transfer_result_unverified_continue_the_original_operation", locale) }
@@ -1395,14 +1349,12 @@ public enum L10n {
     public static func sessionContext(locale: String = MessageLocale.current) -> String { f("session_context", locale) }
     public static func sessionContextTokens(total: String, used: String, locale: String = MessageLocale.current) -> String { f("session_context_tokens", locale, [total, used]) }
     public static func sessionContextUsed(percent: Int, locale: String = MessageLocale.current) -> String { f("session_context_used", locale, [Int64(percent)]) }
-    public static func sessionEffortLocked(locale: String = MessageLocale.current) -> String { f("session_effort_locked", locale) }
     public static func sessionEnd(locale: String = MessageLocale.current) -> String { f("session_end", locale) }
     public static func sessionEndAction(locale: String = MessageLocale.current) -> String { f("session_end_action", locale) }
     public static func sessionEndNote(agent: String, name: String, locale: String = MessageLocale.current) -> String { f("session_end_note", locale, [agent, name]) }
     public static func sessionEndTitle(locale: String = MessageLocale.current) -> String { f("session_end_title", locale) }
     public static func sessionEnded(locale: String = MessageLocale.current) -> String { f("session_ended", locale) }
     public static func sessionEndedAt(time: String, locale: String = MessageLocale.current) -> String { f("session_ended_at", locale, [time]) }
-    public static func sessionEndedMessageFailed(locale: String = MessageLocale.current) -> String { f("session_ended_message_failed", locale) }
     public static func sessionFork(locale: String = MessageLocale.current) -> String { f("session_fork", locale) }
     public static func sessionForkAfterPending(locale: String = MessageLocale.current) -> String { f("session_fork_after_pending", locale) }
     public static func sessionForkAfterTurn(locale: String = MessageLocale.current) -> String { f("session_fork_after_turn", locale) }
@@ -1419,17 +1371,13 @@ public enum L10n {
     public static func sessionInterruptTurn(locale: String = MessageLocale.current) -> String { f("session_interrupt_turn", locale) }
     public static func sessionInterrupted(locale: String = MessageLocale.current) -> String { f("session_interrupted", locale) }
     public static func sessionIosAgentReply(agent: String, locale: String = MessageLocale.current) -> String { f("session_ios_agent_reply", locale, [agent]) }
-    public static func sessionIosCollapseTitle(title: String, locale: String = MessageLocale.current) -> String { f("session_ios_collapse_title", locale, [title]) }
     public static func sessionIosCollapsed(locale: String = MessageLocale.current) -> String { f("session_ios_collapsed", locale) }
     public static func sessionIosConnectRead(locale: String = MessageLocale.current) -> String { f("session_ios_connect_read", locale) }
     public static func sessionIosExpand(locale: String = MessageLocale.current) -> String { f("session_ios_expand", locale) }
-    public static func sessionIosLatest(locale: String = MessageLocale.current) -> String { f("session_ios_latest", locale) }
     public static func sessionIosMessageText(locale: String = MessageLocale.current) -> String { f("session_ios_message_text", locale) }
-    public static func sessionIosReasoning(locale: String = MessageLocale.current) -> String { f("session_ios_reasoning", locale) }
     public static func sessionIosReplyArrived(agent: String, locale: String = MessageLocale.current) -> String { f("session_ios_reply_arrived", locale, [agent]) }
     public static func sessionIosSelectText(locale: String = MessageLocale.current) -> String { f("session_ios_select_text", locale) }
     public static func sessionIosSelectTextHint(locale: String = MessageLocale.current) -> String { f("session_ios_select_text_hint", locale) }
-    public static func sessionIosTitleField(locale: String = MessageLocale.current) -> String { f("session_ios_title_field", locale) }
     public static func sessionIosTurnKTokens(count: Int, locale: String = MessageLocale.current) -> String { f("session_ios_turn_k_tokens", locale, [Int64(count)]) }
     public static func sessionIosTurnTokens(count: Int, locale: String = MessageLocale.current) -> String { f("session_ios_turn_tokens", locale, [Int64(count)]) }
     public static func sessionIosYourMessage(locale: String = MessageLocale.current) -> String { f("session_ios_your_message", locale) }
@@ -1473,7 +1421,6 @@ public enum L10n {
     public static func sessionSettings(locale: String = MessageLocale.current) -> String { f("session_settings", locale) }
     public static func sessionSkeleton(locale: String = MessageLocale.current) -> String { f("session_skeleton", locale) }
     public static func sessionSplit(locale: String = MessageLocale.current) -> String { f("session_split", locale) }
-    public static func sessionStartingAgent(agent: String, name: String, locale: String = MessageLocale.current) -> String { f("session_starting_agent", locale, [agent, name]) }
     public static func sessionSwitchAfterTurn(locale: String = MessageLocale.current) -> String { f("session_switch_after_turn", locale) }
     public static func sessionSwitchConnected(locale: String = MessageLocale.current) -> String { f("session_switch_connected", locale) }
     public static func sessionSwitchIdle(locale: String = MessageLocale.current) -> String { f("session_switch_idle", locale) }
@@ -1499,7 +1446,6 @@ public enum L10n {
     public static func sessionView(locale: String = MessageLocale.current) -> String { f("session_view", locale) }
     public static func settingsAbout(locale: String = MessageLocale.current) -> String { f("settings_about", locale) }
     public static func settingsAccountQuota(locale: String = MessageLocale.current) -> String { f("settings_account_quota", locale) }
-    public static func settingsAccountSecurityTitle(locale: String = MessageLocale.current) -> String { f("settings_account_security_title", locale) }
     public static func settingsAddDeviceFooterHint(name: String, locale: String = MessageLocale.current) -> String { f("settings_add_device_footer_hint", locale, [name]) }
     public static func settingsAddDeviceItem(locale: String = MessageLocale.current) -> String { f("settings_add_device_item", locale) }
     public static func settingsAddFirstComputer(locale: String = MessageLocale.current) -> String { f("settings_add_first_computer", locale) }
@@ -1513,8 +1459,6 @@ public enum L10n {
     public static func settingsAppearance(locale: String = MessageLocale.current) -> String { f("settings_appearance", locale) }
     public static func settingsApprovalTimeout(locale: String = MessageLocale.current) -> String { f("settings_approval_timeout", locale) }
     public static func settingsAttachmentStorage(locale: String = MessageLocale.current) -> String { f("settings_attachment_storage", locale) }
-    public static func settingsAttachmentsAreStoredOnThisComputerSessionFilesRemain(locale: String = MessageLocale.current) -> String { f("settings_attachments_are_stored_on_this_computer_session_files_remain", locale) }
-    public static func settingsAutomaticallyEndIdleSessions(locale: String = MessageLocale.current) -> String { f("settings_automatically_end_idle_sessions", locale) }
     public static func settingsCanClear(value: String, locale: String = MessageLocale.current) -> String { f("settings_can_clear", locale, [value]) }
     public static func settingsCanFree(value: String, locale: String = MessageLocale.current) -> String { f("settings_can_free", locale, [value]) }
     public static func settingsCannotSignInToTheRelayRightNow(locale: String = MessageLocale.current) -> String { f("settings_cannot_sign_in_to_the_relay_right_now", locale) }
@@ -1524,7 +1468,6 @@ public enum L10n {
     public static func settingsClearSettings(locale: String = MessageLocale.current) -> String { f("settings_clear_settings", locale) }
     public static func settingsClearsReclaimableOriginalsPreviewsAndUnsyncedLargeImageCache(locale: String = MessageLocale.current) -> String { f("settings_clears_reclaimable_originals_previews_and_unsynced_large_image_cache", locale) }
     public static func settingsCliDisabled(locale: String = MessageLocale.current) -> String { f("settings_cli_disabled", locale) }
-    public static func settingsCliDisabledExplanation(locale: String = MessageLocale.current) -> String { f("settings_cli_disabled_explanation", locale) }
     public static func settingsCliEnableOnComputer(locale: String = MessageLocale.current) -> String { f("settings_cli_enable_on_computer", locale) }
     public static func settingsCliInstalledVersion(locale: String = MessageLocale.current) -> String { f("settings_cli_installed_version", locale) }
     public static func settingsCliNewProjectDefaultsFooter(locale: String = MessageLocale.current) -> String { f("settings_cli_new_project_defaults_footer", locale) }
@@ -1537,7 +1480,6 @@ public enum L10n {
     public static func settingsCliSwitchesLeaseExpiredFooter(locale: String = MessageLocale.current) -> String { f("settings_cli_switches_lease_expired_footer", locale) }
     public static func settingsCliSwitchesOfflineReason(name: String, locale: String = MessageLocale.current) -> String { f("settings_cli_switches_offline_reason", locale, [name]) }
     public static func settingsCliSwitchesUpdateError(reason: String, locale: String = MessageLocale.current) -> String { f("settings_cli_switches_update_error", locale, [reason]) }
-    public static func settingsCliUnverifiedBadge(locale: String = MessageLocale.current) -> String { f("settings_cli_unverified_badge", locale) }
     public static func settingsCliUnverifiedShort(locale: String = MessageLocale.current) -> String { f("settings_cli_unverified_short", locale) }
     public static func settingsClientName(locale: String = MessageLocale.current) -> String { f("settings_client_name", locale) }
     public static func settingsClientsAddClient(locale: String = MessageLocale.current) -> String { f("settings_clients_add_client", locale) }
@@ -1560,7 +1502,6 @@ public enum L10n {
     public static func settingsDaemonVersionTag(version: String, locale: String = MessageLocale.current) -> String { f("settings_daemon_version_tag", locale, [version]) }
     public static func settingsDark(locale: String = MessageLocale.current) -> String { f("settings_dark", locale) }
     public static func settingsDefault(locale: String = MessageLocale.current) -> String { f("settings_default", locale) }
-    public static func settingsDefaultApprovalMode(locale: String = MessageLocale.current) -> String { f("settings_default_approval_mode", locale) }
     public static func settingsDetails(locale: String = MessageLocale.current) -> String { f("settings_details", locale) }
     public static func settingsDeviceId(locale: String = MessageLocale.current) -> String { f("settings_device_id", locale) }
     public static func settingsDeviceListTemporarilyUnavailable(locale: String = MessageLocale.current) -> String { f("settings_device_list_temporarily_unavailable", locale) }
@@ -1571,28 +1512,20 @@ public enum L10n {
     public static func settingsEnable(locale: String = MessageLocale.current) -> String { f("settings_enable", locale) }
     public static func settingsEnableSecurityNotifications(locale: String = MessageLocale.current) -> String { f("settings_enable_security_notifications", locale) }
     public static func settingsExitAndDeleteLocalKeys(locale: String = MessageLocale.current) -> String { f("settings_exit_and_delete_local_keys", locale) }
-    public static func settingsFollowConfiguration(value: String, locale: String = MessageLocale.current) -> String { f("settings_follow_configuration", locale, [value]) }
     public static func settingsHeaderSubtitlePair(left: String, right: String, locale: String = MessageLocale.current) -> String { f("settings_header_subtitle_pair", locale, [left, right]) }
     public static func settingsHowToEnable(locale: String = MessageLocale.current) -> String { f("settings_how_to_enable", locale) }
     public static func settingsIdleCloseOff(locale: String = MessageLocale.current) -> String { f("settings_idle_close_off", locale) }
     public static func settingsIdleCloseShort(locale: String = MessageLocale.current) -> String { f("settings_idle_close_short", locale) }
     public static func settingsIosApprovalsQuestionsAndPlansWaitingForYouAppearAt(locale: String = MessageLocale.current) -> String { f("settings_ios_approvals_questions_and_plans_waiting_for_you_appear_at", locale) }
-    public static func settingsIosClearReclaimableImages(locale: String = MessageLocale.current) -> String { f("settings_ios_clear_reclaimable_images", locale) }
-    public static func settingsIosClearsReclaimableOriginalsAndCacheUnsyncedFullSizeImages(locale: String = MessageLocale.current) -> String { f("settings_ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images", locale) }
     public static func settingsIosComputerSessionsDoNotDependOnAlertsUnansweredApprovals(locale: String = MessageLocale.current) -> String { f("settings_ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals", locale) }
-    public static func settingsIosConnectToTheServerToReadAndEditNew(locale: String = MessageLocale.current) -> String { f("settings_ios_connect_to_the_server_to_read_and_edit_new", locale) }
     public static func settingsIosCopyDeviceId(locale: String = MessageLocale.current) -> String { f("settings_ios_copy_device_id", locale) }
-    public static func settingsIosDefaultModelForNewSessions(value: String, locale: String = MessageLocale.current) -> String { f("settings_ios_default_model_for_new_sessions", locale, [value]) }
     public static func settingsIosDeleteEntireAccount(locale: String = MessageLocale.current) -> String { f("settings_ios_delete_entire_account", locale) }
     public static func settingsIosEventProjectionCore(locale: String = MessageLocale.current) -> String { f("settings_ios_event_projection_core", locale) }
     public static func settingsIosExitAndDeleteLocalKeysFromSettings(locale: String = MessageLocale.current) -> String { f("settings_ios_exit_and_delete_local_keys_from_settings", locale) }
     public static func settingsIosFontsUseTheSystemSSfProPingfangAnd(locale: String = MessageLocale.current) -> String { f("settings_ios_fonts_use_the_system_s_sf_pro_pingfang_and", locale) }
-    public static func settingsIosForUnverifiedVersionsRunRemoteAgentDoctorOnThe(locale: String = MessageLocale.current) -> String { f("settings_ios_for_unverified_versions_run_remote_agent_doctor_on_the", locale) }
     public static func settingsIosHowManySessionsAreWaitingForYou(locale: String = MessageLocale.current) -> String { f("settings_ios_how_many_sessions_are_waiting_for_you", locale) }
     public static func settingsIosHowToKnowSomethingNeedsAttentionNow(locale: String = MessageLocale.current) -> String { f("settings_ios_how_to_know_something_needs_attention_now", locale) }
     public static func settingsIosIconsAndLibraries(locale: String = MessageLocale.current) -> String { f("settings_ios_icons_and_libraries", locale) }
-    public static func settingsIosIsOfflineConnectToReadAndEditNewSession(value: String, locale: String = MessageLocale.current) -> String { f("settings_ios_is_offline_connect_to_read_and_edit_new_session", locale, [value]) }
-    public static func settingsIosLeaveBlankForTheDefaultName(locale: String = MessageLocale.current) -> String { f("settings_ios_leave_blank_for_the_default_name", locale) }
     public static func settingsIosLibrariesResolvedWithDependencies(locale: String = MessageLocale.current) -> String { f("settings_ios_libraries_resolved_with_dependencies", locale) }
     public static func settingsIosLicenseTextIsNotBundledWithTheApp(locale: String = MessageLocale.current) -> String { f("settings_ios_license_text_is_not_bundled_with_the_app", locale) }
     public static func settingsIosLocalCiphertextCache(locale: String = MessageLocale.current) -> String { f("settings_ios_local_ciphertext_cache", locale) }
@@ -1604,8 +1537,6 @@ public enum L10n {
     public static func settingsIosPrivacyPolicy(locale: String = MessageLocale.current) -> String { f("settings_ios_privacy_policy", locale) }
     public static func settingsIosProtocolMessageEncoding(locale: String = MessageLocale.current) -> String { f("settings_ios_protocol_message_encoding", locale) }
     public static func settingsIosReload(locale: String = MessageLocale.current) -> String { f("settings_ios_reload", locale) }
-    public static func settingsIosSaving(locale: String = MessageLocale.current) -> String { f("settings_ios_saving", locale) }
-    public static func settingsIosSessionsEndAutomaticallyAfterThisMuchInactivityNotRunning(locale: String = MessageLocale.current) -> String { f("settings_ios_sessions_end_automatically_after_this_much_inactivity_not_running", locale) }
     public static func settingsIosSharedCoreMessageEncoding(locale: String = MessageLocale.current) -> String { f("settings_ios_shared_core_message_encoding", locale) }
     public static func settingsIosSupportAndFeedback(locale: String = MessageLocale.current) -> String { f("settings_ios_support_and_feedback", locale) }
     public static func settingsIosTheAndroidAppAndHomeScreenWebAppCan(locale: String = MessageLocale.current) -> String { f("settings_ios_the_android_app_and_home_screen_web_app_can", locale) }
@@ -1613,7 +1544,6 @@ public enum L10n {
     public static func settingsIosTheseLibrariesAreUsedByOptionalPartsOfConnect(locale: String = MessageLocale.current) -> String { f("settings_ios_these_libraries_are_used_by_optional_parts_of_connect", locale) }
     public static func settingsIosThisIosVersionCannotSendAlertsYetYouWill(locale: String = MessageLocale.current) -> String { f("settings_ios_this_ios_version_cannot_send_alerts_yet_you_will", locale) }
     public static func settingsIosType(locale: String = MessageLocale.current) -> String { f("settings_ios_type", locale) }
-    public static func settingsIosUnknown(locale: String = MessageLocale.current) -> String { f("settings_ios_unknown", locale) }
     public static func settingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo(locale: String = MessageLocale.current) -> String { f("settings_ios_unsure_whether_the_computer_saved_this_change_reload_to", locale) }
     public static func settingsIosWhileTheAppIsOpen(locale: String = MessageLocale.current) -> String { f("settings_ios_while_the_app_is_open", locale) }
     public static func settingsIphonePushHelp(locale: String = MessageLocale.current) -> String { f("settings_iphone_push_help", locale) }
@@ -1633,9 +1563,8 @@ public enum L10n {
     public static func settingsMachineSubVersionMismatchClient(locale: String = MessageLocale.current) -> String { f("settings_machine_sub_version_mismatch_client", locale) }
     public static func settingsManagingClient(locale: String = MessageLocale.current) -> String { f("settings_managing_client", locale) }
     public static func settingsName(locale: String = MessageLocale.current) -> String { f("settings_name", locale) }
-    public static func settingsNamesSyncEncryptedTheServerCannotReadThemLeave(locale: String = MessageLocale.current) -> String { f("settings_names_sync_encrypted_the_server_cannot_read_them_leave", locale) }
+    public static func settingsNamesSyncEncrypted(locale: String = MessageLocale.current) -> String { f("settings_names_sync_encrypted", locale) }
     public static func settingsNewProjectDefaults(locale: String = MessageLocale.current) -> String { f("settings_new_project_defaults", locale) }
-    public static func settingsNewProjectDefaultsSettings(value: String, locale: String = MessageLocale.current) -> String { f("settings_new_project_defaults_settings", locale, [value]) }
     public static func settingsNoComputersYet(locale: String = MessageLocale.current) -> String { f("settings_no_computers_yet", locale) }
     public static func settingsNoRecord(locale: String = MessageLocale.current) -> String { f("settings_no_record", locale) }
     public static func settingsNothingToClear(locale: String = MessageLocale.current) -> String { f("settings_nothing_to_clear", locale) }
@@ -1681,6 +1610,7 @@ public enum L10n {
     public static func settingsRunningSendSteer(locale: String = MessageLocale.current) -> String { f("settings_running_send_steer", locale) }
     public static func settingsRunsOn(locale: String = MessageLocale.current) -> String { f("settings_runs_on", locale) }
     public static func settingsSaveError(reason: String, locale: String = MessageLocale.current) -> String { f("settings_save_error", locale, [reason]) }
+    public static func settingsSavingBlankUsesTheDefaultName(locale: String = MessageLocale.current) -> String { f("settings_saving_blank_uses_the_default_name", locale) }
     public static func settingsScheduledTaskResults(locale: String = MessageLocale.current) -> String { f("settings_scheduled_task_results", locale) }
     public static func settingsSectionAccountAndDevices(locale: String = MessageLocale.current) -> String { f("settings_section_account_and_devices", locale) }
     public static func settingsSectionCodingClis(locale: String = MessageLocale.current) -> String { f("settings_section_coding_clis", locale) }
@@ -1705,7 +1635,6 @@ public enum L10n {
     public static func settingsStorageLegendPreview(locale: String = MessageLocale.current) -> String { f("settings_storage_legend_preview", locale) }
     public static func settingsStorageLegendReserve(locale: String = MessageLocale.current) -> String { f("settings_storage_legend_reserve", locale) }
     public static func settingsStorageLegendUploaded(locale: String = MessageLocale.current) -> String { f("settings_storage_legend_uploaded", locale) }
-    public static func settingsStorageLimit(locale: String = MessageLocale.current) -> String { f("settings_storage_limit", locale) }
     public static func settingsStorageLimitHeadline(limit: String, locale: String = MessageLocale.current) -> String { f("settings_storage_limit_headline", locale, [limit]) }
     public static func settingsStorageLimitRow(locale: String = MessageLocale.current) -> String { f("settings_storage_limit_row", locale) }
     public static func settingsStoragePageFooter(locale: String = MessageLocale.current) -> String { f("settings_storage_page_footer", locale) }
@@ -1723,10 +1652,8 @@ public enum L10n {
     public static func settingsThisDeviceWasRemovedFromTheAccount(locale: String = MessageLocale.current) -> String { f("settings_this_device_was_removed_from_the_account", locale) }
     public static func settingsTimeoutFooter(locale: String = MessageLocale.current) -> String { f("settings_timeout_footer", locale) }
     public static func settingsTimesAreShownInBeijingTimeQuotasBelongTo(locale: String = MessageLocale.current) -> String { f("settings_times_are_shown_in_beijing_time_quotas_belong_to", locale) }
-    public static func settingsUnansweredApprovalsAreDeniedAfterThisTime(locale: String = MessageLocale.current) -> String { f("settings_unanswered_approvals_are_denied_after_this_time", locale) }
     public static func settingsUnfinishedPairing(locale: String = MessageLocale.current) -> String { f("settings_unfinished_pairing", locale) }
     public static func settingsUnnamed(locale: String = MessageLocale.current) -> String { f("settings_unnamed", locale) }
-    public static func settingsUnverified(locale: String = MessageLocale.current) -> String { f("settings_unverified", locale) }
     public static func settingsUpToDate(locale: String = MessageLocale.current) -> String { f("settings_up_to_date", locale) }
     public static func settingsUploadedImagesAndFiles(locale: String = MessageLocale.current) -> String { f("settings_uploaded_images_and_files", locale) }
     public static func settingsUploading(value: String, locale: String = MessageLocale.current) -> String { f("settings_uploading", locale, [value]) }
@@ -1862,7 +1789,6 @@ public enum L10n {
     public static func timeWeekday(day: String, locale: String = MessageLocale.current) -> String { f(selectKey("time_weekday", day, ["fri", "mon", "sat", "sun", "thu", "tue", "wed"]), locale, [day]) }
     public static func timeYearMonthGroup(month: Int, year: Int, locale: String = MessageLocale.current) -> String { f("time_year_month_group", locale, [Int64(month), Int64(year)]) }
     public static func timeYesterday(locale: String = MessageLocale.current) -> String { f("time_yesterday", locale) }
-    public static func toolsAndroidBackgroundLabel(name: String, locale: String = MessageLocale.current) -> String { f("tools_android_background_label", locale, [name]) }
     public static func toolsBackground(locale: String = MessageLocale.current) -> String { f("tools_background", locale) }
     public static func toolsBackgroundAgent(locale: String = MessageLocale.current) -> String { f("tools_background_agent", locale) }
     public static func toolsBackgroundReturned(locale: String = MessageLocale.current) -> String { f("tools_background_returned", locale) }
@@ -2255,10 +2181,11 @@ public enum L10nMessage {
     public static func commonCopied() -> LocalizedMessage { .init(key: "common_copied") }
     public static func commonCopy() -> LocalizedMessage { .init(key: "common_copy") }
     public static func commonDetails() -> LocalizedMessage { .init(key: "common_details") }
+    public static func commonDiscardChanges() -> LocalizedMessage { .init(key: "common_discard_changes") }
+    public static func commonDiscardChangesTitle() -> LocalizedMessage { .init(key: "common_discard_changes_title") }
     public static func commonDone() -> LocalizedMessage { .init(key: "common_done") }
     public static func commonGotIt() -> LocalizedMessage { .init(key: "common_got_it") }
     public static func commonIosAttention() -> LocalizedMessage { .init(key: "common_ios_attention") }
-    public static func commonIosListSeparator() -> LocalizedMessage { .init(key: "common_ios_list_separator") }
     public static func commonIosLoading() -> LocalizedMessage { .init(key: "common_ios_loading") }
     public static func commonIosMore() -> LocalizedMessage { .init(key: "common_ios_more") }
     public static func commonIosOffline() -> LocalizedMessage { .init(key: "common_ios_offline") }
@@ -2266,6 +2193,7 @@ public enum L10nMessage {
     public static func commonIosSaveFailed(reason: String) -> LocalizedMessage { .init(key: "common_ios_save_failed", arguments: [.string(reason)]) }
     public static func commonIosSaving() -> LocalizedMessage { .init(key: "common_ios_saving") }
     public static func commonIosSpokenSeparator() -> LocalizedMessage { .init(key: "common_ios_spoken_separator") }
+    public static func commonKeepEditing() -> LocalizedMessage { .init(key: "common_keep_editing") }
     public static func commonListSeparator() -> LocalizedMessage { .init(key: "common_list_separator") }
     public static func commonLoading() -> LocalizedMessage { .init(key: "common_loading") }
     public static func commonMachine() -> LocalizedMessage { .init(key: "common_machine") }
@@ -2286,13 +2214,12 @@ public enum L10nMessage {
     public static func composerAndroidUnknownReason() -> LocalizedMessage { .init(key: "composer_android_unknown_reason") }
     public static func composerAnswerFirstPlaceholder() -> LocalizedMessage { .init(key: "composer_answer_first_placeholder") }
     public static func composerComputerRestarted() -> LocalizedMessage { .init(key: "composer_computer_restarted") }
+    public static func composerConnectComputerSend() -> LocalizedMessage { .init(key: "composer_connect_computer_send") }
     public static func composerImagesUnrecognized(agent: String) -> LocalizedMessage { .init(key: "composer_images_unrecognized", arguments: [.string(agent)]) }
     public static func composerImagesWaitIdleNote() -> LocalizedMessage { .init(key: "composer_images_wait_idle_note") }
-    public static func composerInputUnconfirmed() -> LocalizedMessage { .init(key: "composer_input_unconfirmed") }
     public static func composerIosConnectSend() -> LocalizedMessage { .init(key: "composer_ios_connect_send") }
     public static func composerMessage() -> LocalizedMessage { .init(key: "composer_message") }
     public static func composerMessageFallback() -> LocalizedMessage { .init(key: "composer_message_fallback") }
-    public static func composerMessageUnconfirmed() -> LocalizedMessage { .init(key: "composer_message_unconfirmed") }
     public static func composerNotWritten() -> LocalizedMessage { .init(key: "composer_not_written") }
     public static func composerPlanPlaceholder() -> LocalizedMessage { .init(key: "composer_plan_placeholder") }
     public static func composerReadyTimeout() -> LocalizedMessage { .init(key: "composer_ready_timeout") }
@@ -2300,15 +2227,12 @@ public enum L10nMessage {
     public static func composerRunningPlaceholder() -> LocalizedMessage { .init(key: "composer_running_placeholder") }
     public static func composerRunningQueuePlaceholder() -> LocalizedMessage { .init(key: "composer_running_queue_placeholder") }
     public static func composerSend() -> LocalizedMessage { .init(key: "composer_send") }
-    public static func composerSendAfter() -> LocalizedMessage { .init(key: "composer_send_after") }
-    public static func composerSendFailure(reason: String) -> LocalizedMessage { .init(key: "composer_send_failure", arguments: [.string(reason)]) }
     public static func composerShortcut(keys: String) -> LocalizedMessage { .init(key: "composer_shortcut", arguments: [.string(keys)]) }
     public static func composerSlashNote() -> LocalizedMessage { .init(key: "composer_slash_note") }
     public static func composerSlashTitle() -> LocalizedMessage { .init(key: "composer_slash_title") }
     public static func composerSwarmA11Y() -> LocalizedMessage { .init(key: "composer_swarm_a11y") }
     public static func composerSwarmLabel() -> LocalizedMessage { .init(key: "composer_swarm_label") }
     public static func composerSwarmPlaceholder() -> LocalizedMessage { .init(key: "composer_swarm_placeholder") }
-    public static func composerUnconfirmed() -> LocalizedMessage { .init(key: "composer_unconfirmed") }
     public static func composerWriteFailed() -> LocalizedMessage { .init(key: "composer_write_failed") }
     public static func connectionChecking() -> LocalizedMessage { .init(key: "connection_checking") }
     public static func connectionConnected() -> LocalizedMessage { .init(key: "connection_connected") }
@@ -2409,7 +2333,6 @@ public enum L10nMessage {
     public static func dockHandleTerminal() -> LocalizedMessage { .init(key: "dock_handle_terminal") }
     public static func dockIosQuestionAnswered() -> LocalizedMessage { .init(key: "dock_ios_question_answered") }
     public static func dockMore(count: Int) -> LocalizedMessage { .init(key: "dock_more", arguments: [.integer(Int64(count))]) }
-    public static func dockMultiselect() -> LocalizedMessage { .init(key: "dock_multiselect") }
     public static func dockNoneFit() -> LocalizedMessage { .init(key: "dock_none_fit") }
     public static func dockOptionNumber(num: Int) -> LocalizedMessage { .init(key: "dock_option_number", arguments: [.integer(Int64(num))]) }
     public static func dockOtherTerminal() -> LocalizedMessage { .init(key: "dock_other_terminal") }
@@ -2417,7 +2340,6 @@ public enum L10nMessage {
     public static func dockPlanFull() -> LocalizedMessage { .init(key: "dock_plan_full") }
     public static func dockPlanImplementRecord() -> LocalizedMessage { .init(key: "dock_plan_implement_record") }
     public static func dockPlanKeep() -> LocalizedMessage { .init(key: "dock_plan_keep") }
-    public static func dockPlanTitle(title: String) -> LocalizedMessage { .init(key: "dock_plan_title", arguments: [.string(title)]) }
     public static func dockPlanUnread() -> LocalizedMessage { .init(key: "dock_plan_unread") }
     public static func dockQuestionAnswered() -> LocalizedMessage { .init(key: "dock_question_answered") }
     public static func dockQuestionChanged() -> LocalizedMessage { .init(key: "dock_question_changed") }
@@ -2425,7 +2347,6 @@ public enum L10nMessage {
     public static func dockQuestionUnanswered() -> LocalizedMessage { .init(key: "dock_question_unanswered") }
     public static func dockRecommended() -> LocalizedMessage { .init(key: "dock_recommended") }
     public static func dockSelectThenSubmit() -> LocalizedMessage { .init(key: "dock_select_then_submit") }
-    public static func dockSelected(count: Int) -> LocalizedMessage { .init(key: "dock_selected", arguments: [.integer(Int64(count))]) }
     public static func dockSubmitFailed(reason: String) -> LocalizedMessage { .init(key: "dock_submit_failed", arguments: [.string(reason)]) }
     public static func dockSubmitSelected(count: Int) -> LocalizedMessage { .init(key: "dock_submit_selected", arguments: [.integer(Int64(count))]) }
     public static func dockSubmitting() -> LocalizedMessage { .init(key: "dock_submitting") }
@@ -2512,24 +2433,22 @@ public enum L10nMessage {
     public static func homeIosChangeScope() -> LocalizedMessage { .init(key: "home_ios_change_scope") }
     public static func homeIosChooseSession() -> LocalizedMessage { .init(key: "home_ios_choose_session") }
     public static func homeIosChooseTask() -> LocalizedMessage { .init(key: "home_ios_choose_task") }
-    public static func homeIosNewResults() -> LocalizedMessage { .init(key: "home_ios_new_results") }
     public static func homeLeaseEnded(name: String) -> LocalizedMessage { .init(key: "home_lease_ended", arguments: [.string(name)]) }
     public static func homeLeaseEnding(name: String, time: String) -> LocalizedMessage { .init(key: "home_lease_ending", arguments: [.string(name), .string(time)]) }
     public static func homeListFailed(reason: String) -> LocalizedMessage { .init(key: "home_list_failed", arguments: [.string(reason)]) }
     public static func homeListFailedRetry(reason: String) -> LocalizedMessage { .init(key: "home_list_failed_retry", arguments: [.string(reason)]) }
     public static func homeLive() -> LocalizedMessage { .init(key: "home_live") }
     public static func homeLoadingEarlier() -> LocalizedMessage { .init(key: "home_loading_earlier") }
-    public static func homeManageProjects() -> LocalizedMessage { .init(key: "home_manage_projects") }
     public static func homeMatches(count: Int, query: String) -> LocalizedMessage { .init(key: "home_matches", arguments: [.integer(Int64(count)), .string(query)]) }
     public static func homeMatchesLoading(count: Int, query: String) -> LocalizedMessage { .init(key: "home_matches_loading", arguments: [.integer(Int64(count)), .string(query)]) }
+    public static func homeNewResults() -> LocalizedMessage { .init(key: "home_new_results") }
     public static func homeNewSchedule() -> LocalizedMessage { .init(key: "home_new_schedule") }
     public static func homeNewTask() -> LocalizedMessage { .init(key: "home_new_task") }
-    public static func homeNoMachinesSetup(command: String) -> LocalizedMessage { .init(key: "home_no_machines_setup", arguments: [.string(command)]) }
+    public static func homeNoMachinesSetup() -> LocalizedMessage { .init(key: "home_no_machines_setup") }
     public static func homeNoMatches(query: String) -> LocalizedMessage { .init(key: "home_no_matches", arguments: [.string(query)]) }
     public static func homeNoOnlineComputer(command: String) -> LocalizedMessage { .init(key: "home_no_online_computer", arguments: [.string(command)]) }
     public static func homeNoSessions() -> LocalizedMessage { .init(key: "home_no_sessions") }
     public static func homeNothingWaiting() -> LocalizedMessage { .init(key: "home_nothing_waiting") }
-    public static func homeOnlineStart(name: String) -> LocalizedMessage { .init(key: "home_online_start", arguments: [.string(name)]) }
     public static func homeOtherIdle(count: Int) -> LocalizedMessage { .init(key: "home_other_idle", arguments: [.integer(Int64(count))]) }
     public static func homePendingLabel(count: Int) -> LocalizedMessage { .init(key: "home_pending_label", arguments: [.integer(Int64(count))]) }
     public static func homeProjectNoSessions() -> LocalizedMessage { .init(key: "home_project_no_sessions") }
@@ -2575,7 +2494,6 @@ public enum L10nMessage {
     public static func imageImageExceeds20Mb() -> LocalizedMessage { .init(key: "image_image_exceeds_20_mb") }
     public static func imageImageExceeds20MbTurnOffOriginalAndSend() -> LocalizedMessage { .init(key: "image_image_exceeds_20_mb_turn_off_original_and_send") }
     public static func imageIosActionsHint() -> LocalizedMessage { .init(key: "image_ios_actions_hint") }
-    public static func imageIosAttachmentStorage(value: String) -> LocalizedMessage { .init(key: "image_ios_attachment_storage", arguments: [.string(value)]) }
     public static func imageIosCannotDecodeImage() -> LocalizedMessage { .init(key: "image_ios_cannot_decode_image") }
     public static func imageIosCannotDecodeThisImage() -> LocalizedMessage { .init(key: "image_ios_cannot_decode_this_image") }
     public static func imageIosCannotReadThisVideoSelectItAgain() -> LocalizedMessage { .init(key: "image_ios_cannot_read_this_video_select_it_again") }
@@ -2762,13 +2680,10 @@ public enum L10nMessage {
     public static func modelsLoadFailedReason(agent: String, reason: String) -> LocalizedMessage { .init(key: "models_load_failed_reason", arguments: [.string(agent), .string(reason)]) }
     public static func modelsOrchestratorExecutor() -> LocalizedMessage { .init(key: "models_orchestrator_executor") }
     public static func modelsOrchestratorExecutorDesc() -> LocalizedMessage { .init(key: "models_orchestrator_executor_desc") }
-    public static func modelsOrchestratorExecutorLine(value: String) -> LocalizedMessage { .init(key: "models_orchestrator_executor_line", arguments: [.string(value)]) }
     public static func modelsOrchestratorExecutorModel() -> LocalizedMessage { .init(key: "models_orchestrator_executor_model") }
     public static func modelsOrchestratorFixedNote(executor: String, planner: String) -> LocalizedMessage { .init(key: "models_orchestrator_fixed_note", arguments: [.string(executor), .string(planner)]) }
-    public static func modelsOrchestratorPairTitle() -> LocalizedMessage { .init(key: "models_orchestrator_pair_title") }
     public static func modelsOrchestratorPlanner() -> LocalizedMessage { .init(key: "models_orchestrator_planner") }
     public static func modelsOrchestratorPlannerDesc() -> LocalizedMessage { .init(key: "models_orchestrator_planner_desc") }
-    public static func modelsOrchestratorPlannerLine(value: String) -> LocalizedMessage { .init(key: "models_orchestrator_planner_line", arguments: [.string(value)]) }
     public static func modelsOrchestratorPlannerModel() -> LocalizedMessage { .init(key: "models_orchestrator_planner_model") }
     public static func modelsOrchestratorRolesLabel() -> LocalizedMessage { .init(key: "models_orchestrator_roles_label") }
     public static func modelsOrchestratorSameModelNote() -> LocalizedMessage { .init(key: "models_orchestrator_same_model_note") }
@@ -2797,10 +2712,11 @@ public enum L10nMessage {
     public static func modesFullCurrentNote() -> LocalizedMessage { .init(key: "modes_full_current_note") }
     public static func modesFullDesc() -> LocalizedMessage { .init(key: "modes_full_desc") }
     public static func modesFullNewNote() -> LocalizedMessage { .init(key: "modes_full_new_note") }
+    public static func modesFullOnlyAtStart() -> LocalizedMessage { .init(key: "modes_full_only_at_start") }
     public static func modesFullTitle() -> LocalizedMessage { .init(key: "modes_full_title") }
     public static func modesLockedNote() -> LocalizedMessage { .init(key: "modes_locked_note") }
     public static func modesModelNoAuto() -> LocalizedMessage { .init(key: "modes_model_no_auto") }
-    public static func modesPermissionNotice() -> LocalizedMessage { .init(key: "modes_permission_notice") }
+    public static func modesModelUnsupported() -> LocalizedMessage { .init(key: "modes_model_unsupported") }
     public static func modesPlan() -> LocalizedMessage { .init(key: "modes_plan") }
     public static func modesPlanDesc() -> LocalizedMessage { .init(key: "modes_plan_desc") }
     public static func modesSwitch() -> LocalizedMessage { .init(key: "modes_switch") }
@@ -2813,6 +2729,7 @@ public enum L10nMessage {
     public static func newSessionAttachmentsMoved(name: String) -> LocalizedMessage { .init(key: "new_session_attachments_moved", arguments: [.string(name)]) }
     public static func newSessionChangeDefaults() -> LocalizedMessage { .init(key: "new_session_change_defaults") }
     public static func newSessionChangeMachine() -> LocalizedMessage { .init(key: "new_session_change_machine") }
+    public static func newSessionChangeMachineHint() -> LocalizedMessage { .init(key: "new_session_change_machine_hint") }
     public static func newSessionChangeModel() -> LocalizedMessage { .init(key: "new_session_change_model") }
     public static func newSessionChooseCli() -> LocalizedMessage { .init(key: "new_session_choose_cli") }
     public static func newSessionCliDisabledFallback(agent: String, missing: String, name: String) -> LocalizedMessage { .init(key: "new_session_cli_disabled_fallback", arguments: [.string(agent), .string(missing), .string(name)]) }
@@ -2820,25 +2737,18 @@ public enum L10nMessage {
     public static func newSessionCliLabel(agent: String) -> LocalizedMessage { .init(key: "new_session_cli_label", arguments: [.string(agent)]) }
     public static func newSessionCliPickerLabel() -> LocalizedMessage { .init(key: "new_session_cli_picker_label") }
     public static func newSessionDefaultModel() -> LocalizedMessage { .init(key: "new_session_default_model") }
-    public static func newSessionDraftKept() -> LocalizedMessage { .init(key: "new_session_draft_kept") }
     public static func newSessionEnableAgent() -> LocalizedMessage { .init(key: "new_session_enable_agent") }
     public static func newSessionExpiredStart() -> LocalizedMessage { .init(key: "new_session_expired_start") }
     public static func newSessionExpiredStartPrompt(prompt: String) -> LocalizedMessage { .init(key: "new_session_expired_start_prompt", arguments: [.string(prompt)]) }
     public static func newSessionFirstMessage() -> LocalizedMessage { .init(key: "new_session_first_message") }
     public static func newSessionFollowCli() -> LocalizedMessage { .init(key: "new_session_follow_cli") }
-    public static func newSessionIosAbandon() -> LocalizedMessage { .init(key: "new_session_ios_abandon") }
     public static func newSessionIosAttach() -> LocalizedMessage { .init(key: "new_session_ios_attach") }
     public static func newSessionIosChangeComputer() -> LocalizedMessage { .init(key: "new_session_ios_change_computer") }
     public static func newSessionIosChangeProject() -> LocalizedMessage { .init(key: "new_session_ios_change_project") }
-    public static func newSessionIosChooseProject() -> LocalizedMessage { .init(key: "new_session_ios_choose_project") }
-    public static func newSessionIosCliLabel() -> LocalizedMessage { .init(key: "new_session_ios_cli_label") }
     public static func newSessionIosCliNamed(name: String) -> LocalizedMessage { .init(key: "new_session_ios_cli_named", arguments: [.string(name)]) }
     public static func newSessionIosComputerLabel(name: String) -> LocalizedMessage { .init(key: "new_session_ios_computer_label", arguments: [.string(name)]) }
-    public static func newSessionIosDescribe() -> LocalizedMessage { .init(key: "new_session_ios_describe") }
     public static func newSessionIosPromptLabel() -> LocalizedMessage { .init(key: "new_session_ios_prompt_label") }
-    public static func newSessionIosSettingsLabel(summary: String) -> LocalizedMessage { .init(key: "new_session_ios_settings_label", arguments: [.string(summary)]) }
     public static func newSessionIosStart() -> LocalizedMessage { .init(key: "new_session_ios_start") }
-    public static func newSessionIosWhere() -> LocalizedMessage { .init(key: "new_session_ios_where") }
     public static func newSessionLocation(project: String) -> LocalizedMessage { .init(key: "new_session_location", arguments: [.string(project)]) }
     public static func newSessionLocationCli(cli: String, project: String) -> LocalizedMessage { .init(key: "new_session_location_cli", arguments: [.string(cli), .string(project)]) }
     public static func newSessionLocationMachine(machine: String, project: String) -> LocalizedMessage { .init(key: "new_session_location_machine", arguments: [.string(machine), .string(project)]) }
@@ -2846,15 +2756,12 @@ public enum L10nMessage {
     public static func newSessionMachineLabel(name: String) -> LocalizedMessage { .init(key: "new_session_machine_label", arguments: [.string(name)]) }
     public static func newSessionMachineOffline(name: String) -> LocalizedMessage { .init(key: "new_session_machine_offline", arguments: [.string(name)]) }
     public static func newSessionModelNoAuto(name: String) -> LocalizedMessage { .init(key: "new_session_model_no_auto", arguments: [.string(name)]) }
-    public static func newSessionOfflineDraft(name: String) -> LocalizedMessage { .init(key: "new_session_offline_draft", arguments: [.string(name)]) }
     public static func newSessionOfflineNoStartNamed(name: String) -> LocalizedMessage { .init(key: "new_session_offline_no_start_named", arguments: [.string(name)]) }
     public static func newSessionOfflineWithDraft(name: String) -> LocalizedMessage { .init(key: "new_session_offline_with_draft", arguments: [.string(name)]) }
-    public static func newSessionOthersOffline(name: String) -> LocalizedMessage { .init(key: "new_session_others_offline", arguments: [.string(name)]) }
     public static func newSessionPermissions() -> LocalizedMessage { .init(key: "new_session_permissions") }
     public static func newSessionProjectLabel(name: String) -> LocalizedMessage { .init(key: "new_session_project_label", arguments: [.string(name)]) }
     public static func newSessionProjectSessionLabel(name: String) -> LocalizedMessage { .init(key: "new_session_project_session_label", arguments: [.string(name)]) }
     public static func newSessionPrompt() -> LocalizedMessage { .init(key: "new_session_prompt") }
-    public static func newSessionReadingCli(agent: String) -> LocalizedMessage { .init(key: "new_session_reading_cli", arguments: [.string(agent)]) }
     public static func newSessionReadingPrevious() -> LocalizedMessage { .init(key: "new_session_reading_previous") }
     public static func newSessionReadingSettings() -> LocalizedMessage { .init(key: "new_session_reading_settings") }
     public static func newSessionRemovedBlocked() -> LocalizedMessage { .init(key: "new_session_removed_blocked") }
@@ -2879,25 +2786,17 @@ public enum L10nMessage {
     public static func notificationsTheBrowserDidNotAllowNotifications() -> LocalizedMessage { .init(key: "notifications_the_browser_did_not_allow_notifications") }
     public static func projectsAddAgain() -> LocalizedMessage { .init(key: "projects_add_again") }
     public static func projectsAdding() -> LocalizedMessage { .init(key: "projects_adding") }
-    public static func projectsAndroidSettings() -> LocalizedMessage { .init(key: "projects_android_settings") }
     public static func projectsChangedElsewhere() -> LocalizedMessage { .init(key: "projects_changed_elsewhere") }
     public static func projectsChoose() -> LocalizedMessage { .init(key: "projects_choose") }
-    public static func projectsChooseDirectory() -> LocalizedMessage { .init(key: "projects_choose_directory") }
     public static func projectsComputerOffline() -> LocalizedMessage { .init(key: "projects_computer_offline") }
     public static func projectsConnectToEdit() -> LocalizedMessage { .init(key: "projects_connect_to_edit") }
     public static func projectsCount(count: Int) -> LocalizedMessage { .init(key: "projects_count", arguments: [.integer(Int64(count))]) }
     public static func projectsDirectoryFailed(reason: String) -> LocalizedMessage { .init(key: "projects_directory_failed", arguments: [.string(reason)]) }
     public static func projectsFilterMachineSubtitle(name: String) -> LocalizedMessage { .init(key: "projects_filter_machine_subtitle", arguments: [.string(name)]) }
     public static func projectsFilterShowAll() -> LocalizedMessage { .init(key: "projects_filter_show_all") }
-    public static func projectsIosActivePrefix(count: Int) -> LocalizedMessage { .init(key: "projects_ios_active_prefix", arguments: [.integer(Int64(count))]) }
-    public static func projectsIosAdding() -> LocalizedMessage { .init(key: "projects_ios_adding") }
     public static func projectsIosCollapsed() -> LocalizedMessage { .init(key: "projects_ios_collapsed") }
     public static func projectsIosCurrentDirectory(path: String) -> LocalizedMessage { .init(key: "projects_ios_current_directory", arguments: [.string(path)]) }
-    public static func projectsIosEndedCount(count: Int) -> LocalizedMessage { .init(key: "projects_ios_ended_count", arguments: [.integer(Int64(count))]) }
     public static func projectsIosExpanded() -> LocalizedMessage { .init(key: "projects_ios_expanded") }
-    public static func projectsIosRecentEnded() -> LocalizedMessage { .init(key: "projects_ios_recent_ended") }
-    public static func projectsIosSavingSettings() -> LocalizedMessage { .init(key: "projects_ios_saving_settings") }
-    public static func projectsIosSettings() -> LocalizedMessage { .init(key: "projects_ios_settings") }
     public static func projectsIosSyncing() -> LocalizedMessage { .init(key: "projects_ios_syncing") }
     public static func projectsIosViewHome() -> LocalizedMessage { .init(key: "projects_ios_view_home") }
     public static func projectsLiveCount(count: Int) -> LocalizedMessage { .init(key: "projects_live_count", arguments: [.integer(Int64(count))]) }
@@ -2908,7 +2807,6 @@ public enum L10nMessage {
     public static func projectsNewChooseDirectory() -> LocalizedMessage { .init(key: "projects_new_choose_directory") }
     public static func projectsNoOnline() -> LocalizedMessage { .init(key: "projects_no_online") }
     public static func projectsNoOnlineComputers() -> LocalizedMessage { .init(key: "projects_no_online_computers") }
-    public static func projectsNoSessions() -> LocalizedMessage { .init(key: "projects_no_sessions") }
     public static func projectsNoSubdirectories() -> LocalizedMessage { .init(key: "projects_no_subdirectories") }
     public static func projectsOthers() -> LocalizedMessage { .init(key: "projects_others") }
     public static func projectsParentDirectory() -> LocalizedMessage { .init(key: "projects_parent_directory") }
@@ -2921,12 +2819,10 @@ public enum L10nMessage {
     public static func projectsRemoveExplanation() -> LocalizedMessage { .init(key: "projects_remove_explanation") }
     public static func projectsRemoveNote() -> LocalizedMessage { .init(key: "projects_remove_note") }
     public static func projectsRemoveTitle(name: String) -> LocalizedMessage { .init(key: "projects_remove_title", arguments: [.string(name)]) }
-    public static func projectsRemoved() -> LocalizedMessage { .init(key: "projects_removed") }
     public static func projectsSaveFailedReason(reason: String) -> LocalizedMessage { .init(key: "projects_save_failed_reason", arguments: [.string(reason)]) }
-    public static func projectsSavingSettings() -> LocalizedMessage { .init(key: "projects_saving_settings") }
     public static func projectsSearch() -> LocalizedMessage { .init(key: "projects_search") }
     public static func projectsSearchEmpty(query: String) -> LocalizedMessage { .init(key: "projects_search_empty", arguments: [.string(query)]) }
-    public static func projectsSettingsFailed(reason: String) -> LocalizedMessage { .init(key: "projects_settings_failed", arguments: [.string(reason)]) }
+    public static func projectsSettings() -> LocalizedMessage { .init(key: "projects_settings") }
     public static func projectsSyncing() -> LocalizedMessage { .init(key: "projects_syncing") }
     public static func projectsUnknown() -> LocalizedMessage { .init(key: "projects_unknown") }
     public static func projectsUnpin() -> LocalizedMessage { .init(key: "projects_unpin") }
@@ -2937,9 +2833,7 @@ public enum L10nMessage {
     public static func queueCancelAll() -> LocalizedMessage { .init(key: "queue_cancel_all") }
     public static func queueCancelFailed() -> LocalizedMessage { .init(key: "queue_cancel_failed") }
     public static func queueCanceled() -> LocalizedMessage { .init(key: "queue_canceled") }
-    public static func queueCanceledCount(count: Int) -> LocalizedMessage { .init(key: "queue_canceled_count", arguments: [.integer(Int64(count))]) }
     public static func queueCanceling() -> LocalizedMessage { .init(key: "queue_canceling") }
-    public static func queueCollapse() -> LocalizedMessage { .init(key: "queue_collapse") }
     public static func queueDelete() -> LocalizedMessage { .init(key: "queue_delete") }
     public static func queueDividerAfterTurn() -> LocalizedMessage { .init(key: "queue_divider_after_turn") }
     public static func queueEdit() -> LocalizedMessage { .init(key: "queue_edit") }
@@ -2947,29 +2841,21 @@ public enum L10nMessage {
     public static func queueEditConflictMerge() -> LocalizedMessage { .init(key: "queue_edit_conflict_merge") }
     public static func queueEditConflictReplace() -> LocalizedMessage { .init(key: "queue_edit_conflict_replace") }
     public static func queueEditConflictTitle() -> LocalizedMessage { .init(key: "queue_edit_conflict_title") }
-    public static func queueGroupCount(count: Int, title: String) -> LocalizedMessage { .init(key: "queue_group_count", arguments: [.integer(Int64(count)), .string(title)]) }
     public static func queueGroupFailed() -> LocalizedMessage { .init(key: "queue_group_failed") }
     public static func queueGroupPaused() -> LocalizedMessage { .init(key: "queue_group_paused") }
-    public static func queueGroupQueue() -> LocalizedMessage { .init(key: "queue_group_queue") }
-    public static func queueGroupSteer() -> LocalizedMessage { .init(key: "queue_group_steer") }
     public static func queueGroupUnsure() -> LocalizedMessage { .init(key: "queue_group_unsure") }
     public static func queueGroupWaitAnswer() -> LocalizedMessage { .init(key: "queue_group_wait_answer") }
     public static func queueGroupWaitReady(agent: String) -> LocalizedMessage { .init(key: "queue_group_wait_ready", arguments: [.string(agent)]) }
     public static func queueIgnore() -> LocalizedMessage { .init(key: "queue_ignore") }
-    public static func queueIosMessage() -> LocalizedMessage { .init(key: "queue_ios_message") }
-    public static func queueKeyboardFailed(count: Int) -> LocalizedMessage { .init(key: "queue_keyboard_failed", arguments: [.integer(Int64(count))]) }
     public static func queueKeyboardSummary(count: Int) -> LocalizedMessage { .init(key: "queue_keyboard_summary", arguments: [.integer(Int64(count))]) }
-    public static func queueMoreItems(count: Int) -> LocalizedMessage { .init(key: "queue_more_items", arguments: [.integer(Int64(count))]) }
     public static func queueOtherMessage() -> LocalizedMessage { .init(key: "queue_other_message") }
     public static func queuePaused() -> LocalizedMessage { .init(key: "queue_paused") }
     public static func queueResumeFailed() -> LocalizedMessage { .init(key: "queue_resume_failed") }
     public static func queueResuming() -> LocalizedMessage { .init(key: "queue_resuming") }
-    public static func queueScheduledTime(time: String) -> LocalizedMessage { .init(key: "queue_scheduled_time", arguments: [.string(time)]) }
     public static func queueSendNow() -> LocalizedMessage { .init(key: "queue_send_now") }
     public static func queueStatusImageWaitIdle() -> LocalizedMessage { .init(key: "queue_status_image_wait_idle") }
     public static func queueStatusSteer() -> LocalizedMessage { .init(key: "queue_status_steer") }
     public static func queueUnconfirmedReason() -> LocalizedMessage { .init(key: "queue_unconfirmed_reason") }
-    public static func queueUndo() -> LocalizedMessage { .init(key: "queue_undo") }
     public static func queueWaitTerminalDraft() -> LocalizedMessage { .init(key: "queue_wait_terminal_draft") }
     public static func queueWaitTerminalPopup() -> LocalizedMessage { .init(key: "queue_wait_terminal_popup") }
     public static func queueWaitTerminalUnrecognized() -> LocalizedMessage { .init(key: "queue_wait_terminal_unrecognized") }
@@ -3012,7 +2898,6 @@ public enum L10nMessage {
     public static func scheduleAndroidAgentNotification() -> LocalizedMessage { .init(key: "schedule_android_agent_notification") }
     public static func scheduleAndroidAgentNotificationCompletionNotification() -> LocalizedMessage { .init(key: "schedule_android_agent_notification_completion_notification") }
     public static func scheduleAndroidCannotRequestNotification() -> LocalizedMessage { .init(key: "schedule_android_cannot_request_notification") }
-    public static func scheduleAndroidChooseAProject() -> LocalizedMessage { .init(key: "schedule_android_choose_a_project") }
     public static func scheduleAndroidChooseATimeType() -> LocalizedMessage { .init(key: "schedule_android_choose_a_time_type") }
     public static func scheduleAndroidComputerOfflineTasksCannotBeEdited() -> LocalizedMessage { .init(key: "schedule_android_computer_offline_tasks_cannot_be_edited") }
     public static func scheduleAndroidConnectValue1ToEditRunOrDelete(value1: String) -> LocalizedMessage { .init(key: "schedule_android_connect_value1_to_edit_run_or_delete", arguments: [.string(value1)]) }
@@ -3022,7 +2907,6 @@ public enum L10nMessage {
     public static func scheduleAndroidLargeEveryMinutes(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_every_minutes", arguments: [.integer(Int64(count)), .string(total)]) }
     public static func scheduleAndroidLargeEverySeconds(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_every_seconds", arguments: [.integer(Int64(count)), .string(total)]) }
     public static func scheduleAndroidLargeRunsTotal(count: Int, total: String) -> LocalizedMessage { .init(key: "schedule_android_large_runs_total", arguments: [.integer(Int64(count)), .string(total)]) }
-    public static func scheduleAndroidRunOnceNowDoesNotCountTowardAutomaticRunsOr() -> LocalizedMessage { .init(key: "schedule_android_run_once_now_does_not_count_toward_automatic_runs_or") }
     public static func scheduleAndroidSaving() -> LocalizedMessage { .init(key: "schedule_android_saving") }
     public static func scheduleAndroidTheEndDateIsInThePast() -> LocalizedMessage { .init(key: "schedule_android_the_end_date_is_in_the_past") }
     public static func scheduleAndroidUnknownTime() -> LocalizedMessage { .init(key: "schedule_android_unknown_time") }
@@ -3051,11 +2935,11 @@ public enum L10nMessage {
     public static func scheduleDailyAt(time: String) -> LocalizedMessage { .init(key: "schedule_daily_at", arguments: [.string(time)]) }
     public static func scheduleDateAndTime() -> LocalizedMessage { .init(key: "schedule_date_and_time") }
     public static func scheduleDaylightSavingTimeSkipsThisTimeInTheSelected() -> LocalizedMessage { .init(key: "schedule_daylight_saving_time_skips_this_time_in_the_selected") }
+    public static func scheduleDays() -> LocalizedMessage { .init(key: "schedule_days") }
     public static func scheduleDelete() -> LocalizedMessage { .init(key: "schedule_delete") }
     public static func scheduleDeleteTask() -> LocalizedMessage { .init(key: "schedule_delete_task") }
     public static func scheduleDeleted() -> LocalizedMessage { .init(key: "schedule_deleted") }
     public static func scheduleDeliveryBeforeTheComputerRestartedCouldNotBeConfirmed() -> LocalizedMessage { .init(key: "schedule_delivery_before_the_computer_restarted_could_not_be_confirmed") }
-    public static func scheduleDiscardChanges() -> LocalizedMessage { .init(key: "schedule_discard_changes") }
     public static func scheduleEachRunOpensANewConversationGroupedUnderThis() -> LocalizedMessage { .init(key: "schedule_each_run_opens_a_new_conversation_grouped_under_this") }
     public static func scheduleEachRunOpensANewConversationGroupedUnderThisSchedules() -> LocalizedMessage { .init(key: "schedule_each_run_opens_a_new_conversation_grouped_under_this_schedules") }
     public static func scheduleEarlier() -> LocalizedMessage { .init(key: "schedule_earlier") }
@@ -3079,27 +2963,23 @@ public enum L10nMessage {
     public static func scheduleHasNotRunYet() -> LocalizedMessage { .init(key: "schedule_has_not_run_yet") }
     public static func scheduleHongKongTime() -> LocalizedMessage { .init(key: "schedule_hong_kong_time") }
     public static func scheduleHourly() -> LocalizedMessage { .init(key: "schedule_hourly") }
+    public static func scheduleHours() -> LocalizedMessage { .init(key: "schedule_hours") }
+    public static func scheduleHowItRuns() -> LocalizedMessage { .init(key: "schedule_how_it_runs") }
     public static func scheduleIfBlankUses(value: String) -> LocalizedMessage { .init(key: "schedule_if_blank_uses", arguments: [.string(value)]) }
     public static func scheduleIn(value: String) -> LocalizedMessage { .init(key: "schedule_in", arguments: [.string(value)]) }
     public static func scheduleInConversation() -> LocalizedMessage { .init(key: "schedule_in_conversation") }
     public static func scheduleIosAttentionOnce(reason: String) -> LocalizedMessage { .init(key: "schedule_ios_attention_once", arguments: [.string(reason)]) }
     public static func scheduleIosChooseAValidIanaTimeZone() -> LocalizedMessage { .init(key: "schedule_ios_choose_a_valid_iana_time_zone") }
-    public static func scheduleIosDays() -> LocalizedMessage { .init(key: "schedule_ios_days") }
     public static func scheduleIosDeleteThisTask() -> LocalizedMessage { .init(key: "schedule_ios_delete_this_task") }
     public static func scheduleIosEnterAValidInterval() -> LocalizedMessage { .init(key: "schedule_ios_enter_a_valid_interval") }
-    public static func scheduleIosHours() -> LocalizedMessage { .init(key: "schedule_ios_hours") }
     public static func scheduleIosLoadingTasks() -> LocalizedMessage { .init(key: "schedule_ios_loading_tasks") }
-    public static func scheduleIosManageScheduledTask() -> LocalizedMessage { .init(key: "schedule_ios_manage_scheduled_task") }
-    public static func scheduleIosMinutes() -> LocalizedMessage { .init(key: "schedule_ios_minutes") }
     public static func scheduleIosNeedsAttention() -> LocalizedMessage { .init(key: "schedule_ios_needs_attention") }
     public static func scheduleIosRead() -> LocalizedMessage { .init(key: "schedule_ios_read") }
-    public static func scheduleIosSeconds() -> LocalizedMessage { .init(key: "schedule_ios_seconds") }
     public static func scheduleIosStopsFutureAutomaticRunsMessagesAlreadySentAndConversations() -> LocalizedMessage { .init(key: "schedule_ios_stops_future_automatic_runs_messages_already_sent_and_conversations") }
     public static func scheduleIosTakeoverNotice(notice: String) -> LocalizedMessage { .init(key: "schedule_ios_takeover_notice", arguments: [.string(notice)]) }
     public static func scheduleIosTaskDetails() -> LocalizedMessage { .init(key: "schedule_ios_task_details") }
     public static func scheduleIosTaskNotFound() -> LocalizedMessage { .init(key: "schedule_ios_task_not_found") }
     public static func scheduleIosUnread() -> LocalizedMessage { .init(key: "schedule_ios_unread") }
-    public static func scheduleIosUnsavedChangesWillBeLost() -> LocalizedMessage { .init(key: "schedule_ios_unsaved_changes_will_be_lost") }
     public static func scheduleJitterHint() -> LocalizedMessage { .init(key: "schedule_jitter_hint") }
     public static func scheduleJitterLabel() -> LocalizedMessage { .init(key: "schedule_jitter_label") }
     public static func scheduleJitterNone() -> LocalizedMessage { .init(key: "schedule_jitter_none") }
@@ -3122,6 +3002,7 @@ public enum L10nMessage {
     public static func scheduleMessageSubmissionUnconfirmed() -> LocalizedMessage { .init(key: "schedule_message_submission_unconfirmed") }
     public static func scheduleMessagesGoToTheCurrentConversationAndWaitFor() -> LocalizedMessage { .init(key: "schedule_messages_go_to_the_current_conversation_and_wait_for") }
     public static func scheduleMessagesWillGoToTheCurrentConversationAndWait() -> LocalizedMessage { .init(key: "schedule_messages_will_go_to_the_current_conversation_and_wait") }
+    public static func scheduleMinutes() -> LocalizedMessage { .init(key: "schedule_minutes") }
     public static func scheduleMissingTarget(reason: String) -> LocalizedMessage { .init(key: "schedule_missing_target", arguments: [.string(reason)]) }
     public static func scheduleMissingTargetRun(reason: String, time: String) -> LocalizedMessage { .init(key: "schedule_missing_target_run", arguments: [.string(reason), .string(time)]) }
     public static func scheduleMon() -> LocalizedMessage { .init(key: "schedule_mon") }
@@ -3139,6 +3020,7 @@ public enum L10nMessage {
     public static func scheduleNotConnectedShowingThePreviousState() -> LocalizedMessage { .init(key: "schedule_not_connected_showing_the_previous_state") }
     public static func scheduleNotifiedYou() -> LocalizedMessage { .init(key: "schedule_notified_you") }
     public static func scheduleNotifyOnCompletion() -> LocalizedMessage { .init(key: "schedule_notify_on_completion") }
+    public static func scheduleNotifyOnCompletionByDefaultWhenOffOnlyThe() -> LocalizedMessage { .init(key: "schedule_notify_on_completion_by_default_when_off_only_the") }
     public static func scheduleOfflineMachinesNotice(machines: String) -> LocalizedMessage { .init(key: "schedule_offline_machines_notice", arguments: [.string(machines)]) }
     public static func scheduleOnceAt(time: String) -> LocalizedMessage { .init(key: "schedule_once_at", arguments: [.string(time)]) }
     public static func scheduleOnceSchedules() -> LocalizedMessage { .init(key: "schedule_once_schedules") }
@@ -3148,6 +3030,7 @@ public enum L10nMessage {
     public static func schedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions() -> LocalizedMessage { .init(key: "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions") }
     public static func scheduleProject() -> LocalizedMessage { .init(key: "schedule_project") }
     public static func scheduleProjectRequired() -> LocalizedMessage { .init(key: "schedule_project_required") }
+    public static func schedulePromptExample() -> LocalizedMessage { .init(key: "schedule_prompt_example") }
     public static func scheduleQueuedEventRecordingFailed() -> LocalizedMessage { .init(key: "schedule_queued_event_recording_failed") }
     public static func scheduleQuietRuns(count: Int, day: String) -> LocalizedMessage { .init(key: "schedule_quiet_runs", arguments: [.integer(Int64(count)), .string(day)]) }
     public static func scheduleRandomWindow(end: String, start: String) -> LocalizedMessage { .init(key: "schedule_random_window", arguments: [.string(end), .string(start)]) }
@@ -3162,6 +3045,7 @@ public enum L10nMessage {
     public static func scheduleResume() -> LocalizedMessage { .init(key: "schedule_resume") }
     public static func scheduleRetryCreation() -> LocalizedMessage { .init(key: "schedule_retry_creation") }
     public static func scheduleRetrySameRequest() -> LocalizedMessage { .init(key: "schedule_retry_same_request") }
+    public static func scheduleRunHistory() -> LocalizedMessage { .init(key: "schedule_run_history") }
     public static func scheduleRunIn() -> LocalizedMessage { .init(key: "schedule_run_in") }
     public static func scheduleRunInProgressCannotRun() -> LocalizedMessage { .init(key: "schedule_run_in_progress_cannot_run") }
     public static func scheduleRunLimitReached() -> LocalizedMessage { .init(key: "schedule_run_limit_reached") }
@@ -3174,6 +3058,8 @@ public enum L10nMessage {
     public static func scheduleRunsTotal(count: Int) -> LocalizedMessage { .init(key: "schedule_runs_total", arguments: [.integer(Int64(count))]) }
     public static func scheduleSat() -> LocalizedMessage { .init(key: "schedule_sat") }
     public static func scheduleSavingBlankUsesTheMessageSFirstSentence() -> LocalizedMessage { .init(key: "schedule_saving_blank_uses_the_message_s_first_sentence") }
+    public static func scheduleScheduleMessagesToThisConversation() -> LocalizedMessage { .init(key: "schedule_schedule_messages_to_this_conversation") }
+    public static func scheduleSeconds() -> LocalizedMessage { .init(key: "schedule_seconds") }
     public static func scheduleSelectAFutureTime() -> LocalizedMessage { .init(key: "schedule_select_a_future_time") }
     public static func scheduleSelectATime() -> LocalizedMessage { .init(key: "schedule_select_a_time") }
     public static func scheduleSelectAtLeastOneDay() -> LocalizedMessage { .init(key: "schedule_select_at_least_one_day") }
@@ -3225,14 +3111,17 @@ public enum L10nMessage {
     public static func scheduleTheScheduledMessageIsPausedResumeOrCancelIt() -> LocalizedMessage { .init(key: "schedule_the_scheduled_message_is_paused_resume_or_cancel_it") }
     public static func scheduleTheScheduledMessageWasCanceledBeforeDelivery() -> LocalizedMessage { .init(key: "schedule_the_scheduled_message_was_canceled_before_delivery") }
     public static func scheduleTheScheduledMessageWasCanceledBeforeDeliveryTheTask() -> LocalizedMessage { .init(key: "schedule_the_scheduled_message_was_canceled_before_delivery_the_task") }
+    public static func scheduleThisConversationSScheduledTasks() -> LocalizedMessage { .init(key: "schedule_this_conversation_s_scheduled_tasks") }
     public static func scheduleThisTaskCouldNotBeFoundIfTheComputer() -> LocalizedMessage { .init(key: "schedule_this_task_could_not_be_found_if_the_computer") }
     public static func scheduleThu() -> LocalizedMessage { .init(key: "schedule_thu") }
     public static func scheduleTime() -> LocalizedMessage { .init(key: "schedule_time") }
+    public static func scheduleTimeAndNotification() -> LocalizedMessage { .init(key: "schedule_time_and_notification") }
     public static func scheduleTimeZone() -> LocalizedMessage { .init(key: "schedule_time_zone") }
     public static func scheduleTokyoTime() -> LocalizedMessage { .init(key: "schedule_tokyo_time") }
     public static func scheduleTooLongMaximum32Kb() -> LocalizedMessage { .init(key: "schedule_too_long_maximum_32_kb") }
     public static func scheduleTue() -> LocalizedMessage { .init(key: "schedule_tue") }
     public static func scheduleUnconfirmed() -> LocalizedMessage { .init(key: "schedule_unconfirmed") }
+    public static func scheduleUnit() -> LocalizedMessage { .init(key: "schedule_unit") }
     public static func scheduleUnreadOnEntry() -> LocalizedMessage { .init(key: "schedule_unread_on_entry") }
     public static func scheduleUntil(value: String) -> LocalizedMessage { .init(key: "schedule_until", arguments: [.string(value)]) }
     public static func scheduleUntilReached() -> LocalizedMessage { .init(key: "schedule_until_reached") }
@@ -3256,9 +3145,11 @@ public enum L10nMessage {
     public static func securityAbandonUnpublishedRecoveryCode() -> LocalizedMessage { .init(key: "security_abandon_unpublished_recovery_code") }
     public static func securityAbandonUnsignedDraft() -> LocalizedMessage { .init(key: "security_abandon_unsigned_draft") }
     public static func securityAbandonUnsignedOperation() -> LocalizedMessage { .init(key: "security_abandon_unsigned_operation") }
+    public static func securityAccountCreatedRecoveryCodeNotSaved() -> LocalizedMessage { .init(key: "security_account_created_recovery_code_not_saved") }
     public static func securityAccountPublicKeyMissingPairAgainOrUseA() -> LocalizedMessage { .init(key: "security_account_public_key_missing_pair_again_or_use_a") }
     public static func securityAccountPublicKeyRestored() -> LocalizedMessage { .init(key: "security_account_public_key_restored") }
     public static func securityAccountSecurity() -> LocalizedMessage { .init(key: "security_account_security") }
+    public static func securityAddAnotherDevice() -> LocalizedMessage { .init(key: "security_add_another_device") }
     public static func securityAddOnAuthority(name: String) -> LocalizedMessage { .init(key: "security_add_on_authority", arguments: [.string(name)]) }
     public static func securityAfterRemovingThisUnfinishedPairingGenerateANewCode() -> LocalizedMessage { .init(key: "security_after_removing_this_unfinished_pairing_generate_a_new_code") }
     public static func securityAfterSubmissionWait48HoursTheCurrentManagingClient() -> LocalizedMessage { .init(key: "security_after_submission_wait_48_hours_the_current_managing_client") }
@@ -3269,12 +3160,12 @@ public enum L10nMessage {
     public static func securityAndroidRecoveryCanNowBeCompleted() -> LocalizedMessage { .init(key: "security_android_recovery_can_now_be_completed") }
     public static func securityAndroidThisIsNotARemoteAgentPairingQrCode() -> LocalizedMessage { .init(key: "security_android_this_is_not_a_remote_agent_pairing_qr_code") }
     public static func securityApplyAgain() -> LocalizedMessage { .init(key: "security_apply_again") }
+    public static func securityApprovedConfirmThePatternsOnTheNewDevice() -> LocalizedMessage { .init(key: "security_approved_confirm_the_patterns_on_the_new_device") }
     public static func securityApprovedWaitingForTheNewDeviceToFinishBinding() -> LocalizedMessage { .init(key: "security_approved_waiting_for_the_new_device_to_finish_binding") }
     public static func securityAskedTheBrowserToRetainData() -> LocalizedMessage { .init(key: "security_asked_the_browser_to_retain_data") }
     public static func securityAutomaticallyRenewsWhenYouReturnToTheManagingClient() -> LocalizedMessage { .init(key: "security_automatically_renews_when_you_return_to_the_managing_client") }
     public static func securityBeforeSuccessionPairAgainAfterwardEnterTheNewRecovery() -> LocalizedMessage { .init(key: "security_before_succession_pair_again_afterward_enter_the_new_recovery") }
     public static func securityBrowser() -> LocalizedMessage { .init(key: "security_browser") }
-    public static func securityCancelPairing() -> LocalizedMessage { .init(key: "security_cancel_pairing") }
     public static func securityClient() -> LocalizedMessage { .init(key: "security_client") }
     public static func securityComparePatterns() -> LocalizedMessage { .init(key: "security_compare_patterns") }
     public static func securityCompareThe4PatternsOnTheNewDeviceConfirm() -> LocalizedMessage { .init(key: "security_compare_the_4_patterns_on_the_new_device_confirm") }
@@ -3291,10 +3182,12 @@ public enum L10nMessage {
     public static func securityConfirmThePatternsOnThisDeviceFirst() -> LocalizedMessage { .init(key: "security_confirm_the_patterns_on_this_device_first") }
     public static func securityConfirmTransfer() -> LocalizedMessage { .init(key: "security_confirm_transfer") }
     public static func securityConfirmedHereWaitingForManagingClientApprovalAndBinding() -> LocalizedMessage { .init(key: "security_confirmed_here_waiting_for_managing_client_approval_and_binding") }
+    public static func securityConnecting() -> LocalizedMessage { .init(key: "security_connecting") }
     public static func securityContinueCreation() -> LocalizedMessage { .init(key: "security_continue_creation") }
     public static func securityContinueOriginalDraft() -> LocalizedMessage { .init(key: "security_continue_original_draft") }
     public static func securityControlAiCodingClisOnYourComputerFromAny() -> LocalizedMessage { .init(key: "security_control_ai_coding_clis_on_your_computer_from_any") }
     public static func securityCreateAccount() -> LocalizedMessage { .init(key: "security_create_account") }
+    public static func securityCreationUnfinishedRecoveryCodeNotSaved() -> LocalizedMessage { .init(key: "security_creation_unfinished_recovery_code_not_saved") }
     public static func securityCurrentManagingClient() -> LocalizedMessage { .init(key: "security_current_managing_client") }
     public static func securityDeleteLocalKeysAndRejoin() -> LocalizedMessage { .init(key: "security_delete_local_keys_and_rejoin") }
     public static func securityDeleteRecords() -> LocalizedMessage { .init(key: "security_delete_records") }
@@ -3304,10 +3197,13 @@ public enum L10nMessage {
     public static func securityDeviceJoined() -> LocalizedMessage { .init(key: "security_device_joined") }
     public static func securityDeviceRemoved() -> LocalizedMessage { .init(key: "security_device_removed") }
     public static func securityDuration48Hours() -> LocalizedMessage { .init(key: "security_duration_48_hours") }
+    public static func securityEnterThe8DigitPairingCode() -> LocalizedMessage { .init(key: "security_enter_the_8_digit_pairing_code") }
+    public static func securityEnterTheAccount() -> LocalizedMessage { .init(key: "security_enter_the_account") }
     public static func securityEntryE2EeNote() -> LocalizedMessage { .init(key: "security_entry_e2ee_note") }
     public static func securityExit() -> LocalizedMessage { .init(key: "security_exit") }
     public static func securityExitAndDeleteLocalKeys() -> LocalizedMessage { .init(key: "security_exit_and_delete_local_keys") }
     public static func securityExitAndStartOver() -> LocalizedMessage { .init(key: "security_exit_and_start_over") }
+    public static func securityExitAndStartOverAsk() -> LocalizedMessage { .init(key: "security_exit_and_start_over_ask") }
     public static func securityExiting() -> LocalizedMessage { .init(key: "security_exiting") }
     public static func securityExitingDeletesLocalKeysYouWillNeedToPair() -> LocalizedMessage { .init(key: "security_exiting_deletes_local_keys_you_will_need_to_pair") }
     public static func securityFinishTheCurrentSecurityOperationBeforeRenewing() -> LocalizedMessage { .init(key: "security_finish_the_current_security_operation_before_renewing") }
@@ -3315,27 +3211,20 @@ public enum L10nMessage {
     public static func securityFinishTheOriginalSecurityOperationFirst() -> LocalizedMessage { .init(key: "security_finish_the_original_security_operation_first") }
     public static func securityGenerateAndSaveARecoveryCodeOnTheSuccessor() -> LocalizedMessage { .init(key: "security_generate_and_save_a_recovery_code_on_the_successor") }
     public static func securityGenerateNewRecoveryCode() -> LocalizedMessage { .init(key: "security_generate_new_recovery_code") }
-    public static func securityGeneratePairingCode() -> LocalizedMessage { .init(key: "security_generate_pairing_code") }
-    public static func securityGenerateRecoveryCode() -> LocalizedMessage { .init(key: "security_generate_recovery_code") }
     public static func securityGenerating() -> LocalizedMessage { .init(key: "security_generating") }
     public static func securityISavedTheNewRecoveryCodeOffline() -> LocalizedMessage { .init(key: "security_i_saved_the_new_recovery_code_offline") }
     public static func securityIfThisBrowserIsAlreadyAMemberRecoveryWill() -> LocalizedMessage { .init(key: "security_if_this_browser_is_already_a_member_recovery_will") }
     public static func securityInvalidPairingKey() -> LocalizedMessage { .init(key: "security_invalid_pairing_key") }
     public static func securityInvalidRecoveryCode() -> LocalizedMessage { .init(key: "security_invalid_recovery_code") }
     public static func securityIosASecurityOperationIsUnfinishedRetryOrVerifyIts() -> LocalizedMessage { .init(key: "security_ios_a_security_operation_is_unfinished_retry_or_verify_its") }
-    public static func securityIosAddAnotherDevice() -> LocalizedMessage { .init(key: "security_ios_add_another_device") }
     public static func securityIosAllDevicesWillDisconnectDataOnTheRelayCannot() -> LocalizedMessage { .init(key: "security_ios_all_devices_will_disconnect_data_on_the_relay_cannot") }
     public static func securityIosAllowCameraAccess() -> LocalizedMessage { .init(key: "security_ios_allow_camera_access") }
-    public static func securityIosApprovedVerifyingDeliveryToTheDeviceContinueTheOriginal() -> LocalizedMessage { .init(key: "security_ios_approved_verifying_delivery_to_the_device_continue_the_original") }
     public static func securityIosAutomaticallyRenewsWhenYouReturnToTheManagingClient() -> LocalizedMessage { .init(key: "security_ios_automatically_renews_when_you_return_to_the_managing_client") }
     public static func securityIosCameraAccessIsRequiredToScanYouCanAlso() -> LocalizedMessage { .init(key: "security_ios_camera_access_is_required_to_scan_you_can_also") }
     public static func securityIosCameraPreviewLookingForAPairingQrCode() -> LocalizedMessage { .init(key: "security_ios_camera_preview_looking_for_a_pairing_qr_code") }
     public static func securityIosCannotAccountKeysWhileTheDeviceIsLockedUnlock(value: String) -> LocalizedMessage { .init(key: "security_ios_cannot_account_keys_while_the_device_is_locked_unlock", arguments: [.string(value)]) }
     public static func securityIosCannotReadAccountKeysFromKeychainRejoinTheAccount() -> LocalizedMessage { .init(key: "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account") }
-    public static func securityIosCompareTheManagingClientS4PatternsIfThey() -> LocalizedMessage { .init(key: "security_ios_compare_the_managing_client_s_4_patterns_if_they") }
     public static func securityIosConfirmPermanentDeletion() -> LocalizedMessage { .init(key: "security_ios_confirm_permanent_deletion") }
-    public static func securityIosConnecting() -> LocalizedMessage { .init(key: "security_ios_connecting") }
-    public static func securityIosContinueCreatingAccount() -> LocalizedMessage { .init(key: "security_ios_continue_creating_account") }
     public static func securityIosCopyPairingCode() -> LocalizedMessage { .init(key: "security_ios_copy_pairing_code") }
     public static func securityIosCouldNotAccountKeysInKeychain(detail: String, extra: String, value: String) -> LocalizedMessage { .init(key: "security_ios_could_not_account_keys_in_keychain", arguments: [.string(detail), .string(extra), .string(value)]) }
     public static func securityIosCurrentRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_current_recovery_code") }
@@ -3343,65 +3232,50 @@ public enum L10nMessage {
     public static func securityIosDeleteFromTheCurrentAccountSManagingClientIf() -> LocalizedMessage { .init(key: "security_ios_delete_from_the_current_account_s_managing_client_if") }
     public static func securityIosDeleting() -> LocalizedMessage { .init(key: "security_ios_deleting") }
     public static func securityIosDemoDataWillNotSendADeletionRequest() -> LocalizedMessage { .init(key: "security_ios_demo_data_will_not_send_a_deletion_request") }
-    public static func securityIosDeviceJoined() -> LocalizedMessage { .init(key: "security_ios_device_joined") }
-    public static func securityIosEnter8DigitPairingCode() -> LocalizedMessage { .init(key: "security_ios_enter_8_digit_pairing_code") }
     public static func securityIosEnterDeleteAccountToConfirm() -> LocalizedMessage { .init(key: "security_ios_enter_delete_account_to_confirm") }
     public static func securityIosEnterDeleteAccountToConfirm136() -> LocalizedMessage { .init(key: "security_ios_enter_delete_account_to_confirm_136") }
-    public static func securityIosGenerateAnotherPairingCode() -> LocalizedMessage { .init(key: "security_ios_generate_another_pairing_code") }
-    public static func securityIosIUnderstandThereIsNoBackupReplaceTheCode() -> LocalizedMessage { .init(key: "security_ios_i_understand_there_is_no_backup_replace_the_code") }
     public static func securityIosIfSuccessorPreparationReportsAMissingAccountPublicKey() -> LocalizedMessage { .init(key: "security_ios_if_successor_preparation_reports_a_missing_account_public_key") }
     public static func securityIosIfTheNetworkDropsAfterTheRequestIsSent() -> LocalizedMessage { .init(key: "security_ios_if_the_network_drops_after_the_request_is_sent") }
-    public static func securityIosOnTheManagingClientOpenSettingsAddDeviceScan() -> LocalizedMessage { .init(key: "security_ios_on_the_managing_client_open_settings_add_device_scan") }
     public static func securityIosOriginalCliSessionsAndProjectFilesOnComputersAnd() -> LocalizedMessage { .init(key: "security_ios_original_cli_sessions_and_project_files_on_computers_and") }
     public static func securityIosPairAgainAndPreserveIdentity() -> LocalizedMessage { .init(key: "security_ios_pair_again_and_preserve_identity") }
     public static func securityIosPairPatterns(patterns: String) -> LocalizedMessage { .init(key: "security_ios_pair_patterns", arguments: [.string(patterns)]) }
     public static func securityIosPermanentlyDeleteAccount() -> LocalizedMessage { .init(key: "security_ios_permanently_delete_account") }
     public static func securityIosPermanentlyDeleteTheEntireAccount() -> LocalizedMessage { .init(key: "security_ios_permanently_delete_the_entire_account") }
     public static func securityIosPlaceTheManagingClientSPairingQrCodeIn() -> LocalizedMessage { .init(key: "security_ios_place_the_managing_client_s_pairing_qr_code_in") }
-    public static func securityIosPrepareAccount() -> LocalizedMessage { .init(key: "security_ios_prepare_account") }
     public static func securityIosPrivacyShield() -> LocalizedMessage { .init(key: "security_ios_privacy_shield") }
     public static func securityIosPublish() -> LocalizedMessage { .init(key: "security_ios_publish") }
     public static func securityIosPublishNewRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_publish_new_recovery_code") }
     public static func securityIosRead() -> LocalizedMessage { .init(key: "security_ios_read") }
-    public static func securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest() -> LocalizedMessage { .init(key: "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request") }
     public static func securityIosRenewing() -> LocalizedMessage { .init(key: "security_ios_renewing") }
     public static func securityIosRestoreAccountPublicKeyInformation() -> LocalizedMessage { .init(key: "security_ios_restore_account_public_key_information") }
     public static func securityIosRestoreInformation() -> LocalizedMessage { .init(key: "security_ios_restore_information") }
-    public static func securityIosSaveTheNewRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_save_the_new_recovery_code") }
-    public static func securityIosScanQrCode() -> LocalizedMessage { .init(key: "security_ios_scan_qr_code") }
-    public static func securityIosSetupToken() -> LocalizedMessage { .init(key: "security_ios_setup_token") }
-    public static func securityIosSetupTokenIfRequired() -> LocalizedMessage { .init(key: "security_ios_setup_token_if_required") }
     public static func securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen() -> LocalizedMessage { .init(key: "security_ios_the_ios_app_has_no_background_security_alerts_open") }
     public static func securityIosTheOldRecoveryCodeIsImmediatelyInvalidatedAndPending() -> LocalizedMessage { .init(key: "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending") }
-    public static func securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved() -> LocalizedMessage { .init(key: "security_ios_the_original_device_identity_keys_and_history_are_preserved") }
-    public static func securityIosThePreviouslyDisplayedRecoveryCodeCannotBeShownAgain() -> LocalizedMessage { .init(key: "security_ios_the_previously_displayed_recovery_code_cannot_be_shown_again") }
     public static func securityIosThisDeletesTheEntireAccountOnTheCurrentRelay() -> LocalizedMessage { .init(key: "security_ios_this_deletes_the_entire_account_on_the_current_relay") }
     public static func securityIosThisDeviceHasNoAvailableCameraGoBackTo() -> LocalizedMessage { .init(key: "security_ios_this_device_has_no_available_camera_go_back_to") }
     public static func securityIosThisDeviceSAccountKeysAndCacheWillBe() -> LocalizedMessage { .init(key: "security_ios_this_device_s_account_keys_and_cache_will_be") }
-    public static func securityIosThisIpad() -> LocalizedMessage { .init(key: "security_ios_this_ipad") }
-    public static func securityIosThisPhone() -> LocalizedMessage { .init(key: "security_ios_this_phone") }
     public static func securityIosThisPhoneSAccountKeysAndCacheWillBe() -> LocalizedMessage { .init(key: "security_ios_this_phone_s_account_keys_and_cache_will_be") }
     public static func securityIosTransferManagement() -> LocalizedMessage { .init(key: "security_ios_transfer_management") }
     public static func securityIosTransferTo(value: String) -> LocalizedMessage { .init(key: "security_ios_transfer_to", arguments: [.string(value)]) }
     public static func securityIosUnknownError() -> LocalizedMessage { .init(key: "security_ios_unknown_error") }
-    public static func securityIosWaitingForManagingClientApprovalAndBinding() -> LocalizedMessage { .init(key: "security_ios_waiting_for_managing_client_approval_and_binding") }
     public static func securityItMayHaveBeenRemovedOrTheServiceMay() -> LocalizedMessage { .init(key: "security_it_may_have_been_removed_or_the_service_may") }
     public static func securityJoin() -> LocalizedMessage { .init(key: "security_join") }
-    public static func securityJoinAccount() -> LocalizedMessage { .init(key: "security_join_account") }
     public static func securityJoinAnExistingAccount() -> LocalizedMessage { .init(key: "security_join_an_existing_account") }
     public static func securityJoinWithACodeFromTheManagingClient() -> LocalizedMessage { .init(key: "security_join_with_a_code_from_the_managing_client") }
     public static func securityLoading() -> LocalizedMessage { .init(key: "security_loading") }
     public static func securityManageOnAuthority(name: String) -> LocalizedMessage { .init(key: "security_manage_on_authority", arguments: [.string(name)]) }
     public static func securityManagementTransferredWaitingForTheSuccessorToCompleteTakeover() -> LocalizedMessage { .init(key: "security_management_transferred_waiting_for_the_successor_to_complete_takeover") }
+    public static func securityNewDevice() -> LocalizedMessage { .init(key: "security_new_device") }
     public static func securityNewRecoveryCode() -> LocalizedMessage { .init(key: "security_new_recovery_code") }
     public static func securityNewRecoveryCodeShownOnlyOnce() -> LocalizedMessage { .init(key: "security_new_recovery_code_shown_only_once") }
-    public static func securityNothingIsPublishedBeforeYouSaveItAnUnpublished() -> LocalizedMessage { .init(key: "security_nothing_is_published_before_you_save_it_an_unpublished") }
     public static func securityOldDevicesRemovalIncomplete(count: Int) -> LocalizedMessage { .init(key: "security_old_devices_removal_incomplete", arguments: [.integer(Int64(count))]) }
     public static func securityOnTheManagingClientOpenSettingsAddDeviceAnd() -> LocalizedMessage { .init(key: "security_on_the_managing_client_open_settings_add_device_and") }
+    public static func securityOnTheManagingClientOpenSettingsAddDeviceScan() -> LocalizedMessage { .init(key: "security_on_the_managing_client_open_settings_add_device_scan") }
+    public static func securityOnTheOriginalComputerRunAccountJoin(name: String) -> LocalizedMessage { .init(key: "security_on_the_original_computer_run_account_join", arguments: [.string(name)]) }
     public static func securityOnceTheSuccessorDeviceJoinsAndConfirmsSavingIts() -> LocalizedMessage { .init(key: "security_once_the_successor_device_joins_and_confirms_saving_its") }
     public static func securityOneTimeSecuritySetup() -> LocalizedMessage { .init(key: "security_one_time_security_setup") }
-    public static func securityOnlyThisComputerCanRejoinItsOriginalArchiveWith() -> LocalizedMessage { .init(key: "security_only_this_computer_can_rejoin_its_original_archive_with") }
     public static func securityOpenToRenew(value: String) -> LocalizedMessage { .init(key: "security_open_to_renew", arguments: [.string(value)]) }
+    public static func securityOptional() -> LocalizedMessage { .init(key: "security_optional") }
     public static func securityOriginalRecoveryCode() -> LocalizedMessage { .init(key: "security_original_recovery_code") }
     public static func securityPairAgain() -> LocalizedMessage { .init(key: "security_pair_again") }
     public static func securityPairValidUntil(time: String) -> LocalizedMessage { .init(key: "security_pair_valid_until", arguments: [.string(time)]) }
@@ -3418,6 +3292,7 @@ public enum L10nMessage {
     public static func securityPrepareRecovery() -> LocalizedMessage { .init(key: "security_prepare_recovery") }
     public static func securityProcessing() -> LocalizedMessage { .init(key: "security_processing") }
     public static func securityPublishing() -> LocalizedMessage { .init(key: "security_publishing") }
+    public static func securityPublishingInvalidatesTheOldCodeLeavingKeepsIt() -> LocalizedMessage { .init(key: "security_publishing_invalidates_the_old_code_leaving_keeps_it") }
     public static func securityQrCodeForAddingADevice() -> LocalizedMessage { .init(key: "security_qr_code_for_adding_a_device") }
     public static func securityReEnter() -> LocalizedMessage { .init(key: "security_re_enter") }
     public static func securityReading() -> LocalizedMessage { .init(key: "security_reading") }
@@ -3425,6 +3300,8 @@ public enum L10nMessage {
     public static func securityRecoveryCode() -> LocalizedMessage { .init(key: "security_recovery_code") }
     public static func securityRecoveryCodeForRestoringPublicInformation() -> LocalizedMessage { .init(key: "security_recovery_code_for_restoring_public_information") }
     public static func securityRecoveryCodeSavedAndConfirmedWaitingForTheCurrent() -> LocalizedMessage { .init(key: "security_recovery_code_saved_and_confirmed_waiting_for_the_current") }
+    public static func securityRecoveryCodeSavedFinishCreatingTheAccount() -> LocalizedMessage { .init(key: "security_recovery_code_saved_finish_creating_the_account") }
+    public static func securityRecoveryCodeShownOnlyOnce() -> LocalizedMessage { .init(key: "security_recovery_code_shown_only_once") }
     public static func securityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery() -> LocalizedMessage { .init(key: "security_recovery_code_updated_the_previous_code_and_pending_recovery") }
     public static func securityRecoveryNewCodeSaveAndVetoNotice() -> LocalizedMessage { .init(key: "security_recovery_new_code_save_and_veto_notice") }
     public static func securityRecoveryRejectedNewCodeInvalid() -> LocalizedMessage { .init(key: "security_recovery_rejected_new_code_invalid") }
@@ -3455,9 +3332,10 @@ public enum L10nMessage {
     public static func securitySaveTheRecoveryCodeOfflineAnyoneWithItCan() -> LocalizedMessage { .init(key: "security_save_the_recovery_code_offline_anyone_with_it_can") }
     public static func securitySavedNotifyManagingClient() -> LocalizedMessage { .init(key: "security_saved_notify_managing_client") }
     public static func securitySavedPublishReplacement() -> LocalizedMessage { .init(key: "security_saved_publish_replacement") }
+    public static func securityScanQrCode() -> LocalizedMessage { .init(key: "security_scan_qr_code") }
     public static func securitySecurityStateMayBeOutOfDateConnectAnd() -> LocalizedMessage { .init(key: "security_security_state_may_be_out_of_date_connect_and") }
     public static func securityServer() -> LocalizedMessage { .init(key: "security_server") }
-    public static func securitySetupTokenOptionalWithOpenRegistration() -> LocalizedMessage { .init(key: "security_setup_token_optional_with_open_registration") }
+    public static func securitySetupTokenIfRequiredByTheServer() -> LocalizedMessage { .init(key: "security_setup_token_if_required_by_the_server") }
     public static func securitySomeoneIsRequestingManagementTakeoverWithARecoveryCode(value: String) -> LocalizedMessage { .init(key: "security_someone_is_requesting_management_takeover_with_a_recovery_code", arguments: [.string(value)]) }
     public static func securityStartOver() -> LocalizedMessage { .init(key: "security_start_over") }
     public static func securityStoppedWaitingRejectTheOldRequestOnTheManaging() -> LocalizedMessage { .init(key: "security_stopped_waiting_reject_the_old_request_on_the_managing") }
@@ -3471,7 +3349,7 @@ public enum L10nMessage {
     public static func securityTheLocalAccountUnfinishedRegistrationAndSecurityOperationsWill() -> LocalizedMessage { .init(key: "security_the_local_account_unfinished_registration_and_security_operations_will") }
     public static func securityTheManagingClientCannotBeRemovedDirectlyTransferManagement() -> LocalizedMessage { .init(key: "security_the_managing_client_cannot_be_removed_directly_transfer_management") }
     public static func securityTheNewRecoveryCodeBackupIsUnconfirmedReplaceThe() -> LocalizedMessage { .init(key: "security_the_new_recovery_code_backup_is_unconfirmed_replace_the") }
-    public static func securityTheOriginalCreationDraftIsPreservedContinueWithThe() -> LocalizedMessage { .init(key: "security_the_original_creation_draft_is_preserved_continue_with_the") }
+    public static func securityTheOriginalDeviceIdentityKeysAndHistoryAreKeptScan() -> LocalizedMessage { .init(key: "security_the_original_device_identity_keys_and_history_are_kept_scan") }
     public static func securityTheOriginalDeviceIdentityKeysAndHistoryArePreserved() -> LocalizedMessage { .init(key: "security_the_original_device_identity_keys_and_history_are_preserved") }
     public static func securityTheOriginalRecoveryDraftIsPreservedTheNewRecovery() -> LocalizedMessage { .init(key: "security_the_original_recovery_draft_is_preserved_the_new_recovery") }
     public static func securityThePageIsPausedReturnToTheForegroundTo() -> LocalizedMessage { .init(key: "security_the_page_is_paused_return_to_the_foreground_to") }
@@ -3479,6 +3357,7 @@ public enum L10nMessage {
     public static func securityThePublicKeyMayAlreadyBePublishedAbandoningOnly() -> LocalizedMessage { .init(key: "security_the_public_key_may_already_be_published_abandoning_only") }
     public static func securityTheSecurityOperationSOutcomeIsUnverifiedContinueThe() -> LocalizedMessage { .init(key: "security_the_security_operation_s_outcome_is_unverified_continue_the") }
     public static func securityTheServerDoesNotRecognizeThisDevice() -> LocalizedMessage { .init(key: "security_the_server_does_not_recognize_this_device") }
+    public static func securityTheUnfinishedAccountIsDeletedFromThisDevice() -> LocalizedMessage { .init(key: "security_the_unfinished_account_is_deleted_from_this_device") }
     public static func securityTheUnpublishedPairingDraftExpiredYouCanExplicitlyAbandon() -> LocalizedMessage { .init(key: "security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon") }
     public static func securityTheUnpublishedPairingDraftWasCanceledOrItsCandidate() -> LocalizedMessage { .init(key: "security_the_unpublished_pairing_draft_was_canceled_or_its_candidate") }
     public static func securityThisBrowserWillBeTheOnlyManagingClientClearing() -> LocalizedMessage { .init(key: "security_this_browser_will_be_the_only_managing_client_clearing") }
@@ -3491,6 +3370,7 @@ public enum L10nMessage {
     public static func securityThisDeviceSClockIsBehindTheManagingClient() -> LocalizedMessage { .init(key: "security_this_device_s_clock_is_behind_the_managing_client") }
     public static func securityThisPageAndTheServerOrPairingDeviceUse() -> LocalizedMessage { .init(key: "security_this_page_and_the_server_or_pairing_device_use") }
     public static func securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe() -> LocalizedMessage { .init(key: "security_this_permanently_deletes_sessions_events_and_images_on_the") }
+    public static func securityThisServerRequiresASetupToken() -> LocalizedMessage { .init(key: "security_this_server_requires_a_setup_token") }
     public static func securityTooManyAttemptsWaitAMinuteAndRetry() -> LocalizedMessage { .init(key: "security_too_many_attempts_wait_a_minute_and_retry") }
     public static func securityTransferManagement() -> LocalizedMessage { .init(key: "security_transfer_management") }
     public static func securityTransferResultUnverifiedContinueTheOriginalOperation() -> LocalizedMessage { .init(key: "security_transfer_result_unverified_continue_the_original_operation") }
@@ -3519,14 +3399,12 @@ public enum L10nMessage {
     public static func sessionContext() -> LocalizedMessage { .init(key: "session_context") }
     public static func sessionContextTokens(total: String, used: String) -> LocalizedMessage { .init(key: "session_context_tokens", arguments: [.string(total), .string(used)]) }
     public static func sessionContextUsed(percent: Int) -> LocalizedMessage { .init(key: "session_context_used", arguments: [.integer(Int64(percent))]) }
-    public static func sessionEffortLocked() -> LocalizedMessage { .init(key: "session_effort_locked") }
     public static func sessionEnd() -> LocalizedMessage { .init(key: "session_end") }
     public static func sessionEndAction() -> LocalizedMessage { .init(key: "session_end_action") }
     public static func sessionEndNote(agent: String, name: String) -> LocalizedMessage { .init(key: "session_end_note", arguments: [.string(agent), .string(name)]) }
     public static func sessionEndTitle() -> LocalizedMessage { .init(key: "session_end_title") }
     public static func sessionEnded() -> LocalizedMessage { .init(key: "session_ended") }
     public static func sessionEndedAt(time: String) -> LocalizedMessage { .init(key: "session_ended_at", arguments: [.string(time)]) }
-    public static func sessionEndedMessageFailed() -> LocalizedMessage { .init(key: "session_ended_message_failed") }
     public static func sessionFork() -> LocalizedMessage { .init(key: "session_fork") }
     public static func sessionForkAfterPending() -> LocalizedMessage { .init(key: "session_fork_after_pending") }
     public static func sessionForkAfterTurn() -> LocalizedMessage { .init(key: "session_fork_after_turn") }
@@ -3543,17 +3421,13 @@ public enum L10nMessage {
     public static func sessionInterruptTurn() -> LocalizedMessage { .init(key: "session_interrupt_turn") }
     public static func sessionInterrupted() -> LocalizedMessage { .init(key: "session_interrupted") }
     public static func sessionIosAgentReply(agent: String) -> LocalizedMessage { .init(key: "session_ios_agent_reply", arguments: [.string(agent)]) }
-    public static func sessionIosCollapseTitle(title: String) -> LocalizedMessage { .init(key: "session_ios_collapse_title", arguments: [.string(title)]) }
     public static func sessionIosCollapsed() -> LocalizedMessage { .init(key: "session_ios_collapsed") }
     public static func sessionIosConnectRead() -> LocalizedMessage { .init(key: "session_ios_connect_read") }
     public static func sessionIosExpand() -> LocalizedMessage { .init(key: "session_ios_expand") }
-    public static func sessionIosLatest() -> LocalizedMessage { .init(key: "session_ios_latest") }
     public static func sessionIosMessageText() -> LocalizedMessage { .init(key: "session_ios_message_text") }
-    public static func sessionIosReasoning() -> LocalizedMessage { .init(key: "session_ios_reasoning") }
     public static func sessionIosReplyArrived(agent: String) -> LocalizedMessage { .init(key: "session_ios_reply_arrived", arguments: [.string(agent)]) }
     public static func sessionIosSelectText() -> LocalizedMessage { .init(key: "session_ios_select_text") }
     public static func sessionIosSelectTextHint() -> LocalizedMessage { .init(key: "session_ios_select_text_hint") }
-    public static func sessionIosTitleField() -> LocalizedMessage { .init(key: "session_ios_title_field") }
     public static func sessionIosTurnKTokens(count: Int) -> LocalizedMessage { .init(key: "session_ios_turn_k_tokens", arguments: [.integer(Int64(count))]) }
     public static func sessionIosTurnTokens(count: Int) -> LocalizedMessage { .init(key: "session_ios_turn_tokens", arguments: [.integer(Int64(count))]) }
     public static func sessionIosYourMessage() -> LocalizedMessage { .init(key: "session_ios_your_message") }
@@ -3597,7 +3471,6 @@ public enum L10nMessage {
     public static func sessionSettings() -> LocalizedMessage { .init(key: "session_settings") }
     public static func sessionSkeleton() -> LocalizedMessage { .init(key: "session_skeleton") }
     public static func sessionSplit() -> LocalizedMessage { .init(key: "session_split") }
-    public static func sessionStartingAgent(agent: String, name: String) -> LocalizedMessage { .init(key: "session_starting_agent", arguments: [.string(agent), .string(name)]) }
     public static func sessionSwitchAfterTurn() -> LocalizedMessage { .init(key: "session_switch_after_turn") }
     public static func sessionSwitchConnected() -> LocalizedMessage { .init(key: "session_switch_connected") }
     public static func sessionSwitchIdle() -> LocalizedMessage { .init(key: "session_switch_idle") }
@@ -3623,7 +3496,6 @@ public enum L10nMessage {
     public static func sessionView() -> LocalizedMessage { .init(key: "session_view") }
     public static func settingsAbout() -> LocalizedMessage { .init(key: "settings_about") }
     public static func settingsAccountQuota() -> LocalizedMessage { .init(key: "settings_account_quota") }
-    public static func settingsAccountSecurityTitle() -> LocalizedMessage { .init(key: "settings_account_security_title") }
     public static func settingsAddDeviceFooterHint(name: String) -> LocalizedMessage { .init(key: "settings_add_device_footer_hint", arguments: [.string(name)]) }
     public static func settingsAddDeviceItem() -> LocalizedMessage { .init(key: "settings_add_device_item") }
     public static func settingsAddFirstComputer() -> LocalizedMessage { .init(key: "settings_add_first_computer") }
@@ -3637,8 +3509,6 @@ public enum L10nMessage {
     public static func settingsAppearance() -> LocalizedMessage { .init(key: "settings_appearance") }
     public static func settingsApprovalTimeout() -> LocalizedMessage { .init(key: "settings_approval_timeout") }
     public static func settingsAttachmentStorage() -> LocalizedMessage { .init(key: "settings_attachment_storage") }
-    public static func settingsAttachmentsAreStoredOnThisComputerSessionFilesRemain() -> LocalizedMessage { .init(key: "settings_attachments_are_stored_on_this_computer_session_files_remain") }
-    public static func settingsAutomaticallyEndIdleSessions() -> LocalizedMessage { .init(key: "settings_automatically_end_idle_sessions") }
     public static func settingsCanClear(value: String) -> LocalizedMessage { .init(key: "settings_can_clear", arguments: [.string(value)]) }
     public static func settingsCanFree(value: String) -> LocalizedMessage { .init(key: "settings_can_free", arguments: [.string(value)]) }
     public static func settingsCannotSignInToTheRelayRightNow() -> LocalizedMessage { .init(key: "settings_cannot_sign_in_to_the_relay_right_now") }
@@ -3648,7 +3518,6 @@ public enum L10nMessage {
     public static func settingsClearSettings() -> LocalizedMessage { .init(key: "settings_clear_settings") }
     public static func settingsClearsReclaimableOriginalsPreviewsAndUnsyncedLargeImageCache() -> LocalizedMessage { .init(key: "settings_clears_reclaimable_originals_previews_and_unsynced_large_image_cache") }
     public static func settingsCliDisabled() -> LocalizedMessage { .init(key: "settings_cli_disabled") }
-    public static func settingsCliDisabledExplanation() -> LocalizedMessage { .init(key: "settings_cli_disabled_explanation") }
     public static func settingsCliEnableOnComputer() -> LocalizedMessage { .init(key: "settings_cli_enable_on_computer") }
     public static func settingsCliInstalledVersion() -> LocalizedMessage { .init(key: "settings_cli_installed_version") }
     public static func settingsCliNewProjectDefaultsFooter() -> LocalizedMessage { .init(key: "settings_cli_new_project_defaults_footer") }
@@ -3661,7 +3530,6 @@ public enum L10nMessage {
     public static func settingsCliSwitchesLeaseExpiredFooter() -> LocalizedMessage { .init(key: "settings_cli_switches_lease_expired_footer") }
     public static func settingsCliSwitchesOfflineReason(name: String) -> LocalizedMessage { .init(key: "settings_cli_switches_offline_reason", arguments: [.string(name)]) }
     public static func settingsCliSwitchesUpdateError(reason: String) -> LocalizedMessage { .init(key: "settings_cli_switches_update_error", arguments: [.string(reason)]) }
-    public static func settingsCliUnverifiedBadge() -> LocalizedMessage { .init(key: "settings_cli_unverified_badge") }
     public static func settingsCliUnverifiedShort() -> LocalizedMessage { .init(key: "settings_cli_unverified_short") }
     public static func settingsClientName() -> LocalizedMessage { .init(key: "settings_client_name") }
     public static func settingsClientsAddClient() -> LocalizedMessage { .init(key: "settings_clients_add_client") }
@@ -3684,7 +3552,6 @@ public enum L10nMessage {
     public static func settingsDaemonVersionTag(version: String) -> LocalizedMessage { .init(key: "settings_daemon_version_tag", arguments: [.string(version)]) }
     public static func settingsDark() -> LocalizedMessage { .init(key: "settings_dark") }
     public static func settingsDefault() -> LocalizedMessage { .init(key: "settings_default") }
-    public static func settingsDefaultApprovalMode() -> LocalizedMessage { .init(key: "settings_default_approval_mode") }
     public static func settingsDetails() -> LocalizedMessage { .init(key: "settings_details") }
     public static func settingsDeviceId() -> LocalizedMessage { .init(key: "settings_device_id") }
     public static func settingsDeviceListTemporarilyUnavailable() -> LocalizedMessage { .init(key: "settings_device_list_temporarily_unavailable") }
@@ -3695,28 +3562,20 @@ public enum L10nMessage {
     public static func settingsEnable() -> LocalizedMessage { .init(key: "settings_enable") }
     public static func settingsEnableSecurityNotifications() -> LocalizedMessage { .init(key: "settings_enable_security_notifications") }
     public static func settingsExitAndDeleteLocalKeys() -> LocalizedMessage { .init(key: "settings_exit_and_delete_local_keys") }
-    public static func settingsFollowConfiguration(value: String) -> LocalizedMessage { .init(key: "settings_follow_configuration", arguments: [.string(value)]) }
     public static func settingsHeaderSubtitlePair(left: String, right: String) -> LocalizedMessage { .init(key: "settings_header_subtitle_pair", arguments: [.string(left), .string(right)]) }
     public static func settingsHowToEnable() -> LocalizedMessage { .init(key: "settings_how_to_enable") }
     public static func settingsIdleCloseOff() -> LocalizedMessage { .init(key: "settings_idle_close_off") }
     public static func settingsIdleCloseShort() -> LocalizedMessage { .init(key: "settings_idle_close_short") }
     public static func settingsIosApprovalsQuestionsAndPlansWaitingForYouAppearAt() -> LocalizedMessage { .init(key: "settings_ios_approvals_questions_and_plans_waiting_for_you_appear_at") }
-    public static func settingsIosClearReclaimableImages() -> LocalizedMessage { .init(key: "settings_ios_clear_reclaimable_images") }
-    public static func settingsIosClearsReclaimableOriginalsAndCacheUnsyncedFullSizeImages() -> LocalizedMessage { .init(key: "settings_ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images") }
     public static func settingsIosComputerSessionsDoNotDependOnAlertsUnansweredApprovals() -> LocalizedMessage { .init(key: "settings_ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals") }
-    public static func settingsIosConnectToTheServerToReadAndEditNew() -> LocalizedMessage { .init(key: "settings_ios_connect_to_the_server_to_read_and_edit_new") }
     public static func settingsIosCopyDeviceId() -> LocalizedMessage { .init(key: "settings_ios_copy_device_id") }
-    public static func settingsIosDefaultModelForNewSessions(value: String) -> LocalizedMessage { .init(key: "settings_ios_default_model_for_new_sessions", arguments: [.string(value)]) }
     public static func settingsIosDeleteEntireAccount() -> LocalizedMessage { .init(key: "settings_ios_delete_entire_account") }
     public static func settingsIosEventProjectionCore() -> LocalizedMessage { .init(key: "settings_ios_event_projection_core") }
     public static func settingsIosExitAndDeleteLocalKeysFromSettings() -> LocalizedMessage { .init(key: "settings_ios_exit_and_delete_local_keys_from_settings") }
     public static func settingsIosFontsUseTheSystemSSfProPingfangAnd() -> LocalizedMessage { .init(key: "settings_ios_fonts_use_the_system_s_sf_pro_pingfang_and") }
-    public static func settingsIosForUnverifiedVersionsRunRemoteAgentDoctorOnThe() -> LocalizedMessage { .init(key: "settings_ios_for_unverified_versions_run_remote_agent_doctor_on_the") }
     public static func settingsIosHowManySessionsAreWaitingForYou() -> LocalizedMessage { .init(key: "settings_ios_how_many_sessions_are_waiting_for_you") }
     public static func settingsIosHowToKnowSomethingNeedsAttentionNow() -> LocalizedMessage { .init(key: "settings_ios_how_to_know_something_needs_attention_now") }
     public static func settingsIosIconsAndLibraries() -> LocalizedMessage { .init(key: "settings_ios_icons_and_libraries") }
-    public static func settingsIosIsOfflineConnectToReadAndEditNewSession(value: String) -> LocalizedMessage { .init(key: "settings_ios_is_offline_connect_to_read_and_edit_new_session", arguments: [.string(value)]) }
-    public static func settingsIosLeaveBlankForTheDefaultName() -> LocalizedMessage { .init(key: "settings_ios_leave_blank_for_the_default_name") }
     public static func settingsIosLibrariesResolvedWithDependencies() -> LocalizedMessage { .init(key: "settings_ios_libraries_resolved_with_dependencies") }
     public static func settingsIosLicenseTextIsNotBundledWithTheApp() -> LocalizedMessage { .init(key: "settings_ios_license_text_is_not_bundled_with_the_app") }
     public static func settingsIosLocalCiphertextCache() -> LocalizedMessage { .init(key: "settings_ios_local_ciphertext_cache") }
@@ -3728,8 +3587,6 @@ public enum L10nMessage {
     public static func settingsIosPrivacyPolicy() -> LocalizedMessage { .init(key: "settings_ios_privacy_policy") }
     public static func settingsIosProtocolMessageEncoding() -> LocalizedMessage { .init(key: "settings_ios_protocol_message_encoding") }
     public static func settingsIosReload() -> LocalizedMessage { .init(key: "settings_ios_reload") }
-    public static func settingsIosSaving() -> LocalizedMessage { .init(key: "settings_ios_saving") }
-    public static func settingsIosSessionsEndAutomaticallyAfterThisMuchInactivityNotRunning() -> LocalizedMessage { .init(key: "settings_ios_sessions_end_automatically_after_this_much_inactivity_not_running") }
     public static func settingsIosSharedCoreMessageEncoding() -> LocalizedMessage { .init(key: "settings_ios_shared_core_message_encoding") }
     public static func settingsIosSupportAndFeedback() -> LocalizedMessage { .init(key: "settings_ios_support_and_feedback") }
     public static func settingsIosTheAndroidAppAndHomeScreenWebAppCan() -> LocalizedMessage { .init(key: "settings_ios_the_android_app_and_home_screen_web_app_can") }
@@ -3737,7 +3594,6 @@ public enum L10nMessage {
     public static func settingsIosTheseLibrariesAreUsedByOptionalPartsOfConnect() -> LocalizedMessage { .init(key: "settings_ios_these_libraries_are_used_by_optional_parts_of_connect") }
     public static func settingsIosThisIosVersionCannotSendAlertsYetYouWill() -> LocalizedMessage { .init(key: "settings_ios_this_ios_version_cannot_send_alerts_yet_you_will") }
     public static func settingsIosType() -> LocalizedMessage { .init(key: "settings_ios_type") }
-    public static func settingsIosUnknown() -> LocalizedMessage { .init(key: "settings_ios_unknown") }
     public static func settingsIosUnsureWhetherTheComputerSavedThisChangeReloadTo() -> LocalizedMessage { .init(key: "settings_ios_unsure_whether_the_computer_saved_this_change_reload_to") }
     public static func settingsIosWhileTheAppIsOpen() -> LocalizedMessage { .init(key: "settings_ios_while_the_app_is_open") }
     public static func settingsIphonePushHelp() -> LocalizedMessage { .init(key: "settings_iphone_push_help") }
@@ -3757,9 +3613,8 @@ public enum L10nMessage {
     public static func settingsMachineSubVersionMismatchClient() -> LocalizedMessage { .init(key: "settings_machine_sub_version_mismatch_client") }
     public static func settingsManagingClient() -> LocalizedMessage { .init(key: "settings_managing_client") }
     public static func settingsName() -> LocalizedMessage { .init(key: "settings_name") }
-    public static func settingsNamesSyncEncryptedTheServerCannotReadThemLeave() -> LocalizedMessage { .init(key: "settings_names_sync_encrypted_the_server_cannot_read_them_leave") }
+    public static func settingsNamesSyncEncrypted() -> LocalizedMessage { .init(key: "settings_names_sync_encrypted") }
     public static func settingsNewProjectDefaults() -> LocalizedMessage { .init(key: "settings_new_project_defaults") }
-    public static func settingsNewProjectDefaultsSettings(value: String) -> LocalizedMessage { .init(key: "settings_new_project_defaults_settings", arguments: [.string(value)]) }
     public static func settingsNoComputersYet() -> LocalizedMessage { .init(key: "settings_no_computers_yet") }
     public static func settingsNoRecord() -> LocalizedMessage { .init(key: "settings_no_record") }
     public static func settingsNothingToClear() -> LocalizedMessage { .init(key: "settings_nothing_to_clear") }
@@ -3805,6 +3660,7 @@ public enum L10nMessage {
     public static func settingsRunningSendSteer() -> LocalizedMessage { .init(key: "settings_running_send_steer") }
     public static func settingsRunsOn() -> LocalizedMessage { .init(key: "settings_runs_on") }
     public static func settingsSaveError(reason: String) -> LocalizedMessage { .init(key: "settings_save_error", arguments: [.string(reason)]) }
+    public static func settingsSavingBlankUsesTheDefaultName() -> LocalizedMessage { .init(key: "settings_saving_blank_uses_the_default_name") }
     public static func settingsScheduledTaskResults() -> LocalizedMessage { .init(key: "settings_scheduled_task_results") }
     public static func settingsSectionAccountAndDevices() -> LocalizedMessage { .init(key: "settings_section_account_and_devices") }
     public static func settingsSectionCodingClis() -> LocalizedMessage { .init(key: "settings_section_coding_clis") }
@@ -3829,7 +3685,6 @@ public enum L10nMessage {
     public static func settingsStorageLegendPreview() -> LocalizedMessage { .init(key: "settings_storage_legend_preview") }
     public static func settingsStorageLegendReserve() -> LocalizedMessage { .init(key: "settings_storage_legend_reserve") }
     public static func settingsStorageLegendUploaded() -> LocalizedMessage { .init(key: "settings_storage_legend_uploaded") }
-    public static func settingsStorageLimit() -> LocalizedMessage { .init(key: "settings_storage_limit") }
     public static func settingsStorageLimitHeadline(limit: String) -> LocalizedMessage { .init(key: "settings_storage_limit_headline", arguments: [.string(limit)]) }
     public static func settingsStorageLimitRow() -> LocalizedMessage { .init(key: "settings_storage_limit_row") }
     public static func settingsStoragePageFooter() -> LocalizedMessage { .init(key: "settings_storage_page_footer") }
@@ -3847,10 +3702,8 @@ public enum L10nMessage {
     public static func settingsThisDeviceWasRemovedFromTheAccount() -> LocalizedMessage { .init(key: "settings_this_device_was_removed_from_the_account") }
     public static func settingsTimeoutFooter() -> LocalizedMessage { .init(key: "settings_timeout_footer") }
     public static func settingsTimesAreShownInBeijingTimeQuotasBelongTo() -> LocalizedMessage { .init(key: "settings_times_are_shown_in_beijing_time_quotas_belong_to") }
-    public static func settingsUnansweredApprovalsAreDeniedAfterThisTime() -> LocalizedMessage { .init(key: "settings_unanswered_approvals_are_denied_after_this_time") }
     public static func settingsUnfinishedPairing() -> LocalizedMessage { .init(key: "settings_unfinished_pairing") }
     public static func settingsUnnamed() -> LocalizedMessage { .init(key: "settings_unnamed") }
-    public static func settingsUnverified() -> LocalizedMessage { .init(key: "settings_unverified") }
     public static func settingsUpToDate() -> LocalizedMessage { .init(key: "settings_up_to_date") }
     public static func settingsUploadedImagesAndFiles() -> LocalizedMessage { .init(key: "settings_uploaded_images_and_files") }
     public static func settingsUploading(value: String) -> LocalizedMessage { .init(key: "settings_uploading", arguments: [.string(value)]) }
@@ -3986,7 +3839,6 @@ public enum L10nMessage {
     public static func timeWeekday(day: String) -> LocalizedMessage { .init(key: L10n.selectKey("time_weekday", day, ["fri", "mon", "sat", "sun", "thu", "tue", "wed"]), arguments: [.string(day)]) }
     public static func timeYearMonthGroup(month: Int, year: Int) -> LocalizedMessage { .init(key: "time_year_month_group", arguments: [.integer(Int64(month)), .integer(Int64(year))]) }
     public static func timeYesterday() -> LocalizedMessage { .init(key: "time_yesterday") }
-    public static func toolsAndroidBackgroundLabel(name: String) -> LocalizedMessage { .init(key: "tools_android_background_label", arguments: [.string(name)]) }
     public static func toolsBackground() -> LocalizedMessage { .init(key: "tools_background") }
     public static func toolsBackgroundAgent() -> LocalizedMessage { .init(key: "tools_background_agent") }
     public static func toolsBackgroundReturned() -> LocalizedMessage { .init(key: "tools_background_returned") }
@@ -4432,17 +4284,17 @@ attachment.resume_upload,attachment.size_unreadable,attachment.update_required,a
 attachment.upload_incomplete,attachment.upload_paused,attachment.upload_progress_invalid
 attachment.upload_waiting_reconnect,attachment.uploading,attachment.zip_folder,common.all_projects_avatar
 common.android_this_app_version_is_old_update_and_retry,common.back,common.cancel,common.cannot_find_this_session
-common.clear_search,common.close,common.copied,common.copy,common.details,common.done,common.got_it,common.ios_attention
-common.ios_list_separator,common.ios_loading,common.ios_more,common.ios_offline,common.ios_online,common.ios_saving
-common.ios_spoken_separator,common.list_separator,common.loading,common.machine,common.note_separator,common.offline
-common.online,common.reload,common.remove,common.retry,common.save,common.saving,common.settings,common.unknown_computer
-composer.alt_queue,composer.alt_steer,composer.android_unknown_reason,composer.answer_first_placeholder
-composer.computer_restarted,composer.images_wait_idle_note,composer.input_unconfirmed,composer.ios_connect_send
-composer.message,composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
-composer.ready_timeout,composer.restore,composer.running_placeholder,composer.running_queue_placeholder,composer.send
-composer.send_after,composer.slash_note,composer.slash_title,composer.swarm_a11y,composer.swarm_label
-composer.swarm_placeholder,composer.unconfirmed,composer.write_failed,connection.checking,connection.connected
-connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label
+common.clear_search,common.close,common.copied,common.copy,common.details,common.discard_changes
+common.discard_changes_title,common.done,common.got_it,common.ios_attention,common.ios_loading,common.ios_more
+common.ios_offline,common.ios_online,common.ios_saving,common.ios_spoken_separator,common.keep_editing
+common.list_separator,common.loading,common.machine,common.note_separator,common.offline,common.online,common.reload
+common.remove,common.retry,common.save,common.saving,common.settings,common.unknown_computer,composer.alt_queue
+composer.alt_steer,composer.android_unknown_reason,composer.answer_first_placeholder,composer.computer_restarted
+composer.connect_computer_send,composer.images_wait_idle_note,composer.ios_connect_send,composer.message
+composer.message_fallback,composer.not_written,composer.plan_placeholder,composer.ready_timeout,composer.restore
+composer.running_placeholder,composer.running_queue_placeholder,composer.send,composer.slash_note,composer.slash_title
+composer.swarm_a11y,composer.swarm_label,composer.swarm_placeholder,composer.write_failed,connection.checking
+connection.connected,connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label
 connection.connecting_previous,connection.ios_explanation,connection.ios_retry_now,connection.latency_computer
 connection.latency_computer_no_reply,connection.latency_footer_breakdown
 connection.latency_is_one_round_trip_the_server_row_measures,connection.latency_local,connection.latency_network
@@ -4459,17 +4311,16 @@ connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecti
 connection.reconnecting_conn_check_label,connection.reconnecting_previous,connection.server_retrying
 connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
 connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
-dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal
-dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
-dock.question_changed,dock.question_unanswered,dock.recommended,dock.select_then_submit,dock.submitting
-dock.trust_folder,dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date
-errors.command_failed,errors.connection_timed_out,errors.connection_timed_out_reconnecting
-errors.disconnected_from_server,errors.establishing_push_connection,errors.executed_result_unavailable
-errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
-errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
-errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
-errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
-errors.it_may_have_been_deleted_or_belong_to_a
+dock.handle_terminal,dock.ios_question_answered,dock.none_fit,dock.other_terminal,dock.plan_clear_record,dock.plan_full
+dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed
+dock.question_unanswered,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
+dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
+errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
+errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
+errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
+errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
+errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
+errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting
@@ -4493,8 +4344,8 @@ errors.this_history_uses_an_old_encryption_format_and_can,errors.this_request_ha
 errors.upload_made_no_progress,errors.waiting_for_the_owning_computer_to_update_the_current_remote,home.add_device
 home.all_projects,home.choose_scope,home.clear_filter,home.connection_check,home.earlier_offline
 home.empty_project_start,home.filter_title,home.forked,home.ios_change_scope,home.ios_choose_session
-home.ios_choose_task,home.ios_new_results,home.live,home.loading_earlier,home.manage_projects,home.new_schedule
-home.new_task,home.no_sessions,home.nothing_waiting,home.project_no_sessions,home.schedules_tab
+home.ios_choose_task,home.live,home.loading_earlier,home.new_results,home.new_schedule,home.new_task
+home.no_machines_setup,home.no_sessions,home.nothing_waiting,home.project_no_sessions,home.schedules_tab
 home.sessions_or_schedules,home.sessions_tab,home.sessions_unavailable,home.sidebar,home.start_first
 home.status_no_computers_online,home.update_ready,image.add,image.back_message,image.cannot_read_this_image
 image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large,image.convert_failed,image.draft
@@ -4533,184 +4384,172 @@ machine_status.storage_exhausted,machine_status.title,machine_status.top_usage,m
 machine_status.view_usage,markdown.collapse,markdown.copy_code,markdown.copy_failed,markdown.expand
 markdown.ios_task_done,markdown.ios_task_todo,models.all,models.back,models.context_window,models.default,models.effort
 models.effort_default,models.extended_window,models.ios_choose_hint,models.ios_picker,models.orchestrator_executor
-models.orchestrator_executor_desc,models.orchestrator_executor_model,models.orchestrator_pair_title
-models.orchestrator_planner,models.orchestrator_planner_desc,models.orchestrator_planner_model
-models.orchestrator_roles_label,models.orchestrator_same_model_note,models.standard_only,models.standard_window
-models.title,models.unknown_cli,modes.account_no_auto,modes.account_unsupported,modes.agy_ask_desc,modes.agy_plan_desc
-modes.ask,modes.ask_desc,modes.auto,modes.full_access,modes.full_current_note,modes.full_desc,modes.full_new_note
-modes.full_title,modes.locked_note,modes.model_no_auto,modes.permission_notice,modes.plan,modes.plan_desc,modes.switch
+models.orchestrator_executor_desc,models.orchestrator_executor_model,models.orchestrator_planner
+models.orchestrator_planner_desc,models.orchestrator_planner_model,models.orchestrator_roles_label
+models.orchestrator_same_model_note,models.standard_only,models.standard_window,models.title,models.unknown_cli
+modes.account_no_auto,modes.account_unsupported,modes.agy_ask_desc,modes.agy_plan_desc,modes.ask,modes.ask_desc
+modes.auto,modes.full_access,modes.full_current_note,modes.full_desc,modes.full_new_note,modes.full_only_at_start
+modes.full_title,modes.locked_note,modes.model_no_auto,modes.model_unsupported,modes.plan,modes.plan_desc,modes.switch
 modes.switching,modes.title,new_session.abandon_start,new_session.android_abandon,new_session.change_defaults
-new_session.change_machine,new_session.change_model,new_session.choose_cli,new_session.cli_picker_label
-new_session.default_model,new_session.draft_kept,new_session.enable_agent,new_session.expired_start
-new_session.first_message,new_session.follow_cli,new_session.ios_abandon,new_session.ios_attach
-new_session.ios_change_computer,new_session.ios_change_project,new_session.ios_choose_project,new_session.ios_cli_label
-new_session.ios_describe,new_session.ios_prompt_label,new_session.ios_start,new_session.ios_where
-new_session.permissions,new_session.prompt,new_session.reading_previous,new_session.reading_settings
-new_session.removed_blocked,new_session.retry_save,new_session.save_failed,new_session.saved_machine_unavailable_choose
-new_session.start,new_session.swarm_placeholder,new_session.unexpected_reply,new_session.unknown_start_retry
+new_session.change_machine,new_session.change_machine_hint,new_session.change_model,new_session.choose_cli
+new_session.cli_picker_label,new_session.default_model,new_session.enable_agent,new_session.expired_start
+new_session.first_message,new_session.follow_cli,new_session.ios_attach,new_session.ios_change_computer
+new_session.ios_change_project,new_session.ios_prompt_label,new_session.ios_start,new_session.permissions
+new_session.prompt,new_session.reading_previous,new_session.reading_settings,new_session.removed_blocked
+new_session.retry_save,new_session.save_failed,new_session.saved_machine_unavailable_choose,new_session.start
+new_session.swarm_placeholder,new_session.unexpected_reply,new_session.unknown_start_retry
 notifications.android_a_conversation_turn_finished,notifications.android_a_session_needs_your_attention
 notifications.android_background_push_is_disabled_in_this_build,notifications.android_fix
 notifications.android_system_notification_permission_is_disabled,notifications.scheduled_tasks_have_new_results
-notifications.the_browser_did_not_allow_notifications,projects.add_again,projects.adding,projects.android_settings
-projects.changed_elsewhere,projects.choose,projects.choose_directory,projects.computer_offline,projects.connect_to_edit
-projects.filter_show_all,projects.ios_adding,projects.ios_collapsed,projects.ios_expanded,projects.ios_recent_ended
-projects.ios_saving_settings,projects.ios_settings,projects.ios_syncing,projects.ios_view_home,projects.load_failed
-projects.manage,projects.new,projects.new_choose_directory,projects.no_online,projects.no_online_computers
-projects.no_sessions,projects.no_subdirectories,projects.others,projects.parent_directory,projects.pin,projects.pinned
-projects.reading_directory,projects.remove_action,projects.remove_explanation,projects.remove_note,projects.removed
-projects.saving_settings,projects.search,projects.syncing,projects.unknown,projects.unpin,queue.android_scheduled
-queue.cancel_all,queue.cancel_failed,queue.canceled,queue.canceling,queue.collapse,queue.delete,queue.divider_after_turn
-queue.edit,queue.edit_conflict_body,queue.edit_conflict_merge,queue.edit_conflict_replace,queue.edit_conflict_title
-queue.group_failed,queue.group_paused,queue.group_queue,queue.group_steer,queue.group_unsure,queue.group_wait_answer
-queue.ignore,queue.ios_message,queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now
-queue.status_image_wait_idle,queue.status_steer,queue.unconfirmed_reason,queue.undo,queue.wait_terminal_draft
-queue.wait_terminal_popup,queue.wait_terminal_unrecognized,quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota
-quota.last_reading,quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet
-quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss
-quota.unknown_time,schedule.after_a_run_count,schedule.android_agent_notification
+notifications.the_browser_did_not_allow_notifications,projects.add_again,projects.adding,projects.changed_elsewhere
+projects.choose,projects.computer_offline,projects.connect_to_edit,projects.filter_show_all,projects.ios_collapsed
+projects.ios_expanded,projects.ios_syncing,projects.ios_view_home,projects.load_failed,projects.manage,projects.new
+projects.new_choose_directory,projects.no_online,projects.no_online_computers,projects.no_subdirectories,projects.others
+projects.parent_directory,projects.pin,projects.pinned,projects.reading_directory,projects.remove_action
+projects.remove_explanation,projects.remove_note,projects.search,projects.settings,projects.syncing,projects.unknown
+projects.unpin,queue.android_scheduled,queue.cancel_all,queue.cancel_failed,queue.canceled,queue.canceling,queue.delete
+queue.divider_after_turn,queue.edit,queue.edit_conflict_body,queue.edit_conflict_merge,queue.edit_conflict_replace
+queue.edit_conflict_title,queue.group_failed,queue.group_paused,queue.group_unsure,queue.group_wait_answer,queue.ignore
+queue.other_message,queue.paused,queue.resume_failed,queue.resuming,queue.send_now,queue.status_image_wait_idle
+queue.status_steer,queue.unconfirmed_reason,queue.wait_terminal_draft,queue.wait_terminal_popup
+queue.wait_terminal_unrecognized,quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota,quota.last_reading
+quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet
+quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss,quota.unknown_time
+schedule.after_a_run_count,schedule.android_agent_notification
 schedule.android_agent_notification_completion_notification,schedule.android_cannot_request_notification
-schedule.android_choose_a_project,schedule.android_choose_a_time_type
-schedule.android_computer_offline_tasks_cannot_be_edited,schedule.android_follow_conversation
-schedule.android_run_once_now_does_not_count_toward_automatic_runs_or,schedule.android_saving
-schedule.android_the_end_date_is_in_the_past,schedule.android_unknown_time
-schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks,schedule.background_timeout
-schedule.background_timeout_compact,schedule.beijing_time,schedule.choose_a_valid_date_and_time
-schedule.computer_and_model,schedule.conversation,schedule.could_not_persist_execution
-schedule.could_not_persist_execution_compact,schedule.could_not_run,schedule.could_not_start_session
-schedule.could_not_start_session_compact,schedule.count,schedule.create,schedule.created_by_the_agent_in_a_conversation
-schedule.created_by_you,schedule.creating,schedule.daily,schedule.date_and_time
-schedule.daylight_saving_time_skips_this_time_in_the_selected,schedule.delete,schedule.delete_task,schedule.deleted
-schedule.delivery_before_the_computer_restarted_could_not_be_confirmed,schedule.discard_changes
+schedule.android_choose_a_time_type,schedule.android_computer_offline_tasks_cannot_be_edited
+schedule.android_follow_conversation,schedule.android_saving,schedule.android_the_end_date_is_in_the_past
+schedule.android_unknown_time,schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks
+schedule.background_timeout,schedule.background_timeout_compact,schedule.beijing_time
+schedule.choose_a_valid_date_and_time,schedule.computer_and_model,schedule.conversation
+schedule.could_not_persist_execution,schedule.could_not_persist_execution_compact,schedule.could_not_run
+schedule.could_not_start_session,schedule.could_not_start_session_compact,schedule.count,schedule.create
+schedule.created_by_the_agent_in_a_conversation,schedule.created_by_you,schedule.creating,schedule.daily
+schedule.date_and_time,schedule.daylight_saving_time_skips_this_time_in_the_selected,schedule.days,schedule.delete
+schedule.delete_task,schedule.deleted,schedule.delivery_before_the_computer_restarted_could_not_be_confirmed
 schedule.each_run_opens_a_new_conversation_grouped_under_this
 schedule.each_run_opens_a_new_conversation_grouped_under_this_schedules,schedule.earlier,schedule.enable_cli
 schedule.end_date,schedule.ended_cannot_run,schedule.every,schedule.execution_failed
 schedule.execution_failed_the_task_stopped,schedule.execution_interrupted
 schedule.execution_interrupted_the_task_stopped,schedule.execution_outcome_is_unconfirmed,schedule.frequency
-schedule.fri,schedule.has_new_result,schedule.has_not_run_yet,schedule.hong_kong_time,schedule.hourly
-schedule.in_conversation,schedule.ios_choose_a_valid_iana_time_zone,schedule.ios_days,schedule.ios_delete_this_task
-schedule.ios_enter_a_valid_interval,schedule.ios_hours,schedule.ios_loading_tasks,schedule.ios_manage_scheduled_task
-schedule.ios_minutes,schedule.ios_needs_attention,schedule.ios_read,schedule.ios_seconds
+schedule.fri,schedule.has_new_result,schedule.has_not_run_yet,schedule.hong_kong_time,schedule.hourly,schedule.hours
+schedule.how_it_runs,schedule.in_conversation,schedule.ios_choose_a_valid_iana_time_zone,schedule.ios_delete_this_task
+schedule.ios_enter_a_valid_interval,schedule.ios_loading_tasks,schedule.ios_needs_attention,schedule.ios_read
 schedule.ios_stops_future_automatic_runs_messages_already_sent_and_conversations,schedule.ios_task_details
-schedule.ios_task_not_found,schedule.ios_unread,schedule.ios_unsaved_changes_will_be_lost,schedule.jitter_hint
-schedule.jitter_label,schedule.jitter_none,schedule.last_run_skipped,schedule.last_run_unfinished,schedule.latest_result
+schedule.ios_task_not_found,schedule.ios_unread,schedule.jitter_hint,schedule.jitter_label,schedule.jitter_none
+schedule.last_run_skipped,schedule.last_run_unfinished,schedule.latest_result
 schedule.leave_blank_to_use_the_message_s_first_sentence,schedule.london_time,schedule.los_angeles_time,schedule.manage
 schedule.mark_all_as_read,schedule.mark_as_read,schedule.mark_as_unread,schedule.message_required
 schedule.message_submission_unconfirmed,schedule.messages_go_to_the_current_conversation_and_wait_for
-schedule.messages_will_go_to_the_current_conversation_and_wait,schedule.mon,schedule.never
+schedule.messages_will_go_to_the_current_conversation_and_wait,schedule.minutes,schedule.mon,schedule.never
 schedule.new_results_schedules,schedule.new_york_time,schedule.next_run_pending
 schedule.no_approval_is_required_for_any_operation_whenever_this
 schedule.no_approval_will_be_required_for_future_runs_existing,schedule.no_new_results,schedule.no_notification
 schedule.no_scheduled_tasks_yet,schedule.no_upcoming_calendar_occurrence
 schedule.not_connected_showing_the_previous_state,schedule.notified_you,schedule.notify_on_completion
-schedule.once_schedules,schedule.opens_new_conversation,schedule.pause
-schedule.paused_the_schedule_expired_in_the_meantime
+schedule.notify_on_completion_by_default_when_off_only_the,schedule.once_schedules,schedule.opens_new_conversation
+schedule.pause,schedule.paused_the_schedule_expired_in_the_meantime
 schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions,schedule.project,schedule.project_required
-schedule.queued_event_recording_failed,schedule.read_only_active_run,schedule.read_only_busy
+schedule.prompt_example,schedule.queued_event_recording_failed,schedule.read_only_active_run,schedule.read_only_busy
 schedule.read_only_unconfirmed,schedule.reading_tasks,schedule.rename_task,schedule.repeats
 schedule.requested_a_run_now_the_automatic_schedule_is_unchanged,schedule.resume,schedule.retry_creation
-schedule.retry_same_request,schedule.run_in,schedule.run_in_progress_cannot_run,schedule.run_limit_reached
-schedule.run_once_now,schedule.run_with_full_access,schedule.running,schedule.sat
-schedule.saving_blank_uses_the_message_s_first_sentence,schedule.select_a_future_time,schedule.select_a_time
-schedule.select_at_least_one_day,schedule.select_explicit_permissions_before_creating_a_scheduled_task
-schedule.select_permissions,schedule.send_to_schedules,schedule.sends_to_a_conversation,schedule.singapore_time
-schedule.skipped,schedule.starting,schedule.stopped,schedule.stopped_cannot_run,schedule.sun
-schedule.takeover_via_client,schedule.takeover_via_local,schedule.task_creation_permissions_changed
-schedule.task_creation_permissions_changed_the_task_stopped,schedule.task_ended_before_manual_dispatch
-schedule.task_name,schedule.task_stopped_before_manual_dispatch,schedule.tasks_do_not_run_while_the_computer_sleeps_or
-schedule.tell_the_agent_in_a_conversation_check_for_me,schedule.the_agent_created_task_interval_is_too_short
-schedule.the_agent_created_task_interval_is_too_short_the,schedule.the_catch_up_window_expired_this_run_was_skipped
-schedule.the_computer_is_offline_connect_to_create_tasks,schedule.the_first_run_is_after_a_full_interval_to
-schedule.the_interval_must_be_at_least_1_second,schedule.the_message_could_not_be_queued
-schedule.the_message_was_not_delivered_to_the_cli,schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the
+schedule.retry_same_request,schedule.run_history,schedule.run_in,schedule.run_in_progress_cannot_run
+schedule.run_limit_reached,schedule.run_once_now,schedule.run_with_full_access,schedule.running,schedule.sat
+schedule.saving_blank_uses_the_message_s_first_sentence,schedule.schedule_messages_to_this_conversation,schedule.seconds
+schedule.select_a_future_time,schedule.select_a_time,schedule.select_at_least_one_day
+schedule.select_explicit_permissions_before_creating_a_scheduled_task,schedule.select_permissions
+schedule.send_to_schedules,schedule.sends_to_a_conversation,schedule.singapore_time,schedule.skipped,schedule.starting
+schedule.stopped,schedule.stopped_cannot_run,schedule.sun,schedule.takeover_via_client,schedule.takeover_via_local
+schedule.task_creation_permissions_changed,schedule.task_creation_permissions_changed_the_task_stopped
+schedule.task_ended_before_manual_dispatch,schedule.task_name,schedule.task_stopped_before_manual_dispatch
+schedule.tasks_do_not_run_while_the_computer_sleeps_or,schedule.tell_the_agent_in_a_conversation_check_for_me
+schedule.the_agent_created_task_interval_is_too_short,schedule.the_agent_created_task_interval_is_too_short_the
+schedule.the_catch_up_window_expired_this_run_was_skipped,schedule.the_computer_is_offline_connect_to_create_tasks
+schedule.the_first_run_is_after_a_full_interval_to,schedule.the_interval_must_be_at_least_1_second
+schedule.the_message_could_not_be_queued,schedule.the_message_was_not_delivered_to_the_cli
+schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the
 schedule.the_previous_operation_s_result_is_unconfirmed_verify_the,schedule.the_relay_s_session_limit_has_been_reached
 schedule.the_run_count_must_be_a_positive_integer,schedule.the_running_conversation_could_not_be_found
 schedule.the_running_conversation_ended,schedule.the_scheduled_message_is_paused_resume_or_cancel_it
 schedule.the_scheduled_message_was_canceled_before_delivery
-schedule.the_scheduled_message_was_canceled_before_delivery_the_task
-schedule.this_task_could_not_be_found_if_the_computer,schedule.thu,schedule.time,schedule.time_zone,schedule.tokyo_time
-schedule.too_long_maximum_32_kb,schedule.tue,schedule.unconfirmed,schedule.unread_on_entry,schedule.until_reached
-schedule.up_next,schedule.update_remote_agent_on_the_computer_to_use_scheduled
+schedule.the_scheduled_message_was_canceled_before_delivery_the_task,schedule.this_conversation_s_scheduled_tasks
+schedule.this_task_could_not_be_found_if_the_computer,schedule.thu,schedule.time,schedule.time_and_notification
+schedule.time_zone,schedule.tokyo_time,schedule.too_long_maximum_32_kb,schedule.tue,schedule.unconfirmed,schedule.unit
+schedule.unread_on_entry,schedule.until_reached,schedule.up_next
+schedule.update_remote_agent_on_the_computer_to_use_scheduled
 schedule.update_remote_agent_on_this_computer_to_use_scheduled,schedule.waiting_for_results
 schedule.waiting_for_the_current_turn_to_end,schedule.wed,schedule.weekdays_only,schedule.weekly_on
 schedule.what_should_the_agent_do,schedule.when,security.a_security_operation_is_unfinished_continue_it_first
 security.abandon_this_succession_preparation,security.abandon_this_succession_preparation_security
 security.abandon_unpublished_recovery_code,security.abandon_unsigned_draft,security.abandon_unsigned_operation
-security.account_public_key_missing_pair_again_or_use_a,security.account_public_key_restored,security.account_security
+security.account_created_recovery_code_not_saved,security.account_public_key_missing_pair_again_or_use_a
+security.account_public_key_restored,security.account_security,security.add_another_device
 security.after_removing_this_unfinished_pairing_generate_a_new_code
 security.after_submission_wait_48_hours_the_current_managing_client,security.allow_to_join
 security.also_remove_old_devices,security.also_remove_old_devices_hint
 security.android_new_recovery_code_confirmed_saved_offline,security.android_recovery_can_now_be_completed
 security.android_this_is_not_a_remote_agent_pairing_qr_code,security.apply_again
-security.approved_waiting_for_the_new_device_to_finish_binding,security.asked_the_browser_to_retain_data
-security.automatically_renews_when_you_return_to_the_managing_client
-security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.cancel_pairing
-security.client,security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
+security.approved_confirm_the_patterns_on_the_new_device,security.approved_waiting_for_the_new_device_to_finish_binding
+security.asked_the_browser_to_retain_data,security.automatically_renews_when_you_return_to_the_managing_client
+security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.client
+security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
 security.compare_the_managing_client_s_4_patterns_if_they,security.complete_recovery
 security.completing_takeover_keep_this_page_in_the_foreground_and,security.computer_records_deleted
 security.computer_run_remote_agent_account_join_and_enter_the,security.computers_can_only_run_clis_and_cannot_take_over
 security.confirm_exit,security.confirm_recovery_code_saved_first
 security.confirm_the_patterns_on_the_new_device_before_approving,security.confirm_the_patterns_on_this_device_first
-security.confirm_transfer,security.confirmed_here_waiting_for_managing_client_approval_and_binding
+security.confirm_transfer,security.confirmed_here_waiting_for_managing_client_approval_and_binding,security.connecting
 security.continue_creation,security.continue_original_draft,security.control_ai_coding_clis_on_your_computer_from_any
-security.create_account,security.current_managing_client,security.delete_local_keys_and_rejoin,security.delete_records
-security.delete_this_computer_s_records,security.delete_this_computer_s_records_device_management
+security.create_account,security.creation_unfinished_recovery_code_not_saved,security.current_managing_client
+security.delete_local_keys_and_rejoin,security.delete_records,security.delete_this_computer_s_records
+security.delete_this_computer_s_records_device_management
 security.device_information_changed_the_original_transfer_request_was_not,security.device_joined,security.device_removed
-security.duration_48_hours,security.entry_e2ee_note,security.exit,security.exit_and_delete_local_keys
-security.exit_and_start_over,security.exiting,security.exiting_deletes_local_keys_you_will_need_to_pair
+security.duration_48_hours,security.enter_the_8_digit_pairing_code,security.enter_the_account,security.entry_e2ee_note
+security.exit,security.exit_and_delete_local_keys,security.exit_and_start_over,security.exit_and_start_over_ask
+security.exiting,security.exiting_deletes_local_keys_you_will_need_to_pair
 security.finish_the_current_security_operation_before_renewing,security.finish_the_current_security_operation_first
 security.finish_the_original_security_operation_first,security.generate_and_save_a_recovery_code_on_the_successor
-security.generate_new_recovery_code,security.generate_pairing_code,security.generate_recovery_code,security.generating
-security.i_saved_the_new_recovery_code_offline,security.if_this_browser_is_already_a_member_recovery_will
-security.invalid_pairing_key,security.invalid_recovery_code
-security.ios_a_security_operation_is_unfinished_retry_or_verify_its,security.ios_add_another_device
+security.generate_new_recovery_code,security.generating,security.i_saved_the_new_recovery_code_offline
+security.if_this_browser_is_already_a_member_recovery_will,security.invalid_pairing_key,security.invalid_recovery_code
+security.ios_a_security_operation_is_unfinished_retry_or_verify_its
 security.ios_all_devices_will_disconnect_data_on_the_relay_cannot,security.ios_allow_camera_access
-security.ios_approved_verifying_delivery_to_the_device_continue_the_original
 security.ios_automatically_renews_when_you_return_to_the_managing_client
 security.ios_camera_access_is_required_to_scan_you_can_also,security.ios_camera_preview_looking_for_a_pairing_qr_code
-security.ios_cannot_read_account_keys_from_keychain_rejoin_the_account
-security.ios_compare_the_managing_client_s_4_patterns_if_they,security.ios_confirm_permanent_deletion
-security.ios_connecting,security.ios_continue_creating_account,security.ios_copy_pairing_code
-security.ios_current_recovery_code,security.ios_delete_account
+security.ios_cannot_read_account_keys_from_keychain_rejoin_the_account,security.ios_confirm_permanent_deletion
+security.ios_copy_pairing_code,security.ios_current_recovery_code,security.ios_delete_account
 security.ios_delete_from_the_current_account_s_managing_client_if,security.ios_deleting
-security.ios_demo_data_will_not_send_a_deletion_request,security.ios_device_joined
-security.ios_enter_8_digit_pairing_code,security.ios_enter_delete_account_to_confirm
-security.ios_enter_delete_account_to_confirm_136,security.ios_generate_another_pairing_code
-security.ios_i_understand_there_is_no_backup_replace_the_code
+security.ios_demo_data_will_not_send_a_deletion_request,security.ios_enter_delete_account_to_confirm
+security.ios_enter_delete_account_to_confirm_136
 security.ios_if_successor_preparation_reports_a_missing_account_public_key
 security.ios_if_the_network_drops_after_the_request_is_sent
-security.ios_on_the_managing_client_open_settings_add_device_scan
 security.ios_original_cli_sessions_and_project_files_on_computers_and,security.ios_pair_again_and_preserve_identity
 security.ios_permanently_delete_account,security.ios_permanently_delete_the_entire_account
-security.ios_place_the_managing_client_s_pairing_qr_code_in,security.ios_prepare_account,security.ios_privacy_shield
-security.ios_publish,security.ios_publish_new_recovery_code,security.ios_read
-security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request,security.ios_renewing
+security.ios_place_the_managing_client_s_pairing_qr_code_in,security.ios_privacy_shield,security.ios_publish
+security.ios_publish_new_recovery_code,security.ios_read,security.ios_renewing
 security.ios_restore_account_public_key_information,security.ios_restore_information
-security.ios_save_the_new_recovery_code,security.ios_scan_qr_code,security.ios_setup_token
-security.ios_setup_token_if_required,security.ios_the_ios_app_has_no_background_security_alerts_open
+security.ios_the_ios_app_has_no_background_security_alerts_open
 security.ios_the_old_recovery_code_is_immediately_invalidated_and_pending
-security.ios_the_original_device_identity_keys_and_history_are_preserved
-security.ios_the_previously_displayed_recovery_code_cannot_be_shown_again
 security.ios_this_deletes_the_entire_account_on_the_current_relay
 security.ios_this_device_has_no_available_camera_go_back_to,security.ios_this_device_s_account_keys_and_cache_will_be
-security.ios_this_ipad,security.ios_this_phone,security.ios_this_phone_s_account_keys_and_cache_will_be
-security.ios_transfer_management,security.ios_unknown_error
-security.ios_waiting_for_managing_client_approval_and_binding,security.it_may_have_been_removed_or_the_service_may
-security.join,security.join_account,security.join_an_existing_account,security.join_with_a_code_from_the_managing_client
-security.loading,security.management_transferred_waiting_for_the_successor_to_complete_takeover
+security.ios_this_phone_s_account_keys_and_cache_will_be,security.ios_transfer_management,security.ios_unknown_error
+security.it_may_have_been_removed_or_the_service_may,security.join,security.join_an_existing_account
+security.join_with_a_code_from_the_managing_client,security.loading
+security.management_transferred_waiting_for_the_successor_to_complete_takeover,security.new_device
 security.new_recovery_code,security.new_recovery_code_shown_only_once
-security.nothing_is_published_before_you_save_it_an_unpublished
 security.on_the_managing_client_open_settings_add_device_and
-security.once_the_successor_device_joins_and_confirms_saving_its,security.one_time_security_setup
-security.only_this_computer_can_rejoin_its_original_archive_with,security.original_recovery_code,security.pair_again
-security.pairing_canceled,security.pairing_code
+security.on_the_managing_client_open_settings_add_device_scan
+security.once_the_successor_device_joins_and_confirms_saving_its,security.one_time_security_setup,security.optional
+security.original_recovery_code,security.pair_again,security.pairing_canceled,security.pairing_code
 security.pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before
 security.pairing_expired_or_was_canceled,security.pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before
 security.patterns_differ_return_to_code_entry,security.patterns_match_the_new_device_confirmed_first
 security.patterns_match_trust_and_continue,security.pq_upgrade_enabled,security.pq_upgrade_title
-security.prepare_recovery,security.processing,security.publishing,security.qr_code_for_adding_a_device,security.re_enter
+security.prepare_recovery,security.processing,security.publishing
+security.publishing_invalidates_the_old_code_leaving_keeps_it,security.qr_code_for_adding_a_device,security.re_enter
 security.reading,security.recover_management_with_a_recovery_code,security.recovery_code
 security.recovery_code_for_restoring_public_information
 security.recovery_code_saved_and_confirmed_waiting_for_the_current
+security.recovery_code_saved_finish_creating_the_account,security.recovery_code_shown_only_once
 security.recovery_code_updated_the_previous_code_and_pending_recovery,security.recovery_new_code_save_and_veto_notice
 security.recovery_rejected_new_code_invalid,security.recovery_request_pending
 security.recovery_was_rejected_you_can_apply_again,security.refresh_successor_devices
@@ -4724,8 +4563,8 @@ security.replacing_the_recovery_code_immediately_invalidates_the_old_code,securi
 security.restore_public_information,security.return_to_account_creation_or_recovery_to_continue_the
 security.returning_stops_this_wait_reject_the_old_request_on,security.save_the_new_recovery_code_first_then_ask_the
 security.save_the_recovery_code_offline_anyone_with_it_can,security.saved_notify_managing_client
-security.saved_publish_replacement,security.security_state_may_be_out_of_date_connect_and,security.server
-security.setup_token_optional_with_open_registration,security.start_over
+security.saved_publish_replacement,security.scan_qr_code,security.security_state_may_be_out_of_date_connect_and
+security.server,security.setup_token_if_required_by_the_server,security.start_over
 security.stopped_waiting_reject_the_old_request_on_the_managing,security.submit_or_check_original_recovery
 security.success_is_uncertain_connection_lost,security.take_over_management
 security.the_account_keys_and_cache_in_this_browser_will,security.the_account_s_state_chain_is_too_long_to
@@ -4733,12 +4572,13 @@ security.the_browser_did_not_promise_to_retain_data,security.the_computer_s_arch
 security.the_local_account_unfinished_registration_and_security_operations_will
 security.the_managing_client_cannot_be_removed_directly_transfer_management
 security.the_new_recovery_code_backup_is_unconfirmed_replace_the
-security.the_original_creation_draft_is_preserved_continue_with_the
+security.the_original_device_identity_keys_and_history_are_kept_scan
 security.the_original_device_identity_keys_and_history_are_preserved
 security.the_original_recovery_draft_is_preserved_the_new_recovery
 security.the_page_is_paused_return_to_the_foreground_to,security.the_pairing_code_is_wrong_or_has_already_been
 security.the_public_key_may_already_be_published_abandoning_only
 security.the_security_operation_s_outcome_is_unverified_continue_the,security.the_server_does_not_recognize_this_device
+security.the_unfinished_account_is_deleted_from_this_device
 security.the_unpublished_pairing_draft_expired_you_can_explicitly_abandon
 security.the_unpublished_pairing_draft_was_canceled_or_its_candidate
 security.this_browser_will_be_the_only_managing_client_clearing,security.this_deletes_the_account_keys_and_cache_on_this
@@ -4746,70 +4586,64 @@ security.this_device,security.this_device_becomes_the_managing_client
 security.this_device_has_an_unfinished_join_request_deleting_it
 security.this_device_is_the_only_managing_client_transfer_management,security.this_device_manages_the_account
 security.this_device_s_clock_is_behind_the_managing_client,security.this_page_and_the_server_or_pairing_device_use
-security.this_permanently_deletes_sessions_events_and_images_on_the,security.too_many_attempts_wait_a_minute_and_retry
-security.transfer_management,security.transfer_result_unverified_continue_the_original_operation,security.transfer_to
+security.this_permanently_deletes_sessions_events_and_images_on_the,security.this_server_requires_a_setup_token
+security.too_many_attempts_wait_a_minute_and_retry,security.transfer_management
+security.transfer_result_unverified_continue_the_original_operation,security.transfer_to
 security.unfinished_security_operation,security.upgrade_repair_notice,security.upgrade_repair_title
 security.use_when_the_managing_client_is_lost,security.verify_and_continue
 security.verifying_management_identity_and_unfinished_security_operations
 security.waiting_for_the_new_device_to_enter_the_pairing,security.waiting_for_the_successor_device_to_generate_and_save
 session.abandon_fork,session.android_fork_connected,session.approval_resolved,session.auto_title_hint,session.back_task
-session.chat,session.compact,session.compacted,session.compacting,session.connect_resume,session.context
-session.effort_locked,session.end,session.end_action,session.end_title,session.ended,session.ended_message_failed
-session.fork,session.fork_after_pending,session.fork_after_turn,session.fork_expired,session.fork_unknown
-session.forking,session.go_terminal,session.history_unreadable,session.interrupt,session.interrupt_turn
-session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand,session.ios_latest
-session.ios_message_text,session.ios_reasoning,session.ios_select_text,session.ios_select_text_hint
-session.ios_title_field,session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier
-session.model_locked,session.no_effort,session.notify_receipt,session.notify_receipt_expand,session.only_current
-session.opening_slow,session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models
-session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming,session.schedule_send
-session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected,session.switch_idle
-session.terminal,session.thinking,session.title,session.title_label,session.try_again,session.update_computer
+session.chat,session.compact,session.compacted,session.compacting,session.connect_resume,session.context,session.end
+session.end_action,session.end_title,session.ended,session.fork,session.fork_after_pending,session.fork_after_turn
+session.fork_expired,session.fork_unknown,session.forking,session.go_terminal,session.history_unreadable
+session.interrupt,session.interrupt_turn,session.interrupted,session.ios_collapsed,session.ios_connect_read
+session.ios_expand,session.ios_message_text,session.ios_select_text,session.ios_select_text_hint
+session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier,session.model_locked
+session.no_effort,session.notify_receipt,session.notify_receipt_expand,session.only_current,session.opening_slow
+session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models,session.rename
+session.rename_title,session.reply_moves,session.resume,session.resuming,session.schedule_send,session.settings
+session.skeleton,session.split,session.switch_after_turn,session.switch_connected,session.switch_idle,session.terminal
+session.thinking,session.title,session.title_label,session.try_again,session.update_computer
 session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
 session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
-settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added
-settings.android_download_again,settings.android_install,settings.appearance,settings.approval_timeout
-settings.attachment_storage,settings.attachments_are_stored_on_this_computer_session_files_remain
-settings.automatically_end_idle_sessions,settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates
-settings.checking,settings.clear_reclaimable_attachments_and_cache,settings.clear_settings
+settings.add_device_item,settings.add_first_computer,settings.added,settings.android_download_again
+settings.android_install,settings.appearance,settings.approval_timeout,settings.attachment_storage
+settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates,settings.checking
+settings.clear_reclaimable_attachments_and_cache,settings.clear_settings
 settings.clears_reclaimable_originals_previews_and_unsynced_large_image_cache,settings.cli_disabled
-settings.cli_disabled_explanation,settings.cli_enable_on_computer,settings.cli_installed_version
-settings.cli_new_project_defaults_footer,settings.cli_sheet_effort,settings.cli_sheet_mode,settings.cli_sheet_model
-settings.cli_switches_conflict,settings.cli_switches_footer,settings.cli_switches_keep_one
-settings.cli_switches_lease_expired_footer,settings.cli_unverified_badge,settings.cli_unverified_short
-settings.client_name,settings.clients_add_client,settings.clients_footer_redesign,settings.clients_group_paired
-settings.clients_pairing_incomplete_badge,settings.clients_pairing_incomplete_desc,settings.clients_summary_self_only
-settings.clients_title,settings.computer,settings.computer_offline_showing_the_last_reading
-settings.could_not_download_retry_later,settings.could_not_read_the_device_list,settings.current,settings.dark
-settings.default,settings.default_approval_mode,settings.details,settings.device_id
-settings.device_list_temporarily_unavailable,settings.device_not_found,settings.empty_computers_authority_body
-settings.empty_computers_title,settings.enable,settings.enable_security_notifications
-settings.exit_and_delete_local_keys,settings.how_to_enable,settings.idle_close_off,settings.idle_close_short
-settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at,settings.ios_clear_reclaimable_images
-settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
-settings.ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals
-settings.ios_connect_to_the_server_to_read_and_edit_new,settings.ios_copy_device_id,settings.ios_delete_entire_account
-settings.ios_event_projection_core,settings.ios_exit_and_delete_local_keys_from_settings
-settings.ios_fonts_use_the_system_s_sf_pro_pingfang_and
-settings.ios_for_unverified_versions_run_remote_agent_doctor_on_the,settings.ios_how_many_sessions_are_waiting_for_you
-settings.ios_how_to_know_something_needs_attention_now,settings.ios_icons_and_libraries
-settings.ios_leave_blank_for_the_default_name,settings.ios_libraries_resolved_with_dependencies
+settings.cli_enable_on_computer,settings.cli_installed_version,settings.cli_new_project_defaults_footer
+settings.cli_sheet_effort,settings.cli_sheet_mode,settings.cli_sheet_model,settings.cli_switches_conflict
+settings.cli_switches_footer,settings.cli_switches_keep_one,settings.cli_switches_lease_expired_footer
+settings.cli_unverified_short,settings.client_name,settings.clients_add_client,settings.clients_footer_redesign
+settings.clients_group_paired,settings.clients_pairing_incomplete_badge,settings.clients_pairing_incomplete_desc
+settings.clients_summary_self_only,settings.clients_title,settings.computer
+settings.computer_offline_showing_the_last_reading,settings.could_not_download_retry_later
+settings.could_not_read_the_device_list,settings.current,settings.dark,settings.default,settings.details
+settings.device_id,settings.device_list_temporarily_unavailable,settings.device_not_found
+settings.empty_computers_authority_body,settings.empty_computers_title,settings.enable
+settings.enable_security_notifications,settings.exit_and_delete_local_keys,settings.how_to_enable
+settings.idle_close_off,settings.idle_close_short,settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at
+settings.ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals,settings.ios_copy_device_id
+settings.ios_delete_entire_account,settings.ios_event_projection_core
+settings.ios_exit_and_delete_local_keys_from_settings,settings.ios_fonts_use_the_system_s_sf_pro_pingfang_and
+settings.ios_how_many_sessions_are_waiting_for_you,settings.ios_how_to_know_something_needs_attention_now
+settings.ios_icons_and_libraries,settings.ios_libraries_resolved_with_dependencies
 settings.ios_license_text_is_not_bundled_with_the_app,settings.ios_local_ciphertext_cache
 settings.ios_name_set_in_settings,settings.ios_no_computers_yet,settings.ios_notifications
 settings.ios_open_source_licenses,settings.ios_other_clients,settings.ios_privacy_policy
-settings.ios_protocol_message_encoding,settings.ios_reload,settings.ios_saving
-settings.ios_sessions_end_automatically_after_this_much_inactivity_not_running,settings.ios_shared_core_message_encoding
+settings.ios_protocol_message_encoding,settings.ios_reload,settings.ios_shared_core_message_encoding
 settings.ios_support_and_feedback,settings.ios_the_android_app_and_home_screen_web_app_can
 settings.ios_the_number_on_the_sessions_tab,settings.ios_these_libraries_are_used_by_optional_parts_of_connect
-settings.ios_this_ios_version_cannot_send_alerts_yet_you_will,settings.ios_type,settings.ios_unknown
+settings.ios_this_ios_version_cannot_send_alerts_yet_you_will,settings.ios_type
 settings.ios_unsure_whether_the_computer_saved_this_change_reload_to,settings.ios_while_the_app_is_open
 settings.iphone_push_help,settings.last_used,settings.less_than_0_1_mib,settings.licenses_view_full
 settings.licenses_web_fonts_title,settings.licenses_web_icons_title,settings.licenses_web_packages_title,settings.light
 settings.local_cache,settings.machine_sub_removed,settings.machine_sub_version_mismatch
-settings.machine_sub_version_mismatch_client,settings.managing_client,settings.name
-settings.names_sync_encrypted_the_server_cannot_read_them_leave,settings.new_project_defaults,settings.no_computers_yet
-settings.no_record,settings.nothing_to_clear,settings.notification_permission_help,settings.notifications_group_alerts
-settings.notifications_group_privacy,settings.notifications_on_this_client,settings.notifications_scheduled_results_desc
+settings.machine_sub_version_mismatch_client,settings.managing_client,settings.name,settings.names_sync_encrypted
+settings.new_project_defaults,settings.no_computers_yet,settings.no_record,settings.nothing_to_clear
+settings.notification_permission_help,settings.notifications_group_alerts,settings.notifications_group_privacy
+settings.notifications_on_this_client,settings.notifications_scheduled_results_desc
 settings.notifications_security_footer,settings.notifications_show_content_desc
 settings.notifications_show_content_title,settings.notifications_subtitle,settings.notifications_summary_off
 settings.notifications_summary_on,settings.notifications_summary_pending_only,settings.notifications_summary_unreachable
@@ -4819,8 +4653,8 @@ settings.paired_client,settings.palette,settings.palette_blue,settings.palette_g
 settings.palette_teal,settings.palette_wine,settings.preview_cache,settings.projects_row
 settings.recovery_waiting_banner,settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name
 settings.running_send,settings.running_send_queue,settings.running_send_steer,settings.runs_on
-settings.scheduled_task_results,settings.section_account_and_devices,settings.section_coding_clis
-settings.section_computers,settings.section_management,settings.section_quota_and_usage
+settings.saving_blank_uses_the_default_name,settings.scheduled_task_results,settings.section_account_and_devices
+settings.section_coding_clis,settings.section_computers,settings.section_management,settings.section_quota_and_usage
 settings.section_runtime_and_storage,settings.section_this_device,settings.security_notifications
 settings.server_and_connection,settings.session_alerts_are_off_you_will_not_be_notified
 settings.sessions_end_automatically_after_this_much_inactivity_not_running
@@ -4828,15 +4662,14 @@ settings.set_the_name_and_notification_preferences_on_that_device
 settings.signed_account_state_confirms_this_device_was_removed_sessions,settings.status_card_disk_tight
 settings.status_card_paused,settings.status_card_title,settings.status_needs_update,settings.status_removed
 settings.storage_clear_row,settings.storage_legend_preview,settings.storage_legend_reserve
-settings.storage_legend_uploaded,settings.storage_limit,settings.storage_limit_row,settings.storage_page_footer
+settings.storage_legend_uploaded,settings.storage_limit_row,settings.storage_page_footer
 settings.storage_section_details,settings.the_account_keys_in_this_browser_will_be_deleted
 settings.the_browser_denied_notification_permission,settings.the_device_may_have_been_removed_the_service_reset
 settings.the_original_operation_is_unfinished_continue_verifying
 settings.the_original_security_operation_is_verified_complete_you_can,settings.theme_auto
 settings.this_browser_does_not_support_push_notifications,settings.this_device_was_removed_from_the_account
-settings.timeout_footer,settings.times_are_shown_in_beijing_time_quotas_belong_to
-settings.unanswered_approvals_are_denied_after_this_time,settings.unfinished_pairing,settings.unnamed
-settings.unverified,settings.up_to_date,settings.uploaded_images_and_files,settings.usage_and_speed
+settings.timeout_footer,settings.times_are_shown_in_beijing_time_quotas_belong_to,settings.unfinished_pairing
+settings.unnamed,settings.up_to_date,settings.uploaded_images_and_files,settings.usage_and_speed
 settings.usage_summary_empty,settings.verify_and_continue_security_operation,settings.version_label
 settings.version_unverified_run_remote_agent_doctor_on_this_computer,settings.view_usage_in_the_local_cli
 settings.when_a_turn_ends,settings.when_i_need_to_act,shared_file.a11y_state_available,shared_file.a11y_state_downloaded
@@ -4944,7 +4777,6 @@ common.ios_save_failed=s:reason
 common.save_failed=s:reason
 common.sentence_join=s:first,s:second
 composer.images_unrecognized=s:agent
-composer.send_failure=s:reason
 composer.shortcut=s:keys
 connection.ios_disconnected_at=s:time
 connection.ios_host=s:host
@@ -4982,9 +4814,7 @@ dock.android_question_changed=s:reason
 dock.answered=s:answers
 dock.more=i:count
 dock.option_number=i:num
-dock.plan_title=s:title
 dock.question_progress=i:count,i:index
-dock.selected=i:count
 dock.submit_failed=s:reason
 dock.submit_selected=i:count
 errors.ios_secure_connection_failed=s:value
@@ -5005,10 +4835,8 @@ home.list_failed=s:reason
 home.list_failed_retry=s:reason
 home.matches=i:count,s:query
 home.matches_loading=i:count,s:query
-home.no_machines_setup=s:command
 home.no_matches=s:query
 home.no_online_computer=s:command
-home.online_start=s:name
 home.other_idle=i:count
 home.pending_label=i:count
 home.running_and_idle=i:count,i:idle
@@ -5031,7 +4859,6 @@ image.copy_failed=s:reason
 image.count=i:count
 image.download_failed_reason=s:reason
 image.generated_by=s:agent
-image.ios_attachment_storage=s:value
 image.ios_could_not_finish_clearing=s:value
 image.ios_image_exceeds_mb=i:count
 image.ios_more_images=i:count
@@ -5087,9 +4914,7 @@ markdown.line_count=i:count
 models.default_named=s:model
 models.fixed_effort=s:effort
 models.load_failed_reason=s:agent,s:reason
-models.orchestrator_executor_line=s:value
 models.orchestrator_fixed_note=s:executor,s:planner
-models.orchestrator_planner_line=s:value
 models.orchestrator_summary_a11y=s:executor,s:planner
 models.reading_machine=s:name
 models.summary_effort_label=s:effort,s:model
@@ -5109,7 +4934,6 @@ new_session.cli_label=s:agent
 new_session.expired_start_prompt=s:prompt
 new_session.ios_cli_named=s:name
 new_session.ios_computer_label=s:name
-new_session.ios_settings_label=s:summary
 new_session.location=s:project
 new_session.location_cli=s:cli,s:project
 new_session.location_machine=s:machine,s:project
@@ -5117,13 +4941,10 @@ new_session.location_machine_cli=s:cli,s:machine,s:project
 new_session.machine_label=s:name
 new_session.machine_offline=s:name
 new_session.model_no_auto=s:name
-new_session.offline_draft=s:name
 new_session.offline_no_start_named=s:name
 new_session.offline_with_draft=s:name
-new_session.others_offline=s:name
 new_session.project_label=s:name
 new_session.project_session_label=s:name
-new_session.reading_cli=s:agent
 new_session.start_failed=s:reason
 new_session.start_shortcut=s:keys
 new_session.start_unknown=s:reason
@@ -5132,9 +4953,7 @@ new_session.use_machine=s:name
 projects.count=i:count
 projects.directory_failed=s:reason
 projects.filter_machine_subtitle=s:name
-projects.ios_active_prefix=i:count
 projects.ios_current_directory=s:path
-projects.ios_ended_count=i:count
 projects.live_count=i:count
 projects.manage_named=s:name
 projects.pending_and_live=i:count,i:live
@@ -5142,17 +4961,11 @@ projects.pending_count=i:count
 projects.remove_title=s:name
 projects.save_failed_reason=s:reason
 projects.search_empty=s:query
-projects.settings_failed=s:reason
 projects.use_directory=s:name
 projects.view_sessions=s:name
 queue.attachments_a11y=i:count
-queue.canceled_count=i:count
-queue.group_count=i:count,s:title
 queue.group_wait_ready=s:agent
-queue.keyboard_failed=i:count
 queue.keyboard_summary=i:count
-queue.more_items=i:count
-queue.scheduled_time=s:time
 quota.days=i:count
 quota.exhausted=s:name,s:window
 quota.failure=s:detail,s:name
@@ -5239,6 +5052,7 @@ security.ios_pair_patterns=s:patterns
 security.ios_transfer_to=s:value
 security.manage_on_authority=s:name
 security.old_devices_removal_incomplete=i:count
+security.on_the_original_computer_run_account_join=s:name
 security.open_to_renew=s:value
 security.pair_valid_until=s:time
 security.recovery_request_pending_eligible_at=s:value
@@ -5255,7 +5069,6 @@ session.forked_from=s:source,s:time
 session.history_unavailable=i:count
 session.interrupt_failed=s:reason
 session.ios_agent_reply=s:agent
-session.ios_collapse_title=s:title
 session.ios_reply_arrived=s:agent
 session.ios_turn_k_tokens=i:count
 session.ios_turn_tokens=i:count
@@ -5277,7 +5090,6 @@ session.reopen_agent=s:agent,s:name
 session.resume_failed=s:reason
 session.resume_note=s:name
 session.scheduled_at=s:time
-session.starting_agent=s:agent,s:name
 session.switching_model=s:model
 session.terminal_changes=s:changes,s:name
 session.terminal_mode_change=s:value
@@ -5302,14 +5114,10 @@ settings.clients_summary_with_others=i:count
 settings.computer_settings_offline=s:name
 settings.daemon_version_tag=s:version
 settings.empty_computers_member_body=s:name
-settings.follow_configuration=s:value
 settings.header_subtitle_pair=s:left,s:right
-settings.ios_default_model_for_new_sessions=s:value
-settings.ios_is_offline_connect_to_read_and_edit_new_session=s:value
 settings.machine_count=i:count
 settings.machine_disambiguator_a11y=s:value
 settings.machine_sub_disk_alert=s:size
-settings.new_project_defaults_settings=s:value
 settings.notifications_background_only_notice=s:problem
 settings.project_count_value=i:count
 settings.read_error=s:reason
@@ -5354,7 +5162,6 @@ time.month_group=i:month
 time.used_time=s:time
 time.weekday=s:day|day:fri,mon,sat,sun,thu,tue,wed
 time.year_month_group=i:month,i:year
-tools.android_background_label=s:name
 tools.completed_calls=i:count
 tools.completed_commands=i:count
 tools.completed_files=i:count

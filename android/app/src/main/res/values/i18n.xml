@@ -121,13 +121,12 @@
     <string name="composer_android_unknown_reason" formatted="false">"原因未知"</string>
     <string name="composer_answer_first_placeholder" formatted="false">"回答后它才会看到"</string>
     <string name="composer_computer_restarted" formatted="false">"电脑上的 remote-agent 写入时重启了"</string>
+    <string name="composer_connect_computer_send" formatted="false">"电脑连上后才能发送"</string>
     <string name="composer_images_unrecognized">"%1$s 没认出图片"</string>
     <string name="composer_images_wait_idle_note" formatted="false">"带图将在本轮结束后发送"</string>
-    <string name="composer_input_unconfirmed" formatted="false">"无法确认终端输入框的内容"</string>
     <string name="composer_ios_connect_send" formatted="false">"连上服务器后才能发送"</string>
     <string name="composer_message" formatted="false">"消息"</string>
     <string name="composer_message_fallback" formatted="false">"一条消息"</string>
-    <string name="composer_message_unconfirmed" formatted="false">"有一条消息可能没发出去：已送到终端但没确认"</string>
     <string name="composer_not_written" formatted="false">"没有写进终端"</string>
     <string name="composer_plan_placeholder" formatted="false">"补充你对计划的要求…"</string>
     <string name="composer_ready_timeout" formatted="false">"等终端就绪超时"</string>
@@ -135,15 +134,12 @@
     <string name="composer_running_placeholder" formatted="false">"补充这一轮…"</string>
     <string name="composer_running_queue_placeholder" formatted="false">"排到下一轮…"</string>
     <string name="composer_send" formatted="false">"发送"</string>
-    <string name="composer_send_after" formatted="false">"做完再发"</string>
-    <string name="composer_send_failure">"没发出去：%1$s"</string>
     <string name="composer_shortcut">"消息 · %1$s 发送"</string>
     <string name="composer_slash_note" formatted="false">"以 / 开头的内容会作为普通消息发给模型，而不是执行斜杠命令。"</string>
     <string name="composer_slash_title" formatted="false">"作为普通消息发送？"</string>
     <string name="composer_swarm_a11y" formatted="false">"Swarm 并行协作模式（仅本次发送）"</string>
     <string name="composer_swarm_label" formatted="false">"Swarm"</string>
     <string name="composer_swarm_placeholder" formatted="false">"描述要并行拆分的 Swarm 任务…"</string>
-    <string name="composer_unconfirmed" formatted="false">"可能没发出去：已送到终端但没确认"</string>
     <string name="composer_write_failed" formatted="false">"写入终端失败"</string>
     <string name="connection_android_disconnected_at">"断开于　%1$s"</string>
     <string name="connection_android_explanation" formatted="false">"本机的网络是通的，但服务器没有回应。可能是服务器停了或正在重启，也可能是现在的网络到不了它。会一直自动重试，连上后补齐这段时间的内容。"</string>
@@ -254,7 +250,6 @@
     <plurals name="dock_more">
         <item quantity="other">"还有 %1$d 项"</item>
     </plurals>
-    <string name="dock_multiselect" formatted="false">"可多选"</string>
     <string name="dock_none_fit" formatted="false">"都不合适？"</string>
     <string name="dock_option_number">"选项 %1$d"</string>
     <string name="dock_other_terminal" formatted="false">"其他回答：去终端"</string>
@@ -262,7 +257,6 @@
     <string name="dock_plan_full" formatted="false">"计划全文"</string>
     <string name="dock_plan_implement_record" formatted="false">"批准执行计划"</string>
     <string name="dock_plan_keep" formatted="false">"继续规划"</string>
-    <string name="dock_plan_title">"%1$s · 计划待批准"</string>
     <string name="dock_plan_unread" formatted="false">"计划的内容还没读到，可以去终端看"</string>
     <string name="dock_question_answered" formatted="false">"已回答"</string>
     <string name="dock_question_changed" formatted="false">"没能提交，终端里的问题可能已经变了"</string>
@@ -272,15 +266,12 @@
     <string name="dock_question_unanswered" formatted="false">"提问已结束，没有回答"</string>
     <string name="dock_recommended" formatted="false">"推荐"</string>
     <string name="dock_select_then_submit" formatted="false">"选好后提交"</string>
-    <plurals name="dock_selected">
-        <item quantity="other">"已选 %1$d 项"</item>
-    </plurals>
     <string name="dock_submit_failed">"没能提交：%1$s"</string>
     <plurals name="dock_submit_selected">
         <item quantity="other">"提交 %1$d 项"</item>
     </plurals>
     <string name="dock_submitting" formatted="false">"提交中…"</string>
-    <string name="dock_trust_folder" formatted="false">"默认选中的是 No, exit。按 ↓ 选中 Yes, I trust this folder 再按 ⏎"</string>
+    <string name="dock_trust_folder" formatted="false">"默认选中的是「No, exit」。按 ↓ 选中「Yes, I trust this folder」，再按回车"</string>
     <string name="dock_waiting_confirmation" formatted="false">"等待确认"</string>
     <string name="errors_android_cannot_find_the_server_check_your_network" formatted="false">"找不到服务器，检查一下网络"</string>
     <string name="errors_android_invalid_server_address" formatted="false">"server 地址无效"</string>
@@ -365,7 +356,7 @@
     <string name="home_connection_label">"%1$s，连接检测"</string>
     <string name="home_earlier_failed_retry">"没能读取更早的会话：%1$s · 点这里重试"</string>
     <string name="home_earlier_offline" formatted="false">"连上服务器后读取更早的会话"</string>
-    <string name="home_empty_project_start" formatted="false">"点右下角的「新任务」在这里开始一个。"</string>
+    <string name="home_empty_project_start" formatted="false">"点「新任务」在这里开始一个。"</string>
     <string name="home_filter_title" formatted="false">"按标题筛选"</string>
     <string name="home_forked" formatted="false">"分叉"</string>
     <plurals name="home_idle_count">
@@ -381,21 +372,20 @@
     <string name="home_list_failed_retry">"没能读取会话列表：%1$s · 点这里重试"</string>
     <string name="home_live" formatted="false">"进行中"</string>
     <string name="home_loading_earlier" formatted="false">"正在读取更早的会话…"</string>
-    <string name="home_manage_projects" formatted="false">"管理项目"</string>
     <plurals name="home_matches">
         <item quantity="other">"%1$d 个会话的标题里有「%2$s」"</item>
     </plurals>
     <plurals name="home_matches_loading">
         <item quantity="other">"%1$d 个会话的标题里有「%2$s」，继续加载"</item>
     </plurals>
+    <string name="home_new_results" formatted="false">"有新结果"</string>
     <string name="home_new_schedule" formatted="false">"新定时"</string>
     <string name="home_new_task" formatted="false">"新任务"</string>
-    <string name="home_no_machines_setup">"这个账户还没有电脑。点「添加设备」生成配对码，再在电脑上用它运行 %1$s，或者在管理端上添加。"</string>
+    <string name="home_no_machines_setup" formatted="false">"这个账户还没有电脑。点「添加设备」拿配对码，再到电脑上加入。"</string>
     <string name="home_no_matches">"没有标题里有「%1$s」的会话"</string>
     <string name="home_no_online_computer">"没有在线的电脑。在电脑上运行 %1$s"</string>
     <string name="home_no_sessions" formatted="false">"还没有会话"</string>
     <string name="home_nothing_waiting" formatted="false">"没有等你的事"</string>
-    <string name="home_online_start">"%1$s 在线，可以开始第一个会话。"</string>
     <plurals name="home_other_idle">
         <item quantity="other">"另有 %1$d 个空闲"</item>
     </plurals>
@@ -415,7 +405,7 @@
     <string name="home_sessions_or_schedules" formatted="false">"会话或定时"</string>
     <string name="home_sessions_tab" formatted="false">"会话"</string>
     <string name="home_sessions_unavailable" formatted="false">"暂时读不到会话"</string>
-    <string name="home_start_first" formatted="false">"开始第一个会话"</string>
+    <string name="home_start_first" formatted="false">"点「新任务」开始第一个会话。"</string>
     <plurals name="home_status_computers_online">
         <item quantity="other">"%1$d 台电脑在线"</item>
     </plurals>
@@ -654,13 +644,10 @@
     <string name="models_load_failed_reason">"没能读取模型列表，会用 %1$s 自己的默认模型：%2$s"</string>
     <string name="models_orchestrator_executor" formatted="false">"执行"</string>
     <string name="models_orchestrator_executor_desc" formatted="false">"编辑文件、运行构建与测试"</string>
-    <string name="models_orchestrator_executor_line">"执行 · %1$s"</string>
     <string name="models_orchestrator_executor_model" formatted="false">"执行模型"</string>
     <string name="models_orchestrator_fixed_note">"固定由 %2$s 规划、%1$s 执行"</string>
-    <string name="models_orchestrator_pair_title" formatted="false">"当前搭配"</string>
     <string name="models_orchestrator_planner" formatted="false">"规划"</string>
     <string name="models_orchestrator_planner_desc" formatted="false">"分析代码、制定方案与审查进度"</string>
-    <string name="models_orchestrator_planner_line">"规划 · %1$s"</string>
     <string name="models_orchestrator_planner_model" formatted="false">"规划模型"</string>
     <string name="models_orchestrator_roles_label" formatted="false">"Orchestrator 角色"</string>
     <string name="models_orchestrator_same_model_note" formatted="false">"规划与执行配置相同，将直接以单模型运行"</string>
@@ -689,10 +676,11 @@
     <string name="modes_full_current_note" formatted="false">"之后所有操作都不会再问你，手机上也收不到审批。只对这个会话生效。"</string>
     <string name="modes_full_desc" formatted="false">"不再问你，所有操作直接执行"</string>
     <string name="modes_full_new_note" formatted="false">"之后所有操作都不会再问你，手机上也收不到审批。只对这次新建的会话生效。"</string>
+    <string name="modes_full_only_at_start" formatted="false">"只能在新建会话时选"</string>
     <string name="modes_full_title" formatted="false">"切到完全放行？"</string>
     <string name="modes_locked_note" formatted="false">"以完全放行启动后本次会话内无法退回需审批的模式；要恢复审批请新建会话。"</string>
     <string name="modes_model_no_auto" formatted="false">"这个模型没有自动模式，换一种审批模式再开始"</string>
-    <string name="modes_permission_notice" formatted="false">"照实显示终端中的模式；不提供切到 accept edits 的按钮。"</string>
+    <string name="modes_model_unsupported" formatted="false">"这个模型没有自动模式"</string>
     <string name="modes_plan" formatted="false">"计划"</string>
     <string name="modes_plan_desc" formatted="false">"先写方案，你批准后再动手"</string>
     <string name="modes_switch" formatted="false">"切换"</string>
@@ -703,14 +691,12 @@
     <string name="new_session_account_no_auto">"当前账户不支持自动模式，而 %1$s 的新项目默认审批模式是自动。到「设置 › 这台电脑」改默认后再开始"</string>
     <string name="new_session_android_abandon" formatted="false">"放弃"</string>
     <string name="new_session_android_change_computer" formatted="false">"换电脑"</string>
-    <string name="new_session_android_change_machine_hint" formatted="false">"换电脑后，各 CLI 的模型从那台电脑的默认设置开始。"</string>
     <string name="new_session_android_change_project" formatted="false">"换项目"</string>
-    <string name="new_session_android_choose_project" formatted="false">"新会话 · 选项目"</string>
-    <string name="new_session_android_new_session" formatted="false">"新会话"</string>
     <string name="new_session_android_start" formatted="false">"开始"</string>
     <string name="new_session_attachments_moved">"已换到 %1$s，附件正在重新上传"</string>
     <string name="new_session_change_defaults" formatted="false">"去改默认"</string>
     <string name="new_session_change_machine" formatted="false">"换电脑"</string>
+    <string name="new_session_change_machine_hint" formatted="false">"换电脑后，各 CLI 的模型从那台电脑的默认设置开始。"</string>
     <string name="new_session_change_model" formatted="false">"换模型"</string>
     <string name="new_session_choose_cli" formatted="false">"用哪个 CLI"</string>
     <string name="new_session_cli_disabled_fallback">"%3$s 已停用 %2$s，这次用 %1$s"</string>
@@ -718,7 +704,6 @@
     <string name="new_session_cli_label">"CLI：%1$s"</string>
     <string name="new_session_cli_picker_label" formatted="false">"CLI"</string>
     <string name="new_session_default_model" formatted="false">"默认模型"</string>
-    <string name="new_session_draft_kept" formatted="false">"草稿已保留，请选择在线电脑；不自动换电脑或 CLI。"</string>
     <string name="new_session_enable_agent" formatted="false">"去启用"</string>
     <string name="new_session_expired_start" formatted="false">"不确定是否已经启动，请先看会话列表。这个请求已经过期，不会再发，也不会换成新的请求"</string>
     <string name="new_session_expired_start_prompt">"不确定「%1$s」有没有启动，它已过期，不会再重发。请先看看进行中的会话"</string>
@@ -732,15 +717,12 @@
     <string name="new_session_machine_label">"电脑：%1$s"</string>
     <string name="new_session_machine_offline">"%1$s 不在线"</string>
     <string name="new_session_model_no_auto">"这个模型没有自动模式，而 %1$s 的新项目默认审批模式是自动。换一个模型，或到「设置 › 这台电脑」改默认"</string>
-    <string name="new_session_offline_draft">"%1$s 已离线，任务尚未开始"</string>
     <string name="new_session_offline_no_start_named">"%1$s 不在线，现在不能新建"</string>
-    <string name="new_session_offline_with_draft">"%1$s 已离线，任务还没开始。草稿已保留，换一台在线的机器吧。"</string>
-    <string name="new_session_others_offline">"%1$s 用过的其他电脑也都不在线。"</string>
+    <string name="new_session_offline_with_draft">"%1$s 已离线，任务还没开始。草稿已保留，换一台在线的电脑就能继续。"</string>
     <string name="new_session_permissions" formatted="false">"权限"</string>
     <string name="new_session_project_label">"项目：%1$s"</string>
     <string name="new_session_project_session_label">"%1$s · 新会话"</string>
     <string name="new_session_prompt" formatted="false">"要做什么"</string>
-    <string name="new_session_reading_cli">"正在读取 %1$s 上次的设置…"</string>
     <string name="new_session_reading_previous" formatted="false">"正在读取这个项目上次的设置…"</string>
     <string name="new_session_reading_settings" formatted="false">"读取设置…"</string>
     <string name="new_session_removed_blocked" formatted="false">"这个项目已从列表移除，先重新添加"</string>
@@ -796,12 +778,10 @@
     <string name="projects_add_again" formatted="false">"重新添加"</string>
     <string name="projects_adding" formatted="false">"正在添加到项目列表…"</string>
     <string name="projects_android_save_failed">"没能保存：%1$s"</string>
-    <string name="projects_android_settings" formatted="false">"项目设置"</string>
     <string name="projects_android_syncing" formatted="false">"正在同步项目列表…"</string>
     <string name="projects_android_view_home" formatted="false">"在主页看这个项目"</string>
     <string name="projects_changed_elsewhere" formatted="false">"项目列表已在另一客户端更新"</string>
     <string name="projects_choose" formatted="false">"选项目"</string>
-    <string name="projects_choose_directory" formatted="false">"项目 · 选目录"</string>
     <string name="projects_computer_offline" formatted="false">"电脑不在线"</string>
     <string name="projects_connect_to_edit" formatted="false">"连上服务器后才能修改"</string>
     <plurals name="projects_count">
@@ -821,7 +801,6 @@
     <string name="projects_new_choose_directory" formatted="false">"新项目 · 选目录"</string>
     <string name="projects_no_online" formatted="false">"没有在线的电脑"</string>
     <string name="projects_no_online_computers" formatted="false">"没有在线的电脑。在电脑上运行 remote-agent daemon 后再来。"</string>
-    <string name="projects_no_sessions" formatted="false">"这个项目还没有会话"</string>
     <string name="projects_no_subdirectories" formatted="false">"没有子目录"</string>
     <string name="projects_others" formatted="false">"其他"</string>
     <string name="projects_parent_directory" formatted="false">"上一级"</string>
@@ -838,12 +817,10 @@
     <string name="projects_remove_explanation" formatted="false">"只从项目列表里移除，会话、历史和电脑上的目录都不动。以后要用，再用「新项目」添加这个目录。"</string>
     <string name="projects_remove_note" formatted="false">"移除只是不再列出这个项目，会话和电脑上的目录都不动。"</string>
     <string name="projects_remove_title">"移除 %1$s？"</string>
-    <string name="projects_removed" formatted="false">"这个项目已从列表移除"</string>
     <string name="projects_save_failed_reason">"没能保存：%1$s"</string>
-    <string name="projects_saving_settings" formatted="false">"正在保存项目设置…"</string>
     <string name="projects_search" formatted="false">"搜索项目"</string>
     <string name="projects_search_empty">"没有名字或路径里有「%1$s」的项目"</string>
-    <string name="projects_settings_failed">"项目设置没能保存：%1$s"</string>
+    <string name="projects_settings" formatted="false">"项目设置"</string>
     <string name="projects_syncing" formatted="false">"正在同步项目列表…"</string>
     <string name="projects_unknown" formatted="false">"未知项目"</string>
     <string name="projects_unpin" formatted="false">"取消常用"</string>
@@ -856,11 +833,7 @@
     <string name="queue_cancel_all" formatted="false">"全部删除"</string>
     <string name="queue_cancel_failed" formatted="false">"删除没成功，还在等待"</string>
     <string name="queue_canceled" formatted="false">"已取消"</string>
-    <plurals name="queue_canceled_count">
-        <item quantity="other">"已取消 %1$d 条"</item>
-    </plurals>
     <string name="queue_canceling" formatted="false">"正在删除…"</string>
-    <string name="queue_collapse" formatted="false">"收起"</string>
     <string name="queue_delete" formatted="false">"删除"</string>
     <string name="queue_divider_after_turn" formatted="false">"本轮结束后"</string>
     <string name="queue_edit" formatted="false">"编辑"</string>
@@ -868,34 +841,23 @@
     <string name="queue_edit_conflict_merge" formatted="false">"合并到输入框"</string>
     <string name="queue_edit_conflict_replace" formatted="false">"替换当前草稿"</string>
     <string name="queue_edit_conflict_title" formatted="false">"输入框里还有未发送的内容"</string>
-    <string name="queue_group_count">"%2$s · %1$d"</string>
     <string name="queue_group_failed" formatted="false">"没发出去"</string>
     <string name="queue_group_paused" formatted="false">"已中断，先不发"</string>
-    <string name="queue_group_queue" formatted="false">"做完再发"</string>
-    <string name="queue_group_steer" formatted="false">"这一步结束就送达"</string>
     <string name="queue_group_unsure" formatted="false">"可能没发出去"</string>
     <string name="queue_group_wait_answer" formatted="false">"等你回答后送达"</string>
     <string name="queue_group_wait_ready">"等 %1$s 就绪后发"</string>
     <string name="queue_ignore" formatted="false">"忽略"</string>
-    <plurals name="queue_keyboard_failed">
-        <item quantity="other">"%1$d 条没发出去"</item>
-    </plurals>
     <plurals name="queue_keyboard_summary">
         <item quantity="other">"%1$d 条待发"</item>
-    </plurals>
-    <plurals name="queue_more_items">
-        <item quantity="other">"还有 %1$d 条"</item>
     </plurals>
     <string name="queue_other_message" formatted="false">"另一客户端的消息"</string>
     <string name="queue_paused" formatted="false">"已暂停"</string>
     <string name="queue_resume_failed" formatted="false">"发送没成功，仍已暂停"</string>
     <string name="queue_resuming" formatted="false">"正在发送…"</string>
-    <string name="queue_scheduled_time">"定时 %1$s"</string>
     <string name="queue_send_now" formatted="false">"立即插入"</string>
     <string name="queue_status_image_wait_idle" formatted="false">"带图等本轮结束"</string>
     <string name="queue_status_steer" formatted="false">"本步后插入"</string>
     <string name="queue_unconfirmed_reason" formatted="false">"已送到终端，但没确认"</string>
-    <string name="queue_undo" formatted="false">"撤销"</string>
     <string name="queue_wait_terminal_draft" formatted="false">"终端有未发草稿，清完就发"</string>
     <string name="queue_wait_terminal_popup" formatted="false">"终端有弹窗，处理完就发"</string>
     <string name="queue_wait_terminal_unrecognized" formatted="false">"无法识别终端输入框"</string>
@@ -904,7 +866,7 @@
     <plurals name="quota_days">
         <item quantity="other">"%1$d 天"</item>
     </plurals>
-    <string name="quota_exhausted">"%1$s · %2$s额度已用尽，不会自动切换 CLI 或模型"</string>
+    <string name="quota_exhausted">"%1$s（%2$s）额度已用尽，不会自动切换 CLI 或模型"</string>
     <string name="quota_exhausted_quota" formatted="false">"已用尽"</string>
     <string name="quota_failure">"没能读取 %2$s 额度：%1$s"</string>
     <string name="quota_failure_no_reason">"没能读取 %1$s 额度"</string>
@@ -948,30 +910,20 @@
     <string name="quota_third_party_models_claude_gpt_oss" formatted="false">"第三方模型（Claude、GPT-OSS）"</string>
     <string name="quota_unknown_time" formatted="false">"数据时间未知，显示上次记录"</string>
     <string name="quota_waiting">"尚未收到 %1$s 的额度。仅从这台电脑上由 remote-agent 管理的 CLI 会话读取；安装 CLI 或在其他会话中使用不会触发这里更新。"</string>
-    <string name="quota_warning">"%1$s · %2$s额度即将用尽，不会自动切换 CLI 或模型"</string>
+    <string name="quota_warning">"%1$s（%2$s）额度即将用尽，不会自动切换 CLI 或模型"</string>
     <string name="schedule_after_a_run_count" formatted="false">"运行指定次数"</string>
     <string name="schedule_agent_disabled_list_note">"%2$s 已停用 %1$s，启用或改用其他 CLI 后可恢复"</string>
     <string name="schedule_agent_disabled_pre_run">"%2$s 已停用 %1$s，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行"</string>
     <string name="schedule_agent_disabled_reason">"%1$s 已停用"</string>
     <string name="schedule_android_agent_notification" formatted="false">"agent 通知"</string>
     <string name="schedule_android_agent_notification_completion_notification" formatted="false">"agent 通知、完成后通知"</string>
-    <string name="schedule_android_automatic_run_count" formatted="false">"自动运行次数"</string>
     <string name="schedule_android_cannot_request_notification" formatted="false">"无法请求通知"</string>
-    <string name="schedule_android_changes_have_not_been_saved" formatted="false">"这次修改不会保存。"</string>
-    <string name="schedule_android_check_project_updates_and_notify_me_of_noteworthy_changes" formatted="false">"检查项目的更新，有值得注意的变化再通知我。"</string>
-    <string name="schedule_android_choose_a_project" formatted="false">"选项目"</string>
     <string name="schedule_android_choose_a_time_type" formatted="false">"请选择时间类型"</string>
-    <string name="schedule_android_choose_directory" formatted="false">"选目录"</string>
     <string name="schedule_android_computer_offline_tasks_cannot_be_edited" formatted="false">"电脑不在线，连上后才能修改任务"</string>
     <string name="schedule_android_connect_value1_to_edit_run_or_delete">"%1$s 连上后才能修改、运行或删除。"</string>
     <string name="schedule_android_date" formatted="false">"日期"</string>
-    <string name="schedule_android_days" formatted="false">"天"</string>
     <string name="schedule_android_delete_this_task" formatted="false">"删除这个任务？"</string>
-    <string name="schedule_android_end_date" formatted="false">"截止日期"</string>
     <string name="schedule_android_follow_conversation" formatted="false">"跟随对话"</string>
-    <string name="schedule_android_for_example_asia_shanghai" formatted="false">"例如 Asia/Shanghai"</string>
-    <string name="schedule_android_hours" formatted="false">"小时"</string>
-    <string name="schedule_android_interval" formatted="false">"间隔"</string>
     <plurals name="schedule_android_large_every_days">
         <item quantity="other">"每 %2$s 天"</item>
     </plurals>
@@ -987,18 +939,11 @@
     <plurals name="schedule_android_large_runs_total">
         <item quantity="other">"共 %2$s 次"</item>
     </plurals>
-    <string name="schedule_android_minutes" formatted="false">"分钟"</string>
-    <string name="schedule_android_monday_to_friday" formatted="false">"周一到周五"</string>
-    <string name="schedule_android_new_result_0653c4" formatted="false">"有新结果"</string>
-    <string name="schedule_android_positive_integer" formatted="false">"正整数"</string>
     <string name="schedule_android_read" formatted="false">"已读"</string>
-    <string name="schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" formatted="false">"立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。"</string>
     <string name="schedule_android_saving" formatted="false">"保存中…"</string>
-    <string name="schedule_android_seconds" formatted="false">"秒"</string>
     <string name="schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept" formatted="false">"停止后续调度，已发出的消息和已开的对话保留。"</string>
     <string name="schedule_android_task_not_found_it_may_have_been_deleted_on_another" formatted="false">"任务未找到，可能已在另一端删除"</string>
     <string name="schedule_android_the_end_date_is_in_the_past" formatted="false">"结束日期已经过去"</string>
-    <string name="schedule_android_unit" formatted="false">"单位"</string>
     <string name="schedule_android_unknown_time" formatted="false">"时间未知"</string>
     <string name="schedule_android_unread" formatted="false">"未读"</string>
     <string name="schedule_android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks" formatted="false">"需要更新这台电脑上的 remote-agent 才能使用定时任务。"</string>
@@ -1026,14 +971,12 @@
     <string name="schedule_daily_at">"每天 %1$s"</string>
     <string name="schedule_date_and_time" formatted="false">"日期和时间"</string>
     <string name="schedule_daylight_saving_time_skips_this_time_in_the_selected" formatted="false">"这个时区在该时刻发生夏令时跳转，请换一个时间"</string>
+    <string name="schedule_days" formatted="false">"天"</string>
     <string name="schedule_delete" formatted="false">"删除"</string>
     <string name="schedule_delete_task" formatted="false">"删除任务…"</string>
     <string name="schedule_delete_task_schedules" formatted="false">"删除这个任务？"</string>
     <string name="schedule_deleted" formatted="false">"已删除"</string>
     <string name="schedule_delivery_before_the_computer_restarted_could_not_be_confirmed" formatted="false">"电脑重启前的发送结果无法确认"</string>
-    <string name="schedule_describe_the_scheduled_work_and_ask_the_agent_to" formatted="false">"描述要定时做的事，有结果时让 agent 通知你"</string>
-    <string name="schedule_discard_changes" formatted="false">"放弃修改？"</string>
-    <string name="schedule_discard_changes_schedule_text" formatted="false">"放弃修改"</string>
     <string name="schedule_each_run_opens_a_new_conversation_grouped_under_this" formatted="false">"每次新开一个对话，归在这个任务下面。"</string>
     <string name="schedule_each_run_opens_a_new_conversation_grouped_under_this_schedules" formatted="false">"每次运行新开一个对话，归在这个任务下面，不进会话列表。"</string>
     <string name="schedule_earlier" formatted="false">"更早"</string>
@@ -1066,6 +1009,8 @@
     <string name="schedule_has_not_run_yet" formatted="false">"还没有运行"</string>
     <string name="schedule_hong_kong_time" formatted="false">"香港时间"</string>
     <string name="schedule_hourly" formatted="false">"每小时"</string>
+    <string name="schedule_hours" formatted="false">"小时"</string>
+    <string name="schedule_how_it_runs" formatted="false">"运行方式"</string>
     <string name="schedule_if_blank_uses">"留空会用：%1$s"</string>
     <string name="schedule_in">"在「%1$s」里"</string>
     <string name="schedule_in_conversation" formatted="false">"在对话里"</string>
@@ -1100,9 +1045,9 @@
     <string name="schedule_message_submission_unconfirmed" formatted="false">"无法确认消息是否已送达 CLI"</string>
     <string name="schedule_messages_go_to_the_current_conversation_and_wait_for" formatted="false">"消息发到当前对话，等待当前轮结束。"</string>
     <string name="schedule_messages_will_go_to_the_current_conversation_and_wait" formatted="false">"消息会发到当前对话，等待正在运行的一轮结束。"</string>
+    <string name="schedule_minutes" formatted="false">"分钟"</string>
     <string name="schedule_missing_target">"任务已停下：%1$s。这个任务只发到原来的对话，恢复后还会失败。"</string>
     <string name="schedule_missing_target_run">"%2$s 的运行失败，任务已停下：%1$s。这个任务只发到原来的对话，恢复后还会失败。"</string>
-    <string name="schedule_model_and_permissions" formatted="false">"模型和权限"</string>
     <string name="schedule_mon" formatted="false">"一"</string>
     <string name="schedule_needs_your_attention" formatted="false">"需要你处理"</string>
     <string name="schedule_never" formatted="false">"不结束"</string>
@@ -1123,13 +1068,13 @@
     <string name="schedule_offline_machines_notice">"%1$s 未连接，显示上次状态"</string>
     <string name="schedule_once_at">"%1$s，一次"</string>
     <string name="schedule_once_schedules" formatted="false">"一次"</string>
-    <string name="schedule_only_changes_this_task_it_still_runs_on_the" formatted="false">"只修改这个任务。它仍在原来的电脑运行；已开出的对话保留原来的设置。"</string>
     <string name="schedule_opens_new_conversation" formatted="false">"新开对话"</string>
     <string name="schedule_pause" formatted="false">"暂停"</string>
     <string name="schedule_paused_the_schedule_expired_in_the_meantime" formatted="false">"已暂停：期间计划已到期"</string>
     <string name="schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" formatted="false">"计划模式不能创建执行任务，请先选择其他权限"</string>
     <string name="schedule_project" formatted="false">"项目"</string>
     <string name="schedule_project_required" formatted="false">"请先选择一个项目"</string>
+    <string name="schedule_prompt_example" formatted="false">"检查项目的更新，有值得注意的变化再通知我。"</string>
     <string name="schedule_queued_event_recording_failed" formatted="false">"消息已加入队列，但事件记录未完成"</string>
     <plurals name="schedule_quiet_runs">
         <item quantity="other">"%2$s · %1$d 次，都没有通知"</item>
@@ -1146,6 +1091,7 @@
     <string name="schedule_resume" formatted="false">"恢复"</string>
     <string name="schedule_retry_creation" formatted="false">"重试创建"</string>
     <string name="schedule_retry_same_request" formatted="false">"重试同一请求"</string>
+    <string name="schedule_run_history" formatted="false">"运行记录"</string>
     <string name="schedule_run_in" formatted="false">"在哪运行"</string>
     <string name="schedule_run_in_progress_cannot_run" formatted="false">"已有运行在进行或排队中"</string>
     <string name="schedule_run_limit_reached" formatted="false">"已达到设定运行次数"</string>
@@ -1165,6 +1111,7 @@
     <string name="schedule_sat" formatted="false">"六"</string>
     <string name="schedule_saving_blank_uses_the_message_s_first_sentence" formatted="false">"留空保存会用消息的第一句"</string>
     <string name="schedule_schedule_messages_to_this_conversation" formatted="false">"定时发到这个对话"</string>
+    <string name="schedule_seconds" formatted="false">"秒"</string>
     <string name="schedule_select_a_future_time" formatted="false">"请选择未来的时间"</string>
     <string name="schedule_select_a_time" formatted="false">"请选择时间"</string>
     <string name="schedule_select_at_least_one_day" formatted="false">"请至少选择一天"</string>
@@ -1181,7 +1128,7 @@
     <plurals name="schedule_status_new_results">
         <item quantity="other">"%1$d 个有新结果"</item>
     </plurals>
-    <string name="schedule_status_next_at">"下一个在 %1$s"</string>
+    <string name="schedule_status_next_at">"下一个：%1$s"</string>
     <plurals name="schedule_status_paused">
         <item quantity="other">"%1$d 个已暂停"</item>
     </plurals>
@@ -1218,7 +1165,7 @@
     <string name="schedule_the_agent_created_task_interval_is_too_short_the" formatted="false">"Agent 创建的任务间隔过短，任务已停下"</string>
     <string name="schedule_the_catch_up_window_expired_this_run_was_skipped" formatted="false">"已超过补跑时间，本次跳过"</string>
     <string name="schedule_the_computer_is_offline_connect_to_create_tasks" formatted="false">"电脑不在线，连上后才能创建任务。"</string>
-    <string name="schedule_the_first_run_is_after_a_full_interval_to" formatted="false">"第一次会在一个完整间隔后运行，想现在执行可以创建后点“立即运行一次”。"</string>
+    <string name="schedule_the_first_run_is_after_a_full_interval_to" formatted="false">"第一次会在一个完整间隔后运行，想现在执行可以创建后点「立即运行一次」。"</string>
     <string name="schedule_the_interval_must_be_at_least_1_second" formatted="false">"间隔至少为 1 秒"</string>
     <string name="schedule_the_message_could_not_be_queued" formatted="false">"消息没能加入待发队列"</string>
     <string name="schedule_the_message_was_not_delivered_to_the_cli" formatted="false">"消息没有送达 CLI"</string>
@@ -1231,16 +1178,17 @@
     <string name="schedule_the_scheduled_message_is_paused_resume_or_cancel_it" formatted="false">"定时消息已暂停，请先在对话里恢复或取消这条消息"</string>
     <string name="schedule_the_scheduled_message_was_canceled_before_delivery" formatted="false">"定时消息在送达前被取消"</string>
     <string name="schedule_the_scheduled_message_was_canceled_before_delivery_the_task" formatted="false">"定时消息在送达前被取消，任务已停下"</string>
-    <string name="schedule_these_changes_will_not_be_saved" formatted="false">"这次修改不会保存。"</string>
     <string name="schedule_this_conversation_s_scheduled_tasks" formatted="false">"这个对话的定时任务"</string>
     <string name="schedule_this_task_could_not_be_found_if_the_computer" formatted="false">"找不到这个任务。电脑离线且没有缓存时，请连上电脑后重试。"</string>
     <string name="schedule_thu" formatted="false">"四"</string>
     <string name="schedule_time" formatted="false">"时间"</string>
+    <string name="schedule_time_and_notification" formatted="false">"时间与通知"</string>
     <string name="schedule_time_zone" formatted="false">"时区"</string>
     <string name="schedule_tokyo_time" formatted="false">"东京时间"</string>
     <string name="schedule_too_long_maximum_32_kb" formatted="false">"太长了，最多 32 KB"</string>
     <string name="schedule_tue" formatted="false">"二"</string>
     <string name="schedule_unconfirmed" formatted="false">"无法确认"</string>
+    <string name="schedule_unit" formatted="false">"单位"</string>
     <string name="schedule_unread_on_entry" formatted="false">"进入时未读"</string>
     <string name="schedule_until">"到 %1$s"</string>
     <string name="schedule_until_reached" formatted="false">"已过结束时间，本次跳过"</string>
@@ -1256,7 +1204,7 @@
     <string name="schedule_weekdays_only" formatted="false">"只在工作日"</string>
     <string name="schedule_weekly_at">"每周%1$s %2$s"</string>
     <string name="schedule_weekly_on" formatted="false">"每周"</string>
-    <string name="schedule_what_should_the_agent_do" formatted="false">"让 agent 做什么"</string>
+    <string name="schedule_what_should_the_agent_do" formatted="false">"要做什么"</string>
     <string name="schedule_when" formatted="false">"什么时候"</string>
     <string name="schedule_workdays_at">"工作日 %1$s"</string>
     <string name="schedule_zone_time">"%1$s时间"</string>
@@ -1266,59 +1214,44 @@
     <string name="security_abandon_unpublished_recovery_code" formatted="false">"放弃未发布的恢复码"</string>
     <string name="security_abandon_unsigned_draft" formatted="false">"放弃未签名草稿"</string>
     <string name="security_abandon_unsigned_operation" formatted="false">"放弃未签名的操作"</string>
+    <string name="security_account_created_recovery_code_not_saved" formatted="false">"账户已经建好，恢复码不会再显示。如果没有保存，进入账户后请马上更换。"</string>
     <string name="security_account_public_key_missing_pair_again_or_use_a" formatted="false">"缺少账户公钥，请重新配对或用恢复码补齐"</string>
     <string name="security_account_public_key_restored" formatted="false">"账户公钥已补齐"</string>
     <string name="security_account_security" formatted="false">"账户安全"</string>
+    <string name="security_add_another_device" formatted="false">"添加另一台设备"</string>
     <string name="security_add_on_authority">"要添加电脑或客户端，在管理端（%1$s）上打开「设置 › 添加设备」。"</string>
     <string name="security_after_removing_this_unfinished_pairing_generate_a_new_code" formatted="false">"移除这个未完成的配对后，可在「添加设备」生成新配对码，让新设备重新加入。"</string>
     <string name="security_after_submission_wait_48_hours_the_current_managing_client" formatted="false">"提交后需等待 48 小时。当前管理端可以否决申请；恢复后无法读取恢复边界之前的历史。"</string>
     <string name="security_allow_to_join" formatted="false">"允许加入"</string>
     <string name="security_also_remove_old_devices" formatted="false">"同时移除旧设备"</string>
     <string name="security_also_remove_old_devices_hint" formatted="false">"检测到已有同型号设备，批准成功后将自动移除以下旧记录："</string>
-    <string name="security_android_compare_the_4_patterns_on_the_managing_client_if_they" formatted="false">"核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。"</string>
-    <string name="security_android_connecting" formatted="false">"正在连接…"</string>
-    <string name="security_android_control_validity_advice">"有效期至 %1$s。建议每天打开本客户端；符合续期条件时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
-    <string name="security_android_create_account" formatted="false">"创建账户"</string>
     <string name="security_android_do_not_publish_yet" formatted="false">"先不发布"</string>
-    <string name="security_android_enter_the_8_digit_pairing_code" formatted="false">"输入 8 位配对码"</string>
     <string name="security_android_exit_and_delete_local_keys_in_settings" formatted="false">"退出并删除本机密钥在设置页"</string>
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_device" formatted="false">"会先删除这台设备上的账户密钥和缓存，再用配对码加入。"</string>
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_phone" formatted="false">"会先删除这台手机上的账户密钥和缓存，再用配对码加入。"</string>
     <string name="security_android_generating" formatted="false">"正在生成…"</string>
-    <string name="security_android_going_back_stops_this_wait_reject_the_old_request_on" formatted="false">"返回后停止这次等待；请在管理端拒绝旧请求，再生成新的配对码。"</string>
     <string name="security_android_i_saved_it_start_using_the_app" formatted="false">"我已保存，开始使用"</string>
     <string name="security_android_i_saved_the_new_recovery_code_offline" formatted="false">"我已离线保存新的恢复码"</string>
     <string name="security_android_new_recovery_code_confirmed_saved_offline" formatted="false">"已确认离线保存新恢复码"</string>
-    <string name="security_android_open_settings_add_device_on_the_managing_client_scan_its" formatted="false">"在管理端打开「设置 › 添加设备」，扫它显示的二维码，或把 8 位配对码填在这里。"</string>
-    <string name="security_android_optional" formatted="false">"可留空"</string>
     <string name="security_android_publishing" formatted="false">"正在发布…"</string>
-    <string name="security_android_reading_membership_state" formatted="false">"正在读取成员状态…"</string>
     <string name="security_android_recovery_can_now_be_completed" formatted="false">"已经可以完成恢复。"</string>
-    <string name="security_android_recovery_code_shown_only_once" formatted="false">"恢复码 · 只显示这一次"</string>
     <string name="security_android_renew_on_authority" formatted="false">"请在当前管理端续期"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
     <string name="security_android_saving" formatted="false">"正在保存…"</string>
-    <string name="security_android_scan_qr_code" formatted="false">"扫描二维码"</string>
-    <string name="security_android_setup_token_if_required_by_the_server" formatted="false">"Setup token（服务器要求时）"</string>
-    <string name="security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto" formatted="false">"有人正在用恢复码申请接管管理权。不是你本人就点了否决。"</string>
-    <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"这不是 remote-agent 的配对二维码"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"这台手机会成为管理端。账户根密钥和设备身份只保存在手机上；恢复码只显示一次，请准备好纸笔或相机。"</string>
     <string name="security_android_transfer_to">"交接给 %1$s"</string>
-    <string name="security_android_use_this_to_recover_management_if_the_managing_client_is" formatted="false">"管理端丢失时用它找回管理权；它只签恢复声明，不能解密内容。管理密钥和恢复码都丢失后只能重建账户。"</string>
-    <string name="security_android_waiting_for_managing_client_approval_and_completing_join" formatted="false">"等待管理端批准并完成加入…"</string>
-    <string name="security_android_write_it_down_or_photograph_it_before_publishing_publishing_immediately" formatted="false">"先抄下来或拍照保存，再发布。发布成功后旧码立即作废。"</string>
     <string name="security_apply_again" formatted="false">"重新申请"</string>
+    <string name="security_approved_confirm_the_patterns_on_the_new_device" formatted="false">"请在新设备上也核对并确认，可以离开这一页。"</string>
     <string name="security_approved_waiting_for_the_new_device_to_finish_binding" formatted="false">"已批准，等待新设备完成绑定…"</string>
     <string name="security_asked_the_browser_to_retain_data" formatted="false">"已请求浏览器保留数据"</string>
     <string name="security_automatically_renews_when_you_return_to_the_managing_client" formatted="false">"回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。网页关闭或冻结时无法续期。"</string>
     <string name="security_before_succession_pair_again_afterward_enter_the_new_recovery" formatted="false">"接任前可重新配对，或在接任后输入新恢复码补齐公开资料。查询公开资料不会发起紧急恢复。"</string>
     <string name="security_browser" formatted="false">"浏览器"</string>
-    <string name="security_cancel_pairing" formatted="false">"取消配对"</string>
     <string name="security_client" formatted="false">"客户端"</string>
     <string name="security_compare_patterns" formatted="false">"核对图案"</string>
-    <string name="security_compare_the_4_patterns_on_the_new_device_confirm" formatted="false">"核对新设备上的 4 个图案。先在新设备确认，再在这里允许。"</string>
-    <string name="security_compare_the_managing_client_s_4_patterns_if_they" formatted="false">"核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。"</string>
+    <string name="security_compare_the_4_patterns_on_the_new_device_confirm" formatted="false">"核对两边的图案，先在新设备上确认，再在这里允许。"</string>
+    <string name="security_compare_the_managing_client_s_4_patterns_if_they" formatted="false">"核对两边的图案，先在这里确认，再到管理端允许。"</string>
     <string name="security_complete_recovery" formatted="false">"完成恢复"</string>
     <string name="security_completing_takeover_keep_this_page_in_the_foreground_and" formatted="false">"正在完成接管，请保持页面在前台，等待远程控制续期。"</string>
     <string name="security_computer_records_deleted" formatted="false">"电脑记录已删除。"</string>
@@ -1331,10 +1264,12 @@
     <string name="security_confirm_the_patterns_on_this_device_first" formatted="false">"请先在本机确认图案"</string>
     <string name="security_confirm_transfer" formatted="false">"确认交接"</string>
     <string name="security_confirmed_here_waiting_for_managing_client_approval_and_binding" formatted="false">"本机已确认，等待管理端批准并完成绑定…"</string>
+    <string name="security_connecting" formatted="false">"正在连接…"</string>
     <string name="security_continue_creation" formatted="false">"继续创建账户"</string>
     <string name="security_continue_original_draft" formatted="false">"继续原草稿"</string>
     <string name="security_control_ai_coding_clis_on_your_computer_from_any" formatted="false">"在手机或任何浏览器里，接着用电脑 tmux 里的编程 CLI。"</string>
     <string name="security_create_account" formatted="false">"创建账户"</string>
+    <string name="security_creation_unfinished_recovery_code_not_saved" formatted="false">"上次创建到一半，当时的恢复码不会再显示。已经保存就接着创建；没有保存就退出并重新开始，会得到新的恢复码。"</string>
     <string name="security_current_managing_client" formatted="false">"当前管理端"</string>
     <string name="security_delete_local_keys_and_rejoin" formatted="false">"删除本机密钥并重新加入？"</string>
     <string name="security_delete_records" formatted="false">"删除记录"</string>
@@ -1344,10 +1279,13 @@
     <string name="security_device_joined" formatted="false">"设备已加入"</string>
     <string name="security_device_removed" formatted="false">"设备已移除。"</string>
     <string name="security_duration_48_hours" formatted="false">"48 小时"</string>
+    <string name="security_enter_the_8_digit_pairing_code" formatted="false">"输入 8 位配对码"</string>
+    <string name="security_enter_the_account" formatted="false">"进入账户"</string>
     <string name="security_entry_e2ee_note" formatted="false">"中继服务器只转发密文，密钥留在你的设备里。"</string>
     <string name="security_exit" formatted="false">"退出"</string>
     <string name="security_exit_and_delete_local_keys" formatted="false">"退出并删除本机密钥？"</string>
     <string name="security_exit_and_start_over" formatted="false">"退出并重新开始"</string>
+    <string name="security_exit_and_start_over_ask" formatted="false">"退出并重新开始？"</string>
     <string name="security_exiting" formatted="false">"退出中…"</string>
     <string name="security_exiting_deletes_local_keys_you_will_need_to_pair" formatted="false">"退出会删除本机密钥，需要重新配对。"</string>
     <string name="security_finish_the_current_security_operation_before_renewing" formatted="false">"请先完成当前安全操作，再续期"</string>
@@ -1355,8 +1293,6 @@
     <string name="security_finish_the_original_security_operation_first" formatted="false">"请先完成原安全操作"</string>
     <string name="security_generate_and_save_a_recovery_code_on_the_successor" formatted="false">"请先在接任设备生成并保存恢复码"</string>
     <string name="security_generate_new_recovery_code" formatted="false">"生成新的恢复码"</string>
-    <string name="security_generate_pairing_code" formatted="false">"生成配对码"</string>
-    <string name="security_generate_recovery_code" formatted="false">"生成恢复码"</string>
     <string name="security_generating" formatted="false">"正在生成…"</string>
     <string name="security_i_saved_the_new_recovery_code_offline" formatted="false">"我已离线保存新的恢复码"</string>
     <string name="security_if_this_browser_is_already_a_member_recovery_will" formatted="false">"若此浏览器已有成员身份，完成恢复时会自动移除旧身份并轮换内容密钥；中断后请继续原恢复。"</string>
@@ -1364,31 +1300,32 @@
     <string name="security_invalid_recovery_code" formatted="false">"恢复码无效"</string>
     <string name="security_it_may_have_been_removed_or_the_service_may" formatted="false">"可能已被移除，或服务已重建。电脑上的会话不受影响。"</string>
     <string name="security_join" formatted="false">"加入"</string>
-    <string name="security_join_account" formatted="false">"加入账户"</string>
     <string name="security_join_an_existing_account" formatted="false">"加入已有账户"</string>
     <string name="security_join_with_a_code_from_the_managing_client" formatted="false">"用管理端给的配对码加入"</string>
     <string name="security_loading" formatted="false">"读取中…"</string>
     <string name="security_manage_on_authority">"设备管理请在管理端（%1$s）上操作。"</string>
     <string name="security_management_transferred_waiting_for_the_successor_to_complete_takeover" formatted="false">"已交接管理权，等待接任设备完成接管。"</string>
+    <string name="security_new_device" formatted="false">"新设备"</string>
     <string name="security_new_recovery_code" formatted="false">"新的恢复码"</string>
     <string name="security_new_recovery_code_shown_only_once" formatted="false">"新的恢复码 · 只显示这一次"</string>
-    <string name="security_nothing_is_published_before_you_save_it_an_unpublished" formatted="false">"保存好之前不会发布。未发布的恢复码可在下次打开时明确放弃并重新生成。"</string>
     <plurals name="security_old_devices_removal_incomplete">
         <item quantity="other">"新设备已加入，但有 %1$d 台旧设备未能自动移除，请稍后重试或在设备列表中手动移除。"</item>
     </plurals>
     <string name="security_on_the_managing_client_open_settings_add_device_and" formatted="false">"在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里。"</string>
+    <string name="security_on_the_managing_client_open_settings_add_device_scan" formatted="false">"在管理端打开「设置 › 添加设备」，扫它显示的二维码，或把 8 位配对码填在这里。"</string>
+    <string name="security_on_the_original_computer_run_account_join">"在原来那台电脑上运行 remote-agent account join，输入下面的配对码，就能接着用「%1$s」保留的会话和历史。"</string>
     <string name="security_once_the_successor_device_joins_and_confirms_saving_its" formatted="false">"在接任设备加入账户并确认保存新恢复码后，在这里批准。交接保留可达历史，同时移除本机。"</string>
     <string name="security_one_time_security_setup" formatted="false">"一次性安全设置"</string>
-    <string name="security_only_this_computer_can_rejoin_its_original_archive_with" formatted="false">"只允许这台电脑以新身份接回原档案，保留原会话和历史。"</string>
     <string name="security_open_to_renew">"请打开%1$s续期"</string>
+    <string name="security_optional" formatted="false">"可留空"</string>
     <string name="security_original_recovery_code" formatted="false">"原恢复码"</string>
     <string name="security_pair_again" formatted="false">"重新配对"</string>
     <string name="security_pair_valid_until">"有效期至 %1$s"</string>
     <string name="security_pairing_canceled" formatted="false">"配对已取消"</string>
     <string name="security_pairing_code" formatted="false">"配对码"</string>
-    <string name="security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before" formatted="false">"配对交付已失效，请明确移除未完成候选后重新开始"</string>
+    <string name="security_pairing_delivery_expired_explicitly_remove_the_unfinished_candidate_before" formatted="false">"新设备没有在有效期内完成加入。先在「设置 › 客户端」移除这个未完成的配对，再重新生成配对码。"</string>
     <string name="security_pairing_expired_or_was_canceled" formatted="false">"配对已过期或被取消"</string>
-    <string name="security_pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before" formatted="false">"配对已取消，请明确移除未完成候选后重新开始"</string>
+    <string name="security_pairing_was_canceled_explicitly_remove_the_unfinished_candidate_before" formatted="false">"新设备取消了加入。先在「设置 › 客户端」移除这个未完成的配对，再重新生成配对码。"</string>
     <string name="security_patterns_differ_return_to_code_entry" formatted="false">"图案不一致，返回填码"</string>
     <string name="security_patterns_match_the_new_device_confirmed_first" formatted="false">"图案一致，新设备已先确认"</string>
     <string name="security_patterns_match_trust_and_continue" formatted="false">"图案一致，信任并继续"</string>
@@ -1397,6 +1334,7 @@
     <string name="security_prepare_recovery" formatted="false">"准备恢复"</string>
     <string name="security_processing" formatted="false">"处理中…"</string>
     <string name="security_publishing" formatted="false">"正在发布…"</string>
+    <string name="security_publishing_invalidates_the_old_code_leaving_keeps_it" formatted="false">"发布后旧码立即作废。没发布就离开，旧码继续有效，这个新码作废。"</string>
     <string name="security_qr_code_for_adding_a_device" formatted="false">"添加设备的配对二维码"</string>
     <string name="security_re_enter" formatted="false">"重填"</string>
     <string name="security_reading" formatted="false">"正在读取…"</string>
@@ -1404,6 +1342,8 @@
     <string name="security_recovery_code" formatted="false">"恢复码"</string>
     <string name="security_recovery_code_for_restoring_public_information" formatted="false">"补齐资料的恢复码"</string>
     <string name="security_recovery_code_saved_and_confirmed_waiting_for_the_current" formatted="false">"恢复码已确认保存，等待当前管理端批准；可以重新打开此页查看。"</string>
+    <string name="security_recovery_code_saved_finish_creating_the_account" formatted="false">"恢复码已经保存过了，接着完成创建即可，不会生成新的恢复码。"</string>
+    <string name="security_recovery_code_shown_only_once" formatted="false">"恢复码 · 只显示这一次"</string>
     <string name="security_recovery_code_updated_the_previous_code_and_pending_recovery" formatted="false">"恢复码已更新，原恢复码和待处理恢复申请已作废。"</string>
     <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。"</string>
     <string name="security_recovery_rejected_new_code_invalid" formatted="false">"这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。"</string>
@@ -1431,12 +1371,13 @@
     <string name="security_return_to_account_creation_or_recovery_to_continue_the" formatted="false">"请回到创建或恢复流程继续原草稿"</string>
     <string name="security_returning_stops_this_wait_reject_the_old_request_on" formatted="false">"返回后停止这次等待；请在管理端拒绝旧请求，再生成新的配对码。"</string>
     <string name="security_save_the_new_recovery_code_first_then_ask_the" formatted="false">"先保存新的恢复码，再请当前管理端批准交接。当前管理端会被移除，不需要等待 48 小时。"</string>
-    <string name="security_save_the_recovery_code_offline_anyone_with_it_can" formatted="false">"请离线保存恢复码。任何拿到它的人都能申请接管管理权；不要发送给别人。"</string>
+    <string name="security_save_the_recovery_code_offline_anyone_with_it_can" formatted="false">"管理端丢了时，用它找回管理权。请离线保存，不要发给别人：拿到它的人都能申请接管。管理端和恢复码都丢了，就只能重建账户。"</string>
     <string name="security_saved_notify_managing_client" formatted="false">"我已保存，通知管理端"</string>
     <string name="security_saved_publish_replacement" formatted="false">"我已保存，发布换码"</string>
+    <string name="security_scan_qr_code" formatted="false">"扫描二维码"</string>
     <string name="security_security_state_may_be_out_of_date_connect_and" formatted="false">"安全状态可能过期，请联网后重新核实。"</string>
     <string name="security_server" formatted="false">"服务器"</string>
-    <string name="security_setup_token_optional_with_open_registration" formatted="false">"Setup token（开放注册可留空）"</string>
+    <string name="security_setup_token_if_required_by_the_server" formatted="false">"Setup token（服务器要求时）"</string>
     <string name="security_someone_is_requesting_management_takeover_with_a_recovery_code">"有人正在用恢复码申请接管管理权，%1$s 后生效。不是你本人就现在否决。"</string>
     <string name="security_start_over" formatted="false">"重新开始"</string>
     <string name="security_stopped_waiting_reject_the_old_request_on_the_managing" formatted="false">"已停止这次等待。请在管理端拒绝旧请求，再生成新的配对码。"</string>
@@ -1450,7 +1391,7 @@
     <string name="security_the_local_account_unfinished_registration_and_security_operations_will" formatted="false">"本机账户、未完成的注册和安全操作会被清除，需要重新配对或创建。服务器上的会话和档案不会被删除；结果未明的操作可能已经成功，请在管理端核实。"</string>
     <string name="security_the_managing_client_cannot_be_removed_directly_transfer_management" formatted="false">"管理端不能被普通删除，请先交接"</string>
     <string name="security_the_new_recovery_code_backup_is_unconfirmed_replace_the" formatted="false">"新恢复码尚未确认备份，请立即换码并离线保存。"</string>
-    <string name="security_the_original_creation_draft_is_preserved_continue_with_the" formatted="false">"原创建草稿已保留，继续同一个账户。恢复码不会再次显示；没有备份时，进入账户后立即换码。"</string>
+    <string name="security_the_original_device_identity_keys_and_history_are_kept_scan" formatted="false">"原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。"</string>
     <string name="security_the_original_device_identity_keys_and_history_are_preserved" formatted="false">"原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里，再核对 4 个图案完成加入。"</string>
     <string name="security_the_original_recovery_draft_is_preserved_the_new_recovery" formatted="false">"原恢复草稿已保留。新恢复码不会再次显示；未保存时仍可完成原恢复，进入账户后立即换码。"</string>
     <string name="security_the_page_is_paused_return_to_the_foreground_to" formatted="false">"页面已暂停，请回到前台继续安全操作"</string>
@@ -1458,6 +1399,7 @@
     <string name="security_the_public_key_may_already_be_published_abandoning_only" formatted="false">"接任公钥可能已经发布，放弃只清除本机准备，不会撤回管理端已看到的公钥。若已交接，本机仍会核实管理权并续期；请保留已保存的恢复码。"</string>
     <string name="security_the_security_operation_s_outcome_is_unverified_continue_the" formatted="false">"安全操作结果尚未核实，请先继续原操作；退出会删除唯一完成材料。"</string>
     <string name="security_the_server_does_not_recognize_this_device" formatted="false">"服务器不认识这台设备"</string>
+    <string name="security_the_unfinished_account_is_deleted_from_this_device" formatted="false">"这台设备上没建完的账户会被删除。之后可以重新创建，会得到新的恢复码。"</string>
     <string name="security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon" formatted="false">"配对草稿已过期，尚未发布，可明确放弃后重新开始"</string>
     <string name="security_the_unpublished_pairing_draft_was_canceled_or_its_candidate" formatted="false">"配对草稿已取消或候选改变，尚未发布，可明确放弃后重新开始"</string>
     <string name="security_this_browser_will_be_the_only_managing_client_clearing" formatted="false">"此浏览器将是唯一管理端。清理网站数据或换浏览器会丢失管理密钥；恢复码必须离线保存。日常建议用 App 管理。"</string>
@@ -1470,6 +1412,7 @@
     <string name="security_this_device_s_clock_is_behind_the_managing_client" formatted="false">"本机时间比管理端慢，操作会被拒绝。请校准系统时间和时区后再加入。"</string>
     <string name="security_this_page_and_the_server_or_pairing_device_use" formatted="false">"这个网页和服务器或发起配对的设备版本不同，请刷新页面更新后再试"</string>
     <string name="security_this_permanently_deletes_sessions_events_and_images_on_the" formatted="false">"将删除中继上的会话、事件和图片，无法撤销。不会删除电脑本地文件，也不会代替移除设备。"</string>
+    <string name="security_this_server_requires_a_setup_token" formatted="false">"这个服务器创建账户需要 setup token，请填写正确的 token 后重试。"</string>
     <string name="security_too_many_attempts_wait_a_minute_and_retry" formatted="false">"试得太频繁了，等一分钟再试"</string>
     <string name="security_transfer_management" formatted="false">"交接管理权"</string>
     <string name="security_transfer_result_unverified_continue_the_original_operation" formatted="false">"交接结果尚未核实，请继续原操作。"</string>
@@ -1483,11 +1426,9 @@
     <string name="security_waiting_for_the_new_device_to_enter_the_pairing" formatted="false">"等待新设备输入配对码…"</string>
     <string name="security_waiting_for_the_successor_device_to_generate_and_save" formatted="false">"等待接任设备生成并保存恢复码"</string>
     <string name="session_abandon_fork" formatted="false">"放弃上次的分叉"</string>
-    <string name="session_android_collapse_title">"收起%1$s"</string>
     <string name="session_android_compacted_usage">"上下文已压缩 · %2$s%% → %1$s%%"</string>
     <string name="session_android_fork_connected" formatted="false">"连上服务器后可用"</string>
     <string name="session_android_interrupted_by">"已中断（%1$s）"</string>
-    <string name="session_android_thinking" formatted="false">"思考过程"</string>
     <string name="session_approval_resolved" formatted="false">"这条审批已经处理了。"</string>
     <string name="session_auto_title_hint" formatted="false">"留空保存会恢复自动标题"</string>
     <string name="session_back_task" formatted="false">"返回任务"</string>
@@ -1500,21 +1441,19 @@
     <string name="session_context" formatted="false">"上下文占用"</string>
     <string name="session_context_tokens">"上下文占用 %2$s / %1$s"</string>
     <string name="session_context_used">"已用 %1$d%%"</string>
-    <string name="session_effort_locked" formatted="false">"运行中不能换推理强度"</string>
     <string name="session_end" formatted="false">"结束"</string>
     <string name="session_end_action" formatted="false">"结束会话…"</string>
     <string name="session_end_note">"%2$s 上的 %1$s 会被关掉，聊天记录保留，之后可以恢复。"</string>
     <string name="session_end_title" formatted="false">"结束这个会话？"</string>
     <string name="session_ended" formatted="false">"会话已结束"</string>
     <string name="session_ended_at">"%1$s 结束"</string>
-    <string name="session_ended_message_failed" formatted="false">"有一条消息没发出去：会话已结束"</string>
     <string name="session_fork" formatted="false">"分叉会话"</string>
     <string name="session_fork_after_pending" formatted="false">"处理完等待事项后可用"</string>
     <string name="session_fork_after_turn" formatted="false">"这一轮结束后可用"</string>
     <string name="session_fork_expired" formatted="false">"不确定上次有没有分叉出新会话，它已过期，不会再重发。请先看看会话列表"</string>
     <string name="session_fork_failed">"没能分叉：%1$s"</string>
     <string name="session_fork_unknown" formatted="false">"上次的分叉结果不确定。再点会重发同一个请求，电脑收到过就不会再分叉一次"</string>
-    <string name="session_forked_from">"%2$s 分叉自%1$s"</string>
+    <string name="session_forked_from">"%2$s · 分叉自「%1$s」"</string>
     <string name="session_forking" formatted="false">"正在分叉…"</string>
     <string name="session_go_terminal" formatted="false">"去终端"</string>
     <plurals name="session_history_unavailable">
@@ -1536,11 +1475,11 @@
     <string name="session_load_earlier_messages" formatted="false">"查看更早的消息"</string>
     <string name="session_loading_earlier" formatted="false">"正在读取更早的记录…"</string>
     <string name="session_max_effort">"最高 %1$s"</string>
-    <string name="session_mode_changed">"模式切换到 %1$s"</string>
-    <string name="session_mode_changed_by">"%1$s 将模式切到 %2$s"</string>
-    <string name="session_model_changed">"切换到 %1$s"</string>
-    <string name="session_model_changed_by">"%1$s 将模型切到 %2$s"</string>
-    <string name="session_model_locked" formatted="false">"运行中不能换模型，新建会话时可选"</string>
+    <string name="session_mode_changed">"审批模式切换到「%1$s」"</string>
+    <string name="session_mode_changed_by">"%1$s 把审批模式切到「%2$s」"</string>
+    <string name="session_model_changed">"模型切换到 %1$s"</string>
+    <string name="session_model_changed_by">"%1$s 把模型切到 %2$s"</string>
+    <string name="session_model_locked" formatted="false">"模型和推理强度在新建会话时选，运行中不能换"</string>
     <string name="session_model_switch_failed">"没能切到 %1$s：%2$s"</string>
     <string name="session_models_failed">"没能读取模型列表：%1$s"</string>
     <string name="session_more_context">"更多，上下文占用 %1$d%%"</string>
@@ -1574,7 +1513,6 @@
     <string name="session_settings" formatted="false">"会话设置"</string>
     <string name="session_skeleton" formatted="false">"内容过大，请在终端查看/回答"</string>
     <string name="session_split" formatted="false">"并排"</string>
-    <string name="session_starting_agent">"正在 %2$s 上启动 %1$s…"</string>
     <string name="session_switch_after_turn" formatted="false">"这一轮在运行，结束后才能切换模型和推理强度"</string>
     <string name="session_switch_connected" formatted="false">"和服务器断线了，连上后才能切换"</string>
     <string name="session_switch_idle" formatted="false">"只在空闲时能切换，只改当前会话"</string>
@@ -1600,22 +1538,17 @@
     <string name="session_view" formatted="false">"视图"</string>
     <string name="settings_about" formatted="false">"关于"</string>
     <string name="settings_account_quota" formatted="false">"账户额度"</string>
-    <string name="settings_account_security_title" formatted="false">"账户安全"</string>
     <string name="settings_add_device_footer_hint">"要添加电脑或客户端，在管理端（%1$s）上打开「设置 › 添加设备」。"</string>
     <string name="settings_add_device_item" formatted="false">"添加设备"</string>
     <string name="settings_add_first_computer" formatted="false">"添加第一台电脑"</string>
     <string name="settings_added" formatted="false">"添加于"</string>
     <string name="settings_android_allow_in_settings" formatted="false">"去允许"</string>
     <string name="settings_android_allow_remote_agent_to_install_apps_in_system_settings_then" formatted="false">"先在系统设置里允许 remote-agent 安装应用，回来后继续。"</string>
-    <string name="settings_android_allow_the_original_computer_to_resume_value1_s_retained_sessions">"允许原电脑接续 %1$s 的保留会话和图片。旧身份仍然撤销；请在原电脑上输入配对码。"</string>
     <string name="settings_android_already_on_the_latest_published_version" formatted="false">"已是最新发布版本"</string>
-    <string name="settings_android_attachment_storage_this_phone" formatted="false">"附件存储 · 这台手机"</string>
     <string name="settings_android_cannot_connect_to_the_release_address" formatted="false">"连不上发布地址"</string>
     <string name="settings_android_cannot_open_the_system_installer" formatted="false">"打不开系统的安装器。"</string>
     <string name="settings_android_checking_for_updates" formatted="false">"正在检查更新…"</string>
-    <string name="settings_android_clean_up_reclaimable_images" formatted="false">"清理可回收图片？"</string>
     <string name="settings_android_code_paths_commands_and_terminal" formatted="false">"代码、路径、命令和终端"</string>
-    <string name="settings_android_compare_these_4_patterns_on_the_new_device_and_confirm" formatted="false">"请在新设备上核对这 4 个图案，并点确认。确认后才能加入；可以离开本页等待。"</string>
     <string name="settings_android_core_libraries_bsd_3_clause" formatted="false">"核心库 · BSD-3-Clause"</string>
     <string name="settings_android_core_protobuf_encoding" formatted="false">"共享核心的 Protobuf 编解码"</string>
     <string name="settings_android_could_not_check_for_updates_value1">"没能检查更新：%1$s"</string>
@@ -1639,47 +1572,30 @@
     <string name="settings_android_invalid_release_information_format" formatted="false">"发布信息格式不对"</string>
     <string name="settings_android_later" formatted="false">"以后再说"</string>
     <string name="settings_android_latin_text_and_numbers_in_the_interface" formatted="false">"界面中的西文和数字"</string>
-    <string name="settings_android_new_computer" formatted="false">"新电脑"</string>
-    <string name="settings_android_new_device" formatted="false">"新设备"</string>
-    <string name="settings_android_new_device_joined" formatted="false">"设备已加入"</string>
     <string name="settings_android_new_version_value1">"新版本 %1$s"</string>
     <string name="settings_android_new_version_value1_available">"有新版本 %1$s"</string>
     <string name="settings_android_open_source_licenses" formatted="false">"开源许可"</string>
-    <string name="settings_android_pairing_qr_code" formatted="false">"配对二维码"</string>
     <string name="settings_android_pending_and_unconfirmed_attachments" formatted="false">"待发和待确认附件"</string>
     <string name="settings_android_recovery_code_qr_code" formatted="false">"恢复码二维码"</string>
     <string name="settings_android_release_information_is_missing_value1">"发布信息缺少 %1$s"</string>
     <string name="settings_android_release_protocol_is_not_a_number" formatted="false">"发布信息的 protocol 不是数字"</string>
     <string name="settings_android_release_size_is_not_a_number" formatted="false">"发布信息的 size 不是数字"</string>
     <string name="settings_android_release_versioncode_is_not_a_number" formatted="false">"发布信息的 versionCode 不是数字"</string>
-    <string name="settings_android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced" formatted="false">"清除可回收原图和缓存，尚未同步的大图会只显示预览。排队和当前执行中的原图、会话历史保留。"</string>
-    <string name="settings_android_requests_to_join" formatted="false">" 请求加入"</string>
     <string name="settings_android_sarasa_fixed_sc_symbol_subset" formatted="false">"Sarasa Fixed SC（符号子集）"</string>
-    <string name="settings_android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending" formatted="false">"会话这么久没有任何活动（没在运行、没有待处理、终端里没人输入）就自动结束，随时可以恢复，聊天记录都在。"</string>
     <string name="settings_android_terminal_symbols" formatted="false">"终端里的符号"</string>
     <string name="settings_android_the_downloaded_file_is_not_an_installation_package" formatted="false">"下载的文件不是安装包"</string>
     <string name="settings_android_the_downloaded_package_does_not_match_the_release_information" formatted="false">"下载的安装包和发布信息不一致"</string>
     <string name="settings_android_the_downloaded_package_is_not_remote_agent" formatted="false">"下载的安装包不是 remote-agent"</string>
-    <string name="settings_android_the_phone_clock_is_ahead_of_the_server_remote_control" formatted="false">"手机时钟比服务器快，远程控制暂停。请在系统设置里校准时间。"</string>
     <string name="settings_android_the_system_could_not_install_this_package" formatted="false">"系统没能安装这个包。"</string>
     <string name="settings_android_the_system_will_confirm_installation_after_downloading_the_first_time" formatted="false">"下载后由系统确认安装。第一次会请你允许 remote-agent 安装应用。"</string>
     <string name="settings_android_this_computer_is_outside_the_current_trusted_directory_check_the" formatted="false">"这台电脑不在当前可信目录中，撤销状态以回执为准"</string>
     <string name="settings_android_this_release_changes_the_protocol_after_installing_also_update_remote" formatted="false">"这一版换了协议版本：装好后，电脑上的 remote-agent 也要升级才能继续用。"</string>
-    <string name="settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained" formatted="false">"已移除的电脑要接续原会话，请从那台电脑的保留档案进入“重新加入并接续会话”。"</string>
-    <string name="settings_android_unknown" formatted="false">"未知"</string>
     <string name="settings_android_update" formatted="false">"更新"</string>
-    <string name="settings_android_value1_approval_mode">"%1$s · 审批模式"</string>
-    <string name="settings_android_value1_default_model_for_new_sessions">"%1$s · 新会话默认模型"</string>
-    <string name="settings_android_value1_is_offline_connect_to_read_and_edit_new_session">"%1$s 不在线，连上后才能读取和修改新会话默认设置"</string>
     <string name="settings_android_version" formatted="false">"版本"</string>
     <string name="settings_android_viewing_cache" formatted="false">"查看缓存"</string>
-    <string name="settings_android_waiting_for_a_new_device" formatted="false">"等待新设备…"</string>
-    <string name="settings_android_waiting_for_the_new_device_to_confirm" formatted="false">"等新设备确认图案…"</string>
     <string name="settings_appearance" formatted="false">"外观"</string>
     <string name="settings_approval_timeout" formatted="false">"审批超时"</string>
     <string name="settings_attachment_storage" formatted="false">"附件存储"</string>
-    <string name="settings_attachments_are_stored_on_this_computer_session_files_remain" formatted="false">"附件存在这台电脑上。会话使用过的文件保留到会话结束；正在发送和执行中用到的图片不会被清理。预览缓存最多 150 MiB，自动回收。"</string>
-    <string name="settings_automatically_end_idle_sessions" formatted="false">"空闲自动结束会话"</string>
     <string name="settings_can_clear">"可清理 %1$s"</string>
     <string name="settings_can_free">"可释放 %1$s"</string>
     <string name="settings_cannot_sign_in_to_the_relay_right_now" formatted="false">"暂时无法登录中继"</string>
@@ -1689,24 +1605,18 @@
     <string name="settings_clear_settings" formatted="false">"清理"</string>
     <string name="settings_clears_reclaimable_originals_previews_and_unsynced_large_image_cache" formatted="false">"清除可回收原图、预览和待同步的大图缓存。排队与当前执行中的原图、会话文件和历史保留；尚未同步的大图会只显示预览。"</string>
     <string name="settings_cli_disabled" formatted="false">"已停用"</string>
-    <string name="settings_cli_disabled_explanation" formatted="false">"停用后不出现在这台电脑的新任务、新定时、额度和用量与速度里；停用前已创建的会话和历史照常可用。"</string>
     <string name="settings_cli_enable_on_computer" formatted="false">"在此电脑启用"</string>
     <string name="settings_cli_installed_version" formatted="false">"已安装版本"</string>
     <string name="settings_cli_new_project_defaults_footer" formatted="false">"新项目首次创建会话时采用；已有项目保留各自上次使用的模型与模式。"</string>
     <string name="settings_cli_sheet_effort" formatted="false">"推理强度"</string>
     <string name="settings_cli_sheet_mode" formatted="false">"审批模式"</string>
     <string name="settings_cli_sheet_model" formatted="false">"模型"</string>
-    <string name="settings_cli_switches_a11y_locked">"%1$s，版本 %2$s，已开启，不可关闭：至少保留一个启用"</string>
-    <string name="settings_cli_switches_a11y_row">"%1$s，版本 %3$s，%2$s"</string>
     <string name="settings_cli_switches_conflict" formatted="false">"另一台客户端刚刚修改了启用的 CLI，已同步为最新状态"</string>
     <string name="settings_cli_switches_footer" formatted="false">"停用的 CLI 不出现在新任务、新定时、额度和用量与速度里；已有会话和历史照常可用。"</string>
     <string name="settings_cli_switches_keep_one" formatted="false">"至少保留一个启用"</string>
     <string name="settings_cli_switches_lease_expired_footer" formatted="false">"远程控制已暂停，在管理端续期后可修改。"</string>
     <string name="settings_cli_switches_offline_reason">"%1$s 未连接，显示的是上次的状态"</string>
-    <string name="settings_cli_switches_state_off" formatted="false">"已停用"</string>
-    <string name="settings_cli_switches_state_on" formatted="false">"已开启"</string>
     <string name="settings_cli_switches_update_error">"没能更新启用的 CLI：%1$s"</string>
-    <string name="settings_cli_unverified_badge" formatted="false">"版本未验证"</string>
     <string name="settings_cli_unverified_short" formatted="false">"未验证"</string>
     <string name="settings_client_name" formatted="false">"客户端名称"</string>
     <string name="settings_clients_add_client" formatted="false">"添加新客户端"</string>
@@ -1739,7 +1649,6 @@
     <string name="settings_enable" formatted="false">"开启"</string>
     <string name="settings_enable_security_notifications" formatted="false">"开启"</string>
     <string name="settings_exit_and_delete_local_keys" formatted="false">"退出并删除本机密钥…"</string>
-    <string name="settings_follow_configuration">"跟随 %1$s 配置"</string>
     <string name="settings_header_subtitle_pair">"%1$s · %2$s"</string>
     <string name="settings_how_to_enable" formatted="false">"怎么打开"</string>
     <string name="settings_idle_close_off" formatted="false">"关闭"</string>
@@ -1748,7 +1657,7 @@
     <string name="settings_ios_unsure_whether_the_computer_saved_this_change_reload_to" formatted="false">"不确定电脑有没有保存这次修改，重新读取后以电脑上的为准"</string>
     <string name="settings_iphone_push_help" formatted="false">"iPhone 要先「添加到主屏幕」，从主屏幕打开才能收推送：在 Safari 里点分享按钮，选「添加到主屏幕」，再从主屏幕上的图标打开。"</string>
     <string name="settings_last_used" formatted="false">"上次使用"</string>
-    <string name="settings_less_than_0_1_mib" formatted="false">"不到 0.1 MiB"</string>
+    <string name="settings_less_than_0_1_mib" formatted="false">"不到 0.1 MB"</string>
     <string name="settings_licenses_view_full" formatted="false">"查看全文"</string>
     <string name="settings_licenses_web_fonts_title" formatted="false">"字体"</string>
     <string name="settings_licenses_web_icons_title" formatted="false">"图标"</string>
@@ -1763,9 +1672,8 @@
     <string name="settings_machine_sub_version_mismatch_client" formatted="false">"协议版本不一致，需更新此应用"</string>
     <string name="settings_managing_client" formatted="false">"管理端"</string>
     <string name="settings_name" formatted="false">"名称"</string>
-    <string name="settings_names_sync_encrypted_the_server_cannot_read_them_leave" formatted="false">"名称加密后同步，服务器看不到。留空就用默认名称。"</string>
+    <string name="settings_names_sync_encrypted" formatted="false">"名称加密后同步，服务器看不到"</string>
     <string name="settings_new_project_defaults" formatted="false">"新项目默认设置"</string>
-    <string name="settings_new_project_defaults_settings">"新项目默认设置 · %1$s"</string>
     <string name="settings_no_computers_yet" formatted="false">"还没有电脑"</string>
     <string name="settings_no_record" formatted="false">"没有记录"</string>
     <string name="settings_nothing_to_clear" formatted="false">"没有可清理的"</string>
@@ -1811,6 +1719,7 @@
     <string name="settings_running_send_steer" formatted="false">"插入这一轮"</string>
     <string name="settings_runs_on" formatted="false">"运行在"</string>
     <string name="settings_save_error">"没能保存：%1$s"</string>
+    <string name="settings_saving_blank_uses_the_default_name" formatted="false">"留空保存会用默认名称"</string>
     <string name="settings_scheduled_task_results" formatted="false">"定时任务结果"</string>
     <string name="settings_section_account_and_devices" formatted="false">"账户与设备"</string>
     <string name="settings_section_coding_clis" formatted="false">"编程 CLI"</string>
@@ -1835,7 +1744,6 @@
     <string name="settings_storage_legend_preview" formatted="false">"预览缓存"</string>
     <string name="settings_storage_legend_reserve" formatted="false">"应急预留"</string>
     <string name="settings_storage_legend_uploaded" formatted="false">"上传附件"</string>
-    <string name="settings_storage_limit" formatted="false">"空间上限"</string>
     <string name="settings_storage_limit_headline">"上限 %1$s"</string>
     <string name="settings_storage_limit_row" formatted="false">"存储上限"</string>
     <string name="settings_storage_page_footer" formatted="false">"附件保存在这台电脑上；清理只释放可回收原图与预览缓存，进行中会话引用的文件保留。"</string>
@@ -1853,10 +1761,8 @@
     <string name="settings_this_device_was_removed_from_the_account" formatted="false">"本机已被移出账户"</string>
     <string name="settings_timeout_footer" formatted="false">"超时未处理的审批请求会自动拒绝。"</string>
     <string name="settings_times_are_shown_in_beijing_time_quotas_belong_to" formatted="false">"时间按北京时间显示。额度属于 CLI 登录账户，该账户的其他使用也可能计入。"</string>
-    <string name="settings_unanswered_approvals_are_denied_after_this_time" formatted="false">"没人处理的审批过了这个时间就拒绝。"</string>
     <string name="settings_unfinished_pairing" formatted="false">"未完成的配对"</string>
     <string name="settings_unnamed" formatted="false">"未命名"</string>
-    <string name="settings_unverified" formatted="false">"未验证 · "</string>
     <string name="settings_up_to_date" formatted="false">"已是最新版本"</string>
     <string name="settings_uploaded_images_and_files" formatted="false">"上传的图片和文件"</string>
     <string name="settings_uploading">"正在上传 %1$s"</string>
@@ -1913,7 +1819,7 @@
     <string name="shared_file_reason_disk_full" formatted="false">"手机空间不足"</string>
     <string name="shared_file_reason_unknown" formatted="false">"未知原因"</string>
     <string name="shared_file_storage_received_files" formatted="false">"收到的文件"</string>
-    <string name="shared_file_subtitle_cleaned" formatted="false">"会话已结束，文件已清理"</string>
+    <string name="shared_file_subtitle_cleaned" formatted="false">"文件已不在电脑上"</string>
     <string name="shared_file_subtitle_downloading">"%1$s / %2$s"</string>
     <string name="shared_file_subtitle_downloading_eta">"%1$s / %3$s · 约 %2$s"</string>
     <string name="shared_file_subtitle_failed">"没下载下来，%1$s"</string>
@@ -2014,7 +1920,6 @@
     <string name="time_weekday_wed">"周三"</string>
     <string name="time_year_month_group">"%2$d 年 %1$d 月"</string>
     <string name="time_yesterday" formatted="false">"昨天"</string>
-    <string name="tools_android_background_label">"%1$s（后台）"</string>
     <string name="tools_android_collapsed" formatted="false">"已收起"</string>
     <string name="tools_android_edit" formatted="false">"编辑"</string>
     <string name="tools_background" formatted="false">"后台运行"</string>

@@ -28,43 +28,10 @@
     }
   },
   {
-    "key": "settings.android_allow_the_original_computer_to_resume_value1_s_retained_sessions",
-    "zh-CN": "允许原电脑接续 {value1} 的保留会话和图片。旧身份仍然撤销；请在原电脑上输入配对码。",
-    "en": "Allow the original computer to resume {value1}'s retained sessions and images. The old identity remains revoked. Enter the pairing code on the original computer.",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：界面字段或用户/CLI 原文，保留变量内容，仅翻译完整句外壳。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {
-      "value1": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_already_on_the_latest_published_version",
     "zh-CN": "已是最新发布版本",
     "en": "Already on the latest published version",
     "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_attachment_storage_this_phone",
-    "zh-CN": "附件存储 · 这台手机",
-    "en": "Attachment storage · This phone",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -117,37 +84,9 @@
     }
   },
   {
-    "key": "settings.android_clean_up_reclaimable_images",
-    "zh-CN": "清理可回收图片？",
-    "en": "Clean up reclaimable images?",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_code_paths_commands_and_terminal",
     "zh-CN": "代码、路径、命令和终端",
     "en": "Code, paths, commands, and terminal",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_compare_these_4_patterns_on_the_new_device_and_confirm",
-    "zh-CN": "请在新设备上核对这 4 个图案，并点确认。确认后才能加入；可以离开本页等待。",
-    "en": "Compare these 4 patterns on the new device and confirm there. It can join after confirmation. You can leave this page while waiting.",
     "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -300,7 +239,7 @@
     "key": "settings.android_download_and_install_value1",
     "zh-CN": "下载并安装（{value1}）",
     "en": "Download and install ({value1})",
-    "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：已格式化的文件大小（MiB/GiB 等）。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：已格式化的文件大小（MB/GB 等）。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {
       "value1": {
         "type": "string",
@@ -368,7 +307,7 @@
     "key": "settings.android_downloading_value1_value2",
     "zh-CN": "正在下载 {value1} / {value2}",
     "en": "Downloading {value1} / {value2}",
-    "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：已格式化的文件大小（MiB/GiB 等）；value2：已格式化的文件大小（MiB/GiB 等）。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：已格式化的文件大小（MB/GB 等）；value2：已格式化的文件大小（MB/GB 等）。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {
       "value1": {
         "type": "string",
@@ -532,48 +471,6 @@
     }
   },
   {
-    "key": "settings.android_new_computer",
-    "zh-CN": "新电脑",
-    "en": "New computer",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_new_device",
-    "zh-CN": "新设备",
-    "en": "New device",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_new_device_joined",
-    "zh-CN": "设备已加入",
-    "en": "New device joined",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_new_version_value1",
     "zh-CN": "新版本 {value1}",
     "en": "New version {value1}",
@@ -636,20 +533,6 @@
     "key": "settings.android_open_source_licenses",
     "zh-CN": "开源许可",
     "en": "Open source licenses",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_pairing_qr_code",
-    "zh-CN": "配对二维码",
-    "en": "Pairing QR code",
     "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -750,51 +633,9 @@
     }
   },
   {
-    "key": "settings.android_remove_reclaimable_originals_and_cache_large_images_not_yet_synced",
-    "zh-CN": "清除可回收原图和缓存，尚未同步的大图会只显示预览。排队和当前执行中的原图、会话历史保留。",
-    "en": "Remove reclaimable originals and cache. Large images not yet synced will show previews only. Originals queued or in use, and session history, are kept.",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_requests_to_join",
-    "zh-CN": " 请求加入",
-    "en": " requests to join",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_sarasa_fixed_sc_symbol_subset",
     "zh-CN": "Sarasa Fixed SC（符号子集）",
     "en": "Sarasa Fixed SC (symbol subset)",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_sessions_end_automatically_after_prolonged_inactivity_not_running_no_pending",
-    "zh-CN": "会话这么久没有任何活动（没在运行、没有待处理、终端里没人输入）就自动结束，随时可以恢复，聊天记录都在。",
-    "en": "Sessions end automatically after prolonged inactivity (not running, no pending actions, and no terminal input). You can resume at any time; chat history is kept.",
     "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -862,20 +703,6 @@
     }
   },
   {
-    "key": "settings.android_the_phone_clock_is_ahead_of_the_server_remote_control",
-    "zh-CN": "手机时钟比服务器快，远程控制暂停。请在系统设置里校准时间。",
-    "en": "The phone clock is ahead of the server. Remote control is paused. Correct the time in system settings.",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_the_system_could_not_install_this_package",
     "zh-CN": "系统没能安装这个包。",
     "en": "The system could not install this package.",
@@ -932,96 +759,11 @@
     }
   },
   {
-    "key": "settings.android_to_resume_a_removed_computer_s_sessions_open_its_retained",
-    "zh-CN": "已移除的电脑要接续原会话，请从那台电脑的保留档案进入“重新加入并接续会话”。",
-    "en": "To resume a removed computer's sessions, open its retained archive and choose “Rejoin and resume sessions”.",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_unknown",
-    "zh-CN": "未知",
-    "en": "Unknown",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_update",
     "zh-CN": "更新",
     "en": "Update",
     "notes": "Android Update 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_value1_approval_mode",
-    "zh-CN": "{value1} · 审批模式",
-    "en": "{value1} · Approval mode",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：CLI 产品名，不翻译产品标识。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {
-      "value1": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_value1_default_model_for_new_sessions",
-    "zh-CN": "{value1} · 新会话默认模型",
-    "en": "{value1} · Default model for new sessions",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：CLI 产品名，不翻译产品标识。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {
-      "value1": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_value1_is_offline_connect_to_read_and_edit_new_session",
-    "zh-CN": "{value1} 不在线，连上后才能读取和修改新会话默认设置",
-    "en": "{value1} is offline. Connect to read and edit new-session defaults",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。value1：界面字段或用户/CLI 原文，保留变量内容，仅翻译完整句外壳。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {
-      "value1": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
     "platforms": [
       "android"
     ],
@@ -1059,34 +801,6 @@
     }
   },
   {
-    "key": "settings.android_waiting_for_a_new_device",
-    "zh-CN": "等待新设备…",
-    "en": "Waiting for a new device…",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_waiting_for_the_new_device_to_confirm",
-    "zh-CN": "等新设备确认图案…",
-    "en": "Waiting for the new device to confirm…",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.computer",
     "zh-CN": "电脑",
     "en": "Computer",
@@ -1103,52 +817,10 @@
     }
   },
   {
-    "key": "settings.default_approval_mode",
-    "zh-CN": "默认审批模式",
-    "en": "Default approval mode",
-    "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at",
     "zh-CN": "等你处理的审批、提问和计划排在「会话」页最上面",
     "en": "Approvals, questions, and plans waiting for you appear at the top of Sessions",
     "notes": "iOS NotificationsScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_clear_reclaimable_images",
-    "zh-CN": "清理可回收图片？",
-    "en": "Clear reclaimable images?",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images",
-    "zh-CN": "清除可回收原图和缓存，尚未同步的大图会只显示预览。排队和当前执行中的原图、会话历史保留。",
-    "en": "Clears reclaimable originals and cache. Unsynced full-size images will show only previews. Originals queued or used in the current run, and session history, are retained.",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -1173,44 +845,11 @@
     }
   },
   {
-    "key": "settings.ios_connect_to_the_server_to_read_and_edit_new",
-    "zh-CN": "连上服务器后才能读取和修改新会话默认设置",
-    "en": "Connect to the server to read and edit new-session defaults",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.ios_copy_device_id",
     "zh-CN": "复制设备 ID",
     "en": "Copy device ID",
     "notes": "iOS SettingsShared.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_default_model_for_new_sessions",
-    "zh-CN": "{value} · 新会话默认模型",
-    "en": "{value} · Default model for new sessions",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 agentName(agent)；用户内容和系统/CLI 原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
     "platforms": [
       "ios"
     ],
@@ -1252,20 +891,6 @@
     "zh-CN": "字体用的是系统自带的 SF Pro、苹方和 SF Mono，App 里没有打包字体。",
     "en": "Fonts use the system’s SF Pro, PingFang, and SF Mono. No fonts are bundled in the app.",
     "notes": "iOS LicensesScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_for_unverified_versions_run_remote_agent_doctor_on_the",
-    "zh-CN": "未验证的版本请在电脑上运行 remote-agent doctor",
-    "en": "For unverified versions, run remote-agent doctor on the computer",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -1318,31 +943,14 @@
     }
   },
   {
-    "key": "settings.ios_is_offline_connect_to_read_and_edit_new_session",
-    "zh-CN": "{value} 不在线，连上后才能读取和修改新会话默认设置",
-    "en": "{value} is offline. Connect to read and edit new-session defaults.",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 name；用户内容和系统/CLI 原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_leave_blank_for_the_default_name",
-    "zh-CN": "留空就用默认名称",
-    "en": "Leave blank for the default name",
-    "notes": "iOS ClientScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "key": "settings.saving_blank_uses_the_default_name",
+    "zh-CN": "留空保存会用默认名称",
+    "en": "Saving blank uses the default name",
+    "notes": "改「客户端名称」对话框里，输入框下面的一行小字说明；和 session.auto_title_hint、schedule.saving_blank_uses_the_message_s_first_sentence 同一种句式。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -1507,34 +1115,6 @@
     }
   },
   {
-    "key": "settings.ios_saving",
-    "zh-CN": "正在保存…",
-    "en": "Saving…",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_sessions_end_automatically_after_this_much_inactivity_not_running",
-    "zh-CN": "会话这么久没有任何活动（没在运行、没有待处理、终端里没人输入）就自动结束，随时可以恢复，聊天记录都在。",
-    "en": "Sessions end automatically after this much inactivity (not running, nothing pending, no terminal input). Resume anytime; chat history is preserved.",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.ios_support_and_feedback",
     "zh-CN": "支持与反馈",
     "en": "Support and feedback",
@@ -1609,20 +1189,6 @@
     "zh-CN": "种类",
     "en": "Type",
     "notes": "iOS ClientScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_unknown",
-    "zh-CN": "未知",
-    "en": "Unknown",
-    "notes": "iOS MachineScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -2303,10 +1869,10 @@
     }
   },
   {
-    "key": "settings.names_sync_encrypted_the_server_cannot_read_them_leave",
-    "zh-CN": "名称加密后同步，服务器看不到。留空就用默认名称。",
-    "en": "Names sync encrypted; the server cannot read them. Leave blank for the default name.",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "key": "settings.names_sync_encrypted",
+    "zh-CN": "名称加密后同步，服务器看不到",
+    "en": "Names sync encrypted; the server cannot read them",
+    "notes": "这台设备自己的客户端详情页，卡片下面的一行小字说明。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -2543,38 +2109,6 @@
     }
   },
   {
-    "key": "settings.unanswered_approvals_are_denied_after_this_time",
-    "zh-CN": "没人处理的审批过了这个时间就拒绝。",
-    "en": "Unanswered approvals are denied after this time",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.automatically_end_idle_sessions",
-    "zh-CN": "空闲自动结束会话",
-    "en": "End idle sessions",
-    "notes": "Settings 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.default",
     "zh-CN": "（默认）",
     "en": " (default)",
@@ -2595,43 +2129,6 @@
     "zh-CN": "会话这么久没有任何活动（没在运行、没有待处理、终端里没人输入）就自动结束，随时可以恢复，聊天记录都在。",
     "en": "Sessions end automatically after this much inactivity (not running, nothing pending, no terminal input). Resume anytime; chat history is preserved.",
     "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.follow_configuration",
-    "zh-CN": "跟随 {value} 配置",
-    "en": "Follow {value} configuration",
-    "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：value = agentName(a)；名称、日期和诊断原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.unverified",
-    "zh-CN": "未验证 · ",
-    "en": "Unverified · ",
-    "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -2676,27 +2173,6 @@
     }
   },
   {
-    "key": "settings.new_project_defaults_settings",
-    "zh-CN": "新项目默认设置 · {value}",
-    "en": "New project defaults · {value}",
-    "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：value = agentName(a)；名称、日期和诊断原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.light",
     "zh-CN": "亮色",
     "en": "Light",
@@ -2730,8 +2206,8 @@
   },
   {
     "key": "settings.less_than_0_1_mib",
-    "zh-CN": "不到 0.1 MiB",
-    "en": "Less than 0.1 MiB",
+    "zh-CN": "不到 0.1 MB",
+    "en": "Less than 0.1 MB",
     "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -2819,22 +2295,6 @@
     }
   },
   {
-    "key": "settings.storage_limit",
-    "zh-CN": "空间上限",
-    "en": "Storage limit",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.preview_cache",
     "zh-CN": "预览缓存",
     "en": "Preview cache",
@@ -2876,22 +2336,6 @@
     "zh-CN": "没有可清理的",
     "en": "Nothing to clear",
     "notes": "Settings 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.attachments_are_stored_on_this_computer_session_files_remain",
-    "zh-CN": "附件存在这台电脑上。会话使用过的文件保留到会话结束；正在发送和执行中用到的图片不会被清理。预览缓存最多 150 MiB，自动回收。",
-    "en": "Attachments are stored on this computer. Session files remain until the session ends; images being sent or used in execution are not cleared. The preview cache is limited to 150 MiB and reclaimed automatically.",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -3275,88 +2719,6 @@
       "web",
       "android",
       "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.cli_switches_a11y_locked",
-    "zh-CN": "{name}，版本 {version}，已开启，不可关闭：至少保留一个启用",
-    "en": "{name}, version {version}, on, locked: keep at least one on",
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "Codex"
-      },
-      "version": {
-        "type": "string",
-        "example": "0.163.0"
-      }
-    },
-    "notes": "最后一个启用 CLI 开关锁定时读屏播报文本。",
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.cli_switches_a11y_row",
-    "zh-CN": "{name}，版本 {version}，{state}",
-    "en": "{name}, version {version}, {state}",
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "Claude Code"
-      },
-      "version": {
-        "type": "string",
-        "example": "2.4.12"
-      },
-      "state": {
-        "type": "string",
-        "example": "已开启"
-      }
-    },
-    "notes": "可切换 CLI 开关整行无障碍读屏文本。",
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.cli_switches_state_on",
-    "zh-CN": "已开启",
-    "en": "on",
-    "params": {},
-    "notes": "读屏开关开启态短词。",
-    "platforms": [
-      "web",
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.cli_switches_state_off",
-    "zh-CN": "已停用",
-    "en": "off",
-    "params": {},
-    "notes": "读屏开关停用态短词。",
-    "platforms": [
-      "web",
-      "android"
     ],
     "status": {
       "zh-CN": "source",
@@ -3861,22 +3223,6 @@
     "zh-CN": "右侧是上次使用的时间。",
     "en": "The time shown is when each client was last used.",
     "notes": "纯「客户端」二级页底部说明，明确电脑已收在设置首页。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.account_security_title",
-    "zh-CN": "账户安全",
-    "en": "Account security",
-    "notes": "设置页行名与账户安全二级页标题。",
     "params": {},
     "platforms": [
       "web",
@@ -4434,22 +3780,6 @@
     }
   },
   {
-    "key": "settings.cli_unverified_badge",
-    "zh-CN": "版本未验证",
-    "en": "Unverified",
-    "notes": "电脑页 CLI 行副标题中的未验证橙色前缀。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.cli_sheet_model",
     "zh-CN": "模型",
     "en": "Model",
@@ -4502,22 +3832,6 @@
     "zh-CN": "新项目首次创建会话时采用；已有项目保留各自上次使用的模型与模式。",
     "en": "Used when a new project starts its first session; existing projects keep their last model and mode.",
     "notes": "CLI 设置弹层下卡组脚说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.cli_disabled_explanation",
-    "zh-CN": "停用后不出现在这台电脑的新任务、新定时、额度和用量与速度里；停用前已创建的会话和历史照常可用。",
-    "en": "When disabled, hidden from new tasks, schedules, quota, and usage & speed; earlier sessions and history stay available.",
-    "notes": "CLI 在弹层中被停用后替代默认设置卡片的解释文字。",
     "params": {},
     "platforms": [
       "web",

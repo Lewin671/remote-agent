@@ -123,7 +123,7 @@
   },
   {
     "key": "quota.warning",
-    "zh-CN": "{name} · {window}额度即将用尽，不会自动切换 CLI 或模型",
+    "zh-CN": "{name}（{window}）额度即将用尽，不会自动切换 CLI 或模型",
     "en": "{name} · {window} quota is nearly exhausted. CLI and model will not switch automatically.",
     "notes": "账户额度页；三端共用。name 是 CLI 名称，window 是来源窗口名，time 为北京时间，detail 为不含账户或会话内容的诊断。旧数据不表示当前可用额度。",
     "params": {
@@ -148,7 +148,7 @@
   },
   {
     "key": "quota.exhausted",
-    "zh-CN": "{name} · {window}额度已用尽，不会自动切换 CLI 或模型",
+    "zh-CN": "{name}（{window}）额度已用尽，不会自动切换 CLI 或模型",
     "en": "{name} · {window} quota is exhausted. CLI and model will not switch automatically.",
     "notes": "账户额度页；三端共用。name 是 CLI 名称，window 是来源窗口名，time 为北京时间，detail 为不含账户或会话内容的诊断。旧数据不表示当前可用额度。",
     "params": {

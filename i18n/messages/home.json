@@ -439,14 +439,15 @@
     }
   },
   {
-    "key": "home.ios_new_results",
+    "key": "home.new_results",
     "zh-CN": "有新结果",
     "en": "New results",
-    "notes": "底栏蓝点读屏值。 iOS 现有原句；保持标点与空格。参数为显示内容，CLI/用户原文不翻译。",
+    "notes": "有没看过的定时结果：蓝点的读屏文字，也是定时详情里「最新结果」标题右边、跳到更新那条结果的文字操作。无变量。",
     "params": {},
     "platforms": [
-      "ios",
-      "web"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -495,22 +496,6 @@
     "zh-CN": "正在读取更早的会话…",
     "en": "Loading earlier sessions…",
     "notes": "列表底部加载状态。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.manage_projects",
-    "zh-CN": "管理项目",
-    "en": "Manage projects",
-    "notes": "范围菜单底部操作，打开项目管理。 无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -690,27 +675,6 @@
     "en": "Nothing needs your attention",
     "notes": "首页没有待处理事项的主标题。 无变量。",
     "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "home.online_start",
-    "zh-CN": "{name} 在线，可以开始第一个会话。",
-    "en": "{name} is online. Start your first session.",
-    "notes": "宽屏首页空状态说明；name 为电脑名 空间：短标签/列表行保持紧凑，正文可多行。 变量：name，来自当前界面数据；示例只供翻译。",
-    "params": {
-      "name": {
-        "type": "string",
-        "example": "Example Computer"
-      }
-    },
     "platforms": [
       "web",
       "android",
@@ -977,9 +941,9 @@
   },
   {
     "key": "home.start_first",
-    "zh-CN": "开始第一个会话",
-    "en": "Start your first session",
-    "notes": "空状态的主要操作按钮。 无变量。",
+    "zh-CN": "点「新任务」开始第一个会话。",
+    "en": "Tap “New task” to start your first session.",
+    "notes": "首页还没有任何会话时，标题「还没有会话」下面的一句。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1163,8 +1127,8 @@
   },
   {
     "key": "home.empty_project_start",
-    "zh-CN": "点右下角的「新任务」在这里开始一个。",
-    "en": "Tap “New task” at the bottom right to start one here.",
+    "zh-CN": "点「新任务」在这里开始一个。",
+    "en": "Tap “New task” to start one here.",
     "notes": "单一项目范围内无会话时的空状态引导。无变量。",
     "params": {},
     "platforms": [
@@ -1179,15 +1143,10 @@
   },
   {
     "key": "home.no_machines_setup",
-    "zh-CN": "这个账户还没有电脑。点「添加设备」生成配对码，再在电脑上用它运行 {command}，或者在管理端上添加。",
-    "en": "This account has no computers yet. Tap “Add device” for a pairing code, then run {command} on your computer, or add one on a managing client.",
-    "notes": "无电脑时首页空状态完整说明；command 为终端命令，保持原文。",
-    "params": {
-      "command": {
-        "type": "string",
-        "example": "remote-agent account join"
-      }
-    },
+    "zh-CN": "这个账户还没有电脑。点「添加设备」拿配对码，再到电脑上加入。",
+    "en": "This account has no computers yet. Tap “Add device” for a pairing code, then join from your computer.",
+    "notes": "没有电脑时首页空状态的说明，只在管理端出现；下面就是「添加设备」按钮，怎么在电脑上加入写在那一页。三端共用。无变量。",
+    "params": {},
     "platforms": [
       "web",
       "android",

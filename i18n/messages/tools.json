@@ -1,26 +1,5 @@
 [
   {
-    "en": "{name} (background)",
-    "key": "tools.android_background_label",
-    "notes": "Android 会话排队/工具状态 helper 的现有显示原句，返回延迟消息，不以文字判断状态。参数为 CLI/工具原名，不翻译。英文初稿待审。",
-    "params": {
-      "name": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "{name}（后台）"
-  },
-  {
     "en": "Collapsed",
     "key": "tools.android_collapsed",
     "notes": "Android 批次 B：Tools.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
