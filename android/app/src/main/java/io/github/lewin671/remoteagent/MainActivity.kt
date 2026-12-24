@@ -16,7 +16,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import io.github.lewin671.remoteagent.ui.Motion
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import io.github.lewin671.remoteagent.push.Notifier
 import io.github.lewin671.remoteagent.push.VisiblePushSession
 import io.github.lewin671.remoteagent.ui.ApprovalPage
 import io.github.lewin671.remoteagent.ui.appendDraftText
+import io.github.lewin671.remoteagent.ui.forPage
 import io.github.lewin671.remoteagent.ui.DeviceScreen
 import io.github.lewin671.remoteagent.ui.LocalNav
 import io.github.lewin671.remoteagent.ui.LocalRemote
@@ -344,22 +344,18 @@ class MainActivity : ComponentActivity() {
                     io.github.lewin671.remoteagent.ui.HomeOrWide(onProjectRoute = setWideProjectHandler)
                 }
                 composable("schedules") { io.github.lewin671.remoteagent.ui.SchedulesScreen(onScheduleRoute = setWideScheduleHandler) }
-                page("task/{machine}/{id}") { io.github.lewin671.remoteagent.ui.ScheduleDetailScreen(it.arguments?.getString("machine").orEmpty(), it.arguments?.getString("id").orEmpty()) }
-                page("newtask?session={session}") { io.github.lewin671.remoteagent.ui.NewScheduleScreen(it.arguments?.getString("session").orEmpty()) }
-                page("settings", wall = io.github.lewin671.remoteagent.ui.WallKind.HOME) { SettingsScreen() }
-                page("notifications") { io.github.lewin671.remoteagent.ui.NotificationsScreen() }
-                composable("session/{id}") {
-                    PageWall(wall = io.github.lewin671.remoteagent.ui.WallKind.READ, safeArea = false, forceOwnWall = true) {
-                        SessionScreen(it.arguments?.getString("id").orEmpty())
-                    }
-                }
-                page("project/{key}?focus={focus}") {
+                page(nav, "task/{machine}/{id}") { io.github.lewin671.remoteagent.ui.ScheduleDetailScreen(it.arguments?.getString("machine").orEmpty(), it.arguments?.getString("id").orEmpty()) }
+                page(nav, "newtask") { io.github.lewin671.remoteagent.ui.NewScheduleScreen() }
+                page(nav, "settings", wall = io.github.lewin671.remoteagent.ui.WallKind.HOME) { SettingsScreen() }
+                page(nav, "notifications") { io.github.lewin671.remoteagent.ui.NotificationsScreen() }
+                page(nav, "session/{id}", safeArea = false) { SessionScreen(it.arguments?.getString("id").orEmpty()) }
+                page(nav, "project/{key}?focus={focus}") {
                     ProjectScreen(
                         it.arguments?.getString("key").orEmpty(),
                         it.arguments?.getString("focus") == "1",
                     )
                 }
-                page("device/{id}?connection={connection}&agent={agent}") {
+                page(nav, "device/{id}?connection={connection}&agent={agent}") {
                     val agentNum = it.arguments?.getString("agent")?.toIntOrNull() ?: 0
                     val initialAgent = io.github.lewin671.remoteagent.proto.Agent.forNumber(agentNum)
                         ?.takeIf { a -> a != io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED }
@@ -369,33 +365,33 @@ class MainActivity : ComponentActivity() {
                         initialAgent = initialAgent,
                     )
                 }
-                page("device/{id}/storage") {
+                page(nav, "device/{id}/storage") {
                     io.github.lewin671.remoteagent.ui.MachineAttachmentStorageScreen(
                         it.arguments?.getString("id").orEmpty(),
                     )
                 }
-                page("machine/{id}") { io.github.lewin671.remoteagent.ui.MachineStatusScreen(it.arguments?.getString("id").orEmpty()) }
-                page("pair?replace={replace}") {
+                page(nav, "machine/{id}") { io.github.lewin671.remoteagent.ui.MachineStatusScreen(it.arguments?.getString("id").orEmpty()) }
+                page(nav, "pair?replace={replace}") {
                     PairScreen(it.arguments?.getString("replace").orEmpty())
                 }
-                page("recovery") { RecoveryScreen() }
-                page("approval/{sid}/{aid}") {
+                page(nav, "recovery") { RecoveryScreen() }
+                page(nav, "approval/{sid}/{aid}") {
                     ApprovalPage(
                         it.arguments?.getString("sid").orEmpty(),
                         it.arguments?.getString("aid").orEmpty(),
                     )
                 }
-                page("plan/{sid}") { PlanPage(it.arguments?.getString("sid").orEmpty()) }
-                page("newproject") { NewProjectScreen() }
-                page("projects?machine={machine}") {
+                page(nav, "plan/{sid}") { PlanPage(it.arguments?.getString("sid").orEmpty()) }
+                page(nav, "newproject") { NewProjectScreen() }
+                page(nav, "projects?machine={machine}") {
                     ManageProjectsScreen(it.arguments?.getString("machine").orEmpty())
                 }
-                page("quota/{id}") {
+                page(nav, "quota/{id}") {
                     io.github.lewin671.remoteagent.ui.QuotaScreen(
                         it.arguments?.getString("id").orEmpty(),
                     )
                 }
-                page("usage/{id}?agent={agent}&model={model}") {
+                page(nav, "usage/{id}?agent={agent}&model={model}") {
                     val agentNum = it.arguments?.getString("agent")?.toIntOrNull() ?: 0
                     val focusAgent = io.github.lewin671.remoteagent.proto.Agent.forNumber(agentNum)
                         ?: io.github.lewin671.remoteagent.proto.Agent.AGENT_UNSPECIFIED
@@ -405,23 +401,23 @@ class MainActivity : ComponentActivity() {
                         focusModel = it.arguments?.getString("model").orEmpty(),
                     )
                 }
-                page("question/{sid}/{qid}") {
+                page(nav, "question/{sid}/{qid}") {
                     io.github.lewin671.remoteagent.ui.QuestionPage(
                         it.arguments?.getString("sid").orEmpty(),
                         it.arguments?.getString("qid").orEmpty(),
                     )
                 }
-                page("image/{sid}/{seq}/{i}") {
+                page(nav, "image/{sid}/{seq}/{i}") {
                     io.github.lewin671.remoteagent.ui.ImageViewer(
                         it.arguments?.getString("sid").orEmpty(),
                         it.arguments?.getString("seq")?.toLongOrNull() ?: 0,
                         it.arguments?.getString("i")?.toIntOrNull() ?: 0,
                     )
                 }
-                page("licenses") { io.github.lewin671.remoteagent.ui.LicensesPage { nav.popBackStack() } }
-                page("phonestorage") { io.github.lewin671.remoteagent.ui.PhoneImageStoragePage { nav.popBackStack() } }
-                page("devices") { io.github.lewin671.remoteagent.ui.DevicesScreen() }
-                page("client/{id}") {
+                page(nav, "licenses") { io.github.lewin671.remoteagent.ui.LicensesPage() }
+                page(nav, "phonestorage") { io.github.lewin671.remoteagent.ui.PhoneImageStoragePage() }
+                page(nav, "devices") { io.github.lewin671.remoteagent.ui.DevicesScreen() }
+                page(nav, "client/{id}") {
                     io.github.lewin671.remoteagent.ui.ClientScreen(
                         it.arguments?.getString("id").orEmpty(),
                     )
@@ -431,9 +427,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun remember(nav: NavHostController, remote: Remote, leave: () -> Unit): Nav {
-        fun go(route: String, single: Boolean = false) {
+        // The page already on top is not opened over itself, so a double tap opens one.
+        fun go(route: String) {
             leave()
-            nav.navigate(route) { launchSingleTop = single }
+            nav.navigate(route) { launchSingleTop = true }
         }
         val task: (String, String) -> Unit = { machine, id ->
             val safeMachine = sanitizeRouteExtra(machine)
@@ -449,7 +446,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val currentTask = nav.currentBackStackEntry
                 if (currentTask?.destination?.route != "task/{machine}/{id}" || currentTask.arguments?.getString("id") != safeId || currentTask.arguments?.getString("machine") != safeMachine) {
-                    go("task/${routeArg(safeMachine)}/${routeArg(safeId)}", true)
+                    go("task/${routeArg(safeMachine)}/${routeArg(safeId)}")
                 }
             }
         }
@@ -458,7 +455,7 @@ class MainActivity : ComponentActivity() {
                 leave()
                 if (!nav.popBackStack()) finish()
             },
-            session = { sid -> sessionRoute(sid)?.let { go(it, single = true) } },
+            session = { sid -> sessionRoute(sid)?.let { go(it) } },
             project = { go("project/${routeArg(it)}") },
             projectNew = { go("project/${routeArg(it)}?focus=1") },
             // Home is the root: going there is going back, and it keeps its place.
@@ -478,7 +475,7 @@ class MainActivity : ComponentActivity() {
                     nav.popBackStack()
                 } else task(machine, id)
             },
-            newTask = { go("newtask?session=${routeArg(it)}") },
+            newTask = { go("newtask") },
             startedSession = { sid ->
                 sessionRoute(sid)?.let { targetRoute ->
                     leave()
@@ -493,7 +490,7 @@ class MainActivity : ComponentActivity() {
             scheduledSession = { sid, seq ->
                 sessionRoute(sid)?.let { targetRoute ->
                     io.github.lewin671.remoteagent.ui.ScheduleJump.requested[sid] = seq
-                    go(targetRoute, single = true)
+                    go(targetRoute)
                 }
             },
             device = { id -> sanitizeRouteExtra(id)?.let { go("device/${routeArg(it)}") } },
@@ -509,7 +506,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             },
-            machineStatus = { id -> machineStatusRoute(id)?.let { go(it, single = true) } },
+            machineStatus = { id -> machineStatusRoute(id)?.let { go(it) } },
             deviceStorage = { id -> sanitizeRouteExtra(id)?.let { go("device/${routeArg(it)}/storage") } },
             notifications = { go("notifications") },
             cleanup = { machine -> remote.coreHost.prepareCleanupSession(machine) },
@@ -539,12 +536,12 @@ class MainActivity : ComponentActivity() {
             sessionTerminal = { sid ->
                 sessionRoute(sid)?.let { targetRoute ->
                     OpenTerminal.requested[sid] = true
-                    go(targetRoute, single = true)
+                    go(targetRoute)
                 }
             },
             openUsage = { machine, agent, model ->
                 sanitizeRouteExtra(machine)?.let { safeMachine ->
-                    go("usage/${routeArg(safeMachine)}?agent=${agent.number}&model=${routeArg(model)}", single = true)
+                    go("usage/${routeArg(safeMachine)}?agent=${agent.number}&model=${routeArg(model)}")
                 }
             },
         )
@@ -674,11 +671,17 @@ private fun PageWall(
  * during push, pop or predictive-back transitions.
  */
 private fun NavGraphBuilder.page(
+    nav: NavHostController,
     route: String,
     wall: io.github.lewin671.remoteagent.ui.WallKind = io.github.lewin671.remoteagent.ui.WallKind.READ,
+    safeArea: Boolean = true,
     content: @Composable (NavBackStackEntry) -> Unit,
-) = composable(route) {
-    PageWall(wall = wall, safeArea = true, forceOwnWall = true) { content(it) }
+) = composable(route) { entry ->
+    val actions = LocalNav.current
+    val own = remember(actions, entry.id) { actions.forPage { nav.currentBackStackEntry?.id == entry.id } }
+    CompositionLocalProvider(LocalNav provides own) {
+        PageWall(wall = wall, safeArea = safeArea, forceOwnWall = true) { content(entry) }
+    }
 }
 
 private fun viewer(e: NavBackStackEntry) = e.destination.route?.startsWith("image/") == true

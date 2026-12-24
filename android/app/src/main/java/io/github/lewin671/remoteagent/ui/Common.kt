@@ -66,7 +66,7 @@ data class Nav(
     val task: (machine: String, id: String) -> Unit = { _, _ -> },
     /** Back from a run's own conversation: to the list when it was opened there, otherwise to its task. */
     val leaveRun: (machine: String, id: String) -> Unit = task,
-    val newTask: (session: String) -> Unit = {},
+    val newTask: () -> Unit = {},
     val scheduledSession: (sid: String, seq: Long) -> Unit = { _, _ -> },
     /** A session the new-task page just started: it takes the page's place, so back goes where the page was opened from. */
     val startedSession: (String) -> Unit = {},
@@ -85,6 +85,15 @@ data class Nav(
 )
 
 val LocalNav = staticCompositionLocalOf<Nav> { error("no nav") }
+
+/**
+ * These actions as one page has them: its back closes that page and no other, so a second tap while it is
+ * already leaving does not take the page under it too, or end the app from home.
+ */
+internal fun Nav.forPage(onTop: () -> Boolean): Nav = copy(
+    back = { if (onTop()) back() },
+    leaveRun = { machine, id -> if (onTop()) leaveRun(machine, id) },
+)
 
 /** The current time, ticking every [periodMs]. */
 @Composable

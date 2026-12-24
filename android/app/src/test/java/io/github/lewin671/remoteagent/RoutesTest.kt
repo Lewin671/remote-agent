@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.lewin671.remoteagent.ui.Nav
+import io.github.lewin671.remoteagent.ui.forPage
 
 class RoutesTest {
     /** What Navigation does to a path argument: URI percent-decoding, where "+" stays "+". */
@@ -57,5 +59,18 @@ class RoutesTest {
         assertEquals(3, parts.size)
         assertEquals("s/1", navDecode(parts[1]))
         assertEquals("a?2&3", navDecode(parts[2]))
+    }
+
+    /** The second tap of a double tap lands on a page that is already leaving: it must not take the one under it. */
+    @Test
+    fun aPagesBackClosesOnlyThatPage() {
+        val stack = mutableListOf("home", "settings", "devices")
+        val pop = { stack.removeAt(stack.lastIndex); Unit }
+        val nav = Nav(pop, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, leaveRun = { _, _ -> pop() })
+        val page = nav.forPage { stack.last() == "devices" }
+        page.back()
+        page.back()
+        page.leaveRun("m", "t")
+        assertEquals(listOf("home", "settings"), stack)
     }
 }
