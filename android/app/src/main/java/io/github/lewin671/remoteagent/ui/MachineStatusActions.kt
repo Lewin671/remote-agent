@@ -45,7 +45,7 @@ fun DiskReminderCards(reminders: List<DiskReminderView>, modifier: Modifier = Mo
     val nav = LocalNav.current
     val sidePad = if (LocalSidebar.current) 8.dp else 16.dp
     Column(modifier.padding(horizontal = sidePad), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (c in reminders) androidx.compose.runtime.key(c.machineId) { DiskReminderCard(c) { nav.deviceStorage(c.machineId) } }
+        for (c in reminders) androidx.compose.runtime.key(c.machineId) { DiskReminderCard(c) { nav.machineStatus(c.machineId) } }
     }
 }
 
