@@ -364,18 +364,12 @@ func formatEndedGroupTime(ms int64, g *lists.EndedGroup, cal lists.Calendar) *co
 	}
 }
 
-func buildEndedRow(item *lists.SessionItem, grouped bool, cal lists.Calendar, selected bool) *corev1.EndedRowView {
-	var right *corev1.Text
-	if grouped {
-		right = formatEndedGroupTime(item.EndedMs, item.EndedGroup, cal)
-	} else {
-		right = formatEndedTime(item.EndedMs, item.EndedGroup, cal)
-	}
+func buildEndedRow(item *lists.SessionItem, cal lists.Calendar, selected bool) *corev1.EndedRowView {
 	return &corev1.EndedRowView{
 		SessionId: item.ID,
 		MachineId: item.MachineID,
 		Title:     sessionTitleText(item),
-		Right:     right,
+		Right:     formatEndedGroupTime(item.EndedMs, item.EndedGroup, cal),
 		Selected:  selected,
 	}
 }

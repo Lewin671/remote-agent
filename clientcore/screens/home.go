@@ -81,7 +81,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	if effectiveEnded == 0 {
 		effectiveEnded = lists.EndedPage
 	}
-	emptyView := buildHomeEmptyView(homeData.Empty, st)
+	emptyView := buildHomeEmptyView(homeData.Empty, headline, st)
 	sessDot := corev1.TabDotKind_TAB_DOT_KIND_NONE
 	if homeData.WaitingTotal > 0 {
 		sessDot = corev1.TabDotKind_TAB_DOT_KIND_WAIT
@@ -143,7 +143,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			}
 		case lists.HomeRowEnded:
 			if curGroup != nil {
-				curGroup.Items = append(curGroup.Items, buildEndedRow(row.Item, true, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
+				curGroup.Items = append(curGroup.Items, buildEndedRow(row.Item, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
 				endedShown++
 			}
 		case lists.HomeRowTail:
@@ -457,7 +457,8 @@ func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, liveLoaded bool, errText *
 	return v
 }
 
-func buildHomeEmptyView(e *lists.HomeEmptyInfo, st *State) *corev1.HomeEmptyView {
+// The message goes under the headline's title, so it does not say the same again.
+func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineView, st *State) *corev1.HomeEmptyView {
 	if e == nil {
 		return &corev1.HomeEmptyView{Kind: corev1.HomeEmptyKind_HOME_EMPTY_KIND_NONE}
 	}
@@ -477,29 +478,23 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, st *State) *corev1.HomeEmptyView
 			}
 		} else {
 			v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES
-			v.Command = "remote-agent account join"
-			v.Message = text.Msg(text.KeyHomeNoMachinesSetup, text.Str("command", v.Command))
+			v.Message = text.Msg(text.KeyHomeNoMachinesSetup)
 			v.CanAddDevice = true
 		}
 	case lists.HomeEmptyUnlinked:
+		v.Message = headline.GetSub()
 		if st.World.Connection == lists.ConnNoNetwork {
 			v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_NETWORK
-			v.Message = text.Msg(text.KeyConnectionNoNetworkEmpty)
 		} else {
 			v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_LIST_FAILED
-			v.Message = text.Msg(text.KeyHomeSessionsUnavailable)
 			v.CanRetry = true
 		}
 	case lists.HomeEmptyNoneOnline:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_ONLINE
-		v.Command = "remote-agent daemon"
-		v.Message = text.Msg(text.KeyHomeNoOnlineComputer, text.Str("command", v.Command))
+		v.Message = text.Msg(text.KeyHomeNoOnlineComputer, text.Str("command", "remote-agent daemon"))
 	case lists.HomeEmptyReady:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_READY_TO_START
-		v.ReadyMachineId = e.ReadyMachineID
-		v.ReadyMachineName = e.ReadyMachineName
-		v.Message = text.Msg(text.KeyHomeOnlineStart, text.Str("name", e.ReadyMachineName))
-		v.CanStartFirst = true
+		v.Message = text.Msg(text.KeyHomeStartFirst)
 	case lists.HomeEmptyScope:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT
 		v.Message = text.Msg(text.KeyHomeEmptyProjectStart)

@@ -307,7 +307,7 @@ func TestBuildHomeAndSessionColdStartReachabilityUnknown(t *testing.T) {
 			wantReachability:    corev1.ComputerReachability_COMPUTER_REACHABILITY_OFFLINE,
 			wantUnlinked:        false,
 			wantEnabled:         false,
-			wantDisabledKey:     "errors.the_computer_is_offline_the_command_was_not_sent",
+			wantDisabledKey:     "composer.connect_computer_send",
 		},
 	}
 
@@ -437,14 +437,6 @@ func TestBuildHomePopupRowLocalizesDiagnosticPreview(t *testing.T) {
 		t.Fatalf("expected attention kind key list_state.popup, got %+v", att)
 	}
 
-	pvm := BuildProject(st, lists.ProjectKey(st.World.Sessions[0]), false, 0)
-	active := pvm.GetDetail().GetActive()
-	if len(active) != 1 {
-		t.Fatalf("expected 1 active project row, got %d", len(active))
-	}
-	if active[0].GetPreview() == nil || active[0].GetPreview().GetKey() != "list_state.popup" {
-		t.Fatalf("expected popup row preview key list_state.popup without leaking diagnostic, got %+v", active[0])
-	}
 }
 
 func TestBuildHomeEmptyLoadingKind(t *testing.T) {
@@ -842,15 +834,6 @@ func TestBuildHomeEndedAutoLoadTokenProgressionAndProjectTail(t *testing.T) {
 		t.Fatalf("expected distinct auto_load_token when cursor advances without adding scoped rows, tok2=%q tok2b=%q", tok2, tok2b)
 	}
 
-	// Project detail tail also exposes CanLoadMore and AutoLoadToken, suppressed while in-flight.
-	projTail1 := BuildProject(st1, "/work/p", false, 30).GetDetail().GetTail()
-	if !projTail1.GetCanLoadMore() || projTail1.GetAutoLoadToken() == "" {
-		t.Fatalf("expected ProjectDetail tail CanLoadMore=true & non-empty AutoLoadToken, got %+v", projTail1)
-	}
-	projTailFlight := BuildProject(stFlight, "/work/p", false, 30).GetDetail().GetTail()
-	if projTailFlight.GetAutoLoadToken() != "" {
-		t.Fatalf("expected ProjectDetail tail AutoLoadToken empty while in-flight, got %+v", projTailFlight)
-	}
 }
 
 func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
@@ -908,7 +891,7 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			st := NewState(nil)
 			tc.mutate(st)
-			vm := BuildProject(st, "", true, 0).GetManage()
+			vm := BuildProject(st, "", "").GetManage()
 			if vm.GetCanEdit() != tc.wantEdit || vm.GetBlockedReason().GetKey() != tc.wantKey {
 				t.Fatalf("canEdit=%v blocked=%+v, want canEdit=%v key=%q", vm.GetCanEdit(), vm.GetBlockedReason(), tc.wantEdit, tc.wantKey)
 			}
@@ -943,7 +926,7 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 		Info: &v1.Session{Id: "s1", Cwd: "/work/app", Status: v1.SessionStatus_SESSION_STATUS_EXITED},
 	}}
 
-	vm := BuildProject(st, "", true, 0).GetManage()
+	vm := BuildProject(st, "", "").GetManage()
 	if !vm.GetListing().GetCanSearch() {
 		t.Fatal("expected CanSearch=true while searching even when project count <= FilterOver")
 	}
@@ -971,6 +954,7 @@ func TestBuildDirPickerStateAndConfirmLabel(t *testing.T) {
 		wantBrowser    bool
 		wantStatusKey  string
 		wantConfirmKey string
+		wantName       string
 		wantCanConfirm bool
 	}{
 		{
@@ -1013,13 +997,40 @@ func TestBuildDirPickerStateAndConfirmLabel(t *testing.T) {
 			wantConfirmKey: text.KeyProjectsUseDirectory,
 			wantCanConfirm: false,
 		},
+		{
+			name:           "name_that_fits_the_button_stays_whole",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", CurrentPath: "/Users/me/twenty-columns-of-it", Dirs: []*corev1.DirEntryView{{Name: "a"}}},
+			wantBrowser:    true,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantName:       "twenty-columns-of-it",
+			wantCanConfirm: true,
+		},
+		{
+			name:           "long_name_gives_way_in_the_middle",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", CurrentPath: "/Users/me/a-shop-with-a-rather-long-name", Dirs: []*corev1.DirEntryView{{Name: "a"}}},
+			wantBrowser:    true,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantName:       "a-shop-with…ong-name",
+			wantCanConfirm: true,
+		},
+		{
+			name:           "chinese_characters_take_two_columns",
+			dp:             &DirPickerState{Open: true, MachineID: "m1", CurrentPath: "/Users/me/一二三四五六七八九十一二", Dirs: []*corev1.DirEntryView{{Name: "a"}}},
+			wantBrowser:    true,
+			wantConfirmKey: text.KeyProjectsUseDirectory,
+			wantName:       "一二三四五…九十一二",
+			wantCanConfirm: true,
+		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			st := NewState(nil)
 			st.DirPickers["manage"] = tc.dp
-			p := BuildProject(st, "", true, 0, "", "manage").GetManage().GetDirPicker()
+			p := BuildProject(st, "", "manage").GetManage().GetDirPicker()
+			if name := p.GetConfirmLabel().GetArgs()[0].GetStrValue(); tc.wantName != "" && name != tc.wantName {
+				t.Fatalf("name on the button = %q, want %q", name, tc.wantName)
+			}
 			if p.GetShowBrowser() != tc.wantBrowser || p.GetStatusNote().GetKey() != tc.wantStatusKey ||
 				p.GetConfirmLabel().GetKey() != tc.wantConfirmKey || p.GetCanConfirm() != tc.wantCanConfirm {
 				t.Fatalf("picker=%+v, want browser=%v status=%q confirm=%q canConfirm=%v",
@@ -1548,16 +1559,6 @@ func TestBuildHomeEndedRowsShowTimeOnlyWithoutProjectMachineOrDayPrefix(t *testi
 		}
 	}
 
-	// Ungrouped Project detail ended rows keep "Weekday HH:MM" ("周一 18:00") while omitting project/machine names.
-	projVM := BuildProject(st, "/work/foo", false, 0)
-	endedProj := projVM.GetDetail().GetEnded()
-	if len(endedProj) != 4 {
-		t.Fatalf("project ended len = %d, want 4", len(endedProj))
-	}
-	monRight := endedProj[1].GetRight()
-	if len(monRight.GetJoin()) != 0 || monRight.GetKey() != text.KeyTimeDayClock {
-		t.Fatalf("project weekday ended Right should be KeyTimeDayClock without project/machine prefix, got %+v", monRight)
-	}
 }
 
 func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
