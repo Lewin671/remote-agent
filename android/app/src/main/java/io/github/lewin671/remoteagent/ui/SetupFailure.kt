@@ -1,13 +1,17 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -62,37 +66,36 @@ fun AccountLoadFailureContent(
     onConfirmExit: (Boolean) -> Unit = {},
 ) {
     val copy = uiText()
-    Column(Modifier.padding(24.dp)) {
-        Text(message, style = T.s17, color = pal.ink)
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(message, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center)
         if (canRetry) {
             PillButton(
                 copy(UiMessages.commonRetry()),
                 onRetry,
-                Modifier.fillMaxWidth().padding(top = 16.dp),
+                Modifier.fillMaxWidth().padding(top = 20.dp),
                 ButtonKind.INK,
             )
         }
         if (canReset) {
-            TextLink(
-                copy(UiMessages.securityExitAndStartOver()),
-                onRequestReset,
-                Modifier.fillMaxWidth(),
-                danger = true,
-            )
+            StartOver(onRequestReset)
         }
         ExitConfirmDialog(view = exitView, onConfirm = onConfirmExit)
     }
 }
 
+/** The way out of a setup stopped half way, at the foot of its page; it asks before it does anything. */
 @Composable
 fun DiscardSetup(coreHost: CoreHost) {
-    val copy = uiText()
     val exitView by coreHost.exitConfirmView.collectAsState()
-    TextLink(
-        copy(UiMessages.securityExitAndStartOver()),
-        { coreHost.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_SETUP_RESET) },
-        Modifier.fillMaxWidth(),
-        danger = true,
-    )
+    StartOver { coreHost.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_SETUP_RESET) }
     ExitConfirmDialog(view = exitView, onConfirm = coreHost::exitConfirm)
+}
+
+@Composable
+private fun StartOver(onClick: () -> Unit) {
+    TextAction(uiText()(UiMessages.securityExitAndStartOver()), onClick, Modifier.fillMaxWidth(), color = pal.red, style = T.s15b, alignment = Alignment.Center)
 }

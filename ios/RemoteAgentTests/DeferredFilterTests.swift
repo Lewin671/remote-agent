@@ -10,7 +10,6 @@ import Testing
         let supplied = FilterField(text: .constant("draft"), prompt: "raw placeholder")
         let box = FilterBox(text: .constant("draft"))
         let loading = LoadingRow()
-        let error = ErrorRow("raw detail", onRetry: {})
         for locale in ["zh-CN", "en", "zh-CN"] {
             MessageLocale.$overrideForTesting.withValue(locale) {
                 #expect(filter.prompt == nil && filter.resolvedPrompt == L10n.homeFilterTitle())
@@ -18,7 +17,6 @@ import Testing
                 #expect(filter.text == "draft")
                 #expect(box.resolvedPlaceholder == L10n.homeFilterTitle())
                 #expect(loading.resolvedText == L10n.projectsReadingDirectory())
-                #expect(error.resolvedAction == L10n.commonRetry())
             }
         }
     }

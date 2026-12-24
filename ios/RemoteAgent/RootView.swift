@@ -28,19 +28,12 @@ struct RootView: View {
             StartupShell()
         case .bootstrapError:
             let err = root.bootstrapError
-            Page {
-                VStack(spacing: 12) {
+            Page(wall: .home) {
+                VStack(spacing: 8) {
                     Spacer()
-                    ErrorRow(err.message.rendered().or(VaultError.unreadable.localizedDescription)) {
-                        if err.canRetry {
-                            Task { await coreHost.appRootRetryBootstrap() }
-                        }
-                    }
-                    if err.canReset {
-                        Button(L10n.securityExitAndStartOver(), role: .destructive) {
-                            Task { await coreHost.exitRequest(intent: .setupReset) }
-                        }
-                    }
+                    EmptyState(err.message.rendered().or(VaultError.unreadable.localizedDescription), text: "",
+                               action: err.canRetry ? L10n.commonRetry() : nil, onAction: { Task { await coreHost.appRootRetryBootstrap() } })
+                    if err.canReset { StartOver() }
                     Spacer()
                 }
             }

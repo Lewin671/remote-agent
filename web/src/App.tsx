@@ -197,15 +197,9 @@ function CoreDrivenApp({
     stageBody = <div className="center muted">{l10n.t("security.loading")}</div>;
   } else if (appRoot.stage === AppRootStage.BOOTSTRAP_ERROR) {
     stageBody = (
-      <div className="center">
-        <p>{renderText(appRoot.bootstrapError?.message)}</p>
-        {appRoot.bootstrapError?.canRetry !== false && (
-          <button onClick={() => host.appRootRetryBootstrap()}>
-            {l10n.t("common.retry")}
-          </button>
-        )}
+      <StartupFailure message={renderText(appRoot.bootstrapError?.message)} onRetry={appRoot.bootstrapError?.canRetry !== false ? () => host.appRootRetryBootstrap() : undefined}>
         {appRoot.bootstrapError?.canReset && <SetupReset host={host} />}
-      </div>
+      </StartupFailure>
     );
   } else if (appRoot.stage === AppRootStage.RETAINED_DENIED) {
     stageBody = <RetainedIdentityDeniedScreen host={host} />;
@@ -236,6 +230,19 @@ function CoreDrivenApp({
       {stageBody}
       <ExitConfirmDialog host={host} />
     </>
+  );
+}
+
+/** The app could not start: what went wrong, and what can be done about it. */
+function StartupFailure({ message, onRetry, children }: { message: string; onRetry?: () => void; children?: ReactNode }) {
+  return (
+    <div className="center">
+      <div className="gone">
+        <div className="et">{message}</div>
+        {onRetry && <button className="btn pri" onClick={onRetry}>{l10n.t("common.retry")}</button>}
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -350,16 +357,7 @@ function AppRoot() {
     };
   }, [bootAttempt]);
 
-  if (coreError) {
-    return (
-      <div className="center">
-        <p>{coreError}</p>
-        <button onClick={() => setBootAttempt((n) => n + 1)}>
-          {l10n.t("common.retry")}
-        </button>
-      </div>
-    );
-  }
+  if (coreError) return <StartupFailure message={coreError} onRetry={() => setBootAttempt((n) => n + 1)} />;
   if (!host) return loading;
   return <CoreDrivenApp host={host} initialWorkspace={workspace} />;
 }
