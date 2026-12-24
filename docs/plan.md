@@ -17,7 +17,7 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成，四端�
 | Antigravity | 三端多 CLI 界面和 daemon 已整合（[architecture §19](architecture.md#19-接入-antigravity)），1.6.3 通过 `doctor` | 源会话退出后的 MCP 定时派发、API 计费来源、`send_file` 的自然发现和远程审批 |
 | CLI 升级 | 没验证过的版本在电脑页标出，由用户运行 `doctor`（[architecture §14](architecture-cli-usage.md)） | 检查覆盖不到的功能：图片、压缩、分叉、恢复、审批 |
 | server 和端到端加密 | 登记、密文存储转发、配对、推送、图片配额、多账户；抗量子 v4 安全状态（[设计](post-quantum-draft.md)、[验收](acceptance-notes.md#抗量子能力版v3-账户原地升级到-v4-的隔离端到端验收2026-12-20)） | 多账户由别人走一遍「试用」；恢复完成与管理权交接的端到端；Go 标准库公开 `crypto/mldsa` 后替换 `circl` 子包，并重新评估被攻破成员设备的边界 |
-| 网页、Android、iOS | 界面稿 [client-v69](design/client-v69.html) 的画面；最近一次三端验收见[记录](acceptance-notes.md#新配色审批卡与宽屏表面的界面验收2026-12-22) | iOS 没有系统推送和在通知里审批（[ios-client](ios-client.md#还不能做的)）；下面两组「小缺口」 |
+| 网页、Android、iOS | 界面稿 [client-v69](design/client-v69.html) 的画面；最近一次三端验收见[记录](acceptance-notes.md#新视觉三端验收2026-12-24) | iOS 没有系统推送和在通知里审批（[ios-client](ios-client.md#还不能做的)）；下面两组「小缺口」 |
 | 会话历史 | 三端共同规则、E2EE 历史快照与向上分页（[契约](architecture-daemon-schedules.md#客户端状态推导的共同规则)） | 真实长会话下的快照恢复、向上分页和断线补齐 |
 | 文件和图片 | 从客户端发图、文件和相册视频，Agent 用 `send_file` 交付文件（[session-files](session-files.md)、[session-images](session-images.md)） | 「待确认 › 文件附件」「Agent 发文件」 |
 | 定时任务 | daemon 调度、CLI/MCP 和三端界面（[architecture §18](architecture.md#18-定时任务)） | 「待确认 › 定时任务」 |
@@ -53,7 +53,6 @@ MVP（[scope.md](scope.md) 里「做」的全部内容）已经完成，四端�
 - 带方向标记的原图以最高画质重新编码，不是无损旋转（网页已是无损），界面上有注明
 - API 26 到 28 上保存图片要请求存储权限，还没做
 - 大图过期、校验失败这两种状态没有在真实数据上看过
-- 设备列表、客户端详情、添加设备和开源许可页在平板上没有限制列宽
 - 终端输出积压后断开重连，没有用真实的大量输出触发过
 
 **网页的小缺口**：终端自动按宽度缩放字号，没有 Android 那样的 A− / A+。
