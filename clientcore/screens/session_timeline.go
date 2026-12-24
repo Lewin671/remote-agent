@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -338,9 +339,11 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 	if aid, ok := tcCtx.p.ApprovalCallIds[e.Seq]; ok {
 		if ra := tcCtx.p.Resolved[aid]; ra != nil {
 			r.flush(rawItems)
-			item.DecisionLabel = approvalDecisionText(ra.Decision, ra.Message, ra.Origin, tcCtx.st, tcCtx.in.DeviceNames, tcCtx.in.ThisDeviceID, tcCtx.machineName)
-			item.DecisionAllowed = approvalAllowed(ra.Decision)
-			item.CompletedMetaText = buildCompletedToolMeta(item.Status, tc.ExitCode, item.DecisionLabel, tc.DurationMs)
+			if item.Status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK || item.Status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR {
+				decision := approvalDecisionText(ra.Decision, ra.Message, ra.Origin, tcCtx.st, tcCtx.in.DeviceNames, tcCtx.in.ThisDeviceID, tcCtx.machineName)
+				item.Meta = endedToolMeta(item.Status, tc.ExitCode, decision, tc.DurationMs)
+				item.Note = decisionNote(ra, decision)
+			}
 			*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
 				Id:     eventItemID(e.Seq),
 				Seq:    e.Seq,
@@ -674,11 +677,10 @@ func buildSessionTimeline(
 				EndSeq: e.Seq,
 				Kind: &corev1.SessionTimelineItem_InputState{
 					InputState: &corev1.SessionInputStateItem{
-						Kind:       corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT,
 						RequestId:  reqID,
 						Preview:    preview,
-						StatusText: text.Msg(text.KeySessionEndedMessageFailed),
-						IsError:    true,
+						StatusText: unsentText(false, text.Msg(text.KeySessionEnded)),
+						Tone:       corev1.SessionTrayTone_SESSION_TRAY_TONE_RED,
 						CanRestore: preview != "",
 					},
 				},
@@ -714,9 +716,8 @@ func buildSessionTimeline(
 				call := buildRunningToolView(e, rt, cwd, home, unfin)
 				if d, ok := decidedRunning[e.Seq]; ok && !approvalAllowed(d.resolved.Decision) {
 					call.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED
-					call.StatusLabel = nil
-					call.DecisionLabel = approvalDecisionText(d.resolved.Decision, d.resolved.Message, d.resolved.Origin, st, in.DeviceNames, in.ThisDeviceID, machineName)
-					call.CompletedMetaText = buildCompletedToolMeta(call.Status, nil, call.DecisionLabel, 0)
+					call.Meta = approvalDecisionText(d.resolved.Decision, d.resolved.Message, d.resolved.Origin, st, in.DeviceNames, in.ThisDeviceID, machineName)
+					call.Note = decisionNote(d.resolved, call.Meta)
 				}
 				rawItems = append(rawItems, &corev1.SessionTimelineItem{
 					Id:     key,
@@ -782,7 +783,6 @@ func buildSessionTimeline(
 						Text:            clean,
 						ImageViews:      images.BuildImageViews(um.Images),
 						Files:           files,
-						OriginRequestId: e.GetOrigin().GetRequestId(),
 						OriginCaption:   caption,
 						ScheduledTaskId: schedTaskID,
 						ScheduledRunId:  schedRunID,
@@ -877,7 +877,7 @@ func buildSessionTimeline(
 			ok := approvalAllowed(ra.Decision)
 			what := a.Command
 			if what == "" {
-				what = a.ToolName
+				what = lists.ApprovalTool(a.ToolName)
 			}
 			if what == "" {
 				what = a.Description
@@ -1022,10 +1022,9 @@ func buildSessionTimeline(
 					EndSeq: e.Seq,
 					Kind: &corev1.SessionTimelineItem_TurnEnd{
 						TurnEnd: &corev1.SessionTurnEndItem{
-							Outcome:     t.Outcome,
-							DurationMs:  t.DurationMs,
-							Label:       turnDurationText(t.DurationMs, turnTokens),
-							Interrupted: t.Outcome == v1.TurnOutcome_TURN_OUTCOME_ABORTED,
+							Outcome:    t.Outcome,
+							DurationMs: t.DurationMs,
+							Label:      turnDurationText(t.DurationMs, turnTokens),
 						},
 					},
 				})
@@ -1096,7 +1095,7 @@ func buildSessionTimeline(
 					Kind: &corev1.SessionTimelineItem_ForkMarker{
 						ForkMarker: &corev1.SessionForkItem{
 							SourceSessionId: sf.SourceSessionId,
-							Text:            text.Msg(text.KeySessionForkedFrom, text.ArgTimestamp("time", ts, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME), text.ArgText("source", srcTitle)),
+							Text:            text.Msg(text.KeySessionForkedFrom, text.ArgText("time", formatEndedTime(ts, nil, st.Cal)), text.ArgText("source", srcTitle)),
 						},
 					},
 				})
@@ -1107,7 +1106,7 @@ func buildSessionTimeline(
 		if notices := inputNoticeAt[e.Seq]; len(notices) > 0 {
 			tools.flush(&rawItems)
 			for _, ip := range notices {
-				if it := buildInputStateTimelineItem(ip, e.Seq, ts, caps.Name); it != nil {
+				if it := buildInputStateTimelineItem(ip, e.Seq, caps.Name); it != nil {
 					rawItems = append(rawItems, it)
 				}
 			}
@@ -1384,50 +1383,37 @@ func buildToolCallView(
 	noResult, wentBg bool,
 	bg *projection.BackgroundTool,
 ) *corev1.SessionToolCallItem {
-	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
-	var statusLabel *corev1.Text
-	if toolFailed(tc) {
-		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR
-	} else if noResult {
-		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
-		statusLabel = text.Msg(text.KeyToolsWaitingSync)
-	} else if toolUnknown(tc) {
-		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
-		statusLabel = text.Msg(text.KeyToolsStatusUnknown)
-	}
-	if wentBg {
-		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND
-		statusLabel = nil
-	}
-	bgKind := tc.Background
-	if bg != nil && bg.Background != v1.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED {
-		bgKind = bg.Background
-	}
 	title := toolDisplayTitle(tc.Kind, tc.Title, tc.ItemType, cwd, home)
-	cmdText := extractToolCommandText(tc.Kind, title, tc.Input)
-	var runningPreview *corev1.Text
-	if status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED {
-		runningPreview = toolRunningPreview(tc.Kind, title, tc.ItemType, cmdText)
-	}
-	var bgLabel *corev1.Text
-	if wentBg {
-		bgLabel = backgroundToolText(bgKind, bg != nil && bg.Returned, title)
-	}
+	command := extractToolCommandText(tc.Kind, title, tc.Input)
 	item := &corev1.SessionToolCallItem{
-		CallId:            tc.CallId,
-		ToolKind:          tc.Kind,
-		ItemType:          tc.ItemType,
-		Title:             title,
-		Detail:            tc.Output,
-		Status:            status,
-		IsBackground:      wentBg,
-		BackgroundLabel:   bgLabel,
-		ImageViews:        images.BuildImageViews(tc.Images),
-		Seq:               e.Seq,
-		StatusLabel:       statusLabel,
-		CommandText:       cmdText,
-		RunningPreview:    runningPreview,
-		CompletedMetaText: buildCompletedToolMeta(status, tc.ExitCode, nil, tc.DurationMs),
+		CallId:      tc.CallId,
+		ToolKind:    tc.Kind,
+		Status:      corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK,
+		Seq:         e.Seq,
+		ImageViews:  images.BuildImageViews(tc.Images),
+		CommandText: command,
+		Line:        toolLine(tc.Kind, title, tc.ItemType, command),
+	}
+	switch {
+	case wentBg:
+		why := tc.Background
+		if bg != nil && bg.Background != v1.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED {
+			why = bg.Background
+		}
+		item.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND
+		item.Meta = text.Msg(text.KeyToolsBackground)
+		item.Note = backgroundToolNote(why, bg != nil && bg.Returned)
+	case toolFailed(tc):
+		item.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR
+		item.Meta = endedToolMeta(item.Status, tc.ExitCode, nil, tc.DurationMs)
+	case noResult:
+		item.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
+		item.Meta = text.Msg(text.KeyToolsWaitingSync)
+	case toolUnknown(tc):
+		item.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
+		item.Meta = text.Msg(text.KeyToolsStatusUnknown)
+	default:
+		item.Meta = endedToolMeta(item.Status, tc.ExitCode, nil, tc.DurationMs)
 	}
 	return item
 }
@@ -1442,24 +1428,20 @@ func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home str
 		kind = rt.Kind
 		input = rt.Input
 	}
-	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING
-	var statusLabel *corev1.Text
+	command := extractToolCommandText(kind, title, input)
+	item := &corev1.SessionToolCallItem{
+		CallId:      callID,
+		ToolKind:    kind,
+		Status:      corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING,
+		Seq:         e.Seq,
+		CommandText: command,
+		Line:        toolLine(kind, title, itemType, command),
+	}
 	if unfinished {
-		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
-		statusLabel = text.Msg(text.KeyToolsWaitingSync)
+		item.Status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
+		item.Meta = text.Msg(text.KeyToolsWaitingSync)
 	}
-	cmdText := extractToolCommandText(kind, title, input)
-	return &corev1.SessionToolCallItem{
-		CallId:         callID,
-		ToolKind:       kind,
-		ItemType:       itemType,
-		Title:          title,
-		Status:         status,
-		Seq:            e.Seq,
-		StatusLabel:    statusLabel,
-		CommandText:    cmdText,
-		RunningPreview: toolRunningPreview(kind, title, itemType, cmdText),
-	}
+	return item
 }
 
 func firstLine(s string) string {
@@ -1500,10 +1482,9 @@ func extractToolCommandText(kind v1.ToolKind, title, rawInput string) string {
 	return title
 }
 
-func toolRunningPreview(kind v1.ToolKind, title, itemType, commandText string) *corev1.Text {
-	// The title is the friendly, path-shortened form the finished row also
-	// shows, so a row does not change wording when it completes. Only when
-	// the title is missing or just the tool's name does the command say more.
+func toolLine(kind v1.ToolKind, title, itemType, commandText string) *corev1.Text {
+	// The title is friendly and has its paths shortened. Only when it is
+	// missing or just the tool's name does the command say more.
 	s := firstLine(title)
 	if s == "" || title == itemType {
 		if c := firstLine(commandText); c != "" {
@@ -1519,19 +1500,13 @@ func toolRunningPreview(kind v1.ToolKind, title, itemType, commandText string) *
 	return text.Msg(text.KeyToolsTool)
 }
 
-func buildCompletedToolMeta(status corev1.SessionToolStatus, exitCode *int32, decisionLabel *corev1.Text, elapsedMs int64) *corev1.Text {
-	switch status {
-	case corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING,
-		corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND,
-		corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED:
-		return nil
-	}
+func endedToolMeta(status corev1.SessionToolStatus, exitCode *int32, decision *corev1.Text, elapsedMs int64) *corev1.Text {
 	var parts []*corev1.Text
 	if status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK && exitCode != nil && *exitCode != 0 {
 		parts = append(parts, text.Msg(text.KeyToolsExitCode, text.Str("code", strconv.Itoa(int(*exitCode)))))
 	}
-	if !text.IsEmpty(decisionLabel) {
-		parts = append(parts, decisionLabel)
+	if !text.IsEmpty(decision) {
+		parts = append(parts, decision)
 	}
 	if len(parts) > 0 {
 		return text.JoinLiteral(" · ", parts...)
@@ -1601,31 +1576,21 @@ func populateRunningToolMeta(items []*corev1.SessionTimelineItem, header *corev1
 		default:
 			meta = ran
 		}
-		ctc := &corev1.SessionToolCallItem{
-			CallId:            tc.CallId,
-			ToolKind:          tc.ToolKind,
-			ItemType:          tc.ItemType,
-			Title:             tc.Title,
-			Detail:            tc.Detail,
-			Status:            tc.Status,
-			IsBackground:      tc.IsBackground,
-			BackgroundLabel:   tc.BackgroundLabel,
-			DecisionLabel:     tc.DecisionLabel,
-			DecisionAllowed:   tc.DecisionAllowed,
-			Seq:               tc.Seq,
-			ImageViews:        tc.ImageViews,
-			StatusLabel:       tc.StatusLabel,
-			CommandText:       tc.CommandText,
-			RunningPreview:    tc.RunningPreview,
-			CompletedMetaText: tc.CompletedMetaText,
-			RunningMetaText:   meta,
-			RunningFrozen:     frozen,
-		}
 		items[i] = &corev1.SessionTimelineItem{
 			Id:     it.Id,
 			Seq:    it.Seq,
 			EndSeq: it.EndSeq,
-			Kind:   &corev1.SessionTimelineItem_ToolCall{ToolCall: ctc},
+			Kind: &corev1.SessionTimelineItem_ToolCall{ToolCall: &corev1.SessionToolCallItem{
+				CallId:        tc.CallId,
+				ToolKind:      tc.ToolKind,
+				Status:        tc.Status,
+				Seq:           tc.Seq,
+				ImageViews:    tc.ImageViews,
+				CommandText:   tc.CommandText,
+				RunningFrozen: frozen,
+				Line:          tc.Line,
+				Meta:          meta,
+			}},
 		}
 	}
 }
@@ -1677,11 +1642,12 @@ func buildToolGroupItem(calls []*corev1.SessionToolCallItem) *corev1.SessionTool
 	}
 }
 
-func backgroundToolText(kind v1.ToolBackground, returned bool, title string) *corev1.Text {
+// backgroundToolNote says how a call came to run in the background, and that the chat does not see it end.
+func backgroundToolNote(why v1.ToolBackground, returned bool) *corev1.Text {
 	if returned {
 		return text.Msg(text.KeyToolsBackgroundReturned)
 	}
-	switch kind {
+	switch why {
 	case v1.ToolBackground_TOOL_BACKGROUND_STILL_RUNNING:
 		return text.Msg(text.KeyToolsBackgroundTurn)
 	case v1.ToolBackground_TOOL_BACKGROUND_BY_USER:
@@ -1690,12 +1656,8 @@ func backgroundToolText(kind v1.ToolBackground, returned bool, title string) *co
 		return text.Msg(text.KeyToolsBackgroundTimeout)
 	case v1.ToolBackground_TOOL_BACKGROUND_REQUESTED:
 		return text.Msg(text.KeyToolsBackgroundAgent)
-	default:
-		if title != "" {
-			return text.Msg(text.KeyToolsAndroidBackgroundLabel, text.Str("name", title))
-		}
-		return text.Msg(text.KeyToolsBackground)
 	}
+	return nil
 }
 
 func approvalDecisionText(
@@ -1715,7 +1677,8 @@ func approvalDecisionText(
 	case v1.ApprovalDecision_APPROVAL_DECISION_DENY:
 		base = text.Msg(text.KeyApprovalDenied)
 	case v1.ApprovalDecision_APPROVAL_DECISION_TIMEOUT:
-		base = text.Msg(text.KeyApprovalTimedOut)
+		// Nobody decided, and the message is for the model.
+		return text.Msg(text.KeyApprovalTimedOut)
 	}
 	if message != "" {
 		if d == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS {
@@ -1735,6 +1698,14 @@ func approvalDecisionText(
 		base = text.JoinLiteral("", base, src)
 	}
 	return base
+}
+
+// decisionNote is the whole of a decision made with a reason, which the end of a line may cut short.
+func decisionNote(ra *projection.ResolvedApproval, decision *corev1.Text) *corev1.Text {
+	if ra.Message == "" || ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_TIMEOUT {
+		return nil
+	}
+	return decision
 }
 
 func decisionSourceSuffix(origin *v1.Origin, st *State, devices map[string]string, thisDeviceID, machineName string) *corev1.Text {
@@ -1957,7 +1928,8 @@ func findPromptText(reqID string, p *projection.State, ui *SessionUIState) strin
 	return ""
 }
 
-func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, ts int64, agentName string) *corev1.SessionTimelineItem {
+// buildInputStateTimelineItem is a message that never went, where it was in a session that has since ended.
+func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, agentName string) *corev1.SessionTimelineItem {
 	var preview string
 	if ip.Accepted != nil {
 		preview = ip.Accepted.Text
@@ -1965,70 +1937,42 @@ func buildInputStateTimelineItem(ip *projection.InputProjection, seq uint64, ts 
 	if preview == "" && ip.Detail != nil {
 		preview = ip.Detail.Text
 	}
-	var rawReason string
-	if ip.Detail != nil && ip.Detail.Reason != "" {
-		rawReason = ip.Detail.Reason
-	} else if ip.FailureReason != nil && *ip.FailureReason != "" {
-		rawReason = *ip.FailureReason
+	var code string
+	if ip.Detail != nil {
+		code = ip.Detail.Reason
+	}
+	if code == "" && ip.FailureReason != nil {
+		code = *ip.FailureReason
 	}
 
-	var (
-		kind            corev1.SessionInputNoticeKind
-		statusTxt       *corev1.Text
-		isError         bool
-		canRestore      bool
-		canOpenTerminal bool
-	)
+	it := &corev1.SessionInputStateItem{RequestId: ip.RequestId, Preview: preview, CanRestore: preview != ""}
+	unsure, unnamed := false, "exited"
 	switch ip.Status {
 	case v1.InputStatus_INPUT_STATUS_CANCELED:
-		if rawReason != "exited" {
+		if code != unnamed {
 			return nil
 		}
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT
-		statusTxt = text.Msg(text.KeySessionEndedMessageFailed)
-		isError = true
-		canRestore = preview != ""
 	case v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL:
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL
-		if rawReason != "" {
-			statusTxt = trayFailureReasonText(agentName, rawReason, nil)
-		} else {
-			statusTxt = text.Msg(text.KeyComposerNotWritten)
-		}
-		canRestore = preview != ""
-		canOpenTerminal = true
+		unsure, unnamed = true, "input_changed"
+		it.CanOpenTerminal = true
 	case v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED
-		if preview != "" {
-			statusTxt = text.Msg(text.KeyComposerUnconfirmed)
-		} else {
-			statusTxt = text.Msg(text.KeyComposerMessageUnconfirmed)
-		}
-	default:
-		kind = corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED
-		if rawReason != "" {
-			statusTxt = text.Msg(text.KeyComposerSendFailure, text.ArgText("reason", trayFailureReasonText(agentName, rawReason, nil)))
-		} else {
-			statusTxt = text.Msg(text.KeySessionEndedMessageFailed)
-		}
-		isError = true
-		canRestore = preview != ""
+		unsure = true
+		it.CanRestore = false
+	}
+	reason := trayFailureReasonText(agentName, cmp.Or(code, unnamed), nil)
+	if ip.Status == v1.InputStatus_INPUT_STATUS_UNCONFIRMED {
+		reason = text.Msg(text.KeyQueueUnconfirmedReason)
+	}
+	it.StatusText = unsentText(unsure, reason)
+	it.Tone = corev1.SessionTrayTone_SESSION_TRAY_TONE_RED
+	if unsure {
+		it.Tone = corev1.SessionTrayTone_SESSION_TRAY_TONE_ORANGE
 	}
 	return &corev1.SessionTimelineItem{
 		Id:     "is:" + ip.RequestId,
 		Seq:    seq,
 		EndSeq: seq,
-		Kind: &corev1.SessionTimelineItem_InputState{
-			InputState: &corev1.SessionInputStateItem{
-				Kind:            kind,
-				RequestId:       ip.RequestId,
-				Preview:         preview,
-				StatusText:      statusTxt,
-				IsError:         isError,
-				CanRestore:      canRestore,
-				CanOpenTerminal: canOpenTerminal,
-			},
-		},
+		Kind:   &corev1.SessionTimelineItem_InputState{InputState: it},
 	}
 }
 

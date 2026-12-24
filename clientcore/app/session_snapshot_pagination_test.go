@@ -292,7 +292,7 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	}
 	var sawCrossWindowTool bool
 	for _, it := range vm.GetTimeline().GetItems() {
-		if tc := it.GetToolCall(); tc != nil && strings.Contains(tc.GetTitle(), "cross-window build") {
+		if tc := it.GetToolCall(); tc != nil && strings.Contains(tc.GetLine().GetLiteral(), "cross-window build") {
 			sawCrossWindowTool = true
 		}
 	}

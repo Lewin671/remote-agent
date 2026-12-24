@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -489,7 +491,7 @@ func TestBuildTimelineToolCallStatusAndFolding(t *testing.T) {
 		t.Fatalf("item[0] = %+v, want 2-call completed ToolGroup", items[0])
 	}
 	failed := items[1].GetToolCall()
-	if failed == nil || failed.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR || failed.GetCompletedMetaText().GetKey() != text.KeyToolsExitCode {
+	if failed == nil || failed.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR || failed.GetMeta().GetKey() != text.KeyToolsExitCode {
 		t.Fatalf("item[1] = %+v, want ERROR with exit code 2", items[1])
 	}
 	for i, wantID := range []string{"c4", "c5"} {
@@ -497,17 +499,20 @@ func TestBuildTimelineToolCallStatusAndFolding(t *testing.T) {
 		if it == nil || it.CallId != wantID || it.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED {
 			t.Fatalf("item[%d] = %+v, want UNCONFIRMED for %s", i+2, items[i+2], wantID)
 		}
-		if it.GetStatusLabel().GetKey() != text.KeyToolsStatusUnknown {
-			t.Fatalf("item[%d] StatusLabel = %+v, want key %q", i+2, it.GetStatusLabel(), text.KeyToolsStatusUnknown)
+		if it.GetMeta().GetKey() != text.KeyToolsStatusUnknown {
+			t.Fatalf("item[%d] Meta = %+v, want key %q", i+2, it.GetMeta(), text.KeyToolsStatusUnknown)
 		}
 	}
 }
 
-func TestUnconfirmedToolStatusLabel(t *testing.T) {
+func TestUnendedToolMeta(t *testing.T) {
+	const unconfirmed, background = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED, corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND
 	cases := []struct {
-		name    string
-		build   func() *corev1.SessionToolCallItem
-		wantKey string
+		name     string
+		build    func() *corev1.SessionToolCallItem
+		status   corev1.SessionToolStatus
+		wantKey  string
+		wantNote string
 	}{
 		{
 			name: "unfinished running tool gets waiting_sync",
@@ -516,6 +521,7 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 				rt := &projection.RunningTool{CallId: "r1", Title: "go test", Kind: v1.ToolKind_TOOL_KIND_COMMAND, SinceMs: 1000}
 				return buildRunningToolView(ev, rt, "", "", true)
 			},
+			status:  unconfirmed,
 			wantKey: text.KeyToolsWaitingSync,
 		},
 		{
@@ -525,6 +531,7 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 				tc := &v1.ToolCall{CallId: "c1", Title: "go test", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "completed"}
 				return buildToolCallView(ev, tc, "", "", true, false, nil)
 			},
+			status:  unconfirmed,
 			wantKey: text.KeyToolsWaitingSync,
 		},
 		{
@@ -534,6 +541,7 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 				tc := &v1.ToolCall{CallId: "c2", Title: "false", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "unknown"}
 				return buildToolCallView(ev, tc, "", "", false, false, nil)
 			},
+			status:  unconfirmed,
 			wantKey: text.KeyToolsStatusUnknown,
 		},
 		{
@@ -543,6 +551,7 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 				tc := &v1.ToolCall{CallId: "c3", Title: "sleep 10", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "in_progress"}
 				return buildToolCallView(ev, tc, "", "", false, false, nil)
 			},
+			status:  unconfirmed,
 			wantKey: text.KeyToolsStatusUnknown,
 		},
 		{
@@ -552,18 +561,28 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 				tc := &v1.ToolCall{CallId: "c4", Title: "make", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "unknown"}
 				return buildToolCallView(ev, tc, "", "", true, false, nil)
 			},
+			status:  unconfirmed,
 			wantKey: text.KeyToolsWaitingSync,
+		},
+		{
+			// Why it is there says more than the line has room for.
+			name: "background call says so on its line and why under the command",
+			build: func() *corev1.SessionToolCallItem {
+				ev := &v1.Event{Seq: 15}
+				tc := &v1.ToolCall{CallId: "c5", Title: "npm run dev", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Status: "completed", Background: v1.ToolBackground_TOOL_BACKGROUND_REQUESTED}
+				return buildToolCallView(ev, tc, "", "", false, true, nil)
+			},
+			status:   background,
+			wantKey:  text.KeyToolsBackground,
+			wantNote: text.KeyToolsBackgroundAgent,
 		},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := tc.build()
-			if got.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED {
-				t.Fatalf("Status = %v, want UNCONFIRMED", got.Status)
-			}
-			if got.GetStatusLabel().GetKey() != tc.wantKey {
-				t.Fatalf("StatusLabel = %+v, want key %q", got.GetStatusLabel(), tc.wantKey)
+			if got.Status != tc.status || got.GetMeta().GetKey() != tc.wantKey || got.GetNote().GetKey() != tc.wantNote {
+				t.Fatalf("got %v, meta %+v, note %+v; want %v, %q, %q", got.Status, got.GetMeta(), got.GetNote(), tc.status, tc.wantKey, tc.wantNote)
 			}
 		})
 	}
@@ -600,7 +619,7 @@ func TestToolCallDerivedFields(t *testing.T) {
 		}
 	})
 
-	t.Run("running_preview", func(t *testing.T) {
+	t.Run("line", func(t *testing.T) {
 		cases := []struct {
 			name    string
 			rt      *projection.RunningTool
@@ -616,14 +635,14 @@ func TestToolCallDerivedFields(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				got := buildRunningToolView(&v1.Event{Seq: 1}, tc.rt, "", "", false)
-				if got.GetRunningPreview().GetLiteral() != tc.wantLit || got.GetRunningPreview().GetKey() != tc.wantKey {
-					t.Fatalf("RunningPreview = %+v, want lit=%q key=%q", got.GetRunningPreview(), tc.wantLit, tc.wantKey)
+				if got.GetLine().GetLiteral() != tc.wantLit || got.GetLine().GetKey() != tc.wantKey {
+					t.Fatalf("Line = %+v, want lit=%q key=%q", got.GetLine(), tc.wantLit, tc.wantKey)
 				}
 			})
 		}
 	})
 
-	t.Run("completed_meta_text", func(t *testing.T) {
+	t.Run("ended_meta", func(t *testing.T) {
 		ec1 := int32(1)
 		ec0 := int32(0)
 		cases := []struct {
@@ -645,54 +664,46 @@ func TestToolCallDerivedFields(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				item := buildToolCallView(&v1.Event{Seq: 1}, tc.tc, "", "", false, false, nil)
 				if tc.decision != nil {
-					item.DecisionLabel = tc.decision
-					item.CompletedMetaText = buildCompletedToolMeta(item.Status, tc.tc.ExitCode, tc.decision, tc.tc.DurationMs)
+					item.Meta = endedToolMeta(item.Status, tc.tc.ExitCode, tc.decision, tc.tc.DurationMs)
 				}
-				meta := item.GetCompletedMetaText()
+				meta := item.GetMeta()
 				if tc.wantParts > 0 {
 					if len(meta.GetJoin()) != tc.wantParts || meta.GetSeparatorLiteral() != " · " {
-						t.Fatalf("CompletedMetaText = %+v, want %d joined parts", meta, tc.wantParts)
+						t.Fatalf("Meta = %+v, want %d joined parts", meta, tc.wantParts)
 					}
 					return
 				}
 				if meta.GetLiteral() != tc.wantLit || meta.GetKey() != tc.wantKey {
-					t.Fatalf("CompletedMetaText = %+v, want lit=%q key=%q", meta, tc.wantLit, tc.wantKey)
+					t.Fatalf("Meta = %+v, want lit=%q key=%q", meta, tc.wantLit, tc.wantKey)
 				}
 			})
 		}
 	})
 }
 
-func TestPlanFoldedDocumentAndDockPlainPreview(t *testing.T) {
-	short14 := strings.Repeat("line\n", 13) + "line"
-	long15 := strings.Repeat("line\n", 14) + "line15"
-	items := []*corev1.SessionTimelineItem{
-		{Id: "p14", Kind: &corev1.SessionTimelineItem_Plan{Plan: &corev1.SessionPlanItem{Markdown: short14}}},
-		{Id: "p15", Kind: &corev1.SessionTimelineItem_Plan{Plan: &corev1.SessionPlanItem{Markdown: long15}}},
-	}
-	populateTimelineMarkdown(nil, items)
-	if items[0].GetPlan().GetDocument() == nil || items[0].GetPlan().GetFoldedDocument() != nil {
-		t.Fatalf("14-line plan must not fold: doc=%v folded=%v", items[0].GetPlan().GetDocument() != nil, items[0].GetPlan().GetFoldedDocument() != nil)
-	}
-	if items[1].GetPlan().GetDocument() == nil || items[1].GetPlan().GetFoldedDocument() == nil {
-		t.Fatalf("15-line plan must populate folded_document")
-	}
-
-	st := NewState(nil)
-	in := world.SessionSnapshot{
-		Found:      true,
-		LiveLoaded: true,
-		Session:    &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}},
-		Projection: &projection.State{
-			Plan: &v1.PlanProposed{
-				Text: "## Plan\n| A | B |\n|---|---|\n| 1 | `x` |",
-			},
-		},
-	}
-	vm := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState())
-	want := "Plan\nA、B\n1、x"
-	if got := vm.GetDock().GetPlan().GetPlainPreview(); got != want {
-		t.Fatalf("Plan.PlainPreview = %q, want %q", got, want)
+// Folded to one line, the card says what the plan is about, and that it has not been read only while that is so.
+// Until the history is read, a plan has only the terminal's screen to show, so its card waits.
+func TestDockPlanSummary(t *testing.T) {
+	for plan, want := range map[string]string{
+		"## Plan\n| A | B |\n|---|---|\n| 1 | `x` |": "Plan A、B 1、x",
+		"": text.KeyDockPlanUnread,
+	} {
+		in := world.SessionSnapshot{
+			Found:      true,
+			LiveLoaded: true,
+			Session:    &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}},
+			Projection: &projection.State{Plan: &v1.PlanProposed{Text: plan}},
+		}
+		dock := func() *corev1.SessionDockView {
+			return BuildSessionView(in, NewState(nil), &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState()).GetDock()
+		}
+		if d := dock(); d.GetHasItem() {
+			t.Errorf("plan %q shows before the history is read: %+v", plan, d)
+		}
+		in.Loaded = true
+		if got := dock().GetSummary(); got.GetLiteral()+got.GetKey() != want {
+			t.Errorf("plan %q: summary = %+v, want %q", plan, got, want)
+		}
 	}
 }
 
@@ -708,6 +719,7 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 		st.World.Sessions = []*lists.Session{sess}
 		in := world.SessionSnapshot{
 			Found:      true,
+			Loaded:     true,
 			LiveLoaded: true,
 			Conn:       lists.ConnConnected,
 			Session:    sess,
@@ -813,6 +825,28 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 					t.Fatalf("locked=%v denyDis=%v, want %v %v", dock.GetLocked(), !dock.GetApproval().GetDockActions().GetDenySubmitEnabled(), tc.wantLocked, tc.wantDenyDis)
 				}
 			})
+		}
+	})
+
+	t.Run("approval_names_its_tool_only_over_that_tools_input", func(t *testing.T) {
+		for _, tc := range []struct {
+			req  *v1.ApprovalRequested
+			want string
+		}{
+			{&v1.ApprovalRequested{ToolName: "Bash", Command: "ls", ToolInputJson: `{"command":"ls"}`}, ""},
+			{&v1.ApprovalRequested{ToolName: "Write", ToolInputJson: `{"file_path":"a.txt"}`}, "Write"},
+			{&v1.ApprovalRequested{ToolName: "mcp__remote_agent__send_file", ToolInputJson: `{"path":"a.txt"}`}, "remote_agent.send_file"},
+			{&v1.ApprovalRequested{ToolName: "mcp__notes__list"}, ""}, // the slot itself reads notes.list
+		} {
+			tc.req.ApprovalId = "ap1"
+			in, st := onlineSnap(&projection.State{Approvals: []*projection.PendingApproval{{ApprovalId: "ap1", Request: tc.req}}}, v1.Agent_AGENT_CLAUDE)
+			dock := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState()).GetDock()
+			if got := dock.GetMeta().GetLiteral(); got != tc.want {
+				t.Fatalf("%s: head says %q, want %q", tc.req.ToolName, got, tc.want)
+			}
+			if tc.req.ToolInputJson == "" && dock.GetApproval().GetBody() != "notes.list" {
+				t.Fatalf("body = %q", dock.GetApproval().GetBody())
+			}
 		}
 	})
 
@@ -951,29 +985,6 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 		}
 	})
 
-	t.Run("question_is_long_thresholds", func(t *testing.T) {
-		cases := []struct {
-			name string
-			q    *v1.Question
-			want bool
-		}{
-			{"short", &v1.Question{Text: "Pick one", Options: []*v1.QuestionOption{{Label: "A"}, {Label: "B"}}}, false},
-			{"text_over_120_runes", &v1.Question{Text: strings.Repeat("测", 121), Options: []*v1.QuestionOption{{Label: "A"}}}, true},
-			{"text_120_cjk_runes_not_bytes", &v1.Question{Text: strings.Repeat("测", 120), Options: []*v1.QuestionOption{{Label: "A"}}}, false},
-			{"options_over_4", &v1.Question{Text: "Pick", Options: []*v1.QuestionOption{{Label: "1"}, {Label: "2"}, {Label: "3"}, {Label: "4"}, {Label: "5"}}}, true},
-			{"options_total_over_400_runes", &v1.Question{Text: "Pick", Options: []*v1.QuestionOption{
-				{Label: strings.Repeat("a", 200), Description: strings.Repeat("b", 201)},
-			}}, true},
-		}
-		for _, tc := range cases {
-			t.Run(tc.name, func(t *testing.T) {
-				step := buildQuestionStep(nil, tc.q)
-				if step.GetIsLong() != tc.want {
-					t.Fatalf("is_long = %v, want %v", step.GetIsLong(), tc.want)
-				}
-			})
-		}
-	})
 }
 
 func TestSessionBottomCardProjection(t *testing.T) {
@@ -1279,12 +1290,10 @@ func TestInputStateTimelineItems(t *testing.T) {
 		reason          string
 		preview         string
 		wantNil         bool
-		wantKind        corev1.SessionInputNoticeKind
-		wantIsError     bool
+		wantTone        corev1.SessionTrayTone
 		wantCanRestore  bool
 		wantCanTerminal bool
-		wantStatusKey   string
-		wantReasonKey   string
+		wantSaid        []string // that it did not go, then why
 	}{
 		{
 			name:    "canceled_non_exited_omitted",
@@ -1294,91 +1303,59 @@ func TestInputStateTimelineItems(t *testing.T) {
 			wantNil: true,
 		},
 		{
-			name:            "canceled_on_exit_with_preview",
-			status:          v1.InputStatus_INPUT_STATUS_CANCELED,
-			reason:          "exited",
-			preview:         "unsent prompt",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT,
-			wantIsError:     true,
-			wantCanRestore:  true,
-			wantCanTerminal: false,
-			wantStatusKey:   text.KeySessionEndedMessageFailed,
+			name:           "canceled_on_exit_with_preview",
+			status:         v1.InputStatus_INPUT_STATUS_CANCELED,
+			reason:         "exited",
+			preview:        "unsent prompt",
+			wantTone:       corev1.SessionTrayTone_SESSION_TRAY_TONE_RED,
+			wantCanRestore: true,
+			wantSaid:       []string{text.KeyQueueGroupFailed, text.KeySessionEnded},
 		},
 		{
-			name:            "canceled_on_exit_without_preview",
-			status:          v1.InputStatus_INPUT_STATUS_CANCELED,
-			reason:          "exited",
-			preview:         "",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNSENT_ON_EXIT,
-			wantIsError:     true,
-			wantCanRestore:  false,
-			wantCanTerminal: false,
-			wantStatusKey:   text.KeySessionEndedMessageFailed,
+			name:     "canceled_on_exit_without_preview",
+			status:   v1.InputStatus_INPUT_STATUS_CANCELED,
+			reason:   "exited",
+			wantTone: corev1.SessionTrayTone_SESSION_TRAY_TONE_RED,
+			wantSaid: []string{text.KeyQueueGroupFailed, text.KeySessionEnded},
 		},
 		{
 			name:            "needs_terminal_with_reason_and_preview",
 			status:          v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
 			reason:          "write_failed",
 			preview:         "rerun ci",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL,
-			wantIsError:     false,
+			wantTone:        corev1.SessionTrayTone_SESSION_TRAY_TONE_ORANGE,
 			wantCanRestore:  true,
 			wantCanTerminal: true,
-			wantStatusKey:   text.KeyComposerWriteFailed,
+			wantSaid:        []string{text.KeyQueueGroupUnsure, text.KeyComposerWriteFailed},
 		},
 		{
-			name:            "needs_terminal_default_status_without_preview",
+			name:            "needs_terminal_without_reason_or_preview",
 			status:          v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
-			reason:          "",
-			preview:         "",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_NEEDS_TERMINAL,
-			wantIsError:     false,
-			wantCanRestore:  false,
+			wantTone:        corev1.SessionTrayTone_SESSION_TRAY_TONE_ORANGE,
 			wantCanTerminal: true,
-			wantStatusKey:   text.KeyComposerNotWritten,
+			wantSaid:        []string{text.KeyQueueGroupUnsure, text.KeyComposerNotWritten},
 		},
 		{
-			name:            "failed_with_reason_and_preview",
-			status:          v1.InputStatus_INPUT_STATUS_FAILED,
-			reason:          "input_changed",
-			preview:         "fix tests",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED,
-			wantIsError:     true,
-			wantCanRestore:  true,
-			wantCanTerminal: false,
-			wantStatusKey:   text.KeyComposerSendFailure,
-			wantReasonKey:   text.KeyComposerNotWritten,
+			name:           "failed_with_reason_and_preview",
+			status:         v1.InputStatus_INPUT_STATUS_FAILED,
+			reason:         "input_changed",
+			preview:        "fix tests",
+			wantTone:       corev1.SessionTrayTone_SESSION_TRAY_TONE_RED,
+			wantCanRestore: true,
+			wantSaid:       []string{text.KeyQueueGroupFailed, text.KeyComposerNotWritten},
 		},
 		{
-			name:            "failed_without_reason_or_preview",
-			status:          v1.InputStatus_INPUT_STATUS_FAILED,
-			reason:          "",
-			preview:         "",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_FAILED,
-			wantIsError:     true,
-			wantCanRestore:  false,
-			wantCanTerminal: false,
-			wantStatusKey:   text.KeySessionEndedMessageFailed,
+			name:     "failed_without_reason_or_preview",
+			status:   v1.InputStatus_INPUT_STATUS_FAILED,
+			wantTone: corev1.SessionTrayTone_SESSION_TRAY_TONE_RED,
+			wantSaid: []string{text.KeyQueueGroupFailed, text.KeySessionEnded},
 		},
 		{
-			name:            "unconfirmed_with_preview",
-			status:          v1.InputStatus_INPUT_STATUS_UNCONFIRMED,
-			preview:         "maybe sent",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED,
-			wantIsError:     false,
-			wantCanRestore:  false,
-			wantCanTerminal: false,
-			wantStatusKey:   text.KeyComposerUnconfirmed,
-		},
-		{
-			name:            "unconfirmed_without_preview",
-			status:          v1.InputStatus_INPUT_STATUS_UNCONFIRMED,
-			preview:         "",
-			wantKind:        corev1.SessionInputNoticeKind_SESSION_INPUT_NOTICE_KIND_UNCONFIRMED,
-			wantIsError:     false,
-			wantCanRestore:  false,
-			wantCanTerminal: false,
-			wantStatusKey:   text.KeyComposerMessageUnconfirmed,
+			name:     "unconfirmed",
+			status:   v1.InputStatus_INPUT_STATUS_UNCONFIRMED,
+			preview:  "maybe sent",
+			wantTone: corev1.SessionTrayTone_SESSION_TRAY_TONE_ORANGE,
+			wantSaid: []string{text.KeyQueueGroupUnsure, text.KeyQueueUnconfirmedReason},
 		},
 	}
 
@@ -1394,42 +1371,26 @@ func TestInputStateTimelineItems(t *testing.T) {
 					Text:      tc.preview,
 				},
 			}
-			it := buildInputStateTimelineItem(ip, 10, 1_791_000_000_000, "Claude Code")
+			it := buildInputStateTimelineItem(ip, 10, "Claude Code")
 			if tc.wantNil {
 				if it != nil {
 					t.Fatalf("expected nil item for %s, got %+v", tc.name, it)
 				}
 				return
 			}
-			if it == nil || it.GetInputState() == nil {
+			got := it.GetInputState()
+			if got == nil {
 				t.Fatalf("expected non-nil input state item for %s", tc.name)
 			}
-			got := it.GetInputState()
-			if got.Kind != tc.wantKind {
-				t.Fatalf("Kind = %v, want %v", got.Kind, tc.wantKind)
+			if got.Tone != tc.wantTone || got.CanRestore != tc.wantCanRestore || got.CanOpenTerminal != tc.wantCanTerminal {
+				t.Fatalf("got tone %v, restore %v, terminal %v", got.Tone, got.CanRestore, got.CanOpenTerminal)
 			}
-			if got.IsError != tc.wantIsError {
-				t.Fatalf("IsError = %v, want %v", got.IsError, tc.wantIsError)
+			var said []string
+			for _, part := range got.GetStatusText().GetJoin() {
+				said = append(said, part.GetKey())
 			}
-			if got.CanRestore != tc.wantCanRestore {
-				t.Fatalf("CanRestore = %v, want %v", got.CanRestore, tc.wantCanRestore)
-			}
-			if got.CanOpenTerminal != tc.wantCanTerminal {
-				t.Fatalf("CanOpenTerminal = %v, want %v", got.CanOpenTerminal, tc.wantCanTerminal)
-			}
-			if got.GetStatusText().GetKey() != tc.wantStatusKey {
-				t.Fatalf("StatusText = %+v, want key %q", got.GetStatusText(), tc.wantStatusKey)
-			}
-			if tc.wantReasonKey != "" {
-				var reasonArg *corev1.Text
-				for _, a := range got.GetStatusText().GetArgs() {
-					if a.Name == "reason" {
-						reasonArg = a.GetTextValue()
-					}
-				}
-				if reasonArg.GetKey() != tc.wantReasonKey {
-					t.Fatalf("reason arg = %+v, want key %q", reasonArg, tc.wantReasonKey)
-				}
+			if !slices.Equal(said, tc.wantSaid) {
+				t.Fatalf("it says %v, want %v", said, tc.wantSaid)
 			}
 		})
 	}
@@ -1491,7 +1452,7 @@ func TestInputStateTimelineItems(t *testing.T) {
 		if len(notices) != 1 {
 			t.Fatalf("expected exactly 1 input state notice (non-exited canceled omitted), got %d: %+v", len(notices), notices)
 		}
-		if !notices[0].IsError || !notices[0].CanRestore || notices[0].CanOpenTerminal || notices[0].Preview != "follow up" {
+		if notices[0].Tone != corev1.SessionTrayTone_SESSION_TRAY_TONE_RED || !notices[0].CanRestore || notices[0].CanOpenTerminal || notices[0].Preview != "follow up" {
 			t.Fatalf("unexpected unsent notice: %+v", notices[0])
 		}
 	})
@@ -1534,6 +1495,7 @@ func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
 		}{
 			{"allowed", v1.ApprovalDecision_APPROVAL_DECISION_ALLOW, "d1", nil, 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
 			{"denied", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d1", nil, 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED},
+			{"timed_out", v1.ApprovalDecision_APPROVAL_DECISION_TIMEOUT, "d1", nil, 1, corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED},
 			{"another_call", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d2", nil, 2, corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING},
 			// Allowed once and finished, asked again and denied: the newest request is the one.
 			{"same_command_again", v1.ApprovalDecision_APPROVAL_DECISION_DENY, "d1", []*v1.Event{
@@ -1572,8 +1534,15 @@ func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
 			if call.GetStatus() != tc.status {
 				t.Fatalf("%s: status = %v, want %v", tc.name, call.GetStatus(), tc.status)
 			}
-			if denied := tc.status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED; denied != (call.GetCompletedMetaText() != nil) {
-				t.Fatalf("%s: meta = %v", tc.name, call.GetCompletedMetaText())
+			if denied := tc.status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_DENIED; denied != (call.GetMeta() != nil) {
+				t.Fatalf("%s: meta = %v", tc.name, call.GetMeta())
+			}
+			// A reason stands in full under the command. Nobody gave one when time ran out.
+			if tc.name == "denied" && !proto.Equal(call.GetNote(), call.GetMeta()) {
+				t.Fatalf("denied: note = %v, want the whole decision", call.GetNote())
+			}
+			if tc.name == "timed_out" && (call.GetMeta().GetKey() != text.KeyApprovalTimedOut || call.GetNote() != nil) {
+				t.Fatalf("timed out: meta = %v, note = %v", call.GetMeta(), call.GetNote())
 			}
 		}
 	})
@@ -1648,31 +1617,31 @@ func TestToolGroupStatusAndRunningToolMeta(t *testing.T) {
 
 		// 0s & 2s must NOT hide (<3s iOS bug fixed) and must format with tools.elapsed.
 		tc0 := buildRunning(base, true, 0, base, false)
-		if tc0.GetRunningFrozen() || tc0.GetRunningMetaText().GetKey() != text.KeyToolsElapsed || tc0.GetRunningMetaText().GetArgs()[0].GetStrValue() != "0:00" {
-			t.Fatalf("0s running tool = frozen:%v meta:%+v", tc0.GetRunningFrozen(), tc0.GetRunningMetaText())
+		if tc0.GetRunningFrozen() || tc0.GetMeta().GetKey() != text.KeyToolsElapsed || tc0.GetMeta().GetArgs()[0].GetStrValue() != "0:00" {
+			t.Fatalf("0s running tool = frozen:%v meta:%+v", tc0.GetRunningFrozen(), tc0.GetMeta())
 		}
 		tc2 := buildRunning(base+2_000, true, 0, base, false)
-		if tc2.GetRunningMetaText().GetArgs()[0].GetStrValue() != "0:02" {
-			t.Fatalf("2s running tool = %+v", tc2.GetRunningMetaText())
+		if tc2.GetMeta().GetArgs()[0].GetStrValue() != "0:02" {
+			t.Fatalf("2s running tool = %+v", tc2.GetMeta())
 		}
 		tcHr := buildRunning(base+3_723_000, true, 0, base, false)
-		if tcHr.GetRunningMetaText().GetArgs()[0].GetStrValue() != "1:02:03" {
-			t.Fatalf("1h02m03s running tool = %+v", tcHr.GetRunningMetaText())
+		if tcHr.GetMeta().GetArgs()[0].GetStrValue() != "1:02:03" {
+			t.Fatalf("1h02m03s running tool = %+v", tcHr.GetMeta())
 		}
 		// Awaiting approval replaces timer with list_state.approval.
 		tcAp := buildRunning(base+5_000, true, 0, base, true)
-		if tcAp.GetRunningFrozen() || tcAp.GetRunningMetaText().GetKey() != text.KeyListStateApproval {
-			t.Fatalf("awaiting approval tool = frozen:%v meta:%+v", tcAp.GetRunningFrozen(), tcAp.GetRunningMetaText())
+		if tcAp.GetRunningFrozen() || tcAp.GetMeta().GetKey() != text.KeyListStateApproval {
+			t.Fatalf("awaiting approval tool = frozen:%v meta:%+v", tcAp.GetRunningFrozen(), tcAp.GetMeta())
 		}
 		// Offline freezes elapsed at offlineSinceMs and wraps with tools.elapsed_sync.
 		tcFrz := buildRunning(base+50_000, false, base+5_000, base, false)
-		if !tcFrz.GetRunningFrozen() || tcFrz.GetRunningMetaText().GetKey() != text.KeyToolsElapsedSync {
-			t.Fatalf("offline frozen tool = frozen:%v meta:%+v", tcFrz.GetRunningFrozen(), tcFrz.GetRunningMetaText())
+		if !tcFrz.GetRunningFrozen() || tcFrz.GetMeta().GetKey() != text.KeyToolsElapsedSync {
+			t.Fatalf("offline frozen tool = frozen:%v meta:%+v", tcFrz.GetRunningFrozen(), tcFrz.GetMeta())
 		}
 		// Offline with no sinceMs uses tools.waiting_sync.
 		tcNoSince := buildRunning(base+50_000, false, base+5_000, 0, false)
-		if !tcNoSince.GetRunningFrozen() || tcNoSince.GetRunningMetaText().GetKey() != text.KeyToolsWaitingSync {
-			t.Fatalf("offline no-since tool = frozen:%v meta:%+v", tcNoSince.GetRunningFrozen(), tcNoSince.GetRunningMetaText())
+		if !tcNoSince.GetRunningFrozen() || tcNoSince.GetMeta().GetKey() != text.KeyToolsWaitingSync {
+			t.Fatalf("offline no-since tool = frozen:%v meta:%+v", tcNoSince.GetRunningFrozen(), tcNoSince.GetMeta())
 		}
 	})
 }
@@ -2003,8 +1972,8 @@ func TestTimelineCacheViewerImagesHeaderKeyAndSliceIsolation(t *testing.T) {
 	}
 	// Cached rawItems must not be mutated by populateRunningToolMeta.
 	for _, raw := range ui.timeline.rawItems {
-		if tc := raw.GetToolCall(); tc != nil && tc.GetRunningMetaText() != nil {
-			t.Fatalf("rawItems tool call mutated in place: %+v", tc.GetRunningMetaText())
+		if tc := raw.GetToolCall(); tc.GetStatus() == corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING && tc.GetMeta() != nil {
+			t.Fatalf("rawItems tool call mutated in place: %+v", tc.GetMeta())
 		}
 	}
 	img1 := vm1.GetTimeline().GetViewerImages()[0]
@@ -2016,8 +1985,8 @@ func TestTimelineCacheViewerImagesHeaderKeyAndSliceIsolation(t *testing.T) {
 		t.Fatalf("expected cached viewerImages reuse when header title unchanged")
 	}
 	for _, raw := range ui.timeline.rawItems {
-		if tc := raw.GetToolCall(); tc != nil && tc.GetRunningMetaText() != nil {
-			t.Fatalf("rawItems mutated on cache hit: %+v", tc.GetRunningMetaText())
+		if tc := raw.GetToolCall(); tc.GetStatus() == corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING && tc.GetMeta() != nil {
+			t.Fatalf("rawItems mutated on cache hit: %+v", tc.GetMeta())
 		}
 	}
 

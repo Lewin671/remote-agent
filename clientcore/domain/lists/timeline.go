@@ -76,9 +76,7 @@ const (
 
 // HomeEmptyInfo describes the empty state on Home.
 type HomeEmptyInfo struct {
-	Kind             HomeEmptyKind
-	ReadyMachineID   string
-	ReadyMachineName string
+	Kind HomeEmptyKind
 }
 
 // HomeHeadlineKind classifies the Home header summary state.
@@ -190,24 +188,6 @@ type HomeData struct {
 	WaitingTotal        int32
 }
 
-// ProjectPageData is the domain projection for one Project detail page.
-type ProjectPageData struct {
-	Project      *ProjectSummary
-	Active       []*SessionItem
-	Ended        []*SessionItem
-	Meta         RowMeta
-	EndedTotal   int32
-	HasMoreEnded bool
-	ShortPath    string
-	MachineNames []string
-	MachineIDs   []string
-	AnyOnline    bool
-	IsHidden     bool
-	IsPinned     bool
-	WantPage     bool
-	Tail         *HomeTailInfo
-}
-
 func defaultScopeFromListed(listed []*ProjectSummary) Scope {
 	if len(listed) == 1 {
 		p := listed[0]
@@ -283,28 +263,6 @@ func OutsideScope(s *Session, scope Scope) bool {
 		return false
 	}
 	return ProjectKey(s) != scope.Key
-}
-
-// ComputeRowMeta computes row-level display flags (ShowMachine, ShowAgent, ShowProject) across sessions.
-func ComputeRowMeta(w *World, sessions []*Session, includeProject bool) RowMeta {
-	machines := make(map[string]bool)
-	agents := make(map[v1.Agent]bool)
-	projects := make(map[string]bool)
-	for _, s := range sessions {
-		if s == nil {
-			continue
-		}
-		machines[s.MachineID] = true
-		agents[SessionAgent(s)] = true
-		if includeProject {
-			projects[ProjectKey(s)] = true
-		}
-	}
-	return RowMeta{
-		ShowMachine: (w != nil && len(w.Machines) > 1) || len(machines) > 1,
-		ShowAgent:   len(agents) > 1,
-		ShowProject: includeProject && len(projects) > 1,
-	}
 }
 
 // ActivityCounts returns global (waitingCount, liveCount) across all sessions.
@@ -641,23 +599,12 @@ func AccountEmptyInfo(w *World) *HomeEmptyInfo {
 			return &HomeEmptyInfo{Kind: HomeEmptyUnlinked}
 		}
 	}
-	var best *Machine
 	for _, m := range w.Machines {
-		if !MachineReachable(m) {
-			continue
-		}
-		if best == nil || compareUTF16(m.ID, best.ID) < 0 {
-			best = m
+		if MachineReachable(m) {
+			return &HomeEmptyInfo{Kind: HomeEmptyReady}
 		}
 	}
-	if best == nil {
-		return &HomeEmptyInfo{Kind: HomeEmptyNoneOnline}
-	}
-	return &HomeEmptyInfo{
-		Kind:             HomeEmptyReady,
-		ReadyMachineID:   best.ID,
-		ReadyMachineName: MachineName(best, best.ID),
-	}
+	return &HomeEmptyInfo{Kind: HomeEmptyNoneOnline}
 }
 
 type timelineResult struct {
@@ -1187,88 +1134,4 @@ func buildHomeWithAgg(
 	data.MatchedSize = tl.size
 	data.WaitingTotal = waitingTotal
 	return data
-}
-
-// BuildProjectPage computes active and windowed ended session rows and project metadata for key.
-func BuildProjectPage(w *World, key string, endedLimit int, cal Calendar) *ProjectPageData {
-	if w == nil {
-		return &ProjectPageData{ShortPath: ShortPath(key)}
-	}
-	res := &ProjectPageData{
-		ShortPath: ShortPath(key),
-		IsHidden:  IsHidden(w.Prefs, key),
-		IsPinned:  IsPinned(w.Prefs, key),
-	}
-	allAgg, machinesByID := aggregateProjects(w)
-
-	var sessions []*Session
-	for _, s := range w.Sessions {
-		if s == nil {
-			continue
-		}
-		if (s.Info == nil || !s.Info.TaskOwned) && ProjectKey(s) == key {
-			sessions = append(sessions, s)
-		}
-	}
-	slices.SortFunc(sessions, CompareSession)
-
-	var pr *projectAgg
-	for _, p := range allAgg {
-		if p.key == key {
-			pr = p
-			break
-		}
-	}
-
-	var active, ended []*Session
-	for _, s := range sessions {
-		if Exited(s) {
-			ended = append(ended, s)
-		} else {
-			active = append(active, s)
-		}
-	}
-
-	endedTotal := int32(len(ended))
-	if pr != nil && pr.ended > endedTotal {
-		endedTotal = pr.ended
-	}
-	limit := endedLimit
-	if limit == 0 {
-		limit = EndedPage
-	} else if limit < 0 || limit > len(ended) {
-		limit = len(ended)
-	}
-	if limit > len(ended) {
-		limit = len(ended)
-	}
-	endedSlice := ended[:limit]
-
-	scope := Scope{Key: key}
-	res.Active = make([]*SessionItem, 0, len(active))
-	for _, s := range active {
-		res.Active = append(res.Active, buildSessionItem(w, machinesByID, s, scope, cal))
-	}
-	res.Ended = make([]*SessionItem, 0, len(endedSlice))
-	for _, s := range endedSlice {
-		res.Ended = append(res.Ended, buildSessionItem(w, machinesByID, s, scope, cal))
-	}
-	res.Meta = ComputeRowMeta(w, sessions, false)
-	res.EndedTotal = endedTotal
-	if pr != nil {
-		res.MachineNames = slices.Clone(pr.machineNames)
-		res.MachineIDs = slices.Clone(pr.machineIDs)
-		res.AnyOnline = pr.anyOnline
-		res.Project = toProjectSummary(pr, res.IsPinned, res.IsHidden)
-	}
-	moreLocal := len(endedSlice) < len(ended)
-	moreServer := MoreSessions(w) && int32(len(ended)) < endedTotal
-	res.HasMoreEnded = moreLocal || moreServer
-	res.WantPage = NeedsEndedPage(w, ended, max(limit, 3), int(endedTotal))
-	if res.WantPage || w.SessionListError != "" || (!w.SessionsListed && endedTotal > 0) {
-		res.Tail = EarlierTailInfo(w)
-	} else if moreServer {
-		res.Tail = EarlierTailInfo(w)
-	}
-	return res
 }
