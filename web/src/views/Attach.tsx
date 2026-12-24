@@ -110,7 +110,7 @@ export function AttachButton({
         {label}
       </button>
       {open && (
-        <div className="attach-menu glass" role="menu">
+        <div className="attach-menu" role="menu">
           <button type="button" role="menuitem" onClick={() => pick(false)}>
             <ImageIcon />
             {i18n.t("attachment.photos_videos")}

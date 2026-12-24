@@ -419,43 +419,6 @@ private struct ImagePickerHost: ViewModifier {
     }
 }
 
-/// Renders Core's `PBSessionTrayItemView.localAttachments` (outbox thumbnails and file chips)
-/// inside an expanded pending tray row.
-struct OutboxAttachmentPreviews: View {
-    let center: ImageCenter
-    let attachments: [PBOutboxAttachmentSummary]
-
-    var body: some View {
-        let images = attachments.filter { $0.kind == .image }
-        let files = attachments.filter { $0.kind == .file }
-        VStack(alignment: .leading, spacing: 6) {
-            if !images.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(images.prefix(4), id: \.itemID) { img in
-                        let thumb = center.localImage(for: img.thumbRef)
-                        ZStack {
-                            DS.soft
-                            if let thumb {
-                                Image(uiImage: thumb).resizable().scaledToFill()
-                            } else {
-                                Text(L10n.imageTitle()).font(.footnote).ink(DS.ink2)
-                            }
-                        }
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.imageCount(count: images.count))
-            }
-            ForEach(files, id: \.itemID) { file in
-                let size = file.hasSizeText ? file.sizeText.rendered() : ""
-                FileChip(name: file.displayName, sizeText: size)
-            }
-        }
-    }
-}
-
 private struct LibraryPicker: UIViewControllerRepresentable {
     let limit: Int
     let videos: Bool

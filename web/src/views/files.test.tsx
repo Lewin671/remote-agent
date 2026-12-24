@@ -17,12 +17,11 @@ import {
   SessionTrayGroupKind,
   SessionTrayGroupViewSchema,
   SessionTrayItemViewSchema,
-  SessionTrayTone,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { AttachmentExecutor } from "../attachment-executor";
 import { MemoryAttachmentStore } from "../attachment-store";
-import { PendingTray } from "./Queue";
+import { PendingBubbles } from "./PendingBubbles";
 import { AttachButton, TrayView, useDropPaste } from "./Attach";
 import { FileChip } from "./Files";
 import { previewGeometry } from "./Images";
@@ -232,35 +231,19 @@ it("closes the plus menu after either choice, outside click and Escape", async (
   expect(menus()).toHaveLength(0);
 });
 
-it.each([false, true])("renders attachment indicator in pending tray row (text=%s)", (text) => {
+it.each(["inspect this", ""])("counts what a waiting message carries when this device has no copy of it (text=%s)", (text) => {
   const item = create(SessionTrayItemViewSchema, {
     requestId: "held",
-    group: SessionTrayGroupKind.STEER,
-    tone: SessionTrayTone.NEUTRAL,
-    showSpinner: true,
-    text: text ? "inspect this" : "",
-    bodyText: text ? create(TextSchema, { literal: "inspect this" }) : undefined,
-    attachmentCount: 1,
-    canCancel: true,
-    canRestore: true,
-    hasExpandActions: true,
-  });
-  const trayView = create(SessionPendingTrayViewSchema, {
-    totalCount: 1,
-    orderedItems: [item],
-    groups: [
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.STEER,
-        tone: SessionTrayTone.NEUTRAL,
-        headerText: create(TextSchema, { key: "queue.group_steer" }),
-        totalCount: 1,
-        items: [item],
-      }),
-    ],
+    bodyText: text ? create(TextSchema, { literal: text }) : undefined,
+    clipCount: 1,
   });
   mount(
-    <PendingTray
-      tray={trayView}
+    <PendingBubbles
+      tray={create(SessionPendingTrayViewSchema, {
+        totalCount: 1,
+        orderedItems: [item],
+        groups: [create(SessionTrayGroupViewSchema, { kind: SessionTrayGroupKind.STEER, items: [item] })],
+      })}
       onCancelItem={vi.fn()}
       onIgnoreItem={vi.fn()}
       onPromoteItem={vi.fn()}
@@ -270,14 +253,9 @@ it.each([false, true])("renders attachment indicator in pending tray row (text=%
       onCancelAllPaused={vi.fn()}
     />,
   );
-  expect(host.querySelectorAll(".pstream-item")).toHaveLength(1);
-  expect(host.querySelector(".pstream-txt .clip")?.getAttribute("aria-label")).toBe(
-    message("queue.attachments_a11y", { count: 1 }),
-  );
-  if (text) {
-    expect(host.querySelector(".pstream-txt")?.textContent).toContain("inspect this");
-  }
-  expect(host.textContent).not.toContain(message("queue.other_message"));
+  expect(host.querySelectorAll("[data-pending]")).toHaveLength(1);
+  expect(host.querySelector(".bub")?.textContent).toBe(`${text}1`);
+  expect(host.querySelector(".bub > .clip")?.getAttribute("aria-label")).toBe(message("queue.attachments_a11y", { count: 1 }));
 });
 
 it("draws a video among images with Core duration and falls back to filename on playback error", async () => {
@@ -484,8 +462,8 @@ it("renders pause and resume actions in DraftImageViewer", async () => {
   expect(onResume).toHaveBeenCalledWith("img-up");
 });
 
-it("previewGeometry clamps aspect ratio to [0.4, 2.5] matching Core", () => {
-  expect(previewGeometry(0.1, 100)).toEqual({ width: 40, height: 100 });
-  expect(previewGeometry(4.0, 100)).toEqual({ width: 250, height: 100 });
-  expect(previewGeometry(1.5, 96)).toEqual({ width: 144, height: 96 });
+it("keeps a picture's own proportions in a row, within 0.4 to 2.5 and 180 wide", () => {
+  expect(previewGeometry(0.1)).toEqual({ width: 35, aspectRatio: "35 / 88" });
+  expect(previewGeometry(1.5)).toEqual({ width: 132, aspectRatio: "132 / 88" });
+  expect(previewGeometry(4.0)).toEqual({ width: 180, aspectRatio: "180 / 88" });
 });

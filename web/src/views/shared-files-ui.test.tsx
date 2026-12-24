@@ -136,7 +136,7 @@ it("renders Core shared-file card states, middle filename split, and reacts to C
   expect(cards[7].textContent).toContain("电脑不在线");
   expect(cards[8].classList.contains("sf-gone")).toBe(true);
   expect(cards[8].getAttribute("aria-disabled")).toBe("true");
-  expect(cards[8].textContent).toContain("会话已结束，文件已清理");
+  expect(cards[8].textContent).toContain("文件已不在电脑上");
 
   // Core download + pause updates ViewModel reactively.
   let holdResolve!: () => void;

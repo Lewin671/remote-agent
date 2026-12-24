@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.compose.ui.graphics.compositeOver
 import android.app.Application
 import android.content.Context
 import android.media.AudioManager
@@ -294,8 +295,8 @@ class SharedMediaPlayerTest {
             val row = label.fetchSemanticsNode().boundsInRoot
             val menu = ui.onNodeWithTag("player-menu").fetchSemanticsNode().boundsInRoot
             assertEquals(SharedFileSpec.menuSurface(true).toArgb(), bitmap.getPixel(menu.center.x.toInt(), menu.bottom.toInt() - 4))
-            // The right-hand icon uses the same solid ink as the label.
-            val ink = PalettesGenerated.blueDark.ink.toArgb()
+            // The icon at the end is in the menu's quieter ink.
+            val ink = PalettesGenerated.blueDark.ink2.compositeOver(SharedFileSpec.menuSurface(true)).toArgb()
             assertTrue((view.width - 60 until view.width - 30).any { x ->
                 (row.top.toInt() until row.bottom.toInt()).any { yy -> bitmap.getPixel(x, yy) == ink }
             })

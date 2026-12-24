@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -33,9 +34,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.protobuf.ByteString
+import io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary
 import io.github.lewin671.remoteagent.core.proto.SessionImageSyncState
 import io.github.lewin671.remoteagent.core.proto.SessionImageView
 
@@ -77,18 +81,50 @@ internal fun imageRowGeometry(aspects: List<Float>, available: Int, height: Int,
 fun ImageRow(images: List<SessionImageView>, onOpen: (Int) -> Unit, modifier: Modifier = Modifier, height: Int = 88) {
     if (images.isEmpty()) return
     val shown = images.take(4)
-    Layout(modifier = modifier, content = {
+    ThumbStrip(shown.map(::clampedAspect), modifier, height) {
         shown.forEachIndexed { i, img ->
-            val more = if (i == 3 && images.size > 4) images.size - 4 else 0
-            Thumb(img, Modifier, more) { onOpen(i) }
+            Thumb(img, Modifier, if (i == 3) (images.size - 4).coerceAtLeast(0) else 0) { onOpen(i) }
         }
-    }) { children, constraints ->
-        val geometry = imageRowGeometry(shown.map(::clampedAspect), constraints.maxWidth, height.dp.roundToPx(), 180.dp.roundToPx(), 6.dp.roundToPx())
+    }
+}
+
+/** The images of a message on its way, from this device's copies: the row the chat will show once the CLI has it. */
+@Composable
+internal fun PendingImageRow(
+    images: List<OutboxAttachmentSummary>,
+    modifier: Modifier = Modifier,
+    loader: suspend (thumbRef: String, preparedRef: String) -> ImageBitmap?,
+) {
+    val said = uiText(UiMessages.imageCount(count = images.size))
+    val shown = images.take(4)
+    ThumbStrip(shown.map { it.clampedAspectRatio.toFloat() }, modifier.semantics(mergeDescendants = true) { contentDescription = said }) {
+        shown.forEachIndexed { i, img ->
+            Box(Modifier.clip(Radii.R14).background(pal.soft)) {
+                DraftImageThumb(img.thumbRef, "", loader = loader)
+                if (i == 3 && images.size > 4) MoreImages(images.size - 4)
+            }
+        }
+    }
+}
+
+/** Thumbnails [aspects] wide for their height, in one row that shrinks as one where it does not fit. */
+@Composable
+private fun ThumbStrip(aspects: List<Float>, modifier: Modifier, height: Int = 88, content: @Composable () -> Unit) {
+    Layout(content, modifier) { children, constraints ->
+        val geometry = imageRowGeometry(aspects, constraints.maxWidth, height.dp.roundToPx(), 180.dp.roundToPx(), 6.dp.roundToPx())
         val placed = children.mapIndexed { i, child -> child.measure(Constraints.fixed(geometry.widths[i], geometry.height)) }
-        layout(constraints.constrainWidth(geometry.widths.sum() + geometry.gap * (shown.size - 1)), constraints.constrainHeight(geometry.height)) {
+        layout(constraints.constrainWidth(geometry.widths.sum() + geometry.gap * (aspects.size - 1)), constraints.constrainHeight(geometry.height)) {
             var x = 0
             for (child in placed) { child.placeRelative(x, 0); x += child.width + geometry.gap }
         }
+    }
+}
+
+/** Over the last image of a row that has more. */
+@Composable
+private fun MoreImages(count: Int) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.53f)), contentAlignment = Alignment.Center) {
+        Text("+$count", color = Color.White, style = T.s17b)
     }
 }
 
@@ -116,9 +152,7 @@ fun Thumb(image: SessionImageView, modifier: Modifier, more: Int = 0, onClick: (
             Modifier.align(Alignment.BottomStart).padding(4.dp).background(badgeBg, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp),
             color = Color.White, style = T.s12b,
         )
-        if (more > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.53f)), contentAlignment = Alignment.Center) {
-            Text("+$more", color = Color.White, style = T.s17b)
-        }
+        if (more > 0) MoreImages(more)
     }
 }
 
@@ -134,22 +168,21 @@ fun GeneratedCard(
     val copy = uiText()
     val p = pal
     var open by rememberSaveable(rowKey) { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = ChatSide, vertical = 6.dp).fillMaxWidth().clip(Radii.R18).background(p.card)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            images.forEachIndexed { i, img ->
-                val bmp = rememberPreview(img)
-                Box(Modifier.fillMaxWidth().aspectRatio(clampedAspect(img)).clip(Radii.R14).background(p.soft).clickable { onOpen(i) }) {
-                    if (bmp != null) Image(bmp, copy(UiMessages.imageGenerated()), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    else Text(copy(UiMessages.imageAndroidNoPreview()), Modifier.align(Alignment.Center), color = p.ink2)
-                }
+    Column(Modifier.padding(horizontal = ChatSide, vertical = 8.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        images.forEachIndexed { i, img ->
+            val bmp = rememberPreview(img)
+            // A picture taller than the screen would push the chat away.
+            Box(Modifier.heightIn(max = 420.dp).aspectRatio(clampedAspect(img)).clip(Radii.R14).background(p.soft).clickable { onOpen(i) }) {
+                if (bmp != null) Image(bmp, copy(UiMessages.imageGenerated()), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else Text(copy(UiMessages.imageAndroidNoPreview()), Modifier.align(Alignment.Center), style = T.s15, color = p.ink2)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val r = images.firstOrNull()
-                val caption = listOf(sourceLabel, r?.sizeText.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
-                Text(caption, Modifier.weight(1f), style = T.s13, color = p.ink2)
-                if (prompt.isNotEmpty()) Box(Modifier.clickable { open = !open }.padding(6.dp)) { ArrowText(copy(UiMessages.imagePrompt()), p.link, T.s13, down = !open, up = open) }
-            }
-            if (open) Text(prompt, style = T.s15, color = p.ink)
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val r = images.firstOrNull()
+            val caption = listOf(sourceLabel, r?.sizeText.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
+            Text(caption, Modifier.weight(1f), style = T.s13, color = p.ink2)
+            if (prompt.isNotEmpty()) Box(Modifier.tap { open = !open }) { ArrowText(copy(UiMessages.imagePrompt()), p.link, T.s13, down = !open, up = open) }
+        }
+        if (open) Text(prompt, style = T.s15, color = p.ink2)
     }
 }

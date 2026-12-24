@@ -16,15 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,32 +83,33 @@ internal fun FileChip(
     removeContentDescription: String = "",
     nameHead: String = "",
     nameTail: String = "",
+    /** As wide as the room it has; a file already sent is as wide as its name. */
+    fill: Boolean = true,
 ) {
     val copy = uiText()
     val p = pal
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    var tall by remember { mutableStateOf(false) }
+    val wide = wideWindow()
     val nameStyle = T.s15.copy(fontWeight = platformWeight(androidx.compose.ui.text.font.FontWeight.Medium))
     val hasTrailing = onRemove != null || onRetry != null || onPause != null || onResume != null
     Row(
         Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .onSizeChanged { tall = with(density) { it.height.toDp() } > 60.dp }
-            .clip(if (tall) Radii.R20 else Radii.Pill)
+            .then(if (fill) Modifier.fillMaxWidth() else Modifier)
+            .heightIn(min = if (wide) 44.dp else 52.dp)
+            .clip(if (wide) Radii.R10 else Radii.R18)
             .background(p.soft)
-            .padding(start = 14.dp, end = if (hasTrailing) 6.dp else 14.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 14.dp, end = if (hasTrailing) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Ic(Lucide.File, 20.dp, p.ink2)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f, fill = fill)) {
             if (nameHead.isNotEmpty() && nameTail.isNotEmpty()) {
                 MiddleEllipsizedFileName(
                     name = name,
                     head = nameHead,
                     tail = nameTail,
                     color = p.ink,
+                    modifier = if (fill) Modifier.fillMaxWidth() else Modifier,
                     style = nameStyle,
                     maxLines = 1,
                     contentDescription = name,
@@ -160,9 +156,9 @@ internal fun FileChip(
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = T.s15b, color = color) }
         }
-        if (onPause != null) ChipAction(copy(UiMessages.attachmentPauseUpload()), p.ink2, onPause)
-        if (onResume != null) ChipAction(copy(UiMessages.attachmentResumeUpload()), p.ink, onResume)
-        if (onRetry != null) ChipAction(copy(UiMessages.commonRetry()), p.ink, onRetry)
+        if (onPause != null) ChipAction(copy(UiMessages.attachmentPauseUpload()), p.link, onPause)
+        if (onResume != null) ChipAction(copy(UiMessages.attachmentResumeUpload()), p.link, onResume)
+        if (onRetry != null) ChipAction(copy(UiMessages.commonRetry()), p.link, onRetry)
         if (onRemove != null) {
             val a11y = removeContentDescription.ifEmpty { copy(UiMessages.attachmentRemoveFile(name = name)) }
             Box(
@@ -179,15 +175,26 @@ internal fun FileChip(
     }
 }
 
+/** The files of a message, above its words and against the same edge. */
+@Composable
+internal fun BubbleFiles(files: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth(0.84f).padding(bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.End,
+    ) { files() }
+}
+
 @Composable
 internal fun FileChips(files: List<SessionFileRefView>) {
-    if (files.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    if (files.isNotEmpty()) BubbleFiles {
         files.forEach { f ->
             FileChip(
                 name = f.displayName.ifEmpty { f.name },
                 metaText = if (f.hasSizeText()) uiText(f.sizeText) else "",
                 nameHead = f.nameHead,
                 nameTail = f.nameTail,
+                fill = false,
             )
         }
     }

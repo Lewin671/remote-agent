@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,7 +52,7 @@ internal fun SharedFileTextViewerPage(
     SharedFileViewerPage(fileName, onClose, onAction, tag = "text-viewer", menuItems = menuItems, nameHead = nameHead, nameTail = nameTail) {
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Column(
-            Modifier.weight(1f).fillMaxWidth().testTag("text-viewer-body").verticalScroll(rememberScrollState())
+            Modifier.weight(1f).fillMaxWidth().testTag("text-viewer-body").verticalScrollFaded(covered = bottom)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp + bottom),
         ) {
             if (isSharedMarkdownFile(fileName)) {

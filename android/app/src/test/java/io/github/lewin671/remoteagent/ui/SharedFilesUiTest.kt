@@ -507,7 +507,7 @@ class SharedFilesUiTest {
             SessionTimelineItem.newBuilder().setId("e1").setSeq(1)
                 .setUserMessage(io.github.lewin671.remoteagent.core.proto.SessionUserMessageItem.newBuilder().setText("把剪好的成片发我手机上看看")).build(),
             SessionTimelineItem.newBuilder().setId("e2").setSeq(2)
-                .setToolCall(SessionToolCallItem.newBuilder().setToolKind(ToolKind.TOOL_KIND_COMMAND).setTitle("ffmpeg -i cut.mov -c:v libx264 out/daocheng-final.mp4").setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK)).build(),
+                .setToolCall(SessionToolCallItem.newBuilder().setToolKind(ToolKind.TOOL_KIND_COMMAND).setLine(CoreText.newBuilder().setLiteral("ffmpeg -i cut.mov -c:v libx264 out/daocheng-final.mp4")).setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK)).build(),
             SessionTimelineItem.newBuilder().setId("e3").setSeq(3)
                 .setAgentMessage(SessionAgentMessageItem.newBuilder().setMarkdown("成片导出好了，时长 1 分 42 秒，1080p。")).build(),
             SessionTimelineItem.newBuilder().setId("e4").setSeq(4)
@@ -535,7 +535,7 @@ class SharedFilesUiTest {
         val f3 = sharedFileItem("s-done", "daocheng-final.mp4", 24_300_000L, status = SharedFileCardStatus.SHARED_FILE_CARD_STATUS_DOWNLOADED, subtitle = "1:42 · 24.3 MB")
         val f4 = sharedFileItem("s-fail", "daocheng-final.mp4", 24_300_000L, status = SharedFileCardStatus.SHARED_FILE_CARD_STATUS_FAILED, subtitle = "连接中断", subtitleIsError = true)
         val f5 = sharedFileItem("s-off", "daocheng-final.mp4", 24_300_000L, status = SharedFileCardStatus.SHARED_FILE_CARD_STATUS_OFFLINE, subtitle = "电脑离线")
-        val f6 = sharedFileItem("s-gone", "daocheng-final.mp4", 24_300_000L, status = SharedFileCardStatus.SHARED_FILE_CARD_STATUS_CLEANED, subtitle = "会话已结束，文件已清理")
+        val f6 = sharedFileItem("s-gone", "daocheng-final.mp4", 24_300_000L, status = SharedFileCardStatus.SHARED_FILE_CARD_STATUS_CLEANED, subtitle = "文件已不在电脑上")
 
         render(theme) {
             Column(Modifier.fillMaxSize().padding(horizontal = ChatSide, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

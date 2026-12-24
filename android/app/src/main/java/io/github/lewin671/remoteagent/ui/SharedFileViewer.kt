@@ -1,6 +1,5 @@
 package io.github.lewin671.remoteagent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,12 +91,14 @@ internal fun SharedFileViewerPage(
                         onDismissRequest = { menu = false },
                         properties = PopupProperties(focusable = true),
                     ) {
-                        SharedFileContextMenuCard(
-                            path = "", sourceCaption = "",
-                            entries = menuItems,
-                            onAction = { menu = false; onAction(it) },
-                            modifier = Modifier.testTag("$tag-menu"),
-                        )
+                        PopMenuRoom({ menu = false }) {
+                            SharedFileContextMenuCard(
+                                path = "", sourceCaption = "",
+                                entries = menuItems,
+                                onAction = { menu = false; onAction(it) },
+                                modifier = Modifier.testTag("$tag-menu"),
+                            )
+                        }
                     }
                 }
             }

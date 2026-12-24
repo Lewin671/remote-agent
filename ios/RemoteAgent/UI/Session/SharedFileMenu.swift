@@ -156,10 +156,11 @@ private struct SharedFileMenuView: View {
         return ScrollView {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.displayPath).foregroundStyle(DS.ink2)
-                    if !caption.isEmpty { Text(verbatim: caption).foregroundStyle(DS.ink3) }
+                    Text(verbatim: item.displayPath)
+                    if !caption.isEmpty { Text(verbatim: caption) }
                 }
                 .font(.footnote)
+                .foregroundStyle(DS.ink2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .accessibilityElement(children: .combine)
@@ -197,7 +198,7 @@ private struct SharedFileMenuView: View {
                     if !menuItem.enabled, menuItem.hasDisabledReason {
                         let why = menuItem.disabledReason.rendered()
                         if !why.isEmpty {
-                            Text(verbatim: why).font(.caption).foregroundStyle(DS.ink3)
+                            Text(verbatim: why).font(.caption).foregroundStyle(DS.ink2)
                         }
                     }
                 }

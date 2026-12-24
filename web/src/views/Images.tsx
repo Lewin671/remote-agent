@@ -19,7 +19,6 @@ import { getCoreHost } from "../core/host";
 import { renderText } from "../core/text";
 import { ScreenTarget } from "../gen/remoteagent/core/v1/app_pb";
 import {
-  AttachmentItemKind,
   AttachmentItemState,
   type AttachmentDraftItemView,
   type DraftImageViewerView,
@@ -165,7 +164,7 @@ function usePreview(
 /** One preview, laid out at its own proportions before it loads. */
 export function Pic({
   image: r,
-  height = 96,
+  height = 88,
   number,
   badge,
   onOpen,
@@ -179,22 +178,20 @@ export function Pic({
   className?: string;
 }) {
   const url = usePreview(r);
+  const miss = r.syncState === SessionImageSyncState.NAME_ONLY || (!url && r.syncState !== SessionImageSyncState.SYNCED);
   const aspect = height
     ? (r.clampedAspectRatio || r.aspectRatio || 4 / 3)
     : (r.aspectRatio || 4 / 3);
+  // Words in place of a picture need 120 to stand in.
   const style: CSSProperties = height
-    ? previewGeometry(aspect, height)
+    ? previewGeometry(miss ? Math.max(aspect, 120 / height) : aspect, height)
     : { aspectRatio: String(aspect) };
   const name = r.displayName;
-  if (r.syncState === SessionImageSyncState.NAME_ONLY || (!url && r.syncState !== SessionImageSyncState.SYNCED))
+  if (miss)
     return (
       <button
         className={"pic miss " + className}
-        style={
-          height
-            ? { ...style, width: Math.max(style.width as number, 120) }
-            : style
-        }
+        style={style}
         onClick={onOpen}
         aria-label={i18n.t("image.unsynced")}
       >
@@ -821,76 +818,41 @@ async function toPng(blob: Blob): Promise<Blob> {
   );
 }
 
-/** This device's copies of images on their way: shown until the CLI
- * records the message with its own previews. */
-export function previewGeometry(aspect: number, height = 96): { width: number; height: number } {
-  return { width: Math.round(height * Math.min(2.5, Math.max(0.4, aspect))), height };
+/** A picture's box in a row: its own proportions at the height of the row, 180 wide at most. */
+export function previewGeometry(aspect: number, height = 88): { width: number; aspectRatio: string } {
+  const width = Math.min(180, Math.round(height * Math.min(2.5, Math.max(0.4, aspect))));
+  return { width, aspectRatio: `${width} / ${height}` };
 }
 
-export function OutboxThumbs({
-  items,
+/** The images of a message on its way, from this device's copies: the row
+ * the chat will show once the CLI has it. */
+export function PendingImages({
+  images,
   attachments,
 }: {
-  items?: readonly OutboxAttachmentSummary[];
+  images: readonly OutboxAttachmentSummary[];
   attachments?: AttachmentExecutor;
 }) {
-  const images = useMemo(
-    () => (items ?? []).filter((it) => it.kind === AttachmentItemKind.IMAGE && it.thumbRef),
-    [items],
-  );
-  const [blobs, setBlobs] = useState<Blob[]>([]);
-  const refsKey = images.map((it) => it.thumbRef).join("\0");
-  useEffect(() => {
-    if (!attachments || images.length === 0) {
-      setBlobs([]);
-      return;
-    }
-    let alive = true;
-    const load = () => {
-      void Promise.all(images.map((it) => attachments.ensureBlob(it.thumbRef))).then((loaded) => {
-        if (!alive) return;
-        const next = loaded.filter((b): b is Blob => !!b);
-        setBlobs((prev) =>
-          prev.length === next.length && prev.every((b, i) => b === next[i]) ? prev : next,
-        );
-      });
-    };
-    load();
-    const unsub = attachments.subscribeBlobs(load);
-    return () => {
-      alive = false;
-      unsub();
-    };
-  }, [attachments, refsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!blobs.length) return null;
+  if (!images.length) return null;
+  const shown = images.slice(0, 4);
+  const more = images.length - shown.length;
   return (
-    <LocalThumbs
-      blobs={blobs}
-      sizes={images.map((it) => ({ width: it.width, height: it.height }))}
-    />
+    <span className="pics" role="img" aria-label={i18n.t("image.count", { count: images.length })}>
+      {shown.map((it, i) => (
+        <span key={it.itemId} className="picwrap">
+          <PendingPic image={it} attachments={attachments} />
+          {more > 0 && i === shown.length - 1 && <span className="more">+{more}</span>}
+        </span>
+      ))}
+    </span>
   );
 }
 
-export function LocalThumbs({ blobs, sizes }: { blobs?: Blob[]; sizes?: { width: number; height: number }[] }) {
-  const [shown, setShown] = useState<{ blobs: Blob[] | undefined; urls: string[] }>();
-  useEffect(() => {
-    const us = (blobs ?? []).map((b) => URL.createObjectURL(b));
-    setShown({ blobs, urls: us });
-    return () => us.forEach((u) => URL.revokeObjectURL(u));
-  }, [blobs]);
-  const urls = shown && shown.blobs === blobs ? shown.urls : [];
-  if (!urls.length) return null;
+function PendingPic({ image, attachments }: { image: OutboxAttachmentSummary; attachments?: AttachmentExecutor }) {
+  const url = useObjectUrl(useLocalAttachmentBlob(attachments, image.thumbRef));
   return (
-    <span className="pics">
-      {urls.slice(0, 4).map((u, i) => (
-        <span key={u} className="picwrap">
-          <span className="pic local" style={previewGeometry(sizes?.[i]?.height ? sizes[i].width / sizes[i].height : 4 / 3)}>
-            <img src={u} alt={i18n.t("image.numbered", { index: i + 1 })} />
-            <span className="n">{i + 1}</span>
-          </span>
-          {i === 3 && urls.length > 4 && <span className="more" aria-label={i18n.t("image.more", { count: urls.length - 4 })}>+{urls.length - 4}</span>}
-        </span>
-      ))}
+    <span className="pic" style={previewGeometry(image.clampedAspectRatio || 4 / 3)}>
+      {url && <img src={url} alt="" draggable={false} />}
     </span>
   );
 }

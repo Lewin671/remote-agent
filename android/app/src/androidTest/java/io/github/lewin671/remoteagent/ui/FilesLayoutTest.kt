@@ -24,6 +24,7 @@ class FilesLayoutTest {
         var picturePicks = 0
         var filePicks = 0
         var removals = 0
+        val notice = "文件原样发送，包含其中的元数据。"
         ui.setContent {
             val density = LocalDensity.current
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
@@ -43,7 +44,7 @@ class FilesLayoutTest {
                             onRetry = {},
                             onRemove = {},
                         )
-                        ComposeBox("", {}, "消息", false, {}, { picturePicks++ }, onFile = { filePicks++ })
+                        ComposeBox("", {}, "消息", false, {}, { picturePicks++ }, onFile = { filePicks++ }, fileMetadataNotice = notice)
                     }
                 }
             }
@@ -57,7 +58,7 @@ class FilesLayoutTest {
         ui.runOnIdle { assertEquals(1, removals) }
         ui.onNodeWithContentDescription("添加附件").performClick()
         ui.onNodeWithText("照片和视频", useUnmergedTree = true).assertIsDisplayed()
-        ui.onNodeWithText(resolveUiMessage(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext, io.github.lewin671.remoteagent.core.UiMessages.attachmentMetadata()), useUnmergedTree = true).assertIsDisplayed()
+        ui.onNodeWithText(notice, useUnmergedTree = true).assertIsDisplayed()
         ui.onNodeWithText("文件", useUnmergedTree = true).performClick()
         ui.runOnIdle { assertEquals(1, filePicks); assertEquals(0, picturePicks) }
     }

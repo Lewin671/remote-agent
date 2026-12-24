@@ -70,6 +70,41 @@ struct ChatImageRow: View {
     }
 }
 
+/// The images of a message on its way, from this device's copies: the row the chat will show once the CLI has it.
+struct PendingImageRow: View {
+    private let images: [PBOutboxAttachmentSummary]
+    @Environment(AccountContext.self) private var context
+
+    init(_ images: [PBOutboxAttachmentSummary]) { self.images = images }
+
+    var body: some View {
+        let shown = Array(images.prefix(4))
+        ThumbStrip(aspects: shown.map { CGFloat($0.clampedAspectRatio) }, height: 88, maxWidth: 180, spacing: 6) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { i, image in
+                DS.soft
+                    .overlay {
+                        if let thumb = ImageCenter.of(context).localImage(for: image.thumbRef) {
+                            Image(uiImage: thumb).resizable().scaledToFill()
+                        }
+                    }
+                    .overlay { if i == 3 && images.count > 4 { MoreImages(count: images.count - 4) } }
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.imageCount(count: images.count))
+    }
+}
+
+/// Over the last image of a row that has more.
+private struct MoreImages: View {
+    let count: Int
+
+    var body: some View {
+        Color.black.opacity(0.53).overlay { Text(verbatim: "+\(count)").font(.headline).ink(Color.white) }
+    }
+}
+
 private struct ChatThumb: View {
     let image: PBSessionImageView
     let more: Int
@@ -113,11 +148,7 @@ private struct ChatThumb: View {
                         }
                     }
                 }
-                .overlay {
-                    if more > 0 {
-                        Color.black.opacity(0.53).overlay { Text("+\(more)").font(.headline).ink(Color.white) }
-                    }
-                }
+                .overlay { if more > 0 { MoreImages(count: more) } }
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
                 .contentShape(Rectangle())
         }

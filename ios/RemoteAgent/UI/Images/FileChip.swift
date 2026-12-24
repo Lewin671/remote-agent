@@ -16,15 +16,20 @@ struct FileChip: View {
     var resume: (() -> Void)? = nil
     var retry: (() -> Void)? = nil
     var remove: (() -> Void)? = nil
+    /// As wide as the room it has; a file already sent is as wide as its name.
+    var fills = true
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var width
 
     init(
         name: String,
         head: String = "",
         tail: String = "",
-        sizeText: String
+        sizeText: String,
+        fills: Bool = true
     ) {
+        self.fills = fills
         self.name = name
         self.head = head
         self.tail = tail
@@ -55,40 +60,42 @@ struct FileChip: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            SymbolImage("doc", size: 18, color: DS.ink2)
-            VStack(alignment: .leading, spacing: 2) {
+        let wide = width == .regular
+        let bare = pause == nil && resume == nil && retry == nil && remove == nil
+        HStack(spacing: 10) {
+            SymbolImage("doc", size: 20, color: DS.ink2)
+            VStack(alignment: .leading, spacing: 1) {
                 if !head.isEmpty || !tail.isEmpty {
-                    MiddleEllipsisName(name: name, head: head, tail: tail, large: typeSize >= .xxxLarge, font: .subheadline, tracking: 0)
-                        .foregroundStyle(DS.ink2)
+                    MiddleEllipsisName(name: name, head: head, tail: tail, large: typeSize >= .xxxLarge, font: .subheadline.weight(.medium), tracking: 0)
+                        .foregroundStyle(DS.ink)
                         .accessibilityLabel(name)
                 } else {
-                    Text(name).font(.subheadline).ink(DS.ink2).lineLimit(1).truncationMode(.middle)
+                    Text(name).font(.subheadline.weight(.medium)).ink(DS.ink).lineLimit(1).truncationMode(.middle)
                         .accessibilityLabel(name)
                 }
                 if !subtitle.isEmpty {
                     Text(subtitle).font(.footnote).ink(DS.ink2)
                 }
                 if let progress {
-                    ProgressView(value: progress).tint(DS.link)
+                    ProgressView(value: progress).tint(DS.ink)
                         .accessibilityLabel(L10n.attachmentFileProgress())
                 }
                 if !errorText.isEmpty {
                     Text(errorText).font(.footnote).ink(DS.red).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: fills ? .infinity : nil, alignment: .leading)
             if let pause {
                 Button(L10n.attachmentPauseUpload(), action: pause)
-                    .font(.footnote).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .font(.subheadline.weight(.semibold)).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let resume {
                 Button(L10n.attachmentResumeUpload(), action: resume)
-                    .font(.footnote).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .font(.subheadline.weight(.semibold)).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let retry {
                 Button(L10n.commonRetry(), action: retry)
-                    .font(.footnote).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .font(.subheadline.weight(.semibold)).ink(DS.link).frame(minWidth: DS.minHit, minHeight: DS.minHit)
             }
             if let remove {
                 Button(action: remove) { SymbolImage("xmark", size: 16, color: DS.ink2).hitTarget() }
@@ -96,15 +103,17 @@ struct FileChip: View {
             }
         }
         .buttonStyle(PressStyle())
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.small))
-        .overlay { RoundedRectangle(cornerRadius: DS.Radius.small).strokeBorder(DS.hair, lineWidth: 0.5) }
+        .padding(.leading, 14).padding(.trailing, bare ? 16 : 6).padding(.vertical, 6)
+        .frame(minHeight: wide ? 44 : 52)
+        .background(DS.soft, in: RoundedRectangle(cornerRadius: wide ? 10 : 18, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }
 
+/// The files of a sent message, above its words and against the same edge.
 struct FileChips: View {
     private let refs: [PBSessionFileRefView]
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(refs: [PBSessionFileRefView]) {
         self.refs = refs
@@ -112,14 +121,16 @@ struct FileChips: View {
 
     var body: some View {
         if !refs.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .trailing, spacing: 6) {
                 ForEach(Array(refs.enumerated()), id: \.offset) { _, ref in
                     let name = ref.displayName.isEmpty ? ref.name : ref.displayName
                     let sizeText = ref.hasSizeText ? ref.sizeText.rendered() : ""
-                    FileChip(name: name, head: ref.nameHead, tail: ref.nameTail, sizeText: sizeText)
+                    TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
+                        FileChip(name: name, head: ref.nameHead, tail: ref.nameTail, sizeText: sizeText, fills: false)
+                    }
                 }
             }
-            .padding(.bottom, 4)
+            .padding(.bottom, 6)
         }
     }
 }
