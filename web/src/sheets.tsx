@@ -1,6 +1,6 @@
 import * as i18n from "./i18n";
-// Sheets opened from a session's chips: the approval mode, and the
-// model, reasoning effort and context use.
+// The sheets and the dialog of a session's ⋯ menu: 审批模式, 会话设置 (context,
+// model and reasoning effort) and 重命名会话.
 
 import { useEffect, useRef, useState } from "react";
 import { renderText } from "./core/text";
@@ -10,18 +10,8 @@ import {
   type SessionHeaderView,
 } from "./gen/remoteagent/core/v1/session_view_pb";
 import { ApprovalMode } from "./gen/remoteagent/v1/event_pb";
-import { Check, ChevronRight, LoaderCircle } from "./icons";
-import { Alert, Banner, OverlayPortal, Segmented, Sheet, useDialogFocus, useEscape, useOverlayExit } from "./ui";
-
-/** A session sheet's head: what it sets in bold, and whose session. */
-function SheetHead({ name, header }: { name: string; header?: SessionHeaderView }) {
-  return (
-    <div className="menu-info">
-      <b>{name}</b>
-      {header?.agentName ?? ""} · {renderText(header?.title)}
-    </div>
-  );
-}
+import { Check, ChevronDown, ChevronRight, LoaderCircle } from "./icons";
+import { Alert, Banner, InputDialog, LoadingRow, Segmented, Sheet } from "./ui";
 
 /** Asks before switching to full access; used wherever it can be chosen. */
 function FullAccessAlert({ onOk, onCancel, forNew }: { onOk: () => void; onCancel: () => void; forNew?: boolean }) {
@@ -51,79 +41,36 @@ export function RenameDialog({
   onRename: (title: string) => void;
 }) {
   const maxLen = actions?.renameMaxCodePoints ?? 0;
-  const clamp = (s: string) => {
-    return maxLen > 0 ? [...s].slice(0, maxLen).join("") : s;
-  };
-  const current = renderText(header?.title).trim();
-  const [title, setTitle] = useState(() => {
-    return clamp(current);
-  });
+  const clamp = (s: string) => (maxLen > 0 ? [...s].slice(0, maxLen).join("") : s);
+  const [title, setTitle] = useState(() => clamp(renderText(header?.title).trim()));
   const initialSeq = useRef(actions?.rename?.succeededSeq ?? 0n);
-  const input = useRef<HTMLInputElement>(null);
-  useEscape(onClose);
-  const root = useRef<HTMLDivElement>(null);
-  useOverlayExit(root);
-  useDialogFocus(root);
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, []);
-
-  const cmd = actions?.rename;
-  const busy = !!cmd?.busy;
-  const error = renderText(actions?.renameErrorText);
-  const succeededSeq = cmd?.succeededSeq ?? 0n;
+  const succeededSeq = actions?.rename?.succeededSeq ?? 0n;
 
   useEffect(() => {
     if (succeededSeq > initialSeq.current) onClose();
   }, [succeededSeq, onClose]);
 
   return (
-    <OverlayPortal>
-      <div className="overlay" ref={root}>
-        <div className="dim" onClick={onClose} />
-        <form
-          className="dialog rename"
-          role="dialog"
-          aria-modal="true"
-          aria-label={i18n.t("session.rename_title")}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!busy) onRename(title);
-          }}
-        >
-          <h5>{i18n.t("session.rename_title")}</h5>
-          <input
-            ref={input}
-            className="field"
-            aria-label={i18n.t("session.title_label")}
-            value={title}
-            enterKeyHint="done"
-            onChange={(e) => setTitle(clamp(e.target.value))}
-          />
-          {error ? <p className="red">{error}</p> : <p>{i18n.t("session.auto_title_hint")}</p>}
-          <div className="btns">
-            <button type="button" className="btn" disabled={busy} onClick={onClose}>
-              {i18n.t("common.cancel")}
-            </button>
-            <button type="submit" className="btn pri" disabled={busy}>
-              {i18n.t("common.save")}
-            </button>
-          </div>
-        </form>
-      </div>
-    </OverlayPortal>
+    <InputDialog
+      title={i18n.t("session.rename_title")}
+      label={i18n.t("session.title_label")}
+      value={title}
+      note={i18n.t("session.auto_title_hint")}
+      error={renderText(actions?.renameErrorText)}
+      busy={!!actions?.rename?.busy}
+      onChange={(v) => setTitle(clamp(v))}
+      onSave={() => onRename(title)}
+      onClose={onClose}
+    />
   );
 }
 
 export function ModeSheet({
-  header,
   actions,
   onClose,
   onSetMode,
   onTerminal,
 }: {
-  header?: SessionHeaderView;
   actions?: SessionActionsView;
   onClose: () => void;
   onSetMode: (mode: ApprovalMode) => void;
@@ -151,14 +98,12 @@ export function ModeSheet({
 
   const choices = actions?.modeChoices ?? [];
   const terminalNotice = renderText(actions?.modeTerminalNotice);
-  const permissionNotice = renderText(actions?.modePermissionNotice);
   const errorText = renderText(actions?.modeErrorText);
   const footerText = renderText(actions?.modeFooterText);
 
   return (
-    <Sheet onClose={onClose}>
-      <SheetHead name={i18n.t("modes.title")} header={header} />
-      {terminalNotice && <div className="hint top">{terminalNotice}</div>}
+    <Sheet onClose={onClose} title={i18n.t("modes.title")}>
+      {terminalNotice && <div className="hint over">{terminalNotice}</div>}
       <div className="list">
         {choices.map((m) => (
           <button
@@ -179,7 +124,7 @@ export function ModeSheet({
           </button>
         ))}
       </div>
-      {permissionNotice && <div className="hint">{permissionNotice}</div>}
+      {footerText && <div className="hint">{footerText}</div>}
       {errorText && (
         <Banner
           kind="err"
@@ -189,7 +134,6 @@ export function ModeSheet({
           {errorText}
         </Banner>
       )}
-      {footerText && <div className="hint">{footerText}</div>}
     </Sheet>
   );
 }
@@ -209,39 +153,45 @@ function SessionUsageEntryRow({
   const foot = renderText(ue.footnote);
   const canNav = ue.supported && !!onOpenUsage;
   const a11yLabel = [titleText, sub, val].filter(Boolean).join(" · ");
-  const renderContent = () => {
-    return (
-      <>
-        <div className="mt">
-          <b>{titleText}</b>
-          {sub && <div className="md">{sub}</div>}
-        </div>
-        {val && <span className="mv">{val}</span>}
-      </>
-    );
-  };
+  const words = (
+    <div className="mt">
+      <b>{titleText}</b>
+      {sub && <div className="md">{sub}</div>}
+    </div>
+  );
   return (
     <>
       <div className="list session-usage-entry">
-        {canNav ? (
-          <button
-            type="button"
-            className="mi"
-            aria-label={a11yLabel}
-            onClick={() => {
-              onClose();
-              onOpenUsage();
-            }}
-          >
-            {renderContent()}
-            <ChevronRight />
-          </button>
+        {ue.loading ? (
+          <div className="mi">{words}<span className="mv"><LoaderCircle /></span></div>
         ) : (
-          <div className="mi dis" aria-disabled="true" aria-label={a11yLabel}>{renderContent()}</div>
+          <button type="button" className={"mi" + (canNav ? "" : " dis")} aria-label={a11yLabel} disabled={!canNav} onClick={() => { onClose(); onOpenUsage?.(); }}>
+            {words}
+            {val && <span className="mv">{val}</span>}
+            <ChevronRight className="chev" />
+          </button>
         )}
       </div>
       {foot && <div className="hint">{foot}</div>}
     </>
+  );
+}
+
+/** What the session runs with where its CLI cannot change it: read, not chosen. */
+function LockedRows({ actions }: { actions?: SessionActionsView }) {
+  const rows: [string, string][] = actions?.hasLockedOrchestrator
+    ? [
+        [i18n.t("models.orchestrator_planner"), renderText(actions.lockedOrchestratorPlanner)],
+        [i18n.t("models.orchestrator_executor"), renderText(actions.lockedOrchestratorExecutor)],
+      ]
+    : [[i18n.t("models.effort"), renderText(actions?.lockedEffortLabel)]];
+  rows.unshift([i18n.t("models.title"), renderText(actions?.lockedModelLabel)]);
+  return (
+    <div className="list">
+      {rows.map(([name, value]) => (
+        <div className="mi" key={name}><div className="mt">{name}</div><span className="mv">{value}</span></div>
+      ))}
+    </div>
   );
 }
 
@@ -292,146 +242,66 @@ export function SessionSheet({
   const errorSlot = modelErr ? actions?.setModel?.slotKey : compactErr ? compactCmd?.slotKey : undefined;
   const pct = header?.hasContext ? header.contextPercent : undefined;
   const contextText = renderText(header?.contextText);
-  const activeEffort = effortChoices.find((e) => { return e.selected; })?.id ?? "";
-  const showEffort = state === SessionModelSheetState.READY && (effortChoices.length !== 0 || !!effortNote);
+  const more = !all && !!actions?.hasMoreModels;
 
   return (
-    <Sheet onClose={onClose}>
-      <SheetHead name={i18n.t("session.settings")} header={header} />
-      {pct !== undefined && header && (
+    <Sheet onClose={onClose} title={i18n.t("session.settings")}>
+      {pct !== undefined && (
         <div className="ctxbox">
           <div className="ctxn">
-            <div className={"num" + (header.highContextWarning ? " warn-text" : "")}>{i18n.t("session.context_used", { percent: pct })}</div>
-            <div className="muted small">
-              {compactBusy ? (
-                <>
-                  <LoaderCircle /> {i18n.t("session.compacting")}
-                </>
-              ) : (
-                contextText
-              )}
-            </div>
-            <div className={"bar" + (header.highContextWarning ? " warn" : "")}>
-              <i style={{ width: `${Math.min(100, pct)}%` }} />
-            </div>
+            <b className={header?.highContextWarning ? "warn-text" : undefined}>{pct}%</b>
+            <small>{contextText}</small>
           </div>
-          <button className="btn sm" disabled={!actions?.canCompact} onClick={onCompact}>
-            {i18n.t("session.compact")}
+          <button className="link" disabled={!actions?.canCompact || compactBusy} onClick={onCompact}>
+            {compactBusy ? i18n.t("session.compacting") : i18n.t("session.compact")}
           </button>
         </div>
       )}
-      {pct !== undefined && header && compactNote && <div className="hint">{compactNote}</div>}
-      {state === SessionModelSheetState.LOCKED ? (
+      {pct !== undefined && compactNote && <div className="hint">{compactNote}</div>}
+      {modelsError && (
+        <Banner kind="err" action={i18n.t("common.retry")} onAction={onRefreshModels}>
+          {modelsError}
+        </Banner>
+      )}
+      {state === SessionModelSheetState.LOCKED && <LockedRows actions={actions} />}
+      {state === SessionModelSheetState.LOADING && <LoadingRow text={i18n.t("session.reading_models")} />}
+      {state === SessionModelSheetState.READY && (
         <>
+          {effortChoices.length > 0 && (
+            <>
+              <div className="fl">{i18n.t("models.effort")}</div>
+              <Segmented
+                className="full even"
+                label={i18n.t("models.effort")}
+                value={effortChoices.find((c) => c.selected)?.id}
+                onChange={(id) => onSetModel("", id)}
+                options={effortChoices.map((c) => ({ value: c.id, disabled: !canSwitch, label: renderText(c.label) }))}
+              />
+            </>
+          )}
           <div className="fl">{i18n.t("models.title")}</div>
           <div className="list">
-            <div className="mi dis" aria-disabled="true">
-              <div className="mt">
-                <b>{renderText(actions?.lockedModelLabel)}</b>
-                <div className="md">{i18n.t("session.model_locked")}</div>
-              </div>
-            </div>
-          </div>
-          {actions?.hasLockedOrchestrator ? (
-            <>
-              <div className="fl">{i18n.t("models.orchestrator_pair_title")}</div>
-              <div className="list">
-                <div className="mi dis" aria-disabled="true">
-                  <div className="mt">
-                    {renderText(actions.lockedOrchestratorPlanner) && (
-                      <div><b>{renderText(actions.lockedOrchestratorPlanner)}</b></div>
-                    )}
-                    {renderText(actions.lockedOrchestratorExecutor) && (
-                      <div><b>{renderText(actions.lockedOrchestratorExecutor)}</b></div>
-                    )}
-                    <div className="md">{i18n.t("session.effort_locked")}</div>
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="fl">{i18n.t("models.effort")}</div>
-              <div className="list">
-                <div className="mi dis" aria-disabled="true">
-                  <div className="mt">
-                    <b>{renderText(actions?.lockedEffortLabel)}</b>
-                    <div className="md">{i18n.t("session.effort_locked")}</div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="fl">{i18n.t("models.title")}</div>
-          {modelsError && (
-            <Banner kind="err" action={i18n.t("common.retry")} onAction={onRefreshModels}>
-              {modelsError}
-            </Banner>
-          )}
-          {state === SessionModelSheetState.LOADING && <div className="hint">{i18n.t("session.reading_models")}</div>}
-          {state === SessionModelSheetState.READY && shown.length > 0 && (
-            <div className="list">
-              {shown.map((m) => {
-                const sub = renderText(m.note);
-                return (
-                  <button
-                    key={m.slug}
-                    className={"mi" + (!canSwitch ? " dis" : "")}
-                    disabled={!canSwitch}
-                    onClick={() => !m.selected && onSetModel(m.slug, "")}
-                  >
-                    <div className="mt">
-                      {m.displayName}
-                      {sub && <small>{sub}</small>}
-                    </div>
-                    {m.selected && (
-                      <span className="ck">
-                        <Check />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-              {!all && !!actions?.hasMoreModels && (
-                <button className="mi link-row" onClick={() => setAll(true)}>
-                  {i18n.t("models.all")}
-                  <ChevronRight />
+            {shown.map((m) => {
+              const note = renderText(m.note);
+              return (
+                <button key={m.slug} className={"mi" + (canSwitch ? "" : " dis")} disabled={!canSwitch} onClick={() => !m.selected && onSetModel(m.slug, "")}>
+                  <div className="mt">{m.displayName}{note && <small>{note}</small>}</div>
+                  {m.selected && <span className="ck"><Check /></span>}
                 </button>
-              )}
-            </div>
-          )}
-          {showEffort && (
-            <>
-              <div className="fl">{i18n.t("models.effort")}</div>
-              {effortChoices.length !== 0 ? (
-                <Segmented
-                  className="full wrap efforts"
-                  label={i18n.t("models.effort")}
-                  value={activeEffort}
-                  onChange={(e) => onSetModel("", e)}
-                  options={effortChoices.map((e) => ({
-                    value: e.id,
-                    label: renderText(e.label),
-                    disabled: !canSwitch,
-                  }))}
-                />
-              ) : (
-                <div className="hint">{effortNote}</div>
-              )}
-            </>
-          )}
-          {switchingText && <Banner>{switchingText}</Banner>}
+              );
+            })}
+            {more && <button className="mi link-row" onClick={() => setAll(true)}><div className="mt">{i18n.t("models.all")}</div><ChevronDown className="chev" /></button>}
+          </div>
+          {effortChoices.length === 0 && effortNote && <div className="hint">{effortNote}</div>}
         </>
       )}
+      {footerText && <div className="hint">{footerText}</div>}
+      {switchingText && <div className="hint">{switchingText}</div>}
       {bannerError && (
         <Banner kind="err" action={errorSlot && onAbandonCommand ? i18n.t("common.got_it") : undefined} onAction={errorSlot && onAbandonCommand ? () => onAbandonCommand(errorSlot) : undefined}>
           {bannerError}
         </Banner>
       )}
-      {footerText && <div className="hint">{footerText}</div>}
       {actions?.usageEntry?.visible && (
         <SessionUsageEntryRow ue={actions.usageEntry} onClose={onClose} onOpenUsage={onOpenUsage} />
       )}

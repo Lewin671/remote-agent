@@ -136,10 +136,10 @@ function subscribeWide(fn: () => void) {
   return () => q.removeEventListener?.("change", fn);
 }
 
-/** A bottom sheet: gray, with a grab handle that closes it as the dim does.
- * A title, when given, is centered in a head with at most a 取消 or 完成 on
- * the right, only where something is to be confirmed, and a round back
- * button on the left a level down. On a wide window it is centered. */
+/** A bottom sheet with a grab handle that closes it as the dim does; on a
+ * wide window it is a dialog in the middle. Its head has the title at the
+ * left and at most a 取消, 完成 or 保存 at the right; a step further in has
+ * an arrow before the title that goes back a step. */
 export function Sheet({
   onClose,
   children,
@@ -290,28 +290,15 @@ export function Sheet({
           {!wide && <button className="grab" aria-label={t("common.close")} onClick={requestClose} />}
           {title !== undefined && (
             <div className="sheet-head">
-              {back ? (
-                <span className="side-act">
-                  <button className="fbtn" aria-label={t("common.back")} onClick={back}>
-                    <ChevronLeft />
-                  </button>
-                </span>
-              ) : (
-                <span className="side-act" />
-              )}
+              {back && <button type="button" className="sheet-back" aria-label={t("common.back")} onClick={back}><ChevronLeft /></button>}
               <b>{title}</b>
-              {action ? <button className="side-act" disabled={action.disabled} onClick={action.onClick}>{action.label}</button> : wide ? <button className="side-act close" aria-label={t("common.close")} title={t("common.close")} onClick={requestClose}><X /></button> : <span className="side-act" />}
+              {action ? <button className="side-act" disabled={action.disabled} onClick={action.onClick}>{action.label}</button> : wide && <button className="side-act close" aria-label={t("common.close")} title={t("common.close")} onClick={requestClose}><X /></button>}
             </div>
           )}
           {children}
         </div>
         {confirmDiscard && (
-          <Alert
-            title={t("common.discard_changes_title")}
-            text=""
-            ok={t("common.discard_changes")}
-            cancel={t("common.keep_editing")}
-            danger
+          <DiscardAlert
             onCancel={() => setConfirmDiscard(false)}
             onOk={() => {
               setConfirmDiscard(false);
@@ -478,10 +465,61 @@ export function Alert({
   );
 }
 
+/** Asked wherever what was typed or picked would be lost by leaving. */
+export function DiscardAlert({ onCancel, onOk }: { onCancel: () => void; onOk: () => void }) {
+  return <Alert title={t("common.discard_changes_title")} text="" ok={t("common.discard_changes")} cancel={t("common.keep_editing")} danger onCancel={onCancel} onOk={onOk} />;
+}
+
+/** Asks for a name in a dialog: the field opens with its text picked; under it is what an empty one does, or why it was not saved. */
+export function InputDialog({ title, label, placeholder = label, value, note, error, busy = false, editable = true, canSave = true, save, onChange, onSave, onClose }: {
+  title: string;
+  /** What the field holds; it is also what an empty one shows, unless `placeholder` says more. */
+  label: string;
+  placeholder?: string;
+  value: string;
+  note: string;
+  error?: string;
+  busy?: boolean;
+  editable?: boolean;
+  canSave?: boolean;
+  save?: string;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const root = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null);
+  const close = () => { if (!busy) onClose(); };
+  useEscape(close);
+  useOverlayExit(root);
+  useDialogFocus(root);
+  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
+  return (
+    <OverlayPortal>
+      <div className="overlay" ref={root}>
+        <div className="dim" onClick={close} />
+        <form className="dialog input-dialog" role="dialog" aria-modal="true" aria-label={title} onSubmit={(e) => { e.preventDefault(); if (canSave && !busy) onSave(); }}>
+          <h5>{title}</h5>
+          <input ref={input} className="field" aria-label={label} placeholder={placeholder} enterKeyHint="done" readOnly={!editable} value={value} onChange={(e) => onChange(e.target.value)} />
+          {error ? <p className="red" role="alert">{error}</p> : <p>{note}</p>}
+          <div className="btns">
+            <button type="button" className="btn" disabled={busy} onClick={close}>{t("common.cancel")}</button>
+            <button type="submit" className="btn pri" disabled={busy || !canSave}>{save ?? t("common.save")}</button>
+          </div>
+        </form>
+      </div>
+    </OverlayPortal>
+  );
+}
+
+/** What is being read, in a sheet, where its rows will be. */
+export function LoadingRow({ text }: { text: string }) {
+  return <div className="loading-row"><LoaderCircle />{text}</div>;
+}
+
 export interface Action {
   label: string;
   /** What it is now, at the row's end with a ›: a setting that opens
-   * where it is changed (模型 …… GPT-6 ›). */
+   * where it is changed (模型 …… GPT-6 ›). Empty, the › stays. */
   value?: string;
   /** The value in red (完全放行), or orange (a high context). */
   red?: boolean;
@@ -606,10 +644,9 @@ export function Segmented<T extends string | number>({
 /** A page's banner: --card surface, 22px radius, 0.5px specular rim;
  * items requiring user attention show only a 28px leading orange icon circle. */
 export function Banner({ kind = "", clockIcon, children, action, onAction }: { kind?: "" | "warn" | "err"; clockIcon?: boolean; children: ReactNode; action?: string; onAction?: () => void }) {
-  const showWarnCircle = kind === "warn" || kind === "err";
   return (
     <div className={"banner" + (kind ? " " + kind : "")}>
-      {showWarnCircle && (
+      {kind === "warn" && (
         <span className="ban-ic is-wt" aria-hidden="true">
           {clockIcon ? <Clock /> : <ExclamationMark />}
         </span>
@@ -728,26 +765,33 @@ export function Exp({ up }: { up?: boolean }) {
   return up ? <ChevronUp className="exp" /> : <ChevronDown className="exp" />;
 }
 
+/** While a change is being saved (`busy`) the switch waits, in full colour, with a ring in front of it. */
 export function Switch({
   on,
   disabled,
+  busy = false,
   onChange,
   label,
 }: {
   on: boolean;
   disabled?: boolean;
+  busy?: boolean;
   onChange: (v: boolean) => void;
   label: string;
 }) {
   return (
-    <button
-      className={"sw" + (on ? "" : " off")}
-      disabled={disabled}
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={() => onChange(!on)}
-    />
+    <>
+      {busy && <LoaderCircle className="sw-wait" />}
+      <button
+        className={"sw" + (on ? "" : " off")}
+        disabled={disabled || busy}
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        aria-busy={busy || undefined}
+        onClick={() => onChange(!on)}
+      />
+    </>
   );
 }
 

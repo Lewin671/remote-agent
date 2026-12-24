@@ -19,6 +19,7 @@ import {
   Image as LImage,
   Laptop as LLaptop,
   CloudOff as LCloudOff,
+  CircleDashed as LCircleDashed,
   LoaderCircle as LLoaderCircle,
   MessageCircle as LMessageCircle,
   Minus as LMinus,
@@ -96,6 +97,8 @@ export const Check = icon(LCheck);
 export const X = icon(LX);
 /** In progress; turns unless the system asks for less motion. */
 export const LoaderCircle = icon(LLoaderCircle, "ic spin");
+/** Not over, and nothing here follows it: a command left in the background. */
+export const CircleDashed = icon(LCircleDashed);
 /** This device has no network; the server is out of reach. */
 export const WifiOff = icon(LWifiOff);
 export const CloudOff = icon(LCloudOff);

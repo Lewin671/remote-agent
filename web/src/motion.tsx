@@ -399,6 +399,19 @@ export function useKnob(ref: RefObject<HTMLElement | null>, value: unknown) {
   }, [value]);
 }
 
+const NO_KEYS: readonly string[] = [];
+
+/** Places left by keys that went in the last two seconds: each call takes one, and says whether there was one. */
+export function useVacated(keys: readonly string[]): () => boolean {
+  const known = useRef(keys);
+  const left = useRef<number[]>([]);
+  const now = typeof performance === "undefined" ? 0 : performance.now();
+  left.current = left.current.filter((t) => t > now - 2000);
+  for (const k of known.current) if (!keys.includes(k)) left.current.push(now);
+  known.current = keys;
+  return () => left.current.pop() !== undefined;
+}
+
 /** Which keys are new since the last render, for the entrance of what has
  * only now come: a list that is just opened, scrolled further back or drawn
  * again plays nothing, since all it holds was known or arrives behind the
@@ -410,10 +423,16 @@ export function useKnob(ref: RefObject<HTMLElement | null>, value: unknown) {
 export function useFresh(
   keys: readonly string[],
   armed: boolean,
-  { bulk = 8 }: { /** More new keys than this at once are a load, not an arrival. */ bulk?: number } = {},
+  { bulk = 8, swaps = false }: {
+    /** More new keys than this at once are a load, not an arrival. */
+    bulk?: number;
+    /** One that comes as another goes, or moments after, takes its place and is not new. */
+    swaps?: boolean;
+  } = {},
 ): (key: string) => boolean {
   const known = useRef<Set<string> | undefined>(undefined);
   const born = useRef(new Map<string, number>());
+  const vacated = useVacated(swaps ? keys : NO_KEYS);
   const now = typeof performance === "undefined" ? 0 : performance.now();
   const prior = known.current;
   if (prior && armed) {
@@ -424,7 +443,7 @@ export function useFresh(
     const arrived = keys.filter((k, i) => !prior.has(k) && i > lastKnown);
     const added = keys.filter((k) => !prior.has(k));
     if (arrived.length > 0 && added.length <= bulk) {
-      for (const k of arrived) if (!born.current.has(k)) born.current.set(k, now);
+      for (const k of arrived) if (!born.current.has(k) && !vacated()) born.current.set(k, now);
     }
   }
   useLayoutEffect(() => {
