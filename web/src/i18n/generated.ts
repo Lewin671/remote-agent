@@ -311,7 +311,6 @@ export interface MessageArgs {
   "errors.remote_control_expired_saving_changes_session_control_and_new": { [name: string]: never };
   "errors.request_identity_conflict": { [name: string]: never };
   "errors.server_returned": { value: string };
-  "errors.setup_request_preserved": { reason: string };
   "errors.signing_in": { [name: string]: never };
   "errors.terminal_connection_canceled": { [name: string]: never };
   "errors.terminal_connection_closed": { [name: string]: never };
@@ -2255,7 +2254,6 @@ export const defaultMessages = {
   "errors.remote_control_expired_saving_changes_session_control_and_new": "远程控制有效期已过，无法保存更改、控制会话或上传新内容；请在当前管理端续期后重试。历史仍可查看",
   "errors.request_identity_conflict": "这次提交和之前的一次不一致，电脑没有执行，请刷新后再操作",
   "errors.server_returned": "服务器返回 {value}",
-  "errors.setup_request_preserved": "{reason}。原请求和密钥已保留，可重试；若批准已过期或被拒绝，可退出并重新配对或创建。",
   "errors.signing_in": "登录",
   "errors.terminal_connection_canceled": "终端连接已取消",
   "errors.terminal_connection_closed": "终端连接已关闭",

@@ -925,27 +925,6 @@
     "zh-CN": "服务器不认识这台设备（可能已被移除，或服务已重建）"
   },
   {
-    "en": "{reason}. The original request and keys are preserved. Retry; if approval expired or was refused, exit and pair again or create an account.",
-    "key": "errors.setup_request_preserved",
-    "notes": "启动失败完整错误说明；reason 为原始错误，保留原文。多行安全提示，必须完整可读。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "{reason}。原请求和密钥已保留，可重试；若批准已过期或被拒绝，可退出并重新配对或创建。"
-  },
-  {
     "en": "Cannot find the server. Check your network.",
     "key": "errors.ios_cannot_find_the_server_check_your_network",
     "notes": "iOS Api.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",

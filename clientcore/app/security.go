@@ -644,7 +644,7 @@ func (c *Core) runBootstrap(ctx *sync.StepContext) {
 			sc.dirty.AppRoot, sc.dirty.Onboarding = true, true
 			if !res.Ok {
 				ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_BOOTSTRAP_ERROR
-				ui.BootstrapErrText = text.Msg(text.KeyErrorsSetupRequestPreserved, text.ArgText("reason", errTxt))
+				ui.BootstrapErrText = bootstrapErrorText(errTxt)
 				ui.BootstrapCanRetry = true
 				ui.BootstrapCanReset = res.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STORAGE
 				return nil
@@ -667,10 +667,7 @@ func (c *Core) runBootstrap(ctx *sync.StepContext) {
 				ui.BootstrapErrText = text.Msg(text.KeyErrorsThisDeviceSClockIsBehindTheAccountState)
 			case corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_INVALID:
 				ui.Stage, ui.BootstrapCanRetry, ui.BootstrapCanReset = corev1.AppRootStage_APP_ROOT_STAGE_BOOTSTRAP_ERROR, true, true
-				ui.BootstrapErrText = st.ErrorText
-				if text.IsEmpty(ui.BootstrapErrText) {
-					ui.BootstrapErrText = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
-				}
+				ui.BootstrapErrText = bootstrapErrorText(st.ErrorText)
 			case corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_PENDING_CREATE:
 				ui.Stage, ui.Mode = corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING, corev1.OnboardingMode_ONBOARDING_MODE_CREATE
 				if st.Server != "" {
@@ -715,6 +712,15 @@ func (c *Core) runBootstrap(ctx *sync.StepContext) {
 			}
 			return nil
 		})
+}
+
+// bootstrapErrorText is what the page of a failed start says. Without a key the reason is the store's own
+// diagnostic ("storage", "vault_status_-25300"), which tells the person holding the device nothing.
+func bootstrapErrorText(reason *corev1.Text) *corev1.Text {
+	if reason.GetKey() == "" {
+		return text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
+	}
+	return reason
 }
 
 func (c *Core) joinErrorBanner(res *security.WorkflowResult, errTxt *corev1.Text) screens.SecurityBannerState {

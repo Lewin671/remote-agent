@@ -340,7 +340,6 @@ export const messages = {
   "errors.remote_control_expired_saving_changes_session_control_and_new": "Remote control expired. Saving changes, session control, and new uploads are paused; renew on the current managing client and retry. History remains available.",
   "errors.request_identity_conflict": "This didn't match an earlier submission, so the computer didn't run it. Refresh and try again.",
   "errors.server_returned": "Server returned {value}",
-  "errors.setup_request_preserved": "{reason}. The original request and keys are preserved. Retry; if approval expired or was refused, exit and pair again or create an account.",
   "errors.signing_in": "Signing in",
   "errors.terminal_connection_canceled": "Terminal connection canceled",
   "errors.terminal_connection_closed": "Terminal connection closed",

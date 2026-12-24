@@ -305,7 +305,6 @@
     <string name="errors_remote_control_expired_saving_changes_session_control_and_new" formatted="false">"远程控制有效期已过，无法保存更改、控制会话或上传新内容；请在当前管理端续期后重试。历史仍可查看"</string>
     <string name="errors_request_identity_conflict" formatted="false">"这次提交和之前的一次不一致，电脑没有执行，请刷新后再操作"</string>
     <string name="errors_server_returned">"服务器返回 %1$s"</string>
-    <string name="errors_setup_request_preserved">"%1$s。原请求和密钥已保留，可重试；若批准已过期或被拒绝，可退出并重新配对或创建。"</string>
     <string name="errors_signing_in" formatted="false">"登录"</string>
     <string name="errors_terminal_connection_canceled" formatted="false">"终端连接已取消"</string>
     <string name="errors_terminal_connection_closed" formatted="false">"终端连接已关闭"</string>

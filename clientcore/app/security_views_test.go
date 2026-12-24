@@ -230,6 +230,9 @@ func TestClientInitBootstrapStages(t *testing.T) {
 		if root.BootstrapError == nil || !root.BootstrapError.CanRetry || root.BootstrapError.CanReset {
 			t.Fatalf("storage error must set can_retry=true, can_reset=false; got %+v", root.BootstrapError)
 		}
+		if got := root.BootstrapError.GetMessage(); got.GetKey() != text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified {
+			t.Fatalf("message = %+v, want words instead of the store's diagnostic", got)
+		}
 	})
 
 	t.Run("CorruptRecordAllowsReset", func(t *testing.T) {

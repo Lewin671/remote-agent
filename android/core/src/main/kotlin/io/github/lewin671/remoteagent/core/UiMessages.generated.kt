@@ -286,7 +286,6 @@ object UiMessages {
     fun errorsRemoteControlExpiredSavingChangesSessionControlAndNew(): UiMessage = UiMessage("errors.remote_control_expired_saving_changes_session_control_and_new")
     fun errorsRequestIdentityConflict(): UiMessage = UiMessage("errors.request_identity_conflict")
     fun errorsServerReturned(value: String): UiMessage = UiMessage("errors.server_returned", mapOf("value" to value))
-    fun errorsSetupRequestPreserved(reason: String): UiMessage = UiMessage("errors.setup_request_preserved", mapOf("reason" to reason))
     fun errorsSigningIn(): UiMessage = UiMessage("errors.signing_in")
     fun errorsTerminalConnectionCanceled(): UiMessage = UiMessage("errors.terminal_connection_canceled")
     fun errorsTerminalConnectionClosed(): UiMessage = UiMessage("errors.terminal_connection_closed")

@@ -310,7 +310,6 @@ const KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused = "errors.remot
 const KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew = "errors.remote_control_expired_saving_changes_session_control_and_new"
 const KeyErrorsRequestIdentityConflict = "errors.request_identity_conflict"
 const KeyErrorsServerReturned = "errors.server_returned"
-const KeyErrorsSetupRequestPreserved = "errors.setup_request_preserved"
 const KeyErrorsSigningIn = "errors.signing_in"
 const KeyErrorsTerminalConnectionCanceled = "errors.terminal_connection_canceled"
 const KeyErrorsTerminalConnectionClosed = "errors.terminal_connection_closed"

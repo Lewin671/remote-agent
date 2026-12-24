@@ -332,7 +332,6 @@ public enum L10n {
     public static func errorsRemoteControlExpiredSavingChangesSessionControlAndNew(locale: String = MessageLocale.current) -> String { f("errors_remote_control_expired_saving_changes_session_control_and_new", locale) }
     public static func errorsRequestIdentityConflict(locale: String = MessageLocale.current) -> String { f("errors_request_identity_conflict", locale) }
     public static func errorsServerReturned(value: String, locale: String = MessageLocale.current) -> String { f("errors_server_returned", locale, [value]) }
-    public static func errorsSetupRequestPreserved(reason: String, locale: String = MessageLocale.current) -> String { f("errors_setup_request_preserved", locale, [reason]) }
     public static func errorsSigningIn(locale: String = MessageLocale.current) -> String { f("errors_signing_in", locale) }
     public static func errorsTerminalConnectionCanceled(locale: String = MessageLocale.current) -> String { f("errors_terminal_connection_canceled", locale) }
     public static func errorsTerminalConnectionClosed(locale: String = MessageLocale.current) -> String { f("errors_terminal_connection_closed", locale) }
@@ -2382,7 +2381,6 @@ public enum L10nMessage {
     public static func errorsRemoteControlExpiredSavingChangesSessionControlAndNew() -> LocalizedMessage { .init(key: "errors_remote_control_expired_saving_changes_session_control_and_new") }
     public static func errorsRequestIdentityConflict() -> LocalizedMessage { .init(key: "errors_request_identity_conflict") }
     public static func errorsServerReturned(value: String) -> LocalizedMessage { .init(key: "errors_server_returned", arguments: [.string(value)]) }
-    public static func errorsSetupRequestPreserved(reason: String) -> LocalizedMessage { .init(key: "errors_setup_request_preserved", arguments: [.string(reason)]) }
     public static func errorsSigningIn() -> LocalizedMessage { .init(key: "errors_signing_in") }
     public static func errorsTerminalConnectionCanceled() -> LocalizedMessage { .init(key: "errors_terminal_connection_canceled") }
     public static func errorsTerminalConnectionClosed() -> LocalizedMessage { .init(key: "errors_terminal_connection_closed") }
@@ -4820,7 +4818,6 @@ dock.submit_selected=i:count
 errors.ios_secure_connection_failed=s:value
 errors.remote_agent_on_is_out_of_date_update_it=s:value
 errors.server_returned=s:value
-errors.setup_request_preserved=s:reason
 errors.terminal_connection_dropped_reason=s:reason
 home.add_via_manager=s:name
 home.connection_label=s:state
