@@ -65,7 +65,7 @@ struct CodeBlockView: View, Equatable {
                     .foregroundStyle(theme.text)
                     .lineBox(height: theme.codeSize * theme.codeLineHeight * scale, fontSize: theme.codeSize * scale)
                     .fixedSize()
-                    .padding(EdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 44))
+                    .padding(EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 44))
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .codeCopyCornerMask()
@@ -81,14 +81,14 @@ struct CodeBlockView: View, Equatable {
         Button {
             open.toggle()
         } label: {
-            HStack(spacing: 2) {
+            HStack(spacing: 4) {
                 Text(verbatim: open ? theme.strings.collapse : theme.strings.expand)
                     .font(.system(size: 13 * scale, weight: .semibold))
                     .foregroundStyle(theme.link)
                 IconView(icon: open ? .chevronUp : .chevronDown, size: 13 * scale, color: theme.link)
                 Spacer(minLength: 8)
                 Text(verbatim: theme.strings.lineCount(count))
-                    .font(.system(size: 12 * scale))
+                    .font(.system(size: 13 * scale))
                     .foregroundStyle(theme.muted)
                     .lineLimit(1)
             }

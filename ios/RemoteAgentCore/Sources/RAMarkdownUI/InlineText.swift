@@ -17,39 +17,36 @@ struct CodeChip: TextAttribute {
     let id: Int
 }
 
+/// The round ground of inline code, taken from where its text was set. Not drawn by a `TextRenderer`: one that asks for
+/// room around the text (`displayPadding`) also gets it wrapped that much later than it was measured, and the paragraph
+/// ends in an empty line.
 @available(iOS 18.0, macOS 15.0, *)
-struct ChipRenderer: TextRenderer {
-    let color: Color
-    let half: CGFloat
-
-    var displayPadding: EdgeInsets { EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4) }
-
-    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        for line in layout {
-            var open: (id: Int, rect: CGRect)?
-            func close() {
-                guard let r = open?.rect else { return }
-                let chip = CGRect(x: r.minX - 4, y: r.midY - half, width: r.width + 8, height: half * 2)
-                context.fill(Path(roundedRect: chip, cornerRadius: 6), with: .color(color))
-            }
-            for run in line {
-                guard let chip = run[CodeChip.self] else {
-                    close()
-                    open = nil
-                    continue
-                }
-                let rect = run.typographicBounds.rect
-                if let o = open, o.id == chip.id {
-                    open = (chip.id, o.rect.union(rect))
-                } else {
-                    close()
-                    open = (chip.id, rect)
-                }
-            }
-            close()
+private func chipPath(_ layout: Text.Layout, at origin: CGPoint, half: CGFloat) -> Path {
+    var path = Path()
+    for line in layout {
+        var open: (id: Int, rect: CGRect)?
+        func close() {
+            guard let r = open?.rect else { return }
+            let chip = CGRect(x: origin.x + r.minX - 4, y: origin.y + r.midY - half, width: r.width + 8, height: half * 2)
+            path.addRoundedRect(in: chip, cornerSize: CGSize(width: 6, height: 6), style: .continuous)
+            open = nil
         }
-        for line in layout { context.draw(line) }
+        for run in line {
+            guard let chip = run[CodeChip.self] else {
+                close()
+                continue
+            }
+            let rect = run.typographicBounds.rect
+            if let o = open, o.id == chip.id {
+                open = (chip.id, o.rect.union(rect))
+            } else {
+                close()
+                open = (chip.id, rect)
+            }
+        }
+        close()
     }
+    return path
 }
 
 struct RichBuilder {
@@ -237,7 +234,13 @@ struct InlineText: View, Equatable {
         if #available(iOS 18.0, macOS 15.0, *) {
             let b = build(chips: true)
             if b.hasChips {
-                set(b.chipped).textRenderer(ChipRenderer(color: theme.chip, half: spec.codeSize * scale * 0.72))
+                set(b.chipped).backgroundPreferenceValue(Text.LayoutKey.self) { laid in
+                    GeometryReader { box in
+                        ForEach(Array(laid.enumerated()), id: \.offset) { _, text in
+                            chipPath(text.layout, at: box[text.origin], half: spec.codeSize * scale * 0.72).fill(theme.chip)
+                        }
+                    }
+                }
             } else {
                 set(b.joined)
             }

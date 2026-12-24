@@ -38,7 +38,6 @@ struct ChatActions: Sendable {
 extension EnvironmentValues {
     @Entry var chatActions = ChatActions()
     /// The plan waiting for approval is open in the dock below: the same plan in the chat is only a line that opens it, not a second copy.
-    @Entry var planDockOpen = false
 }
 
 /// Which rows are opened in place, by row key.
@@ -55,7 +54,7 @@ final class ChatOpen {
     }
 }
 
-let chatMargin: CGFloat = 14
+let chatMargin: CGFloat = 20
 
 // MARK: The row
 
@@ -77,27 +76,17 @@ struct ChatRowView: View, Equatable {
         case .userMessage(let m):
             let caption: String? = m.hasOriginCaption ? { let s = m.originCaption.rendered(); return s.isEmpty ? nil : s }() : nil
             let displayText = userMessageDisplayText(m)
-            if !m.scheduledRunID.isEmpty {
-                ScheduledUserMessage(
-                    text: displayText,
-                    rawText: m.text,
-                    caption: caption,
-                    files: m.files,
-                    images: m.imageViews,
-                    seq: tlItem.seq
-                )
-            } else {
-                ChatBubble(displayText, caption: caption) {
-                    FileChips(refs: m.files)
-                    if !m.imageViews.isEmpty {
-                        ChatImageRow(m.imageViews) { actions.image(tlItem.seq, $0) }.padding(.bottom, 4)
-                    }
+            // A scheduled task says the same thing every time it runs: its first lines are enough.
+            ChatBubble(displayText, caption: caption, foldKey: m.isScheduled ? tlItem.id : nil) {
+                if !m.imageViews.isEmpty {
+                    ChatImageRow(m.imageViews) { actions.image(tlItem.seq, $0) }.padding(.bottom, 6)
                 }
-                .messageMenu(m.text, actions: actions)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel((displayText ?? m.text).isEmpty ? (m.files.isEmpty ? L10n.imageTitle() : L10n.attachmentFile()) : (displayText ?? m.text))
-                .accessibilityValue(caption ?? L10n.sessionIosYourMessage())
+                FileChips(refs: m.files)
             }
+            .messageMenu(m.text, actions: actions)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel((displayText ?? m.text).isEmpty ? (m.files.isEmpty ? L10n.imageTitle() : L10n.attachmentFile()) : (displayText ?? m.text))
+            .accessibilityValue(caption ?? L10n.sessionIosYourMessage())
 
         case .agentMessage(let m):
             MarkdownView(Markdown.resolved(m.document, hasDocument: m.hasDocument, fallback: m.markdown), bleed: chatMargin, selectable: false)
@@ -129,21 +118,20 @@ struct ChatRowView: View, Equatable {
             .accessibilityLabel(L10n.sessionIosAgentReply(agent: agentName(env.agent)))
 
         case .reasoning(let r):
-            ChatExpandable(L10n.sessionIosReasoning(), key: tlItem.id) {
-                Text(r.markdown).font(.subheadline).ink(DS.ink2).padding(.bottom, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            ChatExpandable(L10n.sessionThinking(), key: tlItem.id) {
+                MarkdownView(
+                    Markdown.resolved(r.document, hasDocument: r.hasDocument, fallback: r.markdown), tone: .secondary, bleed: chatMargin, selectable: false
+                )
+                .messageMenu(r.markdown, actions: actions)
             }
-            .padding(.horizontal, chatMargin)
 
         case .toolCall(let t):
             let callKey = t.callID.isEmpty ? tlItem.id : t.callID
             VStack(alignment: .leading, spacing: 0) {
-                ExpandableToolRow(key: callKey, text: t.commandText.isEmpty ? t.title : t.commandText) {
-                    TimelineToolRow(call: t, env: env)
-                }
+                TimelineToolRow(key: callKey, call: t)
                 if !t.imageViews.isEmpty {
                     let callSeq = t.seq > 0 ? t.seq : tlItem.seq
-                    ChatImageRow(t.imageViews) { actions.image(callSeq, $0) }.padding(.leading, 21).padding(.bottom, 6)
+                    ChatImageRow(t.imageViews) { actions.image(callSeq, $0) }.padding(.leading, chatMarkRoom).padding(.bottom, 6)
                 }
             }
             .padding(.horizontal, chatMargin)
@@ -159,43 +147,41 @@ struct ChatRowView: View, Equatable {
 
         case .note(let n):
             let text = n.text.rendered()
-            let meta = n.hasMeta ? n.meta.rendered() : ""
             if n.kind == .approval || n.kind == .question || n.kind == .interrupted {
-                let isFail = n.tone == .negative || n.tone == .warning
-                ChatToolLine(
-                    isFail ? .failed : .completed, color: DS.ink3, title: text, meta: meta,
-                    metaColor: isFail ? DS.red : DS.ink2
-                )
-                .padding(.horizontal, chatMargin)
+                // Something decided, and by whom: a line like the tools' own. Only a command is set in mono.
+                let mark: ChatToolMark = n.tone == .positive ? .completed : n.tone == .neutral ? .canceled : .failed
+                ChatToolLine(mark, title: text, meta: n.hasMeta ? n.meta.rendered() : "", words: n.kind != .approval, spoken: text)
+                    .padding(.horizontal, chatMargin)
             } else {
-                Text(text).font(.footnote).ink(DS.ink2).multilineTextAlignment(.center).lineLimit(2)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, chatMargin).padding(.vertical, 10)
+                ChatNote(text)
             }
 
         case .plan(let p):
-            PlanCard(key: tlItem.id, plan: p)
+            // One line, like the thinking: a plan still open is in the dock in full, one that was answered is a record.
+            ChatExpandable(L10n.modesPlan(), key: tlItem.id) {
+                MarkdownView(Markdown.resolved(p.document, hasDocument: p.hasDocument, fallback: p.markdown), bleed: chatMargin, selectable: false)
+                    .messageMenu(p.markdown, actions: actions)
+            }
 
         case .inputState(let u):
-            let caption = u.hasStatusText ? u.statusText.rendered() : ""
-            let bodyText = u.preview.isEmpty ? L10n.queueIosMessage() : u.preview
-            let links: [ChatLink] = {
-                var out: [ChatLink] = []
+            let links: [BubbleAction] = {
+                var out: [BubbleAction] = []
                 if u.canOpenTerminal, let onTerminal = actions.terminal {
-                    out.append(ChatLink(L10n.sessionGoTerminal(), action: onTerminal))
+                    out.append(BubbleAction(label: L10n.sessionGoTerminal(), kind: .main, run: onTerminal))
                 }
                 if u.canRestore {
-                    out.append(ChatLink(L10n.composerRestore()) { actions.putBack(u.requestID) })
+                    out.append(BubbleAction(label: L10n.composerRestore(), kind: .side) { actions.putBack(u.requestID) })
                 }
                 return out
             }()
-            ChatBubble(
-                bodyText,
-                caption: caption.isEmpty ? nil : caption,
-                captionColor: u.isError ? DS.red : DS.waitInk,
-                bordered: true,
-                links: links
-            )
+            VStack(alignment: .trailing, spacing: 0) {
+                BubbleGround(faint: true) {
+                    Text(u.preview.isEmpty ? L10n.composerMessageFallback() : u.preview).foregroundStyle(u.preview.isEmpty ? DS.ink2 : DS.ink)
+                }
+                BubbleFoot(status: u.hasStatusText ? u.statusText.rendered() : "", tone: u.tone, actions: links)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, chatMargin).padding(.vertical, 8)
 
         case .notifyReceipt(let r):
             NotifyReceiptRow(key: tlItem.id, item: r, before: row.receiptBefore, after: row.receiptAfter)
@@ -204,9 +190,7 @@ struct ChatRowView: View, Equatable {
             ChatSepLine(t.label.rendered())
 
         case .errorLine(let e):
-            Text(e.text.rendered()).font(.footnote).ink(DS.red).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, chatMargin).padding(.vertical, 10)
+            ChatNote(e.text.rendered(), color: DS.red)
 
         case .forkMarker(let f):
             ForkRow(item: f)
@@ -214,11 +198,8 @@ struct ChatRowView: View, Equatable {
         case .quietScheduledGroup(let g):
             VStack(spacing: 0) {
                 Button { actions.toggleGroup(g.groupID) } label: {
-                    HStack(spacing: 6) {
-                        Text(g.title.rendered()).font(.footnote).ink(DS.ink2).multilineTextAlignment(.leading)
-                        Arrow(DS.ink2, direction: g.expanded ? .up : .down)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 16)
+                    ArrowText(g.title.rendered(), color: DS.ink2, style: .footnote, direction: g.expanded ? .up : .down)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, chatMargin)
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityValue(g.expanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
@@ -230,7 +211,7 @@ struct ChatRowView: View, Equatable {
             }
 
         case .skeleton(let s):
-            Text(s.text.rendered()).font(.subheadline).ink(DS.ink2)
+            Text(s.text.rendered()).font(.footnote).ink(DS.ink2)
                 .padding(.horizontal, chatMargin).padding(.vertical, 6)
 
         case nil:
@@ -276,19 +257,7 @@ extension View {
 
 // MARK: Messages
 
-struct ChatLink: Identifiable {
-    let label: String
-    let action: @MainActor () -> Void
-
-    var id: String { label }
-
-    init(_ label: String, action: @escaping @MainActor () -> Void) {
-        self.label = label
-        self.action = action
-    }
-}
-
-private struct TrailingFraction: Layout {
+struct TrailingFraction: Layout {
     let fraction: CGFloat
     let whole: Bool
 
@@ -308,93 +277,122 @@ private struct TrailingFraction: Layout {
     }
 }
 
-struct ChatBubble<Top: View>: View {
-    private let text: String?
-    private let caption: String?
-    private let captionColor: Color
-    private let bordered: Bool
-    private let links: [ChatLink]
-    private let top: Top
+/// The ground your words stand on, the same size whether the message has gone or not: one that has not is fainter, with a hairline.
+struct BubbleGround<Content: View>: View {
+    var faint = false
+    @ViewBuilder let content: Content
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
-
-    init(
-        _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, bordered: Bool = false, links: [ChatLink] = [],
-        @ViewBuilder top: () -> Top
-    ) {
-        self.text = text
-        self.caption = caption
-        self.captionColor = captionColor
-        self.bordered = bordered
-        self.links = links
-        self.top = top()
-    }
 
     var body: some View {
         let wide = width == .regular
         let shape = RoundedRectangle(cornerRadius: wide ? 18 : 21, style: .continuous)
+        TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
+            content
+                .scaledFont(wide ? 15 : 17, relativeTo: .body)
+                .foregroundStyle(DS.ink)
+                .padding(.horizontal, wide ? 15 : 16)
+                .padding(.vertical, wide ? 7 : 8)
+                .background(faint ? DS.soft.opacity(0.7) : DS.soft, in: shape)
+                .overlay { if faint { shape.strokeBorder(DS.hair, lineWidth: 0.5) } }
+        }
+    }
+}
+
+/// Text cut after its first lines; `long` says whether that hides any of it.
+struct FoldingText: View {
+    let text: String
+    let open: Bool
+    @Binding var long: Bool
+    @State private var cut: CGFloat = 0
+    @State private var full: CGFloat = 0
+
+    var body: some View {
+        Text(text).lineLimit(open ? nil : 6)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { if !open { cut = $0 } }
+            .background {
+                Text(text).fixedSize(horizontal: false, vertical: true).hidden()
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { full = $0 }
+            }
+            .onChange(of: cut > 0 && full > cut + 1, initial: true) { long = $1 }
+    }
+}
+
+struct ChatBubble<Top: View>: View {
+    private let text: String?
+    private let caption: String?
+    private let foldKey: String?
+    private let top: Top
+    @State private var long = false
+    @Environment(ChatOpen.self) private var open
+
+    init(_ text: String?, caption: String? = nil, foldKey: String? = nil, @ViewBuilder top: () -> Top) {
+        self.text = text
+        self.caption = caption
+        self.foldKey = foldKey
+        self.top = top()
+    }
+
+    var body: some View {
         VStack(alignment: .trailing, spacing: 0) {
             top
             if let text {
-                TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
-                    Text(text)
-                        .scaledFont(wide ? 15 : 17, relativeTo: .body)
-                        .foregroundStyle(DS.ink)
-                        .padding(.horizontal, wide ? 15 : 16)
-                        .padding(.vertical, wide ? 7 : 8)
-                        .background(DS.soft, in: shape)
-                        .overlay {
-                            if bordered {
-                                shape.strokeBorder(DS.hair, lineWidth: 0.5)
-                            }
-                        }
+                BubbleGround {
+                    if let foldKey { FoldingText(text: text, open: open.isOpen(foldKey), long: $long) } else { Text(text) }
                 }
             }
-            if caption != nil || !links.isEmpty {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        note
-                        actions
-                    }
-                    VStack(alignment: .trailing, spacing: 4) {
-                        note
-                        HStack(spacing: 0) { actions }
-                    }
-                }
-                .padding(.top, 2)
-            }
+            if let foldKey, long { fold(foldKey) } else if let caption { BubbleNote(caption).bubbleNotePlace() }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.horizontal, chatMargin).padding(.vertical, 8)
     }
-}
 
-extension ChatBubble {
-    @ViewBuilder fileprivate var note: some View {
-        if let caption {
-            Text(caption).font(.footnote).foregroundStyle(captionColor).multilineTextAlignment(.trailing)
-                .contentTransition(.opacity)
-                .animation(Motion.enter(Motion.fast), value: caption)
-        }
-    }
-
-    @ViewBuilder fileprivate var actions: some View {
-        ForEach(links) { link in
-            Button(action: link.action) {
-                Text(link.label).font(.footnote.weight(.semibold)).foregroundStyle(DS.link).lineLimit(1).fixedSize()
-                    .padding(.leading, 6).padding(.vertical, 14)
-                    .contentShape(Rectangle())
+    private func fold(_ key: String) -> some View {
+        let isOpen = open.isOpen(key)
+        return Button {
+            open.toggle(key)
+        } label: {
+            HStack(spacing: 4) {
+                BubbleNote([caption, isOpen ? L10n.markdownCollapse() : L10n.markdownExpand()].compactMap(\.self).joined(separator: " · "))
+                Arrow(DS.ink2, style: .footnote, direction: isOpen ? .up : .down)
             }
-            .buttonStyle(PressStyle())
-            .padding(.vertical, -14)
+            .padding(.vertical, 14).contentShape(Rectangle())
         }
+        .buttonStyle(PressStyle())
+        .padding(.vertical, -14)
+        .bubbleNotePlace()
     }
 }
 
 extension ChatBubble where Top == EmptyView {
-    init(_ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, bordered: Bool = false, links: [ChatLink] = []) {
-        self.init(text, caption: caption, captionColor: captionColor, bordered: bordered, links: links) { EmptyView() }
+    init(_ text: String?, caption: String? = nil) {
+        self.init(text, caption: caption) { EmptyView() }
     }
+}
+
+/// The line under a bubble: where the message came from, or where it stands.
+struct BubbleNote: View {
+    private let words: String
+    private let color: Color
+
+    init(_ words: String, color: Color = DS.ink2) {
+        self.words = words
+        self.color = color
+    }
+
+    var body: some View {
+        Text(words)
+            .chatNoteFont()
+            .foregroundStyle(color)
+            .multilineTextAlignment(.trailing)
+            .contentTransition(.opacity)
+            .animation(Motion.enter(Motion.fast), value: words)
+    }
+}
+
+extension View {
+    /// Where that line goes: a little in from the edge, which is round there.
+    func bubbleNotePlace() -> some View { padding(.top, 6).padding(.trailing, 4) }
 }
 
 // MARK: Lines between turns
@@ -405,20 +403,69 @@ private struct Rule: View {
     }
 }
 
+extension View {
+    /// The words between messages and under them: 13, 12 where the window is wide.
+    func chatNoteFont() -> some View { modifier(ChatNoteFont()) }
+}
+
+private struct ChatNoteFont: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var width
+
+    func body(content: Content) -> some View {
+        content.scaledFont(width == .regular ? 12 : 13, relativeTo: .footnote)
+    }
+}
+
+/// Something that happened between turns, as a model changed or an error the CLI stopped at.
+struct ChatNote: View {
+    private let words: String
+    private let color: Color
+
+    init(_ words: String, color: Color = DS.ink2) {
+        self.words = words
+        self.color = color
+    }
+
+    var body: some View {
+        Text(words).chatNoteFont().foregroundStyle(color).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, chatMargin).padding(.vertical, 10)
+    }
+}
+
 struct ChatSepLine: View {
     private let text: String
+    private let action: String
+    private let enabled: Bool
+    private let run: () -> Void
 
-    init(_ text: String) { self.text = text }
+    /// `action`: something to do about what is under the line, after its words.
+    init(_ text: String, action: String = "", enabled: Bool = true, run: @escaping () -> Void = {}) {
+        self.text = text
+        self.action = action
+        self.enabled = enabled
+        self.run = run
+    }
 
     var body: some View {
         HStack(spacing: 8) {
             Rule().frame(minWidth: 16)
-            Text(text).font(.footnote).foregroundStyle(DS.ink2).multilineTextAlignment(.center)
+            Text(text).chatNoteFont().foregroundStyle(DS.ink2).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+            if !action.isEmpty {
+                Button(action: run) {
+                    Text(action).chatNoteFont().foregroundStyle(DS.link).lineLimit(1).fixedSize()
+                        .padding(.vertical, 14).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .padding(.vertical, -14)
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.4)
+            }
             Rule().frame(minWidth: 16)
         }
         .padding(.horizontal, chatMargin).padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: action.isEmpty ? .combine : .contain)
     }
 }
 
@@ -432,13 +479,13 @@ private struct ForkRow: View {
             Rule().frame(minWidth: 16)
             Group {
                 if item.sourceSessionID.isEmpty {
-                    Text(label).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1)
+                    Text(label).chatNoteFont().foregroundStyle(DS.ink2).lineLimit(1)
                 } else {
                     Button {
                         actions.session(item.sourceSessionID)
                     } label: {
                         HStack(spacing: 4) {
-                            Text(label).font(.footnote).foregroundStyle(DS.link).lineLimit(1)
+                            Text(label).chatNoteFont().foregroundStyle(DS.link).lineLimit(1)
                             Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(DS.link)
                         }
                         .padding(.vertical, 12).frame(minHeight: DS.minHit).contentShape(Rectangle())
@@ -456,92 +503,115 @@ private struct ForkRow: View {
 // MARK: Tools
 
 enum ChatToolMark {
-    case completed, failed, running
+    /// `waiting`: not over, but nothing here follows it, as a command left running in the background.
+    case completed, failed, canceled, waiting, running
 
-    @MainActor var symbol: String {
+    init(_ status: PBSessionToolStatus, frozen: Bool) {
+        self = switch status {
+        case .running where !frozen: .running
+        case .ok: .completed
+        case .error, .denied: .failed
+        default: .waiting
+        }
+    }
+
+    @MainActor fileprivate var symbol: String {
         switch self {
         case .completed: "checkmark"
         case .failed: "xmark"
+        case .canceled: "minus"
+        case .waiting: "circle.dotted"
         case .running: Mark.progress
         }
     }
 
-    func label(for title: String) -> String {
+    fileprivate func label(for title: String) -> String {
         switch self {
         case .completed: L10n.toolsIosCompletedLabel(title: title)
         case .failed: L10n.toolsIosFailedLabel(title: title)
-        case .running: L10n.toolsIosRunningLabel(title: title)
+        case .canceled: title
+        case .waiting, .running: L10n.toolsIosRunningLabel(title: title)
         }
     }
 }
 
-struct ChatToolLine<Trailing: View>: View {
+/// How far in the words of a quiet line start: its mark and the space after.
+private let chatMarkRoom: CGFloat = 24
+
+extension EnvironmentValues {
+    @Entry fileprivate var chatMarkHidden = false
+}
+
+/// The mark in front of a quiet line, fainter than its words.
+private struct ChatMark: View {
+    private let symbol: String
+
+    init(_ symbol: String) { self.symbol = symbol }
+
+    var body: some View { Mark(symbol, color: symbol == Mark.progress ? DS.ink : DS.ink3, size: 16, relativeTo: .footnote) }
+}
+
+/// What the agent did, one line each (design-components 「对话里的行」): a command and how it ended, some of them
+/// folded into one, or what was decided about one.
+struct ChatToolLine: View {
     private let mark: ChatToolMark
-    private let color: Color
     private let title: String
     private let meta: String
-    private let metaColor: Color
-    private let bold: Bool
-    private let trailing: Trailing
+    private let words: Bool
+    private let arrow: ArrowDirection?
+    private let spoken: String?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.chatMarkHidden) private var markHidden
 
-    init(
-        _ mark: ChatToolMark, color: Color, title: String, meta: String = "", metaColor: Color = DS.ink2, bold: Bool = false,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
+    init(_ mark: ChatToolMark, title: String, meta: String = "", words: Bool = false, arrow: ArrowDirection? = nil, spoken: String? = nil) {
         self.mark = mark
-        self.color = color
         self.title = title
         self.meta = meta
-        self.metaColor = metaColor
-        self.bold = bold
-        self.trailing = trailing()
+        self.words = words
+        self.arrow = arrow
+        self.spoken = spoken
     }
 
-    private var name: some View {
-        Text(title).font(bold ? .footnote : .footnote.monospaced()).foregroundStyle(DS.ink2)
-            .lineLimit(1).truncationMode(.tail)
+    private var head: some View {
+        HStack(spacing: 8) {
+            if !markHidden { ChatMark(mark.symbol) }
+            HStack(spacing: 4) {
+                Text(title).font(words ? .footnote : .footnote.monospaced()).foregroundStyle(mark == .running ? DS.ink : DS.ink2)
+                    .lineLimit(1).truncationMode(.tail)
+                if let arrow { Arrow(DS.ink2, style: .footnote, direction: arrow) }
+            }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
+
+    /// Half the line at most: a reason given with a decision can be long, and stands in full under the opened command.
+    private var tail: some View { Text(meta).font(.footnote).foregroundStyle(DS.ink2).lineLimit(1) }
 
     var body: some View {
         Group {
             if typeSize.isAccessibilitySize && !meta.isEmpty {
-                VStack(alignment: .trailing, spacing: 0) {
-                    HStack(spacing: 8) {
-                        Mark(mark.symbol, color: color)
-                        name
-                        trailing
-                    }
-                    Text(meta).font(.footnote).foregroundStyle(metaColor).lineLimit(1)
-                }
+                VStack(alignment: .trailing, spacing: 0) { head; tail }
             } else {
                 HStack(spacing: 8) {
-                    Mark(mark.symbol, color: color)
-                    name
-                    if !meta.isEmpty { Text(meta).font(.footnote).foregroundStyle(metaColor).lineLimit(1).fixedSize() }
-                    trailing
+                    head
+                    if !meta.isEmpty { tail }
                 }
             }
         }
         .padding(.vertical, 4)
-        .frame(minHeight: 20)
+        .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(mark.label(for: title))
+        .accessibilityLabel(spoken ?? mark.label(for: title))
         .accessibilityValue(meta)
     }
 }
 
-extension ChatToolLine where Trailing == EmptyView {
-    init(_ mark: ChatToolMark, color: Color, title: String, meta: String = "", metaColor: Color = DS.ink2, bold: Bool = false) {
-        self.init(mark, color: color, title: title, meta: meta, metaColor: metaColor, bold: bold) { EmptyView() }
-    }
-}
-
-private struct ExpandableToolRow<Preview: View>: View {
+/// One call, and under its line what it ran once that is opened.
+private struct TimelineToolRow: View {
     let key: String
-    let text: String
-    @ViewBuilder let preview: () -> Preview
+    let call: PBSessionToolCallItem
+    /// Under the line that stands for all of them, which has the mark.
+    var inGroup = false
     @Environment(ChatOpen.self) private var open
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -549,20 +619,33 @@ private struct ExpandableToolRow<Preview: View>: View {
         withAnimation(reduceMotion ? nil : Motion.enter()) { open.toggle("command/" + key) }
     }
 
+    @ViewBuilder private var line: some View {
+        let line = ChatToolLine(ChatToolMark(call.status, frozen: call.runningFrozen), title: call.line.rendered(), meta: call.meta.rendered())
+        if call.status == .running {
+            line.padding(.horizontal, 14).padding(.vertical, 6)
+                .background(DS.card, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
+                .padding(.vertical, 6)
+        } else {
+            line.environment(\.chatMarkHidden, inGroup)
+        }
+    }
+
     var body: some View {
         let expanded = open.isOpen("command/" + key)
         VStack(alignment: .leading, spacing: 0) {
             Button(action: toggle) {
-                preview().frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                line.frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
             .accessibilityValue(expanded ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
             if expanded {
-                ToolSelectableCommand(text: text, onTap: toggle)
+                let command = call.commandText.or(call.line.rendered()), note = call.note.rendered()
+                ToolSelectableCommand(text: command, onTap: toggle)
                     .codeCopyCornerMask()
                     .background(DS.code, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
-                    .overlay(alignment: .topTrailing) { CodeCopyButton(text: text, theme: DS.markdown) }
+                    .overlay(alignment: .topTrailing) { CodeCopyButton(text: command, theme: DS.markdown) }
+                if !note.isEmpty { Text(note).chatNoteFont().ink(DS.ink2).padding(.init(top: 8, leading: 14, bottom: 6, trailing: 14)) }
             }
         }
     }
@@ -613,12 +696,12 @@ private struct ToolSelectableCommand: UIViewRepresentable {
         let _ = DS.palette
         context.coordinator.onTap = onTap
         let font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedSystemFont(ofSize: 13, weight: .regular))
-        if view.text != text || view.font != font || view.textColor != UIColor(DS.ink2) {
+        if view.text != text || view.font != font || view.textColor != UIColor(DS.ink) {
             let paragraph = NSMutableParagraphStyle()
             paragraph.lineBreakMode = .byCharWrapping
-            paragraph.minimumLineHeight = font.pointSize * 1.5
-            paragraph.maximumLineHeight = font.pointSize * 1.5
-            view.attributedText = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: UIColor(DS.ink2), .paragraphStyle: paragraph])
+            paragraph.minimumLineHeight = font.pointSize * 1.6
+            paragraph.maximumLineHeight = font.pointSize * 1.6
+            view.attributedText = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: UIColor(DS.ink), .paragraphStyle: paragraph])
         }
         view.tintColor = UIColor(DS.link)
     }
@@ -626,41 +709,8 @@ private struct ToolSelectableCommand: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         guard let width = proposal.width else { return nil }
         let height = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
-        let line = (uiView.font?.pointSize ?? 13) * 1.5
+        let line = (uiView.font?.pointSize ?? 13) * 1.6
         return CGSize(width: width, height: min(height, line * 12 + 24))
-    }
-}
-
-private struct TimelineToolRow: View {
-    let call: PBSessionToolCallItem
-    let env: ChatEnv
-
-    var body: some View {
-        let title = firstLine(call.title)
-        let runningTitle = call.runningPreview.rendered().or(title)
-        switch call.status {
-        case .running:
-            let meta = call.hasRunningMetaText ? call.runningMetaText.rendered() : ""
-            ChatToolLine(.running, color: call.runningFrozen ? DS.faint : DS.ink, title: runningTitle, meta: meta)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(DS.soft, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
-        case .background:
-            let label = call.hasBackgroundLabel ? call.backgroundLabel.rendered() : ""
-            ChatToolLine(.running, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
-        case .unconfirmed:
-            let meta = call.hasStatusLabel ? call.statusLabel.rendered() : ""
-            ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: meta)
-        default:
-            let ok = call.status == .ok
-            // A refusal is a decision, not a failure: ✕ and its words in the quiet inks, no spinner and no red (§2).
-            let denied = call.status == .denied
-            let meta = call.completedMetaText.rendered()
-            ChatToolLine(
-                ok ? .completed : .failed, color: ok || denied ? DS.ink3 : DS.red,
-                title: title, meta: meta,
-                metaColor: !ok && !denied ? DS.red : DS.ink2
-            )
-        }
     }
 }
 
@@ -671,26 +721,14 @@ private struct ToolGroupRow: View {
     @Environment(ChatOpen.self) private var open
     @Environment(\.chatActions) private var actions
 
-    private var groupMark: (ChatToolMark, Color) {
-        switch group.status {
-        case .error, .denied: (.failed, DS.red)
-        case .running, .unconfirmed, .background: (.running, DS.ink3)
-        default: (.completed, DS.ink3)
-        }
-    }
-
     var body: some View {
         let isOpen = open.isOpen(key)
-        let (kind, color) = groupMark
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 open.toggle(key)
             } label: {
-                ChatToolLine(kind, color: color, title: group.summary.rendered(), bold: true) {
-                    Arrow(DS.ink2, style: .subheadline, direction: isOpen ? .up : .down)
-                }
-                .frame(minHeight: 28)
-                .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
+                ChatToolLine(ChatToolMark(group.status, frozen: true), title: group.summary.rendered(), words: true, arrow: isOpen ? .up : .down)
+                    .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
             }
             .buttonStyle(PressStyle())
             .accessibilityHint(isOpen ? L10n.markdownCollapse() : L10n.sessionIosExpand())
@@ -698,18 +736,14 @@ private struct ToolGroupRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(group.calls.enumerated()), id: \.offset) { i, call in
                         let callKey = call.callID.isEmpty ? "\(key)/\(i)" : "\(key)/\(call.callID)"
-                        ExpandableToolRow(key: callKey, text: call.commandText.isEmpty ? call.title : call.commandText) {
-                            Text(firstLine(call.title))
-                                .font(.footnote.monospaced()).ink(DS.ink2).lineLimit(1)
-                                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                        }
+                        TimelineToolRow(key: callKey, call: call, inGroup: true)
                         if !call.imageViews.isEmpty {
                             let callSeq = call.seq > 0 ? call.seq : seq
-                            ChatImageRow(call.imageViews) { actions.image(callSeq, $0) }.padding(.leading, 21).padding(.bottom, 6)
+                            ChatImageRow(call.imageViews) { actions.image(callSeq, $0) }.padding(.bottom, 6)
                         }
                     }
                 }
-                .padding(.leading, 12)
+                .padding(.leading, chatMarkRoom)
             } else {
                 let indexed: [(seq: UInt64, index: Int, image: PBSessionImageView)] = group.calls.flatMap { call in
                     let callSeq = call.seq > 0 ? call.seq : seq
@@ -720,7 +754,7 @@ private struct ToolGroupRow: View {
                         guard indexed.indices.contains(i) else { return }
                         actions.image(indexed[i].seq, indexed[i].index)
                     }
-                    .padding(.leading, 21).padding(.bottom, 6)
+                    .padding(.leading, chatMarkRoom).padding(.bottom, 6)
                 }
             }
         }
@@ -768,12 +802,12 @@ private struct NotifyReceiptRow: View {
 
     private func line(_ detail: String, chevron: Double?) -> some View {
         HStack(spacing: 8) {
-            Mark("bell", color: DS.ink3)
+            ChatMark("bell")
             HStack(spacing: 4) {
                 Text(verbatim: item.label.rendered() + " · " + detail).font(.footnote).ink(DS.ink2)
                     .lineLimit(1).truncationMode(.tail)
                 if let chevron {
-                    Arrow(DS.ink3, style: .footnote, direction: .down)
+                    Arrow(DS.ink2, style: .footnote, direction: .down)
                         .rotationEffect(.degrees(chevron))
                         .animation(.easeOut(duration: 0.16), value: chevron)
                 }
@@ -805,98 +839,14 @@ struct ChatExpandable<Content: View>: View {
             Button {
                 withAnimation(reduceMotion ? nil : Motion.enter()) { open.toggle(key) }
             } label: {
-                ArrowText(isOpen ? L10n.sessionIosCollapseTitle(title: title) : title, color: DS.ink2, style: .subheadline, direction: isOpen ? .up : .down)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
+                ArrowText(title, color: DS.ink2, style: .footnote, direction: isOpen ? .up : .down)
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
             }
             .buttonStyle(PressStyle())
-            if isOpen { content }
+            .accessibilityValue(isOpen ? L10n.projectsIosExpanded() : L10n.sessionIosCollapsed())
+            if isOpen { content.padding(.vertical, 8) }
         }
-    }
-}
-
-private struct PlanCard: View {
-    let key: String
-    let plan: PBSessionPlanItem
-    @Environment(ChatOpen.self) private var open
-    @Environment(\.planDockOpen) private var inDock
-
-    var body: some View {
-        let folds = plan.hasFoldedDocument
-        let isOpen = open.isOpen(key)
-        if inDock && !isOpen {
-            Button {
-                open.toggle(key)
-            } label: {
-                ArrowText(L10n.modesPlan(), color: DS.ink2, style: .footnote, direction: .down)
-                    .padding(.vertical, 8).contentShape(Rectangle())
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(PressStyle())
-            .padding(.horizontal, chatMargin)
-            .accessibilityHint(L10n.sessionIosExpand())
-        } else {
-            card(folds: folds, isOpen: isOpen)
-        }
-    }
-
-    @ViewBuilder private func card(folds: Bool, isOpen: Bool) -> some View {
-        let doc = (folds && !isOpen)
-            ? plan.foldedDocument
-            : Markdown.resolved(plan.document, hasDocument: plan.hasDocument, fallback: plan.markdown)
-        VStack(alignment: .leading, spacing: 0) {
-            Text(L10n.modesPlan()).font(.subheadline.weight(.semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
-            MarkdownView(doc)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
-            if folds || inDock {
-                Button {
-                    open.toggle(key)
-                } label: {
-                    ArrowText(isOpen ? L10n.markdownCollapse() : L10n.markdownExpand(), style: .subheadline.weight(.semibold), direction: isOpen ? .up : .down)
-                        .padding(.top, 4).padding(.vertical, 10).contentShape(Rectangle()).padding(.vertical, -10)
-                }
-                .buttonStyle(PressStyle())
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.card, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
-        .padding(.horizontal, chatMargin).padding(.vertical, 8)
-    }
-}
-
-private func firstLine(_ s: String) -> String { String(s.prefix(while: { !$0.isNewline })) }
-
-struct ScheduledUserMessage: View {
-    let text: String?
-    let rawText: String
-    var caption: String? = nil
-    var files: [PBSessionFileRefView] = []
-    var images: [PBSessionImageView] = []
-    var seq: UInt64 = 0
-    @Environment(\.chatActions) private var actions
-    @Environment(\.dynamicTypeSize) private var typeSize
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            FileChips(refs: files)
-            if !images.isEmpty {
-                ChatImageRow(images) { actions.image(seq, $0) }.padding(.bottom, 4)
-            }
-            if let text, !text.isEmpty {
-                TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
-                    ScheduleMessageText(text: text, caption: caption, bubble: true)
-                }
-            } else if let caption {
-                Text(caption).font(.footnote).ink(DS.ink2).padding(.top, 4)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, chatMargin).padding(.vertical, 8)
-        .messageMenu(rawText, actions: actions)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel((text ?? rawText).isEmpty ? (files.isEmpty ? L10n.imageTitle() : L10n.attachmentFile()) : (text ?? rawText))
-        .accessibilityValue(caption ?? L10n.sessionIosYourMessage())
+        .padding(.horizontal, chatMargin)
     }
 }

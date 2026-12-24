@@ -1,22 +1,19 @@
 import * as i18n from "../../i18n";
-import type { AttachmentExecutor } from "../../attachment-executor";
 import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../../compat-web";
 import { renderText } from "../../core/text";
-import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
-import { SessionDisplayStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionTimelineRevealState,
   type SessionTimelineItem,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { ArrowDown } from "../../icons";
-import { canAnimate, useExit } from "../../motion";
+import { canAnimate, useExit, useVacated } from "../../motion";
 import { type Remote } from "../../remote";
 import { Banner } from "../../ui";
 import { HistoryOpening } from "../HistoryOpening";
 import { HistoryRows } from "../HistoryRows";
 import { RowState } from "../RowState";
-import { followsEnd, NEAR_END, type Scrolled } from "../scroll-follow";
+import { FAR_FROM_END, followsEnd, type Scrolled } from "../scroll-follow";
 import {
   countUnseenRows,
   flattenTimelineItems,
@@ -35,8 +32,6 @@ export const ChatBody = memo(function ChatBody({
   vm,
   remote,
   sent,
-  attachments,
-  outboxAttachments,
   retainedReasons = [],
   pendingFooter,
   pendingVersion = "",
@@ -50,12 +45,10 @@ export const ChatBody = memo(function ChatBody({
   vm: SessionViewModel;
   remote?: Remote;
   sent: number;
-  attachments?: AttachmentExecutor;
-  outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>;
   retainedReasons?: Array<{ id: string; reason: string }>;
   pendingFooter?: ReactNode;
   pendingVersion?: string;
-  onRestoreText?: (text: string, requestId?: string) => void;
+  onRestoreText?: (requestId: string) => void;
   onTerminal?: () => void;
   onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
   onRetrySession?: () => void;
@@ -150,6 +143,9 @@ export const ChatBody = memo(function ChatBody({
     if (focusKey && onScheduleRevealed) onScheduleRevealed();
   }, [focusKey, onScheduleRevealed]);
 
+  // A message that takes the place of its waiting bubble is not new to the reader, nor is one just typed in the terminal.
+  const vacated = useVacated((vm.composer?.pendingTray?.orderedItems ?? []).map((it) => it.requestId));
+  const arrives = ({ item: { kind } }: TimelineRowEntry) => kind.case !== "userMessage" || (!kind.value.typedLocally && !vacated());
   const knownRowKeys = useRef<Set<string> | undefined>(undefined);
   const newRowKeys = useRef(new Set<string>());
   if (ready) {
@@ -157,13 +153,13 @@ export const ChatBody = memo(function ChatBody({
       knownRowKeys.current = new Set(rows.map((r) => r.key));
     } else {
       newRowKeys.current.clear();
-      const added: string[] = [];
+      const added: TimelineRowEntry[] = [];
       for (const r of rows) {
-        if (!knownRowKeys.current.has(r.key)) added.push(r.key);
+        if (!knownRowKeys.current.has(r.key)) added.push(r);
         knownRowKeys.current.add(r.key);
       }
       if (added.length <= 2) {
-        for (const k of added) newRowKeys.current.add(k);
+        for (const r of added) if (arrives(r)) newRowKeys.current.add(r.key);
       }
     }
   }
@@ -215,14 +211,14 @@ export const ChatBody = memo(function ChatBody({
         if (!el.isConnected || el.classList.contains("mo-hold")) return;
         if (pendingLast) {
           lastScroll.current = pendingLast;
-          updateAway(pendingAway ?? (!stick.current && pendingLast.height - pendingLast.top - pendingLast.client >= NEAR_END));
+          updateAway(pendingAway ?? (!stick.current && pendingLast.height - pendingLast.top - pendingLast.client >= FAR_FROM_END));
           return;
         }
         const top = el.scrollTop;
         const height = el.scrollHeight;
         const client = el.clientHeight;
         lastScroll.current = { top, height, client };
-        updateAway(!stick.current && height - top - client >= NEAR_END);
+        updateAway(!stick.current && height - top - client >= FAR_FROM_END);
       });
     },
     [updateAway],
@@ -303,7 +299,7 @@ export const ChatBody = memo(function ChatBody({
       retainedReasons.length,
       pendingVersion,
     ].join("|");
-    return timelineContentVersion(rows, chromeTag, outboxAttachments);
+    return timelineContentVersion(rows, chromeTag);
   }, [
     rows,
     locale,
@@ -316,7 +312,6 @@ export const ChatBody = memo(function ChatBody({
     header?.status,
     retainedReasons.length,
     pendingVersion,
-    outboxAttachments,
   ]);
   const canAutoLoad = !!timeline?.canAutoLoadEarlier;
   useEffect(() => {
@@ -378,11 +373,6 @@ export const ChatBody = memo(function ChatBody({
             {renderText(bottomBanner.text)}
           </Banner>
         )}
-        {header?.status === SessionDisplayStatus.STARTING && (
-          <div className="sysline">
-            {i18n.t("session.starting_agent", { name: renderText(header.computerName), agent: header.agentName })}
-          </div>
-        )}
         {retainedReasons.map(({ id, reason }) => (
           <div className="record" key={"reason:" + id}>
             <span className="muted">{i18n.t("session.approval_resolved")}</span>
@@ -398,7 +388,7 @@ export const ChatBody = memo(function ChatBody({
         {pendingFooter}
       </>
     ),
-    [bottomBanner, onRetrySession, header?.status, header?.computerName, header?.agentName, retainedReasons, pendingFooter, locale],
+    [bottomBanner, onRetrySession, retainedReasons, pendingFooter, locale],
   );
 
   const renderEntry = useCallback(
@@ -411,15 +401,13 @@ export const ChatBody = memo(function ChatBody({
             remote={remote}
             locale={locale}
             onTerminal={onTerminal}
-            attachments={attachments}
-            outboxAttachments={outboxAttachments}
             onRestoreText={onRestoreText}
             onExpandGroup={onExpandGroup}
           />
         </RowState>
       );
     },
-    [sid, remote, locale, onTerminal, attachments, outboxAttachments, onRestoreText, onExpandGroup],
+    [sid, remote, locale, onTerminal, onRestoreText, onExpandGroup],
   );
 
   return (
@@ -468,7 +456,7 @@ export const ChatBody = memo(function ChatBody({
             top = el.scrollTop;
           }
           lastScroll.current = { top, height, client };
-          updateAway(!stick.current && height - top - client >= NEAR_END);
+          updateAway(!stick.current && height - top - client >= FAR_FROM_END);
           getScrollStore().set(sid, { top, stick: stick.current });
           if (stick.current && !focusKey) {
             markTailSeen();
@@ -539,8 +527,9 @@ function NewMessages({ n, onClick }: { n: number; onClick: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useExit(ref);
   return (
-    <button ref={ref} className="newmsg" onClick={onClick}>
-      <ArrowDown /> {n > 0 ? i18n.t("session.new_messages", { count: n }) : i18n.t("session.latest")}
+    <button ref={ref} className="newmsg glass" aria-label={n > 0 ? undefined : i18n.t("session.latest")} onClick={onClick}>
+      <ArrowDown />
+      {n > 0 && i18n.t("session.new_messages", { count: n })}
     </button>
   );
 }

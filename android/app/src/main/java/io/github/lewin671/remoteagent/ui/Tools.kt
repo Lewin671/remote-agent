@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -25,14 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionToolCallItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
@@ -43,7 +41,7 @@ fun ExpandableTool(
     rowKey: String,
     text: String,
     modifier: Modifier = Modifier,
-    textColor: Color? = null,
+    note: String = "",
     expanded: Boolean? = null,
     onToggle: (() -> Unit)? = null,
     preview: @Composable () -> Unit,
@@ -52,7 +50,7 @@ fun ExpandableTool(
     var saved by rememberSaveable(rowKey) { mutableStateOf(false) }
     val open = expanded ?: saved
     val p = pal
-    val maxHeight = with(LocalDensity.current) { (19.5.sp.toPx() * 12).toDp() }
+    val maxHeight = with(LocalDensity.current) { (T.mono13.lineHeight.toPx() * 12).toDp() }
     Column(
         modifier.animateContentSize(Motion.enter(Motion.BASE))
             .semantics { stateDescription = if (open) copy(UiMessages.projectsIosExpanded()) else copy(UiMessages.toolsAndroidCollapsed()) }
@@ -63,14 +61,15 @@ fun ExpandableTool(
             SelectionContainer {
                 Text(
                     text,
-                    style = T.mono13.copy(lineHeight = 19.5.sp),
-                    color = textColor ?: p.ink,
+                    style = T.mono13,
+                    color = p.ink,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(max = maxHeight)
                         .verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 44.dp),
                 )
             }
             Box(Modifier.align(Alignment.TopEnd)) { CopyButton(text) }
         }
+        if (open && note.isNotEmpty()) Text(note, style = chatNoteText(), color = p.ink2, modifier = Modifier.padding(start = 14.dp, top = 8.dp, end = 14.dp, bottom = 6.dp))
     }
 }
 
@@ -93,56 +92,29 @@ internal fun ToolCallRow(
     seq: Long,
     expanded: Boolean? = null,
     onToggle: (() -> Unit)? = null,
-    modifier: Modifier = Modifier.padding(horizontal = ChatSide),
+    inGroup: Boolean = false,
 ) {
-    val copy = uiText()
-    val p = pal
     val ctx = LocalChat.current
-    val body = tool.commandText.ifEmpty { tool.title }.ifEmpty { tool.detail }
-    val decision = uiText(tool.decisionLabel)
-    val bgLabel = uiText(tool.backgroundLabel)
-    val statusLabel = uiText(tool.statusLabel)
-    val runningTitle = uiText(tool.runningPreview).ifEmpty { tool.title.lines().firstOrNull().orEmpty() }
-    when (tool.status) {
-        SessionToolStatus.SESSION_TOOL_STATUS_RUNNING -> {
-            val meta = uiText(tool.runningMetaText)
-            ExpandableTool(rowKey, body, modifier, textColor = p.ink, expanded = expanded, onToggle = onToggle) {
-                NowRow(runningTitle, meta, spin = !tool.runningFrozen)
-            }
+    val line = uiText(tool.line)
+    val meta = uiText(tool.meta)
+    // Under the line that stands for all of them, which has the mark.
+    Column(if (inGroup) Modifier.padding(start = ChatMarkRoom) else Modifier.padding(horizontal = ChatSide)) {
+        ExpandableTool(rowKey, tool.commandText.ifEmpty { line }, note = uiText(tool.note), expanded = expanded, onToggle = onToggle) {
+            if (tool.status == SessionToolStatus.SESSION_TOOL_STATUS_RUNNING) NowRow(line, meta, spin = !tool.runningFrozen)
+            else ToolLine(toolMark(tool.status).takeUnless { inGroup }, line, meta = meta)
         }
-        SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {
-            ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
-                ToolLine(Lucide.LoaderCircle, p.ink2, runningTitle, meta = statusLabel)
-            }
-        }
-        SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND -> {
-            val title = tool.title.lines().firstOrNull().orEmpty()
-            val generic = title.isEmpty()
-            val meta = listOfNotNull(
-                if (generic) null else bgLabel.ifEmpty { copy(UiMessages.toolsBackground()) },
-                decision.takeIf { it.isNotEmpty() },
-            ).joinToString(" · ")
-            ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
-                ToolLine(Lucide.LoaderCircle, p.ink2, if (generic) copy(UiMessages.toolsBackground()) else title, meta = meta)
-            }
-        }
-        else -> {
-            val ok = tool.status == SessionToolStatus.SESSION_TOOL_STATUS_OK
-            val meta = uiText(tool.completedMetaText)
-            Column(modifier) {
-                ExpandableTool(rowKey, body, Modifier, expanded = expanded, onToggle = onToggle) {
-                    ToolLine(
-                        if (ok) Lucide.Check else Lucide.X,
-                        p.ink2,
-                        tool.title.lines().firstOrNull().orEmpty(),
-                        meta = meta,
-                        metaColor = if (tool.hasDecisionLabel() && !tool.decisionAllowed) p.red else p.ink2,
-                    )
-                }
-                if (tool.imageViewsCount > 0) ImageRow(tool.imageViewsList, { i -> ctx?.onImage?.invoke(seq, i) })
-            }
-        }
+        if (tool.imageViewsCount > 0) ImageRow(
+            tool.imageViewsList,
+            { i -> ctx?.onImage?.invoke(seq, i) },
+            Modifier.padding(start = if (inGroup) 0.dp else ChatMarkRoom, bottom = 6.dp),
+        )
     }
+}
+
+internal fun toolMark(status: SessionToolStatus): ImageVector = when (status) {
+    SessionToolStatus.SESSION_TOOL_STATUS_OK -> Lucide.Check
+    SessionToolStatus.SESSION_TOOL_STATUS_ERROR, SessionToolStatus.SESSION_TOOL_STATUS_DENIED -> Lucide.X
+    else -> Lucide.CircleDashed
 }
 
 @Composable
@@ -152,14 +124,14 @@ private fun NowRow(title: String, meta: String, spin: Boolean) {
         Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
-            .clip(Radii.R18)
+            .clip(Radii.R14)
             .background(p.groupSurface())
-            .rim(p.dark, Radii.R18)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .rim(p.dark, Radii.R14)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (spin) Spinner(p.ink2, size = 16.dp) else Mark(Lucide.LoaderCircle, p.ink2, 16.dp)
+        if (spin) Spinner(p.ink, size = 16.dp) else Ic(Lucide.CircleDashed, 16.dp, p.ink3)
         Text(title, style = T.mono13, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (meta.isNotEmpty()) Text(meta, style = T.s13, color = p.ink2, maxLines = 1)
     }

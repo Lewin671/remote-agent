@@ -128,7 +128,7 @@ private struct ListView: View {
 
     var body: some View {
         let start = Int(list.start)
-        let gutter: CGFloat = list.ordered && start + list.items.count - 1 >= 10 ? 28 : 20
+        let gutter: CGFloat = list.ordered && start + list.items.count - 1 >= 10 ? 32 : 22
         VStack(alignment: .leading, spacing: list.loose ? 8 : 4) {
             ForEach(Array(list.items.enumerated()), id: \.offset) { n, item in
                 let isDone = item.task == .done

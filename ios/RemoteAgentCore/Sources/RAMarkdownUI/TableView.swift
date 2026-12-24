@@ -75,7 +75,7 @@ struct TableLayout: Layout {
             y += m.heights[ri]
             let line = rows * columns + ri
             if ri < rows - 1, line < subviews.count {
-                subviews[line].place(at: CGPoint(x: bounds.minX, y: y - 1), proposal: ProposedViewSize(width: m.size.width, height: 1))
+                subviews[line].place(at: CGPoint(x: bounds.minX, y: y - 0.5), proposal: ProposedViewSize(width: m.size.width, height: 0.5))
             }
         }
     }
@@ -119,7 +119,7 @@ struct TableView: View, Equatable {
                     }
                 }
                 ForEach(0..<max(0, rowCount - 1), id: \.self) { _ in
-                    Rectangle().fill(theme.line).frame(height: 1).accessibilityHidden(true)
+                    Rectangle().fill(theme.line).frame(height: 0.5).accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, bleed)
@@ -163,10 +163,10 @@ struct TableView: View, Equatable {
         }
         let spec = row == 0
             ? TextSpec(
-                size: theme.tableHeadSize, lineHeight: 1.5, color: theme.muted, codeSize: theme.inlineCodeSize,
+                size: theme.tableHeadSize, lineHeight: 1.5, color: theme.muted, codeSize: theme.tableHeadSize,
                 alignment: textAlignment, tabular: numeric)
             : TextSpec(
-                size: theme.tableCellSize, lineHeight: theme.tableLineHeight, color: theme.color(tone), codeSize: theme.inlineCodeSize,
+                size: theme.tableCellSize, lineHeight: theme.tableLineHeight, color: theme.color(tone), codeSize: theme.tableCellSize,
                 alignment: textAlignment, tabular: numeric)
         return InlineText(lines: lines, spec: spec, look: look)
             .equatable()

@@ -1,10 +1,7 @@
 import { equals } from "@bufbuild/protobuf";
 import * as i18n from "../../i18n";
-import type { AttachmentExecutor } from "../../attachment-executor";
 import { renderText } from "../../core/text";
-import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import {
-  SessionInputNoticeKind,
   SessionNoteKind,
   SessionNoteTone,
   SessionTimelineItemSchema,
@@ -16,7 +13,8 @@ import { Markdown } from "../../markdown";
 import { type Remote } from "../../remote";
 import { Exp } from "../../ui";
 import { FileChips } from "../Files";
-import { GenCard, ImageStrip, OutboxThumbs } from "../Images";
+import { GenCard, ImageStrip } from "../Images";
+import { BubbleFoot, type BubbleAction } from "../PendingBubbles";
 import { RememberDetails, useRowExpanded } from "../RowState";
 import { ScheduleText } from "../ScheduleText";
 import { SharedFileCards } from "../SharedFiles";
@@ -31,13 +29,10 @@ export interface TimelineRowEntry {
 export function flattenTimelineItems(items: readonly SessionTimelineItem[]): TimelineRowEntry[] {
   const out: TimelineRowEntry[] = [];
   for (const item of items) {
-    if (item.kind.case === "quietScheduledGroup" && item.kind.value.expanded) {
-      for (const child of item.kind.value.items) {
-        out.push({ key: child.id || `${child.seq}`, item: child });
-      }
-      continue;
-    }
     out.push({ key: item.id || `${item.seq}`, item });
+    if (item.kind.case === "quietScheduledGroup" && item.kind.value.expanded) {
+      for (const child of item.kind.value.items) out.push({ key: child.id || `${child.seq}`, item: child });
+    }
   }
   return out;
 }
@@ -65,7 +60,6 @@ function fnvMixInt(hash: number, n: number): number {
 export function timelineContentVersion(
   rows: readonly TimelineRowEntry[],
   chromeTag: string,
-  outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>,
 ): string {
   let h = fnvMix(0x811c9dc5, chromeTag);
   h = fnvMixInt(h, rows.length);
@@ -94,10 +88,9 @@ export function timelineContentVersion(
       case "toolCall": {
         const tc = it.kind.value;
         h = fnvMixInt(h, tc.status);
-        h = fnvMix(h, tc.title);
+        h = fnvMix(h, renderText(tc.line));
         h = fnvMix(h, tc.commandText);
         h = fnvMixInt(h, tc.imageViews.length);
-        h = fnvMixInt(h, tc.isBackground ? 1 : 0);
         break;
       }
       case "toolGroup": {
@@ -108,7 +101,7 @@ export function timelineContentVersion(
           const c = tg.calls[j];
           h = fnvMix(h, c.callId);
           h = fnvMixInt(h, c.status);
-          h = fnvMix(h, c.title);
+          h = fnvMix(h, renderText(c.line));
           h = fnvMix(h, c.commandText);
           h = fnvMixInt(h, c.imageViews.length);
         }
@@ -150,7 +143,7 @@ export function timelineContentVersion(
         h = fnvMixInt(h, it.kind.value.expandable ? 1 : 0);
         break;
       case "turnEnd":
-        h = fnvMixInt(h, it.kind.value.interrupted ? 1 : 0);
+        h = fnvMix(h, it.kind.value.label?.literal ?? it.kind.value.label?.key ?? "");
         break;
       case "errorLine":
         h = fnvMix(h, it.kind.value.rawReason);
@@ -158,11 +151,9 @@ export function timelineContentVersion(
         break;
       case "inputState": {
         const s = it.kind.value;
-        h = fnvMixInt(h, s.kind);
         h = fnvMix(h, s.preview);
         h = fnvMixInt(h, s.canRestore ? 1 : 0);
         h = fnvMixInt(h, s.canOpenTerminal ? 1 : 0);
-        h = fnvMixInt(h, (s.requestId && outboxAttachments?.get(s.requestId)?.length) || 0);
         break;
       }
       case "quietScheduledGroup":
@@ -254,10 +245,8 @@ export interface TimelineRowProps {
   sessionId: string;
   remote?: Remote;
   locale: string;
-  attachments?: AttachmentExecutor;
-  outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>;
   onTerminal?: () => void;
-  onRestoreText?: (text: string, requestId?: string) => void;
+  onRestoreText?: (requestId: string) => void;
   onExpandGroup: (groupId: string) => void;
 }
 
@@ -283,23 +272,13 @@ export function timelineRowPropsEqual(prev: TimelineRowProps, next: TimelineRowP
     prev.sessionId !== next.sessionId ||
     prev.remote !== next.remote ||
     prev.locale !== next.locale ||
-    prev.attachments !== next.attachments ||
     prev.onTerminal !== next.onTerminal ||
     prev.onRestoreText !== next.onRestoreText ||
     prev.onExpandGroup !== next.onExpandGroup
   ) {
     return false;
   }
-  if (!timelineItemEqual(prev.item, next.item)) return false;
-  if (next.item.kind.case === "inputState") {
-    const reqId = next.item.kind.value.requestId;
-    if (reqId) {
-      const pa = prev.outboxAttachments?.get(reqId);
-      const na = next.outboxAttachments?.get(reqId);
-      if (pa !== na) return false;
-    }
-  }
-  return true;
+  return timelineItemEqual(prev.item, next.item);
 }
 
 export const TimelineRow = memo(function TimelineRow({
@@ -307,8 +286,6 @@ export const TimelineRow = memo(function TimelineRow({
   sessionId,
   remote,
   locale: _locale,
-  attachments,
-  outboxAttachments,
   onTerminal,
   onRestoreText,
   onExpandGroup,
@@ -318,14 +295,14 @@ export const TimelineRow = memo(function TimelineRow({
       const m = item.kind.value;
       const caption = renderText(m.originCaption);
       return (
-        <div className="me" data-msg-id={item.id}>
+        <div className="me">
           <ImageStrip refs={m.imageViews} seq={item.seq} numbered />
           <FileChips files={m.files} />
           {m.isScheduled ? (
             <ScheduleText key={item.id} text={m.text} meta={caption} />
           ) : (
             m.textSegments.length > 0 && (
-              <div className="mo-text">
+              <div className="bub">
                 {m.textSegments.map((seg, i) =>
                   seg.kind.case === "text" ? (
                     <span key={i}>{seg.kind.value}</span>
@@ -358,7 +335,9 @@ export const TimelineRow = memo(function TimelineRow({
             {i18n.t("session.thinking")}
             <Exp />
           </summary>
-          <div className="thinktext">{r.markdown}</div>
+          <div className="ai commentary">
+            <Markdown doc={r.document} text={r.markdown} />
+          </div>
         </RememberDetails>
       );
     }
@@ -410,30 +389,23 @@ export const TimelineRow = memo(function TimelineRow({
       );
     case "note": {
       const n = item.kind.value;
-      if (n.kind === SessionNoteKind.APPROVAL && n.meta) {
-        const ok = n.tone === SessionNoteTone.POSITIVE;
-        const bad = n.tone === SessionNoteTone.NEGATIVE;
-        const canceled = !ok && !bad;
-        return (
-          <div className="record">
-            <span className={canceled ? "muted" : ok ? "ok" : "x"}>
-              {canceled ? <Minus /> : ok ? <Check /> : <X />}
-            </span>
-            <code>{renderText(n.text)}</code>
-            <span className="muted">{renderText(n.meta)}</span>
-          </div>
-        );
+      const words = renderText(n.text), by = renderText(n.meta);
+      if (n.kind !== SessionNoteKind.APPROVAL && n.kind !== SessionNoteKind.QUESTION && n.kind !== SessionNoteKind.INTERRUPTED) {
+        return <div className="sysline">{words}</div>;
       }
-      const cls = n.tone === SessionNoteTone.NEGATIVE ? " fail" : n.tone === SessionNoteTone.WARNING ? " warn" : "";
-      return <div className={"sysline" + cls}>{renderText(n.text)}</div>;
+      // Something decided, and by whom: a line like the tools' own. Only a command is set in mono.
+      return (
+        <div className="record">
+          <span>{n.tone === SessionNoteTone.POSITIVE ? <Check /> : n.tone === SessionNoteTone.NEUTRAL ? <Minus /> : <X />}</span>
+          {n.kind === SessionNoteKind.APPROVAL ? <code>{words}</code> : <span className="tx">{words}</span>}
+          {by && <span className="muted">{by}</span>}
+        </div>
+      );
     }
     case "notifyReceipt":
       return <NotifyReceipt receipt={item.kind.value} />;
-    case "turnEnd": {
-      const te = item.kind.value;
-      if (te.interrupted) return <div className="sysline">{renderText(te.label)}</div>;
-      return <div className="sep">{renderText(te.label)}</div>;
-    }
+    case "turnEnd":
+      return <div className="sep">{renderText(item.kind.value.label)}</div>;
     case "errorLine":
       return <div className="sysline fail">{renderText(item.kind.value.text) || item.kind.value.rawReason}</div>;
     case "forkMarker": {
@@ -456,38 +428,24 @@ export const TimelineRow = memo(function TimelineRow({
     }
     case "inputState": {
       const s = item.kind.value;
-      const caption = renderText(s.statusText);
-      const att = s.requestId ? outboxAttachments?.get(s.requestId) : undefined;
-      const toneCls = s.isError ? "fail" : "warn";
-      const showBubble = Boolean(
-        s.preview ||
-          att?.length ||
-          s.kind === SessionInputNoticeKind.FAILED ||
-          s.kind === SessionInputNoticeKind.NEEDS_TERMINAL,
-      );
-      if (!showBubble) {
-        return <div className={"sysline " + toneCls}>{caption}</div>;
-      }
-      const unsentCls = s.kind === SessionInputNoticeKind.UNSENT_ON_EXIT ? " unsent" : "";
+      const actions: BubbleAction[] = [];
+      if (s.canOpenTerminal && onTerminal) actions.push({ kind: "main", label: i18n.t("session.go_terminal"), run: onTerminal });
+      if (s.canRestore && onRestoreText) actions.push({ kind: "side", label: i18n.t("composer.restore"), run: () => onRestoreText(s.requestId) });
+      const status = renderText(s.statusText);
+      const words = s.preview || i18n.t("composer.message_fallback");
       return (
-        <div className={"me " + toneCls + unsentCls}>
-          <OutboxThumbs items={att} attachments={attachments} />
-          <div>{s.preview || i18n.t("composer.message_fallback")}</div>
-          <small>
-            {caption}
-            {s.canOpenTerminal && onTerminal && <button onClick={onTerminal}>{i18n.t("session.go_terminal")}</button>}
-            {s.canRestore && onRestoreText && (
-              <button onClick={() => onRestoreText(s.preview, s.requestId)}>{i18n.t("composer.restore")}</button>
-            )}
-          </small>
+        <div className="me unsent">
+          <div className={"bub" + (s.preview ? "" : " dim")}>{words}</div>
+          <BubbleFoot status={status} tone={s.tone} actions={actions} />
         </div>
       );
     }
     case "quietScheduledGroup": {
       const g = item.kind.value;
       return (
-        <button className="schedule-quiet" onClick={() => onExpandGroup(g.groupId)}>
-          {renderText(g.title)} <ChevronDown />
+        <button className="schedule-quiet" aria-expanded={g.expanded} onClick={() => onExpandGroup(g.groupId)}>
+          {renderText(g.title)}
+          <Exp up={g.expanded} />
         </button>
       );
     }

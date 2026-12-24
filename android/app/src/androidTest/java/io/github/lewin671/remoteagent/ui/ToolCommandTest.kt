@@ -21,7 +21,7 @@ class ToolCommandTest {
     private val raw = "cat <<'EOF'\n/work/full/path\nEOF\n"
 
     @Test fun expandsSelectsCopiesAndCollapses() {
-        ui.setContent { RaTheme(PalettesGenerated.blueLight) { ExpandableTool("one", raw) { ToolLine(Lucide.Check, pal.ink3, "preview") } } }
+        ui.setContent { RaTheme(PalettesGenerated.blueLight) { ExpandableTool("one", raw) { ToolLine(Lucide.Check, "preview") } } }
         ui.onNodeWithText("preview").performClick()
         ui.onNodeWithText(raw).assertIsDisplayed().performTouchInput { longClick(center) }
         ui.onNodeWithText(raw).assertIsDisplayed()
@@ -38,7 +38,7 @@ class ToolCommandTest {
         val calls = listOf("one", "two").map { name ->
             io.github.lewin671.remoteagent.core.proto.SessionToolCallItem.newBuilder()
                 .setCallId(name).setToolKind(ToolKind.TOOL_KIND_COMMAND)
-                .setTitle("echo $name\n/work/$name").setStatus(io.github.lewin671.remoteagent.core.proto.SessionToolStatus.SESSION_TOOL_STATUS_OK).build()
+                .setLine(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("echo $name")).setCommandText("echo $name\n/work/$name").setStatus(io.github.lewin671.remoteagent.core.proto.SessionToolStatus.SESSION_TOOL_STATUS_OK).build()
         }
         val group = io.github.lewin671.remoteagent.core.proto.SessionTimelineItem.newBuilder()
             .setId("group")
@@ -51,10 +51,10 @@ class ToolCommandTest {
         ui.setContent { RaTheme(PalettesGenerated.blueLight) { Column { TimelineItemView(group) } } }
         ui.onNodeWithText("运行了 2 条命令").performClick()
         ui.onNodeWithText("echo one").performClick()
-        ui.onNodeWithText(calls[0].title).assertIsDisplayed()
-        ui.onNodeWithText(calls[1].title).assertDoesNotExist()
+        ui.onNodeWithText(calls[0].commandText).assertIsDisplayed()
+        ui.onNodeWithText(calls[1].commandText).assertDoesNotExist()
         ui.onNodeWithText("运行了 2 条命令").performClick()
         ui.onNodeWithText("运行了 2 条命令").performClick()
-        ui.onNodeWithText(calls[0].title).assertIsDisplayed()
+        ui.onNodeWithText(calls[0].commandText).assertIsDisplayed()
     }
 }

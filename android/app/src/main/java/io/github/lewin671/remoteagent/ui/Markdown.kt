@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -173,7 +172,7 @@ private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: Pa
                 append(s.link.text)
             }
         }
-        MarkdownSpan.KindCase.REF -> withStyle(SpanStyle(fontFamily = MonoFamily, fontSize = 13.sp, color = p.ink)) {
+        MarkdownSpan.KindCase.REF -> withStyle(SpanStyle(fontFamily = MonoFamily, fontSize = codeSize, color = p.ink2)) {
             append(s.ref.text)
         }
         MarkdownSpan.KindCase.KIND_NOT_SET, null -> {}
@@ -227,21 +226,13 @@ internal fun spaced(blocks: List<MarkdownBlock>, place: Place, afterText: Boolea
 }
 
 @Composable
-fun Markdown(doc: MarkdownDocument, modifier: Modifier = Modifier, bleed: Dp = 0.dp) {
-    SelectionContainer(modifier) { Blocks(doc.blocksList, pal.ink, Place.REPLY, bleed = bleed) }
+fun Markdown(doc: MarkdownDocument, modifier: Modifier = Modifier, bleed: Dp = 0.dp, color: Color = pal.ink) {
+    SelectionContainer(modifier) { Blocks(doc.blocksList, color, Place.REPLY, bleed = bleed) }
 }
 
+/** What a reply is set in. */
 @Composable
-fun Markdown(text: String, modifier: Modifier = Modifier, bleed: Dp = 0.dp) {
-    val doc = remember(text) { parseMarkdownDocument(text) }
-    Markdown(doc, modifier, bleed)
-}
-
-@Composable
-internal fun ScheduleResultMarkdown(text: String) {
-    val doc = remember(text) { parseMarkdownDocument(text) }
-    ScheduleResultMarkdown(doc)
-}
+internal fun replyText(): TextStyle = if (wideWindow()) T.s15.copy(lineHeight = 24.3.sp) else T.chat
 
 /** Keep whole blocks, except an oversize leading paragraph previews eight complete lines. */
 @Composable
@@ -292,9 +283,8 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
                 }
                 if (count < rows.size || clippedParagraph) {
                     val more = subcompose("expand") {
-                        Row(Modifier.heightIn(min = 44.dp).clickable { expanded = true }, verticalAlignment = Alignment.CenterVertically) {
-                            Text(copy(UiMessages.markdownExpand()), style = T.s13, color = pal.link)
-                            Ic(Lucide.ChevronDown, 14.dp, pal.link)
+                        Box(Modifier.tap { expanded = true }.heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                            ArrowText(copy(UiMessages.markdownExpand()), pal.link, T.s13b, down = true)
                         }
                     }.single().measure(constraints.copy(minHeight = 0))
                     placed += more; height += more.height
@@ -312,7 +302,7 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
 private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, level: Int = 0, bleed: Dp = 0.dp, afterText: Boolean = false) {
     val p = pal
     val wide = wideWindow()
-    val bodyStyle = if (wide) T.s15.copy(lineHeight = 24.3.sp) else T.chat
+    val bodyStyle = replyText()
     val inlineCodeSize = if (wide) 13.5.sp else CHAT_CODE
     val rows = remember(blocks, place, afterText) { spaced(blocks, place, afterText) }
     Column {
@@ -326,18 +316,18 @@ private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, leve
                 MarkdownBlock.KindCase.HEADING -> {
                     val h = b.heading
                     val style = when {
-                        h.level <= 2 -> ts(20.sp, FontWeight.SemiBold, 1.35f).copy(color = color)
-                        h.level == 3 -> ts(17.sp, FontWeight.SemiBold, 1.35f).copy(color = color)
-                        else -> ts(15.sp, FontWeight.SemiBold, 1.35f).copy(color = p.ink2)
+                        h.level <= 2 -> ts(if (wide) 17.sp else 20.sp, FontWeight.SemiBold, 1.35f).copy(color = color)
+                        h.level == 3 -> ts(if (wide) 15.sp else 17.sp, FontWeight.SemiBold, 1.35f).copy(color = color)
+                        else -> ts(if (wide) 13.sp else 15.sp, FontWeight.SemiBold, 1.35f).copy(color = p.ink2)
                     }
-                    val codeSize = if (h.level <= 2) 17.sp else 15.sp
+                    val codeSize = if (h.level > 2) inlineCodeSize else if (wide) 15.sp else 17.sp
                     RichText(remember(h, p) { richText(h.spansList, p, codeSize) }, style, codeSize = codeSize)
                 }
                 MarkdownBlock.KindCase.CODE -> ReplyCode(b.code)
                 MarkdownBlock.KindCase.QUOTE -> {
                     val bar = p.faint
                     Box(Modifier.fillMaxWidth().drawBehind { drawRect(bar, size = Size(2.dp.toPx(), size.height)) }.padding(start = 14.dp)) {
-                        Blocks(b.quote.blocksList, p.ink, Place.QUOTE, level)
+                        Blocks(b.quote.blocksList, p.ink2, Place.QUOTE, level)
                     }
                 }
                 MarkdownBlock.KindCase.LIST -> Items(b.list, color, level)
@@ -352,9 +342,9 @@ private fun Blocks(blocks: List<MarkdownBlock>, color: Color, place: Place, leve
 private fun Items(list: MarkdownList, color: Color, level: Int) {
     val p = pal
     val wide = wideWindow()
-    val body = if (wide) T.s15.copy(lineHeight = 24.3.sp) else T.chat
+    val body = replyText()
     val inlineCodeSize = if (wide) 13.5.sp else CHAT_CODE
-    val gutter = if (list.ordered && list.start + list.itemsCount - 1 >= 10) 28.dp else 20.dp
+    val gutter = if (list.ordered && list.start + list.itemsCount - 1 >= 10) 32.dp else 22.dp
     val line = with(LocalDensity.current) { body.lineHeight.toDp() }
     val between = if (list.loose) 8.dp else 4.dp
     Column {
@@ -479,12 +469,12 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
                     },
             ) {
                 Text(
-                    shown, style = T.mono13.copy(lineHeight = 20.5.sp), color = p.ink, softWrap = false,
-                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 46.dp, top = 12.dp, bottom = 12.dp),
+                    shown, style = T.mono13, color = p.ink, softWrap = false,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 44.dp, top = 12.dp, bottom = 12.dp),
                 )
             }
             if (long) Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).tap { open = !open }.padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).tap { open = !open }.padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ArrowText(if (open) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()), p.link, T.s13b, down = !open, up = open)
@@ -563,7 +553,7 @@ private fun TableBlock(t: MarkdownTable, color: Color, bleed: Dp) {
     val numeric = remember(t) { List(columns) { k -> k < t.numericCount && t.getNumeric(k) } }
     var heights by remember(t) { mutableStateOf(emptyList<Int>()) }
     val scroll = rememberScrollState()
-    val headStyle = T.s12.copy(color = p.ink2)
+    val headStyle = ts(13.sp, lineHeight = 1.45f).copy(color = p.ink2)
     val cellStyle = ts(13.sp, lineHeight = 1.45f).copy(color = color)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val viewport = constraints.maxWidth
@@ -572,7 +562,7 @@ private fun TableBlock(t: MarkdownTable, color: Color, bleed: Dp) {
                 var y = 0f
                 for (h in heights.dropLast(1)) {
                     y += h
-                    drawLine(p.hair, Offset(0f, y - 0.5.dp.toPx()), Offset(size.width, y - 0.5.dp.toPx()), 1.dp.toPx())
+                    drawLine(p.hair, Offset(0f, y - 0.25.dp.toPx()), Offset(size.width, y - 0.25.dp.toPx()), 0.5.dp.toPx())
                 }
             },
             content = {

@@ -21,7 +21,7 @@ fun formatTimestampToMessageText(
 ): MessageText {
     if (arg.unixMs <= 0) return "".messageText()
     val dt = Instant.ofEpochMilli(arg.unixMs).atZone(zone)
-    val clock = String.format("%d:%02d", dt.hour, dt.minute)
+    val clock = String.format(java.util.Locale.ROOT, "%02d:%02d", dt.hour, dt.minute)
     return when (arg.style) {
         TimestampStyle.TIMESTAMP_STYLE_TIME -> clock.messageText()
         TimestampStyle.TIMESTAMP_STYLE_WEEKDAY ->

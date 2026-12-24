@@ -153,7 +153,7 @@ describe("the chat of a session that is still talking", () => {
     await c.scrollTo(end() - 30, "wheel");
     expect(button()).toBeNull();
     await c.scrollTo(end() - 400, "wheel");
-    expect(button()?.textContent).toContain(message("session.latest"));
+    expect(button()?.getAttribute("aria-label")).toBe(message("session.latest"));
     c.el.scrollTo = (options) => {
       if (typeof options === "object") c.el.scrollTop = options.top ?? 0;
       c.el.dispatchEvent(new Event("scroll", { bubbles: true }));
@@ -355,7 +355,6 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
             onRetryTrayItem={() => undefined}
             onResumeTrayItem={() => undefined}
             onCancelAllPaused={() => undefined}
-            onUndoCancel={() => undefined}
             onLoadEarlier={() => undefined}
             onExpandGroup={() => undefined}
             onScheduleRevealed={onScheduleRevealed}
@@ -456,11 +455,11 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
       kind: {
         case: "toolCall",
         value: {
-          title: "rg foo",
+          line: { literal: "rg foo" },
           callId: "c1",
           status: SessionToolStatus.RUNNING,
           runningFrozen: true,
-          runningMetaText: { literal: "0:05" },
+          meta: { literal: "0:05" },
         },
       },
     });
@@ -468,7 +467,7 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     await renderView(r, vm);
     expect(host!.textContent).toContain("0:05");
 
-    // Updating runningMetaText updates memoized TimelineRow.
+    // The time it has run updates memoized TimelineRow.
     const runningTool2 = create(SessionTimelineItemSchema, {
       id: "e1",
       seq: 1n,
@@ -476,11 +475,11 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
       kind: {
         case: "toolCall",
         value: {
-          title: "rg foo",
+          line: { literal: "rg foo" },
           callId: "c1",
           status: SessionToolStatus.RUNNING,
           runningFrozen: true,
-          runningMetaText: { literal: "0:12" },
+          meta: { literal: "0:12" },
         },
       },
     });
@@ -518,7 +517,7 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
       id: "e1",
       seq: 1n,
       endSeq: 1n,
-      kind: { case: "toolCall", value: { title: "ls", callId: "c1", status: SessionToolStatus.RUNNING } },
+      kind: { case: "toolCall", value: { callId: "c1", status: SessionToolStatus.RUNNING } },
     });
     await renderView(r, makeVm("s-badge", [c1Running], { loaded: true, windowLastSeq: 1n }));
     expect(host!.querySelector("button.newmsg")).toBeNull();
@@ -532,8 +531,8 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
         case: "toolGroup",
         value: {
           calls: [
-            { title: "ls", callId: "c1", status: SessionToolStatus.OK },
-            { title: "pwd", callId: "c2", status: SessionToolStatus.OK },
+            { callId: "c1", status: SessionToolStatus.OK },
+            { callId: "c2", status: SessionToolStatus.OK },
           ],
         },
       },
@@ -550,9 +549,9 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
         case: "toolGroup",
         value: {
           calls: [
-            { title: "a", callId: "c3", status: SessionToolStatus.OK },
-            { title: "b", callId: "c4", status: SessionToolStatus.OK },
-            { title: "c", callId: "c5", status: SessionToolStatus.OK },
+            { callId: "c3", status: SessionToolStatus.OK },
+            { callId: "c4", status: SessionToolStatus.OK },
+            { callId: "c5", status: SessionToolStatus.OK },
           ],
         },
       },

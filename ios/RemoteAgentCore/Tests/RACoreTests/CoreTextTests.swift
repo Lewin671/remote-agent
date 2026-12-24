@@ -57,8 +57,8 @@ struct CoreTextTests {
 
         var joinedKey = PBCoreText()
         joinedKey.join = [first, empty, last]
-        joinedKey.separatorKey = "common.ios_list_separator"
-        #expect(renderCoreText(joinedKey, locale: "en") == "alpha\(L10n.commonIosListSeparator(locale: "en"))beta")
+        joinedKey.separatorKey = "common.list_separator"
+        #expect(renderCoreText(joinedKey, locale: "en") == "alpha\(L10n.commonListSeparator(locale: "en"))beta")
     }
 
     @Test func timestampAndTimestampArgFormatInLocalZoneAndLocale() throws {

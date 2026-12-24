@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import kotlin.math.roundToInt
 
+/** The keys of the rows of messages that have not gone yet, and of the lines before them. */
+internal const val PENDING_ROW = "pending-"
+internal const val PENDING_RULE = "pending-rule-"
+
 /** How a row that has just come into the chat arrives (design-system §4 动效). */
 internal enum class Entrance {
     /** A bubble: it rises 8 dp, fades in and opens its height (200 ms). */
@@ -36,21 +40,32 @@ internal class RowEntrances {
     private val known = HashSet<String>()
     private val fresh = HashMap<String, Pair<Entrance, Long>>()
     private var armed = false
+    private var waiting = emptyList<String>()
 
-    /** The rows of the chat now; [joined]: rows came in front, which are history, not new. */
-    fun rows(items: List<SessionTimelineItem>, joined: Boolean) {
+    /** When the waiting bubbles gone in the last moments went: what takes the place of one is not new to the reader. */
+    private val left = ArrayDeque<Long>()
+
+    /**
+     * The rows of the chat now, and after them the keys of the messages still [pending] and of the lines before
+     * them; [joined]: rows came in front, which are history, not new.
+     */
+    fun rows(items: List<SessionTimelineItem>, pending: List<String>, joined: Boolean) {
         val now = SystemClock.uptimeMillis()
+        left.removeAll { now - it > LEFT_MS }
+        repeat(waiting.count { it !in pending && !it.startsWith(PENDING_RULE) }) { left.addLast(now) }
+        val addedPending = pending.filter { it !in waiting }
+        waiting = pending
         val added = items.filter { known.add(it.id) }
         if (!armed) {
             armed = true
             return
         }
         // A catch-up of many rows at once is not a row arriving.
-        if (joined || added.size > MOST_AT_ONCE) return
+        if (joined || added.size + addedPending.size > MOST_AT_ONCE) return
         for (item in added) {
             val kind = when (item.kindCase) {
                 SessionTimelineItem.KindCase.USER_MESSAGE ->
-                    if (!item.userMessage.typedLocally) Entrance.RISE else null
+                    if (item.userMessage.typedLocally || left.removeLastOrNull() != null) null else Entrance.RISE
                 SessionTimelineItem.KindCase.TOOL_CALL,
                 SessionTimelineItem.KindCase.TOOL_GROUP,
                 SessionTimelineItem.KindCase.NOTE,
@@ -59,6 +74,10 @@ internal class RowEntrances {
                 else -> null
             }
             if (kind != null) fresh[item.id] = kind to now
+        }
+        for (key in addedPending) {
+            if (key.startsWith(PENDING_RULE)) fresh[key] = Entrance.FADE to now
+            else if (left.removeLastOrNull() == null) fresh[key] = Entrance.RISE to now
         }
     }
 
@@ -70,6 +89,7 @@ internal class RowEntrances {
 
     private companion object {
         const val LIFE_MS = 600L
+        const val LEFT_MS = 2_000L
         const val MOST_AT_ONCE = 4
     }
 }

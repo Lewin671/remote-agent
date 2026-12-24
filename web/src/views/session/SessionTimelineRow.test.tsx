@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { TextSchema } from "../../gen/remoteagent/core/v1/text_pb";
 import {
   SessionAgentMessageItemSchema,
-  SessionInputStateItemSchema,
   SessionTimelineItemSchema,
   SessionToolCallItemSchema,
   SessionToolStatus,
@@ -45,7 +44,7 @@ describe("timelineRowPropsEqual", () => {
     expect(timelineRowPropsEqual(baseProps(a), baseProps(c))).toBe(false);
   });
 
-  it("re-renders running toolCall rows when runningMetaText ticks", () => {
+  it("re-renders running toolCall rows when the time it has run ticks", () => {
     const t1 = create(SessionTimelineItemSchema, {
       id: "tc1",
       seq: 20n,
@@ -54,9 +53,9 @@ describe("timelineRowPropsEqual", () => {
         case: "toolCall",
         value: create(SessionToolCallItemSchema, {
           callId: "c1",
-          title: "go test",
+          line: create(TextSchema, { literal: "go test" }),
           status: SessionToolStatus.RUNNING,
-          runningMetaText: create(TextSchema, { literal: "0:05" }),
+          meta: create(TextSchema, { literal: "0:05" }),
         }),
       },
     });
@@ -68,34 +67,12 @@ describe("timelineRowPropsEqual", () => {
         case: "toolCall",
         value: create(SessionToolCallItemSchema, {
           callId: "c1",
-          title: "go test",
+          line: create(TextSchema, { literal: "go test" }),
           status: SessionToolStatus.RUNNING,
-          runningMetaText: create(TextSchema, { literal: "0:06" }),
+          meta: create(TextSchema, { literal: "0:06" }),
         }),
       },
     });
     expect(timelineRowPropsEqual(baseProps(t1), baseProps(t2))).toBe(false);
-  });
-
-  it("ignores unrelated outboxAttachments map identity changes for non-inputState rows", () => {
-    const a = create(SessionTimelineItemSchema, {
-      id: "m2",
-      seq: 30n,
-      endSeq: 30n,
-      kind: { case: "agentMessage", value: create(SessionAgentMessageItemSchema, { markdown: "stable" }) },
-    });
-    const p1: TimelineRowProps = { ...baseProps(a), outboxAttachments: new Map() };
-    const p2: TimelineRowProps = { ...baseProps(a), outboxAttachments: new Map() };
-    expect(timelineRowPropsEqual(p1, p2)).toBe(true);
-
-    const inputItem = create(SessionTimelineItemSchema, {
-      id: "in1",
-      seq: 31n,
-      endSeq: 31n,
-      kind: { case: "inputState", value: create(SessionInputStateItemSchema, { requestId: "r1" }) },
-    });
-    const m1 = new Map([["r1", []]]);
-    const m2 = new Map([["r1", []]]);
-    expect(timelineRowPropsEqual({ ...baseProps(inputItem), outboxAttachments: m1 }, { ...baseProps(inputItem), outboxAttachments: m2 })).toBe(false);
   });
 });

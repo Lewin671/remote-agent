@@ -108,6 +108,8 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
     /// only kept for a moment: a row whose cell is made later, when the reader scrolls to it, plays nothing.
     private var order: [String] = []
     private var entering: [String: (Entrance, CFTimeInterval)] = [:]
+    /// When the waiting bubbles gone in the last moments went: what takes the place of one is not new to the reader.
+    private var left: [CFTimeInterval] = []
     private var animators: [String: UIViewPropertyAnimator] = [:]
     private var waiting: [String: (Entrance, UIView)] = [:]
 
@@ -221,23 +223,28 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
     }
 
     /// What the rows new at the end of the chat do as they come: bubbles rise in, tool rows fade in. A history
-    /// shown for the first time, history joining in front and a long catch-up are not new rows.
+    /// shown for the first time, history joining in front and a long catch-up are not new rows, and neither is a
+    /// message that was waiting here and has now gone: its bubble is already in sight.
     private func planEntrances(ids: [String], new: [String: ChatCollectionItem], joined: Bool) {
         defer { order = ids }
         guard opened, !joined else { return }
+        let now = CACurrentMediaTime()
+        left = left.filter { now - $0 < 2 }
+            + order.filter { $0.hasPrefix("pending-") && !$0.hasPrefix("pending-rule-") && new[$0] == nil }.map { _ in now }
         let seen = Set(order)
         let added = ids.filter { !seen.contains($0) }
         let content = ids.filter { $0 != "chat-end" }
         guard !added.isEmpty, added.count <= 4, Array(content.suffix(added.count)) == added else { return }
-        let now = CACurrentMediaTime()
         entering = entering.filter { now - $0.value.1 < 1 }
         for id in added {
             let kind: Entrance?
-            if id.hasPrefix("out-") || id.hasPrefix("pending-") {
-                kind = .rise
+            if id.hasPrefix("pending-rule-") {
+                kind = .fade
+            } else if id.hasPrefix("pending-") {
+                kind = left.popLast() == nil ? .rise : nil
             } else if let item = new[id]?.row?.item.kind {
                 switch item {
-                case .userMessage(let user): kind = !user.typedLocally ? .rise : nil
+                case .userMessage(let user): kind = user.typedLocally || left.popLast() != nil ? nil : .rise
                 case .toolCall, .toolGroup, .note, .turnEnd, .generatedImages: kind = .fade
                 default: kind = nil
                 }

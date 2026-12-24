@@ -4,6 +4,9 @@ export type Scrolled = { top: number; height: number; client: number };
 /** Less than this from the end counts as being at the end (a line or so). */
 export const NEAR_END = 60;
 
+/** Further than this from the end, the way back to it is offered: a short glance up needs none. */
+export const FAR_FROM_END = 240;
+
 /**
  * Whether the chat keeps following its end after a scroll event.
  *

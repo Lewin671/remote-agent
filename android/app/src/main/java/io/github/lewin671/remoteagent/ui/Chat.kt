@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -46,10 +46,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,100 +64,109 @@ import io.github.lewin671.remoteagent.core.proto.SessionNoteKind
 import io.github.lewin671.remoteagent.core.proto.SessionNoteTone
 import io.github.lewin671.remoteagent.core.proto.SessionNotifyReceiptItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
-import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
 
 /** Side gutter of rows inside a chat (`20dp`). */
 val ChatSide = 20.dp
+
+/** What the words of the user stand on: [faint], with a hairline, while they have not reached the CLI. */
+@Composable
+internal fun BubbleGround(faint: Boolean = false, content: @Composable () -> Unit) {
+    val p = pal
+    val wide = wideWindow()
+    val shape = if (wide) Radii.R18 else RoundedCornerShape(21.dp)
+    Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
+        Box(
+            Modifier.clip(shape)
+                .then(
+                    if (faint) Modifier.background(p.soft.copy(alpha = p.soft.alpha * 0.7f)).border(0.5.dp, p.hair, shape)
+                    else Modifier.background(p.soft),
+                )
+                .padding(horizontal = if (wide) 15.dp else 16.dp, vertical = if (wide) 7.dp else 8.dp),
+        ) { content() }
+    }
+}
+
+@Composable
+internal fun bubbleText(): TextStyle = if (wideWindow()) T.s15.copy(lineHeight = 23.5.sp) else T.s17
+
+/** The words between messages and under them. */
+@Composable
+internal fun chatNoteText(): TextStyle = if (wideWindow()) T.s12 else T.s13
+
+/** Where the line under a bubble goes: a little in from the edge, which is round there. */
+internal val BubbleNotePlace = Modifier.padding(top = 6.dp, end = 4.dp)
 
 @Composable
 fun MeBubble(
     text: String?,
     caption: String? = null,
-    captionColor: Color? = null,
-    captionIcon: ImageVector? = null,
-    failed: Boolean = false,
-    actions: List<Pair<String, () -> Unit>> = emptyList(),
     top: (@Composable () -> Unit)? = null,
     foldScheduled: Boolean = false,
     richText: AnnotatedString? = null,
 ) {
     val p = pal
-    val wide = wideWindow()
     val body = richText ?: text?.let { AnnotatedString(it) }
     var expanded by remember(body) { mutableStateOf(false) }
     var long by remember(body) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), horizontalAlignment = Alignment.End) {
         top?.invoke()
-        if (body != null) Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
-            val shape = if (wide) Radii.R18 else RoundedCornerShape(21.dp)
-            Box(
-                Modifier.clip(shape).background(if (failed) p.sel else p.soft)
-                    .then(if (failed) Modifier.border(1.5.dp, p.red, shape) else Modifier)
-                    .padding(horizontal = if (wide) 15.dp else 16.dp, vertical = if (wide) 7.dp else 8.dp),
-            ) {
-                SelectionContainer {
-                    Text(
-                        body,
-                        style = if (wide) T.s15.copy(lineHeight = 23.5.sp) else T.s17,
-                        color = p.ink,
-                        maxLines = if (foldScheduled && !expanded) 6 else Int.MAX_VALUE,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = { if (!expanded) long = it.hasVisualOverflow },
-                    )
-                }
+        if (body != null) BubbleGround {
+            SelectionContainer {
+                Text(
+                    body,
+                    style = bubbleText(),
+                    color = p.ink,
+                    maxLines = if (foldScheduled && !expanded) 6 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) long = it.hasVisualOverflow },
+                )
             }
         }
-        if (caption != null || actions.isNotEmpty()) {
-            CaptionRow(caption, captionColor, captionIcon, actions, foldScheduled, long, expanded) { expanded = !expanded }
-        }
+        if (caption != null) CaptionRow(caption, folds = foldScheduled && long, expanded) { expanded = !expanded }
     }
 }
 
 @Composable
-private fun CaptionRow(
-    caption: String?,
-    captionColor: Color?,
-    captionIcon: ImageVector?,
-    actions: List<Pair<String, () -> Unit>>,
-    foldScheduled: Boolean,
-    long: Boolean,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-) {
+private fun CaptionRow(caption: String, folds: Boolean, expanded: Boolean, onToggle: () -> Unit) {
     val copy = uiText()
     val p = pal
-    Row(Modifier.padding(top = 6.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (captionIcon != null) {
-            Mark(captionIcon, captionColor ?: p.ink2, iconSize(T.s13))
-            Spacer(Modifier.width(4.dp))
-        }
-        if (caption != null) {
-            val suffix = if (foldScheduled && long) " · " + if (expanded) copy(UiMessages.markdownCollapse()) else copy(UiMessages.markdownExpand()) else ""
-            Text(
-                caption + suffix,
-                style = T.s13,
-                color = captionColor ?: p.ink2,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f, fill = false).then(if (foldScheduled && long) Modifier.heightIn(min = 44.dp).clickable(onClick = onToggle) else Modifier),
-            )
-        }
-        actions.forEach { (label, onClick) ->
-            Text(
-                label,
-                style = T.s13,
-                color = p.link,
-                modifier = Modifier.padding(start = 12.dp).heightIn(min = 32.dp).clickable(onClick = onClick).wrapContentHeight(),
-            )
-        }
+    val style = chatNoteText()
+    if (!folds) {
+        Text(caption, style = style, color = p.ink2, textAlign = TextAlign.End, modifier = BubbleNotePlace)
+        return
+    }
+    Box(BubbleNotePlace.tap(onClick = onToggle)) {
+        ArrowText(caption + " · " + copy(if (expanded) UiMessages.markdownCollapse() else UiMessages.markdownExpand()), p.ink2, style, down = !expanded, up = expanded)
     }
 }
 
+/** Something that happened between turns, as a model changed or an error the CLI stopped at. */
 @Composable
-fun SepLine(text: String) {
+internal fun ChatNote(text: String, color: Color = pal.ink2) {
+    Text(
+        text,
+        style = chatNoteText().copy(lineBreak = LineBreak.Heading),
+        color = color,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 10.dp),
+    )
+}
+
+/** A line across the chat with words in it, and [action] after them when there is something to do about what follows. */
+@Composable
+fun SepLine(text: String, action: String = "", enabled: Boolean = true, onAction: () -> Unit = {}) {
     val p = pal
-    Row(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
-        Text(text, style = T.s13, color = p.ink2, modifier = Modifier.padding(horizontal = 10.dp))
+        Text(text, style = chatNoteText(), color = p.ink2, modifier = Modifier.padding(start = 10.dp, end = if (action.isEmpty()) 10.dp else 8.dp))
+        if (action.isNotEmpty()) {
+            Text(
+                action,
+                style = chatNoteText(),
+                color = p.link,
+                modifier = Modifier.alpha(if (enabled) 1f else 0.4f).tap(enabled, onClick = onAction).padding(end = 10.dp),
+            )
+        }
         Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
     }
 }
@@ -173,7 +186,7 @@ fun ForkLine(label: String, onOpen: (() -> Unit)?) {
             ) {
                 Text(
                     label,
-                    style = T.s13,
+                    style = chatNoteText(),
                     color = if (onOpen != null) p.link else p.ink2,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -181,7 +194,7 @@ fun ForkLine(label: String, onOpen: (() -> Unit)?) {
                 )
                 if (onOpen != null) {
                     Spacer(Modifier.width(4.dp))
-                    Arrow(p.link, T.s13)
+                    Arrow(p.link, chatNoteText())
                 }
             }
             Box(Modifier.weight(1f).height(0.5.dp).background(p.hair))
@@ -189,56 +202,66 @@ fun ForkLine(label: String, onOpen: (() -> Unit)?) {
     }
 }
 
+/** The mark in front of a quiet line, fainter than its words. */
+@Composable
+private fun ChatMark(icon: ImageVector) = Box(Modifier.width(ChatMarkRoom), contentAlignment = Alignment.CenterStart) { Ic(icon, 16.dp, pal.ink3) }
+
+/** How far in the words of a quiet line start: its mark and the space after. */
+internal val ChatMarkRoom = 24.dp
+
+/**
+ * What the agent did, one line each (design-components 「对话里的行」): a command and how it ended, some of them folded
+ * into one, or what was decided about one. Without a [mark] it is one of those under the line that has it.
+ */
 @Composable
 fun ToolLine(
-    mark: ImageVector,
-    markColor: Color,
+    mark: ImageVector?,
     title: String,
     modifier: Modifier = Modifier,
     meta: String = "",
-    metaColor: Color? = null,
+    words: Boolean = false,
+    open: Boolean? = null,
     onClick: (() -> Unit)? = null,
-    bold: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null,
 ) {
     val p = pal
-    val wide = wideWindow()
-    val titleStyle = when {
-        bold && wide -> T.s13
-        bold -> T.s14
-        else -> T.mono13
-    }
+    val style = if (words) T.s13 else T.mono13
     Row(
-        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 5.dp).heightIn(min = 20.dp),
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp).heightIn(min = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Mark(mark, markColor, 16.dp)
-        Spacer(Modifier.width(7.dp))
-        Row(
-            Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (trailing != null) 4.dp else 8.dp),
-        ) {
-            Text(title, style = titleStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            trailing?.invoke()
+        if (mark != null) ChatMark(mark)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = style, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (open != null) Arrow(p.ink2, T.s13, down = !open, up = open)
         }
         if (meta.isNotEmpty()) {
             Spacer(Modifier.width(8.dp))
-            Text(meta, style = T.s13, color = metaColor ?: p.ink2, maxLines = 1)
+            // A reason given with a decision can be long, and stands in full under the opened command.
+            Text(meta, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.atMostHalf())
         }
     }
 }
 
+/** Takes half of what its row has left at most. */
+private fun Modifier.atMostHalf() = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth / 2))
+    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+}
+
+/** One line that opens in place, as 思考过程 and 计划. */
 @Composable
-fun Expandable(title: String, modifier: Modifier = Modifier, color: Color? = null, saveKey: String = title, content: @Composable () -> Unit) {
+private fun Expandable(title: String, saveKey: String, content: @Composable () -> Unit) {
     val copy = uiText()
-    val p = pal
     var open by rememberSaveable(saveKey) { mutableStateOf(false) }
-    Column(modifier.animateContentSize()) {
-        Box(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 6.dp)) {
-            ArrowText(if (open) copy(UiMessages.sessionAndroidCollapseTitle(title = title)) else title, color ?: p.ink2, T.s13, down = !open, up = open)
-        }
-        if (open) content()
+    Column(Modifier.padding(horizontal = ChatSide).animateContentSize()) {
+        Box(
+            Modifier.fillMaxWidth()
+                .semantics { stateDescription = copy(if (open) UiMessages.projectsIosExpanded() else UiMessages.toolsAndroidCollapsed()) }
+                .tap { open = !open }
+                .padding(vertical = 4.dp).heightIn(min = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) { ArrowText(title, pal.ink2, T.s13, down = !open, up = open) }
+        if (open) Box(Modifier.padding(vertical = 8.dp)) { content() }
     }
 }
 
@@ -278,16 +301,15 @@ private fun NotifyReceiptRow(id: String, r: SessionNotifyReceiptItem, receiptBef
                 .heightIn(min = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Mark(Lucide.Bell, p.ink3, 15.dp)
-            Spacer(Modifier.width(8.dp))
+            Box(Modifier.width(ChatMarkRoom).padding(start = 1.dp)) { Ic(Lucide.Bell, 14.dp, p.ink3) }
             Text(line, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (r.expandable) {
                 Spacer(Modifier.width(4.dp))
-                Box(Modifier.rotate(turn)) { Arrow(p.ink3, T.s13, down = true) }
+                Box(Modifier.rotate(turn)) { Arrow(p.ink2, T.s13, down = true) }
             }
         }
         AnimatedVisibility(open && r.expandable, enter = fadeIn(tween(Motion.FAST)), exit = ExitTransition.None) {
-            Row(Modifier.padding(top = 8.dp, bottom = 4.dp, start = 6.dp).height(IntrinsicSize.Min)) {
+            Row(Modifier.padding(top = 8.dp, bottom = 4.dp, start = 7.dp).height(IntrinsicSize.Min)) {
                 Box(Modifier.width(2.dp).fillMaxHeight().background(p.faint))
                 Text(r.body, style = T.s15.copy(lineHeight = 22.5.sp), color = p.ink2, modifier = Modifier.padding(start = 15.dp))
             }
@@ -299,7 +321,7 @@ private fun NotifyReceiptRow(id: String, r: SessionNotifyReceiptItem, receiptBef
 @Composable
 internal fun TimelineItemView(
     item: SessionTimelineItem,
-    onRestoreInput: ((requestId: String, text: String) -> Unit)? = null,
+    onRestoreInput: ((requestId: String) -> Unit)? = null,
     onTerminalPopup: (() -> Unit)? = null,
     receiptBefore: Boolean = false,
     receiptAfter: Boolean = false,
@@ -314,15 +336,12 @@ internal fun TimelineItemView(
             val toggle = chat?.onToggleGroup
             var localExpanded by rememberSaveable(item.id) { mutableStateOf(g.expanded) }
             val expanded = if (toggle != null) g.expanded else localExpanded
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable {
+            Box(
+                Modifier.fillMaxWidth().tap {
                     if (toggle != null) toggle(groupId) else localExpanded = !localExpanded
-                }.padding(horizontal = ChatSide),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(uiText(g.title), Modifier.weight(1f), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Arrow(p.ink2, T.s13, down = !expanded, up = expanded)
-            }
+                }.heightIn(min = 44.dp).padding(horizontal = ChatSide),
+                contentAlignment = Alignment.CenterStart,
+            ) { ArrowText(uiText(g.title), p.ink2, T.s13, down = !expanded, up = expanded) }
             if (expanded) g.itemsList.forEach { TimelineItemView(it, onRestoreInput = onRestoreInput, onTerminalPopup = onTerminalPopup) }
         }
         SessionTimelineItem.KindCase.USER_MESSAGE -> {
@@ -347,14 +366,13 @@ internal fun TimelineItemView(
                 text = if (richBody != null) null else um.text.ifEmpty { null },
                 richText = richBody,
                 caption = uiText(um.originCaption).ifEmpty { null },
-                captionIcon = if (um.isScheduled) Lucide.Clock else null,
                 foldScheduled = um.isScheduled,
                 top = if (um.imageViewsCount > 0 || um.filesCount > 0) {
                     {
-                        if (um.imageViewsCount > 0) ImageRow(um.imageViewsList, { i -> chat?.onImage?.invoke(item.seq, i) })
-                        if (um.filesCount > 0) {
-                            FileChips(um.filesList)
+                        if (um.imageViewsCount > 0) {
+                            ImageRow(um.imageViewsList, { i -> chat?.onImage?.invoke(item.seq, i) }, Modifier.padding(bottom = 6.dp))
                         }
+                        FileChips(um.filesList)
                     }
                 } else null,
             )
@@ -363,34 +381,17 @@ internal fun TimelineItemView(
             val a = item.agentMessage
             Markdown(rememberResolvedMarkdown(a.document, a.hasDocument(), a.markdown), Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), bleed = ChatSide)
         }
-        SessionTimelineItem.KindCase.REASONING -> Expandable(copy(UiMessages.sessionAndroidThinking()), Modifier.padding(horizontal = ChatSide), saveKey = item.id) {
+        SessionTimelineItem.KindCase.REASONING -> Expandable(copy(UiMessages.sessionThinking()), saveKey = item.id) {
             val r = item.reasoning
-            Markdown(rememberResolvedMarkdown(r.document, r.hasDocument(), r.markdown), Modifier.padding(top = 4.dp, bottom = 6.dp))
+            Markdown(rememberResolvedMarkdown(r.document, r.hasDocument(), r.markdown), bleed = ChatSide, color = p.ink2)
         }
         SessionTimelineItem.KindCase.TOOL_CALL -> ToolCallRow(item.toolCall, item.id, item.seq)
         SessionTimelineItem.KindCase.TOOL_GROUP -> {
             val g = item.toolGroup
             var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
             var commands by rememberSaveable(item.id) { mutableStateOf(emptyList<String>()) }
-            val groupIcon = when (g.status) {
-                SessionToolStatus.SESSION_TOOL_STATUS_ERROR,
-                SessionToolStatus.SESSION_TOOL_STATUS_DENIED,
-                -> Lucide.X
-                SessionToolStatus.SESSION_TOOL_STATUS_RUNNING,
-                SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED,
-                SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND,
-                -> Lucide.LoaderCircle
-                else -> Lucide.Check
-            }
             Column(Modifier.padding(horizontal = ChatSide).animateContentSize(Motion.enter(Motion.BASE))) {
-                ToolLine(
-                    groupIcon,
-                    p.ink2,
-                    uiText(g.summary),
-                    onClick = { expanded = !expanded },
-                    bold = true,
-                    trailing = { Arrow(p.ink2, T.s13, down = !expanded, up = expanded) },
-                )
+                ToolLine(toolMark(g.status), uiText(g.summary), words = true, open = expanded) { expanded = !expanded }
                 if (expanded) g.callsList.forEachIndexed { idx, call ->
                     val cid = call.callId.ifEmpty { idx.toString() }
                     androidx.compose.runtime.key(cid) {
@@ -400,7 +401,7 @@ internal fun TimelineItemView(
                             call.seq.takeIf { it > 0L } ?: item.seq,
                             expanded = cid in commands,
                             onToggle = { commands = if (cid in commands) commands - cid else commands + cid },
-                            modifier = Modifier.padding(start = 10.dp),
+                            inGroup = true,
                         )
                     }
                 } else {
@@ -409,7 +410,11 @@ internal fun TimelineItemView(
                         c.imageViewsList.mapIndexed { idx, img -> Triple(cSeq, idx, img) }
                     }
                     if (indexed.isNotEmpty()) {
-                        ImageRow(indexed.map { it.third }, { i -> indexed.getOrNull(i)?.let { chat?.onImage?.invoke(it.first, it.second) } })
+                        ImageRow(
+                            indexed.map { it.third },
+                            { i -> indexed.getOrNull(i)?.let { chat?.onImage?.invoke(it.first, it.second) } },
+                            Modifier.padding(start = ChatMarkRoom, bottom = 6.dp),
+                        )
                     }
                 }
             }
@@ -421,14 +426,24 @@ internal fun TimelineItemView(
             val g = item.generatedImages
             GeneratedCard(item.id, g.imageViewsList, g.revisedPrompt, uiText(g.sourceLabel)) { i -> chat?.onImage?.invoke(item.seq, i) }
         }
+        // Asked without waiting for an answer: words of the agent like any other.
         SessionTimelineItem.KindCase.ASYNC_QUESTION -> SelectionContainer {
-            Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp).clip(Radii.R18).background(p.card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(copy(UiMessages.listStateQuestion()), style = T.s13b, color = p.ink2)
+            Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (q in item.asyncQuestion.questionsList) {
-                    if (q.questionText.isNotEmpty()) Text(q.questionText, style = T.s15, color = p.ink)
-                    for (o in q.optionsList) {
-                        val line = listOfNotNull("${o.optionNum}. ${o.label}", o.description.takeIf { it.isNotEmpty() }).joinToString(" — ")
-                        Text(line, style = T.s13, color = p.ink2)
+                    if (q.header.isNotEmpty()) Text(q.header, style = replyText().copy(fontWeight = platformWeight(FontWeight.SemiBold)), color = p.ink)
+                    Markdown(rememberResolvedMarkdown(q.questionDocument, q.hasQuestionDocument(), q.questionText), bleed = ChatSide)
+                    for (o in q.optionsList) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("•", style = replyText(), color = p.ink2)
+                        Text(
+                            buildAnnotatedString {
+                                pushStyle(SpanStyle(fontWeight = platformWeight(FontWeight.SemiBold)))
+                                append(o.label)
+                                pop()
+                                if (o.description.isNotEmpty()) append(" · " + o.description)
+                            },
+                            style = replyText(),
+                            color = p.ink,
+                        )
                     }
                 }
             }
@@ -438,50 +453,29 @@ internal fun TimelineItemView(
             val doc = rememberResolvedMarkdown(pl.document, pl.hasDocument(), pl.markdown)
             // One line, like 思考过程: the dock already shows a pending plan in full, and an
             // answered one is a record the words themselves rarely need re-reading.
-            Expandable(copy(UiMessages.modesPlan()), Modifier.padding(horizontal = ChatSide, vertical = 2.dp), saveKey = item.id) {
-                Markdown(doc)
-            }
+            Expandable(copy(UiMessages.modesPlan()), saveKey = item.id) { Markdown(doc, bleed = ChatSide) }
         }
         SessionTimelineItem.KindCase.NOTE -> {
             val n = item.note
-            val meta = if (n.hasMeta()) uiText(n.meta) else ""
-            val click = if (n.kind == SessionNoteKind.SESSION_NOTE_KIND_TERMINAL_CHANGES && onTerminalPopup != null) onTerminalPopup else null
-            val record = n.kind == SessionNoteKind.SESSION_NOTE_KIND_APPROVAL ||
+            val decided = n.kind == SessionNoteKind.SESSION_NOTE_KIND_APPROVAL ||
                 n.kind == SessionNoteKind.SESSION_NOTE_KIND_QUESTION ||
                 n.kind == SessionNoteKind.SESSION_NOTE_KIND_INTERRUPTED
-            if (record) {
-                // A decision already made reads like a finished tool line: grey mark and command, only a failure is red.
-                val failed = n.tone == SessionNoteTone.SESSION_NOTE_TONE_NEGATIVE || n.tone == SessionNoteTone.SESSION_NOTE_TONE_WARNING
-                ToolLine(
-                    when {
-                        failed -> Lucide.X
-                        n.kind == SessionNoteKind.SESSION_NOTE_KIND_INTERRUPTED -> Lucide.Minus
-                        else -> Lucide.Check
-                    },
-                    p.ink2,
-                    uiText(n.text),
-                    Modifier.padding(horizontal = ChatSide),
-                    meta = meta,
-                    metaColor = if (failed) p.red else p.ink2,
-                    onClick = click,
-                    // Only a command is set in mono; the words of an answer or an interruption are not code.
-                    bold = n.kind != SessionNoteKind.SESSION_NOTE_KIND_APPROVAL,
-                )
-            } else {
-                Column(Modifier.fillMaxWidth().then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(horizontal = ChatSide, vertical = 5.dp)) {
-                    Text(uiText(n.text), style = T.s13, color = p.ink2)
-                    if (meta.isNotEmpty()) Text(meta, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 2.dp))
-                }
-            }
+            // Something decided, and by whom: a line like the tools' own. Only a command is set in mono.
+            if (decided) ToolLine(
+                when (n.tone) {
+                    SessionNoteTone.SESSION_NOTE_TONE_POSITIVE -> Lucide.Check
+                    SessionNoteTone.SESSION_NOTE_TONE_NEUTRAL -> Lucide.Minus
+                    else -> Lucide.X
+                },
+                uiText(n.text),
+                Modifier.padding(horizontal = ChatSide),
+                meta = if (n.hasMeta()) uiText(n.meta) else "",
+                words = n.kind != SessionNoteKind.SESSION_NOTE_KIND_APPROVAL,
+            ) else ChatNote(uiText(n.text))
         }
         SessionTimelineItem.KindCase.NOTIFY_RECEIPT -> NotifyReceiptRow(item.id, item.notifyReceipt, receiptBefore, receiptAfter)
         SessionTimelineItem.KindCase.TURN_END -> SepLine(uiText(item.turnEnd.label))
-        SessionTimelineItem.KindCase.ERROR_LINE -> Text(
-            uiText(item.errorLine.text),
-            style = T.s13,
-            color = p.red,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 6.dp),
-        )
+        SessionTimelineItem.KindCase.ERROR_LINE -> ChatNote(uiText(item.errorLine.text), p.red)
         SessionTimelineItem.KindCase.FORK_MARKER -> {
             val f = item.forkMarker
             val src = f.sourceSessionId.takeIf { it.isNotEmpty() }
@@ -492,25 +486,32 @@ internal fun TimelineItemView(
         }
         SessionTimelineItem.KindCase.INPUT_STATE -> {
             val st = item.inputState
-            val cap = uiText(st.statusText).ifEmpty { null }
-            val actions = buildList {
-                if (st.canOpenTerminal && onTerminalPopup != null) {
-                    add(copy(UiMessages.sessionGoTerminal()) to onTerminalPopup)
+            Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), horizontalAlignment = Alignment.End) {
+                BubbleGround(faint = true) {
+                    SelectionContainer {
+                        Text(
+                            st.preview.ifEmpty { copy(UiMessages.composerMessageFallback()) },
+                            style = bubbleText(),
+                            color = if (st.preview.isEmpty()) p.ink2 else p.ink,
+                        )
+                    }
                 }
-                if (st.canRestore && onRestoreInput != null) {
-                    add(copy(UiMessages.composerRestore()) to { onRestoreInput(st.requestId, st.preview) })
-                }
+                BubbleFoot(
+                    uiText(st.statusText),
+                    st.tone,
+                    buildList {
+                        if (st.canOpenTerminal && onTerminalPopup != null) {
+                            add(BubbleAction(copy(UiMessages.sessionGoTerminal()), BubbleAction.Kind.MAIN, run = onTerminalPopup))
+                        }
+                        if (st.canRestore && onRestoreInput != null) {
+                            add(BubbleAction(copy(UiMessages.composerRestore()), BubbleAction.Kind.SIDE) { onRestoreInput(st.requestId) })
+                        }
+                    },
+                )
             }
-            MeBubble(
-                text = st.preview.ifEmpty { null },
-                caption = cap,
-                captionColor = if (st.isError) p.red else p.waitInk,
-                failed = st.isError,
-                actions = actions,
-            )
         }
         SessionTimelineItem.KindCase.SKELETON ->
-            Text(uiText(item.skeleton.text), style = T.s13, color = p.ink3, modifier = Modifier.padding(horizontal = ChatSide, vertical = 6.dp))
+            Text(uiText(item.skeleton.text), style = T.s13, color = p.ink2, modifier = Modifier.padding(horizontal = ChatSide, vertical = 6.dp))
         else -> {}
     }
 }

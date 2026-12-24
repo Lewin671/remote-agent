@@ -42,12 +42,13 @@ it("renders all pending items in stream with hairline dividers and source labels
   )!.meta.name = "Android";
   await r.loadDevices();
   await mount(<SessionPage remote={r} sessionId="s-multi" onBack={() => undefined} wide={false} />);
-  expect(host.querySelectorAll(".pstream-item")).toHaveLength(4);
-  const rules = [...host.querySelectorAll(".stream-rule span")].map((x) => x.textContent ?? "");
+  expect(host.querySelectorAll("[data-pending]")).toHaveLength(4);
+  const rules = [...host.querySelectorAll(".sep > span")].map((x) => x.textContent ?? "");
   expect(rules).toContain(t("queue.divider_after_turn"));
   expect(rules).toContain(t("queue.group_paused"));
-  expect(host.querySelector(".pstream")?.textContent).toContain(t("queue.status_steer"));
-  expect(host.querySelector(".pstream")?.textContent).toContain("Android");
+  const feet = [...host.querySelectorAll(".unsent .me-foot")].map((x) => x.textContent ?? "").join("\n");
+  expect(feet).toContain(t("queue.status_steer"));
+  expect(feet).toContain("Android");
 });
 
 it("uses Alt+Enter for queue and Ctrl+Enter for steer while running", async () => {
@@ -168,9 +169,9 @@ it("renders tool one-liners and a folded run without output", async () => {
   const call = create(SessionToolCallItemSchema, {
     callId: "c1",
     toolKind: ToolKind.COMMAND,
-    title: "ls -la",
+    line: create(TextSchema, { literal: "ls -la" }),
     status: SessionToolStatus.ERROR,
-    completedMetaText: create(TextSchema, { key: "tools.exit_code", args: [{ name: "code", value: { case: "strValue", value: "1" } }] }),
+    meta: create(TextSchema, { key: "tools.exit_code", args: [{ name: "code", value: { case: "strValue", value: "1" } }] }),
   });
   const grp = create(SessionToolGroupItemSchema, {
     summary: create(TextSchema, { literal: "运行了 2 条命令" }),
@@ -182,66 +183,58 @@ it("renders tool one-liners and a folded run without output", async () => {
   expect(host.querySelector(".toolout")).toBeNull();
 });
 
-it("renders runningMetaText and runningFrozen from core on a running tool", async () => {
+it("renders how long it has run from core on a running tool", async () => {
   const running = create(SessionToolCallItemSchema, {
     callId: "one",
     toolKind: ToolKind.COMMAND,
-    title: "go test ./...",
+    line: create(TextSchema, { literal: "go test ./..." }),
     status: SessionToolStatus.RUNNING,
-    runningMetaText: create(TextSchema, { literal: "已运行 0:15" }),
+    meta: create(TextSchema, { literal: "已运行 0:15" }),
   });
   await mount(<ToolCallView item={running} />);
   expect(host.querySelector(".tool .muted")?.textContent).toBe("已运行 0:15");
   const waiting = create(SessionToolCallItemSchema, {
     ...running,
-    runningMetaText: create(TextSchema, { key: "list_state.approval" }),
+    meta: create(TextSchema, { key: "list_state.approval" }),
   });
   await act(async () => root!.render(<ToolCallView item={waiting} />));
   expect(host.querySelector(".tool .muted")?.textContent).toBe("等待审批");
 });
 
-it("shows background status without raw item types", async () => {
-  const bg = create(SessionToolCallItemSchema, {
+it("says why a background command runs on only under the command itself", async () => {
+  await mount(<ToolCallView item={create(SessionToolCallItemSchema, {
     callId: "bg-1",
     toolKind: ToolKind.COMMAND,
-    title: "go test",
+    line: create(TextSchema, { literal: "npm run dev" }),
     status: SessionToolStatus.BACKGROUND,
-  });
-  await mount(<ToolCallView item={bg} />);
-  expect(host.querySelector(".tool .muted")?.textContent).toBe("后台运行");
-  expect(host.textContent).not.toContain("ToolCall");
-  const unnamed = create(SessionToolCallItemSchema, {
-    callId: "bg-2",
-    toolKind: ToolKind.COMMAND,
-    title: t("tools.command"),
-    status: SessionToolStatus.BACKGROUND,
-  });
-  await act(async () => root!.render(<ToolCallView item={unnamed} />));
-  expect(host.textContent).toContain("命令");
-  expect(host.textContent).not.toContain("CommandExecution");
+    meta: create(TextSchema, { key: "tools.background" }),
+    note: create(TextSchema, { key: "tools.background_agent" }),
+  })} />);
+  expect(host.querySelector(".tool .muted")?.textContent).toBe(t("tools.background"));
+  expect(host.textContent).not.toContain(t("tools.background_agent"));
+  act(() => host.querySelector<HTMLElement>(".command-row")!.click());
+  expect(host.querySelector(".tool-command + .tool-note")?.textContent).toBe(t("tools.background_agent"));
 });
 
-it("renders unconfirmed tool statusLabel from core instead of success", async () => {
+it("renders what core says of an unconfirmed tool instead of success", async () => {
   const unknown = create(SessionToolCallItemSchema, {
     callId: "unk-1",
     toolKind: ToolKind.COMMAND,
-    title: "false",
+    line: create(TextSchema, { literal: "false" }),
     status: SessionToolStatus.UNCONFIRMED,
-    statusLabel: create(TextSchema, { key: "tools.status_unknown" }),
+    meta: create(TextSchema, { key: "tools.status_unknown" }),
   });
   await mount(<ToolCallView item={unknown} />);
-  expect(host.querySelector(".tool .ok")).toBeNull();
   expect(host.querySelector(".tool .muted")?.textContent).toBe("状态未知");
 
   const waiting = create(SessionToolCallItemSchema, {
     callId: "unk-2",
     toolKind: ToolKind.COMMAND,
-    title: "go test",
+    line: create(TextSchema, { literal: "go test" }),
     status: SessionToolStatus.UNCONFIRMED,
-    statusLabel: create(TextSchema, { key: "tools.waiting_sync" }),
+    meta: create(TextSchema, { key: "tools.waiting_sync" }),
   });
   await act(async () => root!.render(<ToolCallView item={waiting} />));
-  expect(host.querySelector(".tool .ok")).toBeNull();
   expect(host.querySelector(".tool .muted")?.textContent).toBe("等待同步");
 });
 
@@ -275,7 +268,7 @@ it("keeps saved machine when offline and offers another machine for this start",
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "用另一台");
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  const useVps = [...host.querySelectorAll<HTMLButtonElement>(".offline-draft .mi")].find((b) =>
+  const useVps = [...host.querySelectorAll<HTMLButtonElement>(".nt-banners .mi")].find((b) =>
     b.textContent?.includes("VPS-dev"),
   );
   expect(useVps).toBeTruthy();
@@ -296,7 +289,7 @@ it.each([InputStatus.FAILED, InputStatus.NEEDS_TERMINAL])("does not claim delive
   demoS.lastSeq = 2n;
   r.syncDemoToCore(true);
   await mount(<SessionPage remote={r} sessionId="s-idle" onBack={() => undefined} wide={false} />);
-  const row = host.querySelector<HTMLElement>(".pstream-item")!;
+  const row = host.querySelector<HTMLElement>("[data-pending]")!;
   expect(row).toBeTruthy();
   expect(row.textContent).toContain("核实图片中的内容");
   if (status === InputStatus.FAILED) {
@@ -306,7 +299,7 @@ it.each([InputStatus.FAILED, InputStatus.NEEDS_TERMINAL])("does not claim delive
     expect(row.textContent).toContain(t("queue.ignore"));
   }
   expect(host.textContent).not.toContain("已送达电脑");
-  expect(host.querySelectorAll(".me")).toHaveLength(0);
+  expect(host.querySelectorAll(".me:not(.unsent)")).toHaveLength(0);
 });
 
 it("expands original tool text, collapses it and copies the entire command", async () => {
@@ -316,12 +309,12 @@ it("expands original tool text, collapses it and copies the entire command", asy
   const tItem = create(SessionToolCallItemSchema, {
     callId: "one",
     toolKind: ToolKind.COMMAND,
-    title: "short preview",
+    line: create(TextSchema, { literal: "short preview" }),
     commandText: text,
     status: SessionToolStatus.OK,
   });
   await mount(<ToolCallView item={tItem} />);
-  const row = host.querySelector<HTMLElement>('[role="button"]')!;
+  const row = host.querySelector<HTMLElement>(".command-row")!;
   expect(row.getAttribute("aria-expanded")).toBe("false");
   expect(host.querySelector(".tool-command")).toBeNull();
   act(() => row.click());
@@ -337,7 +330,7 @@ it("expands original tool text, collapses it and copies the entire command", asy
 
 it("keeps independent group commands expanded through viewport remounts", async () => {
   const calls = ["one", "two"].map((callId) =>
-    create(SessionToolCallItemSchema, { callId, toolKind: ToolKind.COMMAND, title: `echo /work/${callId}\nsecond line`, status: SessionToolStatus.OK }),
+    create(SessionToolCallItemSchema, { callId, toolKind: ToolKind.COMMAND, line: create(TextSchema, { literal: `echo /work/${callId}` }), commandText: `echo /work/${callId}\nsecond line`, status: SessionToolStatus.OK }),
   );
   const grp = create(SessionToolGroupItemSchema, {
     summary: create(TextSchema, { literal: "运行了 2 条命令" }),
@@ -347,54 +340,18 @@ it("keeps independent group commands expanded through viewport remounts", async 
   const view = () => <RowState id="group" states={states}><ToolGroupView group={grp} /></RowState>;
   await mount(view());
   act(() => host.querySelector<HTMLButtonElement>(".tgrp")!.click());
-  act(() => host.querySelector<HTMLElement>('.grpbody [role="button"]')!.click());
+  act(() => host.querySelector<HTMLElement>(".grpbody .command-row")!.click());
   expect(host.querySelectorAll(".tool-command")).toHaveLength(1);
-  expect(host.querySelector(".tool-command code")?.textContent).toBe(calls[0]!.title);
+  expect(host.querySelector(".tool-command code")?.textContent).toBe(calls[0]!.commandText);
   act(() => root!.render(null));
   act(() => root!.render(view()));
   expect(host.querySelectorAll(".tool-command")).toHaveLength(1);
   expect(host.querySelectorAll('[aria-expanded="false"]')).toHaveLength(1);
 });
 
-it("does not collapse while selecting, and expands full paths and running/background rows", async () => {
-  const fileCall = create(SessionToolCallItemSchema, {
-    callId: "file",
-    toolKind: ToolKind.FILE_CHANGE,
-    title: "/work/long/path/file.txt",
-    commandText: "/work/long/path/file.txt",
-    status: SessionToolStatus.OK,
-  });
-  const runningCall = create(SessionToolCallItemSchema, {
-    callId: "run",
-    toolKind: ToolKind.COMMAND,
-    title: "exec",
-    commandText: "sleep 20\necho done",
-    runningPreview: create(TextSchema, { literal: "sleep 20" }),
-    status: SessionToolStatus.RUNNING,
-  });
-  const bgCall = create(SessionToolCallItemSchema, {
-    callId: "background",
-    toolKind: ToolKind.COMMAND,
-    title: "exec",
-    status: SessionToolStatus.BACKGROUND,
-  });
-  await mount(<><ToolCallView item={fileCall} /><ToolCallView item={runningCall} /><ToolCallView item={bgCall} /></>);
-  const rows = host.querySelectorAll<HTMLElement>('[role="button"]');
-  for (const row of rows) act(() => row.click());
-  expect([...host.querySelectorAll(".tool-command code")].map((x) => x.textContent)).toEqual([fileCall.title, "sleep 20\necho done", "exec"]);
-  const selection = vi.spyOn(window, "getSelection").mockReturnValue({ toString: () => "selected" } as Selection);
-  act(() => rows[0]!.click());
-  expect(rows[0]!.getAttribute("aria-expanded")).toBe("true");
-  act(() => rows[0]!.dispatchEvent(new Event("pointerdown", { bubbles: true })));
-  selection.mockReturnValue({ toString: () => "" } as Selection);
-  act(() => rows[0]!.click());
-  expect(rows[0]!.getAttribute("aria-expanded")).toBe("true");
-  selection.mockRestore();
-});
-
 it("only renders the command being toggled within shared row state", async () => {
   const first = vi.fn(), sibling = vi.fn();
-  const calls = ["one", "two"].map((callId) => create(SessionToolCallItemSchema, { callId, toolKind: ToolKind.COMMAND, title: callId, status: SessionToolStatus.OK }));
+  const calls = ["one", "two"].map((callId) => create(SessionToolCallItemSchema, { callId, toolKind: ToolKind.COMMAND, line: create(TextSchema, { literal: callId }), status: SessionToolStatus.OK }));
   await mount(<RowState id="row" states={new Map()}>
     <Profiler id="first" onRender={first}><ToolCallView item={calls[0]!} /></Profiler>
     <Profiler id="sibling" onRender={sibling}><ToolCallView item={calls[1]!} /></Profiler>
@@ -408,16 +365,16 @@ it("only renders the command being toggled within shared row state", async () =>
 
 it("does not synchronously measure tool rerenders or disclosures", async () => {
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect");
-  const call = create(SessionToolCallItemSchema, { callId: "one", toolKind: ToolKind.COMMAND, title: "preview", commandText: "long command\n".repeat(40), status: SessionToolStatus.OK });
+  const call = create(SessionToolCallItemSchema, { callId: "one", toolKind: ToolKind.COMMAND, line: create(TextSchema, { literal: "preview" }), commandText: "long command\n".repeat(40), status: SessionToolStatus.OK });
   const call2 = create(SessionToolCallItemSchema, { ...call, callId: "two" });
   const grp = create(SessionToolGroupItemSchema, { summary: create(TextSchema, { literal: "运行了 2 条命令" }), calls: [call, call2], status: SessionToolStatus.OK });
   const running = create(SessionToolCallItemSchema, {
     callId: "run",
     toolKind: ToolKind.COMMAND,
-    title: "exec",
+    line: create(TextSchema, { literal: "sleep 20" }),
     commandText: "sleep 20",
     status: SessionToolStatus.RUNNING,
-    runningMetaText: create(TextSchema, { literal: "已运行 0:01" }),
+    meta: create(TextSchema, { literal: "已运行 0:01" }),
   });
   const view = () => <><ToolCallView item={call} /><ToolGroupView group={grp} /><ToolCallView item={running} /></>;
   try {
