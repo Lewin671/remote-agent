@@ -187,7 +187,7 @@ class ScheduleComponentsTest {
 
     @Test fun markdownPreviewPreservesWholeBlocksAndExpandsTablesAndCode() {
         val text = "开头一段。\n\n" + (1..10).joinToString("\n\n") { "第 $it 段。" } + "\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```go\nfmt.Println(1)\n```"
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { Column(Modifier) { ScheduleResultMarkdown(text) } } }
+        ui.setContent { RaTheme(ThemeMode.LIGHT) { Column(Modifier) { ScheduleResultMarkdown(parseMarkdownDocument(text)) } } }
         ui.onNodeWithText("开头一段。").assertExists()
         ui.onNodeWithText("第 10 段。").assertDoesNotExist()
         ui.onNodeWithText("展开全文").performClick()
@@ -219,7 +219,7 @@ class ScheduleComponentsTest {
             RaTheme(ThemeMode.LIGHT) {
                 TimelineItemView(
                     item = group,
-                    onRestoreInput = { _, _ -> },
+                    onRestoreInput = {},
                     onTerminalPopup = {},
                 )
             }
@@ -405,7 +405,7 @@ class ScheduleComponentsTest {
             }
         }
         // Displays 2027-07-01 and 09:00 (PDT), not 08:00 (PST), and preserves atMs + expectedRevision on Done.
-        ui.onNodeWithText("2027-07-01", substring = true).assertExists()
+        ui.onNodeWithText("2027年7月1日", substring = true).assertExists()
         ui.onNodeWithText("09:00", substring = true).assertExists()
         ui.onNodeWithText("完成").performClick()
         ui.runOnIdle {
@@ -433,9 +433,9 @@ class ScheduleComponentsTest {
                 .setDoneLabel(coreMsgText("common.done"))
                 .build()
         }
-        ui.onNodeWithText("2027-10-10", substring = true).assertExists()
+        ui.onNodeWithText("2027年10月10日", substring = true).assertExists()
         ui.onNode(hasSetTextAction()).performTextReplacement("America/Los_An")
-        ui.onNodeWithText("2027-10-10", substring = true).assertExists()
+        ui.onNodeWithText("2027年10月10日", substring = true).assertExists()
     }
 
     @Test fun descriptionFoldsInPlaceAndEditorConfirmsDiscard() {
@@ -484,9 +484,9 @@ class ScheduleComponentsTest {
         ui.onNodeWithText("太长了，最多 32 KB").assertExists()
         ui.onNodeWithText("保存").assertIsNotEnabled()
         ui.onNodeWithText("取消").performClick()
-        ui.onNodeWithText("放弃修改？").assertExists()
+        ui.onNodeWithText("放弃还没保存的修改？").assertExists()
         assertFalse(closed)
-        ui.onNodeWithText("放弃", useUnmergedTree = true).performClick()
+        ui.onNodeWithText("放弃修改", useUnmergedTree = true).performClick()
         assertTrue(closed)
     }
 

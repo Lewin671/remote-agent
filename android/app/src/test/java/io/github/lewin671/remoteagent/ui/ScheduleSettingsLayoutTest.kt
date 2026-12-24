@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.compose.ui.test.assertHasNoClickAction
 import android.app.Application
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -66,7 +67,7 @@ class ScheduleSettingsLayoutTest {
     private fun agentOpt(agent: Agent, name: String) =
         AgentOptionView.newBuilder().setAgent(agent).setDisplayName(name).build()
 
-    @Test fun cliIsACompactSettingThatSwitchesAndDisappearsForOneAgent() {
+    @Test fun cliIsACompactSettingThatSwitchesAndOnlyNamesASingleAgent() {
         var agents by mutableStateOf(listOf(agentOpt(Agent.AGENT_CODEX, "Codex"), agentOpt(Agent.AGENT_CLAUDE, "Claude Code")))
         var selected by mutableStateOf(Agent.AGENT_CLAUDE)
         ui.setContent { RaTheme(ThemeMode.LIGHT) {
@@ -80,8 +81,8 @@ class ScheduleSettingsLayoutTest {
         val codex = ui.onNodeWithText("Codex").fetchSemanticsNode().boundsInRoot
         assertTrue(codex.left > label.right)
         ui.runOnIdle { agents = listOf(agentOpt(Agent.AGENT_CLAUDE, "Claude Code")) }
-        ui.onNodeWithText("CLI").assertDoesNotExist()
-        ui.onNodeWithText("Claude Code").assertDoesNotExist()
+        ui.onNodeWithText("Claude Code", substring = true).assertHasNoClickAction()
+        ui.onNodeWithText("Codex").assertDoesNotExist()
     }
 
     @Test fun frozenCliSettingCannotChangeTheAgent() {

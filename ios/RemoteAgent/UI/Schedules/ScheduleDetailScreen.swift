@@ -14,6 +14,7 @@ struct ScheduleDetailScreen: View {
     @State private var editor: ScheduleDetailEditor?
     @State private var delete = false
     @State private var menu = false
+    @State private var headingGone = false
 
     private var taskRef: PBScheduleTaskRef { .with { $0.machineID = machine; $0.taskID = id } }
     private func operate(_ op: PBScheduleOperationKind) {
@@ -50,6 +51,7 @@ struct ScheduleDetailScreen: View {
     var body: some View {
         let vm = context.core.scheduleDetail, form = context.core.scheduleForm
         let displayed = (vm.machineID == machine && vm.taskID == id) ? vm : PBScheduleDetailViewModel()
+        let barTitle = displayed.found ? displayed.title : L10n.scheduleIosTaskDetails()
         ScheduleDetailContent(
             vm: displayed, connectionBar: { ConnectionBar() },
             onRetryMachine: { context.dispatch { $0.schedules.scheduleRefresh.value = machine } },
@@ -71,16 +73,15 @@ struct ScheduleDetailScreen: View {
             onSetNotify: { on in context.dispatch { $0.schedules.scheduleSetNotify = .with { $0.machineID = machine; $0.taskID = id; $0.value = on } } },
             onEditTarget: { openEdit(.target, mode: .editTarget) },
             onEditMode: { openEdit(.mode, mode: .editMode) },
-            onRename: { openEdit(.rename, mode: .editRename) }
+            onRename: { openEdit(.rename, mode: .editRename) },
+            headingGone: $headingGone
         )
-        .navigationTitle(displayed.found ? displayed.title : L10n.scheduleIosTaskDetails())
+        .navigationTitle(barTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
-            if sizeClass == .regular {
-                ToolbarItem(placement: .principal) {
-                    ScheduleWideBarTitle(vm: displayed)
-                }
+            ToolbarItem(placement: .principal) {
+                if sizeClass == .regular { ScheduleWideBarTitle(vm: displayed) } else { BarTitle(title: barTitle, shown: headingGone || !displayed.found) }
             }
             if displayed.found {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -205,31 +206,30 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
     var onEditTarget: () -> Void = {}
     var onEditMode: () -> Void = {}
     var onRename: () -> Void = {}
+    var headingGone: Binding<Bool> = .constant(false)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Page(gray: true) {
-            VStack(spacing: 0) {
-                connectionBar()
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        if vm.found { taskBody }
-                        else if vm.loading { Text(L10n.scheduleIosLoadingTasks()).font(.body).ink(DS.ink2).padding(32) }
-                        else {
-                            VStack(spacing: 12) {
-                                Text(vm.hasNotFoundText ? vm.notFoundText.rendered() : L10n.scheduleIosTaskNotFound()).font(.body).ink(DS.ink2)
-                                if vm.canRetryMachineList {
-                                    Btn(L10n.commonRetry(), action: onRetryMachine)
-                                }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    if vm.found { taskBody }
+                    else if vm.loading { Text(L10n.scheduleIosLoadingTasks()).font(.body).ink(DS.ink2).padding(32) }
+                    else {
+                        VStack(spacing: 12) {
+                            Text(vm.hasNotFoundText ? vm.notFoundText.rendered() : L10n.scheduleIosTaskNotFound()).font(.body).ink(DS.ink2)
+                            if vm.canRetryMachineList {
+                                Btn(L10n.commonRetry(), action: onRetryMachine)
                             }
-                            .padding(32)
                         }
-                        Color.clear.frame(height: 1).id("schedule-detail-end")
+                        .padding(32)
                     }
-                    .debugSignal("schedule.detail.end") { proxy.scrollTo("schedule-detail-end", anchor: .bottom) }
+                    Color.clear.frame(height: 1).id("schedule-detail-end")
                 }
+                .debugSignal("schedule.detail.end") { proxy.scrollTo("schedule-detail-end", anchor: .bottom) }
             }
+            .pageScroll { connectionBar() }
         }
     }
 
@@ -241,70 +241,57 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 phoneDetailHeading
             }
             if vm.hasMachineError {
-                Banner(vm.machineError.rendered(), tone: .error, action: vm.canRetryMachineList ? L10n.commonRetry() : nil,
-                       onAction: vm.canRetryMachineList ? onRetryMachine : nil).padding(.horizontal, 16).padding(.top, 12)
+                GroupBanner(vm.machineError.rendered(), tone: .error, action: vm.canRetryMachineList ? L10n.commonRetry() : nil,
+                            onAction: vm.canRetryMachineList ? onRetryMachine : nil)
             }
-            if vm.readOnly && vm.hasReadOnlyNotice { Banner(vm.readOnlyNotice.rendered()).padding(.horizontal, 16).padding(.top, 12) }
+            if vm.readOnly && vm.hasReadOnlyNotice { GroupBanner(vm.readOnlyNotice.rendered()) }
+            ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation)
+                .padding(.horizontal, 16).padding(.bottom, 12)
             if vm.attention.show {
+                let recover = vm.attention.showPrimaryAction ? vm.attention.primaryActionLabel.rendered() : nil
+                let enableCli = vm.attention.showEnableCliAction ? L10n.scheduleEnableCli() : nil
+                let openCli = { onEnableCli(vm.attention.disabledAgent) }
                 ScheduleRecoveryNotice(
                     text: vm.attention.message.rendered(),
-                    recovery: vm.attention.showPrimaryAction ? vm.attention.primaryActionLabel.rendered() : nil,
-                    enabled: vm.attention.primaryActionEnabled,
-                    action: onRecover,
-                    enableCli: vm.attention.showEnableCliAction ? L10n.scheduleEnableCli() : nil,
-                    onEnableCli: { onEnableCli(vm.attention.disabledAgent) }
+                    action: recover ?? enableCli, enabled: recover == nil || vm.attention.primaryActionEnabled,
+                    onAction: recover == nil ? openCli : onRecover,
+                    second: recover == nil ? nil : enableCli, onSecond: openCli
                 )
             }
-            ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation).padding(.horizontal, 16).padding(.top, 12)
             if vm.activeRun.hasActive_p {
-                HStack(spacing: 6) {
-                    SymbolImage(Mark.progress, style: .subheadline, color: DS.link)
-                    Text(vm.activeRun.statusText.rendered()).font(.subheadline).ink(DS.link)
+                HStack(spacing: 8) {
+                    StatusMark(vm.activeRun.waiting ? .waiting : .running)
+                    Text(vm.activeRun.statusText.rendered())
+                        .scaledFont(14, relativeTo: .subheadline)
+                        .ink(DS.ink)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     Spacer(minLength: 0)
                     if vm.activeRun.canOpenSession && !vm.activeRun.sessionID.isEmpty {
-                        TextAction(L10n.scheduleConversation(), arrow: true) { onOpenSession(vm.activeRun.sessionID, vm.activeRun.runID, vm.activeRun.firstSeq) }
-                    }
-                }.padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card)) }.padding(.horizontal, 16).padding(.top, 16)
-            }
-            if vm.resultCard.hasResult_p {
-                let latestTitle = vm.hasLatestResultTitle ? vm.latestResultTitle.rendered() : L10n.scheduleLatestResult()
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(latestTitle)
-                        .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
-                        .ink(DS.ink2)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    if vm.resultCard.hasNewerResult_p {
-                        ScheduleHeaderActionButton(title: L10n.homeIosNewResults(), action: onShowLatestResult)
-                            .padding(.vertical, -13)
+                        ScheduleConversationLink { onOpenSession(vm.activeRun.sessionID, vm.activeRun.runID, vm.activeRun.firstSeq) }
                     }
                 }
-                .padding(.init(top: 16, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
-                ScheduleResultCard(card: vm.resultCard, topPadding: 0) {
+                .frame(minHeight: 24)
+                .padding(.horizontal, 16).padding(.vertical, 14)
+                .background { PageCardGround() }
+                .padding(.horizontal, 16).padding(.bottom, 12)
+            }
+            if vm.resultCard.hasResult_p {
+                GroupLabel(vm.latestResultTitle.rendered(), action: vm.resultCard.hasNewerResult_p ? L10n.homeNewResults() : nil, onAction: onShowLatestResult)
+                ScheduleResultCard(card: vm.resultCard) {
                     onOpenSession(vm.resultCard.sessionID, vm.resultCard.runID, vm.resultCard.firstSeq)
                 }
                 .id(vm.resultCard.runID)
             }
-            if !vm.earlierGroups.isEmpty {
-                GroupLabel(L10n.scheduleEarlier(), trailing: vm.earlierCountText.rendered())
-                historySection
-            } else if vm.emptyHistory {
-                GroupCard { GRow(vm.hasEmptyHistoryText ? vm.emptyHistoryText.rendered() : L10n.scheduleHasNotRunYet()) }.padding(.top, 16)
+            if !vm.earlierGroups.isEmpty || vm.emptyHistory {
+                GroupLabel(vm.earlierTitle.rendered(), trailing: vm.earlierCountText.rendered())
+                if vm.emptyHistory {
+                    Text(vm.emptyHistoryText.rendered()).scaledFont(15, relativeTo: .subheadline).ink(DS.ink2)
+                        .padding(.horizontal, DS.Space.page).padding(.top, 4).padding(.bottom, 12)
+                } else {
+                    historySection
+                }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(L10n.scheduleWhatShouldTheAgentDo())
-                    .scaledFont(14, weight: .semibold, relativeTo: .subheadline)
-                    .ink(DS.ink2)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                ScheduleHeaderActionButton(
-                    title: L10n.toolsIosEdit(),
-                    enabled: a.canEditDefinition,
-                    action: onEditMessage
-                )
-                .padding(.vertical, -13)
-            }
-            .padding(.init(top: 22, leading: DS.Space.page, bottom: 6, trailing: DS.Space.page))
+            GroupLabel(L10n.scheduleWhatShouldTheAgentDo(), action: L10n.toolsIosEdit(), actionEnabled: a.canEditDefinition, onAction: onEditMessage)
             GroupCard {
                 ScheduleMessageText(text: vm.message)
                     .padding(.horizontal, 16)
@@ -323,42 +310,35 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                      valueColor: vm.permissionsIsDanger ? DS.red : nil, onTap: vm.canEditPermissions ? onEditMode : nil)
                 GRow(L10n.scheduleTaskName(), value: vm.taskName, chevron: a.canRename, valueLines: 1, onTap: a.canRename ? onRename : nil)
             }
-            if vm.hasCreationFooter { Hint(keepDateAndTimeTogether(vm.creationFooter.rendered())).padding(.horizontal, DS.Space.page).padding(.bottom, 8) }
-            if vm.hasRunOnceFooter { Hint(keepDateAndTimeTogether(vm.runOnceFooter.rendered())).padding(.horizontal, DS.Space.page).padding(.bottom, vm.takeover.hasTakeover_p ? 8 : 16) }
-            if vm.takeover.hasTakeover_p {
-                let label = vm.takeover.label.rendered()
-                if !vm.takeover.sessionID.isEmpty {
-                    TextAction(label) { onOpenSession(vm.takeover.sessionID, "", 0) }.padding(.horizontal, DS.Space.page).padding(.bottom, 16)
-                } else {
-                    Hint(label).padding(.horizontal, DS.Space.page).padding(.bottom, 16)
-                }
+            let takeover = vm.takeover.hasTakeover_p ? vm.takeover.label.rendered() : ""
+            GroupNote([
+                vm.hasCreationFooter ? keepDateAndTimeTogether(vm.creationFooter.rendered()) : "",
+                vm.takeover.sessionID.isEmpty ? takeover : "",
+            ])
+            if !takeover.isEmpty && !vm.takeover.sessionID.isEmpty {
+                TextAction(takeover) { onOpenSession(vm.takeover.sessionID, "", 0) }
+                    .padding(.horizontal, DS.Space.page).padding(.top, -14).padding(.bottom, 16)
             }
         }
     }
 
     private var phoneDetailHeading: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(vm.title)
-                    .scaledFont(22, weight: .bold, relativeTo: .title2)
-                    .foregroundStyle(DS.ink)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                    .multilineTextAlignment(.leading)
-                    .accessibilityAddTraits(.isHeader)
-                if vm.repeats {
-                    Image(systemName: "repeat")
-                        .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
-                        .foregroundStyle(DS.ink2)
-                        .accessibilityLabel(L10n.scheduleRepeats())
-                }
-            }
+            markedTitle(vm.title, repeats: vm.repeats, mark: .subheadline.weight(.semibold), color: DS.ink2)
+                .scaledFont(23, weight: .bold, relativeTo: .title2)
+                .foregroundStyle(DS.ink)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .multilineTextAlignment(.leading)
+                .accessibilityLabel(vm.repeats ? [vm.title, L10n.scheduleRepeats()].joined(separator: L10n.commonIosSpokenSeparator()) : vm.title)
+                .accessibilityAddTraits(.isHeader)
             scheduleDetailSubtitleText(vm: vm)
-                .scaledFont(14, relativeTo: .subheadline)
+                .scaledFont(14.5, relativeTo: .subheadline)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, DS.Space.page)
         .padding(.top, 8)
-        .padding(.bottom, 2)
+        .padding(.bottom, 10)
+        .pageHeading(gone: headingGone)
     }
 
     /// Plain-text rows directly on the wall on both phone and wide:
@@ -402,7 +382,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 .padding(.top, 2)
             }
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, 8)
     }
 
     private func runRow(_ run: PBScheduleRunRowView, wide: Bool) -> some View {
@@ -414,12 +394,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 if wide {
                     HStack(alignment: .firstTextBaseline, spacing: 16) {
                         HStack(spacing: 6) {
-                            if run.unreadOnEntry {
-                                Circle()
-                                    .fill(DS.link)
-                                    .frame(width: 7, height: 7)
-                                    .accessibilityLabel(L10n.scheduleUnreadOnEntry())
-                            }
+                            if run.unreadOnEntry { UnreadDot(label: L10n.scheduleUnreadOnEntry()) }
                             Text(run.timeText.rendered())
                                 .scaledFont(13.5, relativeTo: .footnote)
                                 .ink(DS.ink2)
@@ -436,12 +411,7 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 } else {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
-                            if run.unreadOnEntry {
-                                Circle()
-                                    .fill(DS.link)
-                                    .frame(width: 7, height: 7)
-                                    .accessibilityLabel(L10n.scheduleUnreadOnEntry())
-                            }
+                            if run.unreadOnEntry { UnreadDot(label: L10n.scheduleUnreadOnEntry()) }
                             Text(run.timeText.rendered())
                                 .scaledFont(13.5, relativeTo: .footnote)
                                 .ink(DS.ink2)
@@ -517,25 +487,20 @@ private struct ScheduleRenameDialog: ViewModifier {
     func body(content: Content) -> some View {
         let busy = form.mutation.busy, hasError = form.mutation.hasError
         content.modifier(OverlayCover(isPresented: $isPresented, alignment: .center, canDismiss: { !busy }) {
-            DialogCard {
-                Text(L10n.scheduleRenameTask()).font(.headline).ink(DS.ink).multilineTextAlignment(.center).padding(.bottom, 12).accessibilityAddTraits(.isHeader)
-                InputField(text: $value, placeholder: L10n.scheduleLeaveBlankToUseTheMessageSFirstSentence(), lines: 1...1, focusOnAppear: true, onSubmit: { if form.canSubmit { onSave() } })
+            InputDialogCard(
+                title: L10n.scheduleRenameTask(), note: L10n.scheduleSavingBlankUsesTheMessageSFirstSentence(),
+                errorText: hasError ? L10n.commonIosSaveFailed(reason: form.mutation.error.rendered()) : ""
+            ) {
+                InputField(text: $value, placeholder: L10n.scheduleTaskName(), focusOnAppear: true, onSubmit: { if form.canSubmit { onSave() } })
                     .disabled(!form.editable)
                     .onChange(of: value) { _, new in
                         let s = titleInput(new)
                         if s != new { value = s; return }
                         if s != form.title { onSetTitle(s) }
                     }
-                    .padding(.bottom, 8)
-                if hasError {
-                    Text(L10n.commonIosSaveFailed(reason: form.mutation.error.rendered())).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
-                } else {
-                    Text(L10n.scheduleSavingBlankUsesTheMessageSFirstSentence()).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
-                }
-                Btns {
-                    Btn(L10n.commonCancel(), enabled: !busy) { isPresented = false }
-                    Btn(form.submitLabel.rendered(), kind: .primary, enabled: form.canSubmit, action: onSave)
-                }.padding(.top, 6)
+            } buttons: {
+                Btn(L10n.commonCancel(), enabled: !busy) { isPresented = false }
+                Btn(form.submitLabel.rendered(), kind: .primary, enabled: form.canSubmit, action: onSave)
             }
         })
         .onChange(of: isPresented) { _, open in if open { value = form.title } }
@@ -543,61 +508,44 @@ private struct ScheduleRenameDialog: ViewModifier {
 }
 
 private let scheduleDateAndTimeRegex: NSRegularExpression = {
-    try! NSRegularExpression(pattern: #"(\S)\s+(\d{1,2}:\d{2})"#)
+    try! NSRegularExpression(pattern: #"([0-9年月日/.,\-]+)\s+(\d{1,2}:\d{2})"#)
 }()
 
-/// Trailing header text button (`编辑`, `有新结果`, sidebar `全部标为已读`) with a guaranteed >= 44 × 44 pt touch target.
-struct ScheduleHeaderActionButton: View {
-    let title: String
-    var fontSize: CGFloat = 14
-    var weight: Font.Weight = .semibold
-    var textStyle: Font.TextStyle = .subheadline
-    var enabled = true
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .scaledFont(fontSize, weight: weight, relativeTo: textStyle)
-                .foregroundStyle(DS.link)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.leading, 8)
-                .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.45)
-    }
-}
-
-/// Prevents line breaks inside `date HH:MM` segments in schedule creation footers.
+/// Prevents line breaks inside `date HH:MM` segments in schedule creation footers: a non-breaking space between the
+/// two, and word joiners inside a date like 12月14日, which a line may otherwise end in the middle of.
 func keepDateAndTimeTogether(_ text: String) -> String {
-    let range = NSRange(text.startIndex..<text.endIndex, in: text)
-    return scheduleDateAndTimeRegex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "$1\u{00A0}$2")
+    let whole = NSRange(text.startIndex..<text.endIndex, in: text)
+    var out = text
+    for match in scheduleDateAndTimeRegex.matches(in: text, range: whole).reversed() {
+        guard let all = Range(match.range, in: text), let date = Range(match.range(at: 1), in: text), let time = Range(match.range(at: 2), in: text) else { continue }
+        out.replaceSubrange(all, with: text[date].map(String.init).joined(separator: "\u{2060}") + "\u{00A0}" + text[time])
+    }
+    return out
 }
 
+/// Why a task stopped and what brings it back: `action` fills the card on a phone and ends its line in a wide window;
+/// `second` is what may have to be done first.
 struct ScheduleRecoveryNotice: View {
     let text: String
-    let recovery: String?
-    let enabled: Bool
-    let action: () -> Void
-    var enableCli: String? = nil
-    var onEnableCli: () -> Void = {}
+    var action: String? = nil
+    var enabled = true
+    var onAction: () -> Void = {}
+    var second: String? = nil
+    var onSecond: () -> Void = {}
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let wide = sizeClass == .regular
-        let shape = RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.notice, style: .continuous)
-        VStack(alignment: .leading, spacing: 12) {
+        let words = Text(text).scaledFont(14.5, relativeTo: .subheadline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
+        Group {
             if wide {
-                HStack(alignment: .center, spacing: 14) {
+                HStack(spacing: 14) {
                     WaitAlertBadge()
-                    Text(text).scaledFont(14.5, relativeTo: .subheadline).ink(DS.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    if let recovery {
-                        Button(action: action) {
-                            Text(recovery)
+                    words
+                    if let second { TextAction(second, action: onSecond) }
+                    if let action {
+                        Button(action: onAction) {
+                            Text(action)
                                 .scaledFont(13.5, weight: .semibold, relativeTo: .footnote)
                                 .foregroundStyle(DS.priInk)
                                 .lineLimit(1)
@@ -613,43 +561,22 @@ struct ScheduleRecoveryNotice: View {
                         .opacity(enabled ? 1 : 0.4)
                     }
                 }
-                .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background { CardGround(shape: shape) }
             } else {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(spacing: 0) {
                     HStack(alignment: .top, spacing: 11) {
-                        WaitAlertBadge()
-                            .padding(.top, 1)
-                        Text(text)
-                            .scaledFont(14.5, relativeTo: .subheadline)
-                            .lineSpacing(2)
-                            .ink(DS.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        WaitAlertBadge().padding(.top, 1)
+                        words.lineSpacing(2)
                     }
-                    if let recovery {
-                        Button(action: action) {
-                            Text(recovery)
-                                .scaledFont(15.5, weight: .semibold, relativeTo: .subheadline)
-                                .foregroundStyle(DS.priInk)
-                                .padding(.vertical, 10)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(DS.pri, in: Capsule())
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(PressScale())
-                        .disabled(!enabled)
-                        .opacity(enabled ? 1 : 0.4)
-                    }
+                    if let action { Btn(action, kind: .primary, enabled: enabled, action: onAction).padding(.top, 12) }
+                    if let second { TextAction(second, alignment: .center, action: onSecond).padding(.bottom, -10) }
                 }
-                .padding(.horizontal, 16)
                 .padding(.vertical, 14)
-                .background { CardGround(shape: shape) }
             }
-            if let enableCli { Btn(enableCli, kind: recovery == nil ? .primary : .secondary, action: onEnableCli) }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
+        .background { CardGround(shape: RoundedRectangle(cornerRadius: wide ? DS.Radius.wide : DS.Radius.notice, style: .continuous)) }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
     }
 }

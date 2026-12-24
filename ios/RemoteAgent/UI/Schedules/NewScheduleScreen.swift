@@ -4,6 +4,8 @@ import SwiftUI
 
 private enum NewScheduleSheet: String, Identifiable { case timing, project, mode, model, machineAll; var id: String { rawValue } }
 
+private enum NewScheduleField { case message, name }
+
 struct NewScheduleScreen: View {
     let sessionID: String
     var onClose: (() -> Void)? = nil
@@ -22,13 +24,13 @@ struct NewScheduleScreen: View {
 
     var body: some View {
         NewScheduleContent(
-            vm: vm,
+            vm: vm, overConversation: !sessionID.isEmpty,
             onSetMessage: { t in context.dispatch { $0.schedules.scheduleFormSetMessage = .with { $0.formKey = formKey; $0.value = t } } },
             onSetTitle: { t in context.dispatch { $0.schedules.scheduleFormSetTitle = .with { $0.formKey = formKey; $0.value = t } } },
             onSetNotify: { on in context.dispatch { $0.schedules.scheduleFormSetNotify = .with { $0.formKey = formKey; $0.value = on } } },
             onSelectAgent: { ag in context.dispatch { $0.schedules.scheduleFormSelectAgent = .with { $0.formKey = formKey; $0.agent = ag } } },
             onOpenTiming: { sheet = .timing }, onOpenProject: { sheet = .project },
-            onOpenMode: { sheet = .mode }, onOpenModels: { sheet = vm.machineChoices.count > 1 ? .machineAll : .model },
+            onOpenMode: { sheet = .mode }, onOpenModels: { sheet = $0 ? .machineAll : .model },
             onRetryMutation: { context.dispatch { $0.schedules.scheduleRetryMutation = .with { $0.formKey = formKey } } },
             onAbandonMutation: { context.dispatch { $0.schedules.scheduleAbandonMutation = .with { $0.formKey = formKey } } },
             onClose: close,
@@ -48,7 +50,7 @@ struct NewScheduleScreen: View {
         }) { which in
             switch which {
             case .timing: ScheduleTimingSheet(onClose: { sheet = nil })
-            case .project: ScheduleConfigSheet(focus: .project, showSaveButton: false, onClose: { sheet = nil })
+            case .project: ScheduleProjectPicker(onClose: { sheet = nil })
             case .mode: ScheduleConfigSheet(focus: .mode, showSaveButton: false, onClose: { sheet = nil })
             case .model: ScheduleConfigSheet(focus: .model, showSaveButton: false, onClose: { sheet = nil })
             case .machineAll: ScheduleConfigSheet(focus: .all, showSaveButton: false, onClose: { sheet = nil })
@@ -118,9 +120,11 @@ struct NewScheduleScreen: View {
     }
 }
 
-/// Pure presentation body for `NewScheduleScreen`, driven solely by `PBScheduleFormViewModel`.
+/// Pure presentation body for `NewScheduleScreen`, driven solely by `PBScheduleFormViewModel`: a page of three groups under
+/// their titles, or, `overConversation`, the cards a task needs that writes to the conversation behind the sheet.
 struct NewScheduleContent: View {
     let vm: PBScheduleFormViewModel
+    var overConversation = false
     var onSetMessage: (String) -> Void = { _ in }
     var onSetTitle: (String) -> Void = { _ in }
     var onSetNotify: (Bool) -> Void = { _ in }
@@ -128,7 +132,8 @@ struct NewScheduleContent: View {
     var onOpenTiming: () -> Void = {}
     var onOpenProject: () -> Void = {}
     var onOpenMode: () -> Void = {}
-    var onOpenModels: () -> Void = {}
+    /// The models, and with `true` the computers they are on too.
+    var onOpenModels: (Bool) -> Void = { _ in }
     var onRetryMutation: () -> Void = {}
     var onAbandonMutation: () -> Void = {}
     var onClose: () -> Void = {}
@@ -136,79 +141,46 @@ struct NewScheduleContent: View {
     @State private var messageText = ""
     @State private var titleText = ""
     @State private var syncedFormKey = ""
+    @State private var discarding = false
+    @FocusState private var typing: NewScheduleField?
+
+    private var editable: Bool { vm.editable && !vm.mutation.busy }
+
+    /// Typing ends with what a row opens: the keyboard would come back after it, over the rows still to fill in.
+    private func open(_ sheet: () -> Void) {
+        typing = nil
+        sheet()
+    }
 
     var body: some View {
-        let busy = vm.mutation.busy
-        Page(gray: true) {
-            ScrollView {
-                // The web's order: what to do, the name, the settings, then what the page has to say about them in grey words (13, `ink2`, no card).
-                // GroupCard keeps its own 16 from the edge, so every card has the same margins.
+        Group {
+            if overConversation {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, notice in
-                        if notice.severity != .info {
-                            Banner(notice.text.rendered(), tone: notice.severity == .error ? .error : .warn)
-                                .padding(.horizontal, 16).padding(.bottom, 12)
-                        }
-                    }
-                    ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation)
-                        .padding(.horizontal, 16)
-                    GroupCard {
-                        // Each box says what it is in a small title above the words (as the web does); the placeholder is only a hint.
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.scheduleWhatShouldTheAgentDo()).font(.footnote).foregroundStyle(DS.ink2)
-                            TextField("", text: $messageText, axis: .vertical)
-                                .accessibilityLabel(L10n.scheduleWhatShouldTheAgentDo())
-                                .lineLimit(3...8).disabled(!vm.editable || busy)
-                                .onChange(of: messageText) { _, new in if new != vm.message { onSetMessage(new) } }
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 12)
-                    }
-                    if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered(), page: true).padding(.bottom, 12) }
-                    GroupCard {
-                        let ph = vm.hasTitlePlaceholder ? vm.titlePlaceholder.rendered() : (vm.autoTitle.isEmpty ? L10n.scheduleTaskName() : vm.autoTitle)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.scheduleTaskName()).font(.footnote).foregroundStyle(DS.ink2)
-                            TextField(ph, text: $titleText).disabled(!vm.editable || busy)
-                                .accessibilityLabel(L10n.scheduleTaskName())
-                                .onChange(of: titleText) { _, new in let f = titleInput(new); if f != new { titleText = f; return }; if f != vm.title { onSetTitle(f) } }
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 12)
-                    }
-                    GroupCard {
-                        GRow(L10n.scheduleWhen(), value: vm.timingSummary.rendered(), chevron: true) { if vm.editable && !busy { onOpenTiming() } }
-                        ToggleRow(L10n.scheduleNotifyOnCompletion(), isOn: Binding(get: { vm.notifyOnFinish }, set: { onSetNotify($0) })).disabled(!vm.editable || busy)
-                    }
-                    if vm.mode == .createNew {
-                        GroupCard {
-                            GRow(L10n.scheduleProject(), value: vm.hasProject_p ? vm.projectName.rendered() : L10n.newSessionIosChooseProject(), chevron: true) {
-                                if vm.editable && !busy { onOpenProject() }
-                            }
-                            if vm.hasProject_p {
-                                ScheduleAgentRow(availableAgents: vm.availableAgents, selected: vm.agent, enabled: vm.editable && !busy, onSelect: onSelectAgent)
-                                GRow(L10n.newSessionPermissions(), value: vm.hasApprovalModeLabel ? vm.approvalModeLabel.rendered() : L10n.newSessionFollowCli(),
-                                     chevron: true, valueColor: vm.approvalModeIsDanger ? DS.red : nil) { if vm.editable && !busy { onOpenMode() } }
-                                let modelSub = vm.orchestratorSummary.isEmpty ? vm.effortLabel : vm.orchestratorSummary
-                                let modelValue = [vm.machineChoices.count > 1 ? vm.machineName : "", vm.hasModelLabel ? vm.modelLabel.rendered() : "", modelSub]
-                                    .filter { !$0.isEmpty }.joined(separator: " · ")
-                                GRow(vm.machineChoices.count > 1 ? L10n.scheduleComputerAndModel() : L10n.modelsTitle(), value: modelValue, chevron: true) {
-                                    if vm.editable && !busy { onOpenModels() }
-                                }
-                            }
-                        }
-                    }
-                    if vm.hasLocationText { Hint(vm.locationText.rendered(), page: true) }
-                    ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, notice in
-                        if notice.severity == .info { Hint(notice.text.rendered(), page: true) }
-                    }
-                }.padding(.vertical, 12)
+                    SheetHead(L10n.scheduleScheduleMessagesToThisConversation(), action: vm.submitLabel.rendered(), actionEnabled: vm.canSubmit, onAction: onCreate)
+                    // The cards bring a page's margins, and the sheet has its own.
+                    form.padding(.horizontal, -DS.Space.card)
+                }
+            } else {
+                page
             }
+        }
+        // Only a form just opened fills the fields: after that Core's words are what was typed here, a moment late.
+        .onChange(of: vm.formKey, initial: true) { _, key in
+            if !key.isEmpty && key != syncedFormKey { syncedFormKey = key; messageText = vm.message; titleText = vm.title }
+        }
+    }
+
+    private var page: some View {
+        Page(gray: true) {
+            ScrollView { form.padding(.top, 8).padding(.bottom, 24) }.pageScroll()
         }
         .navigationTitle(L10n.homeNewSchedule())
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button(action: onClose) { Image(systemName: "xmark") }.tint(DS.ink).accessibilityLabel(L10n.commonClose())
+                Button { if vm.hasUnsavedChanges_p { discarding = true } else { onClose() } } label: { Image(systemName: "xmark") }
+                    .tint(DS.ink).accessibilityLabel(L10n.commonClose())
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: onCreate) {
@@ -217,10 +189,67 @@ struct NewScheduleContent: View {
                 }.buttonStyle(.borderedProminent).tint(DS.pri).foregroundStyle(DS.priInk).disabled(!vm.canSubmit)
             }
         }
-        .onChange(of: vm.formKey, initial: true) { _, key in
-            if !key.isEmpty && key != syncedFormKey { syncedFormKey = key; messageText = vm.message; titleText = vm.title }
+        .confirmDiscard(isPresented: $discarding, onConfirm: onClose)
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation)
+                .padding(.horizontal, 16).padding(.bottom, 12)
+            ForEach(Array(vm.notices.enumerated()), id: \.offset) { _, notice in
+                if notice.severity != .info { GroupBanner(notice.text.rendered(), tone: notice.severity == .error ? .error : .warn) }
+            }
+            if !overConversation { GroupLabel(L10n.scheduleWhatShouldTheAgentDo()) }
+            GroupCard {
+                TextField("", text: $messageText, prompt: Text(L10n.schedulePromptExample()).foregroundStyle(DS.ink2), axis: .vertical)
+                    .accessibilityLabel(L10n.scheduleWhatShouldTheAgentDo())
+                    .lineLimit(3...8).focused($typing, equals: .message).disabled(!editable)
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .onChange(of: messageText) { _, new in if new != vm.message { onSetMessage(new) } }
+                nameRow
+            }
+            if vm.messageTooLong { GroupNote(vm.messageError.rendered(), color: DS.red) }
+            if !overConversation { GroupLabel(L10n.scheduleTimeAndNotification()) }
+            GroupCard {
+                GRow(L10n.scheduleWhen(), value: vm.timingSummary.rendered(), chevron: true, enabled: editable) { open(onOpenTiming) }
+                ToggleRow(L10n.scheduleNotifyOnCompletion(), isOn: Binding(get: { vm.notifyOnFinish }, set: { onSetNotify($0) })).disabled(!editable)
+            }
+            if !overConversation {
+                GroupLabel(L10n.scheduleHowItRuns())
+                GroupCard {
+                    GRow(L10n.scheduleProject(), value: vm.projectName.rendered(), chevron: true, enabled: editable) { open(onOpenProject) }
+                    if vm.hasProject_p {
+                        ScheduleAgentRow(availableAgents: vm.availableAgents, selected: vm.agent, enabled: editable, onSelect: onSelectAgent)
+                        GRow(L10n.newSessionPermissions(), value: vm.approvalModeLabel.rendered(), chevron: true, enabled: editable,
+                             valueColor: vm.approvalModeIsDanger ? DS.red : nil) { open(onOpenMode) }
+                        let machines = vm.machineChoices.count > 1
+                        let model = [vm.modelLabel.rendered(), vm.orchestratorSummary.isEmpty ? vm.effortLabel : vm.orchestratorSummary]
+                            .filter { !$0.isEmpty }.joined(separator: " · ")
+                        GRow(machines ? L10n.scheduleComputerAndModel() : L10n.modelsTitle(), value: machines ? vm.machineName : model,
+                             valueTail: machines ? model : nil, chevron: true, enabled: editable) { open { onOpenModels(machines) } }
+                    }
+                }
+            }
+            GroupNote(vm.notices.filter { $0.severity == .info }.map { $0.text.rendered() })
         }
-        .onChange(of: vm.message) { _, new in if messageText != new { messageText = new } }
-        .onChange(of: vm.title) { _, new in if titleText != new { titleText = new } }
+    }
+
+    /// The task's name, typed at the row's end. Left empty it is the message's first sentence, which stands there until then.
+    private var nameRow: some View {
+        HStack(spacing: 10) {
+            Text(L10n.scheduleTaskName()).font(.body).ink(DS.ink).fixedSize()
+            TextField("", text: $titleText, prompt: Text(vm.titlePlaceholder.rendered()).foregroundStyle(DS.ink2))
+                .font(.callout).ink(DS.ink).multilineTextAlignment(.trailing).submitLabel(.done)
+                .accessibilityLabel(L10n.scheduleTaskName())
+                .focused($typing, equals: .name).disabled(!editable)
+                .onChange(of: titleText) { _, new in
+                    let name = titleInput(new)
+                    if name != new { titleText = name } else if name != vm.title { onSetTitle(name) }
+                }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 54)
+        .contentShape(Rectangle())
+        .onTapGesture { typing = .name }
     }
 }

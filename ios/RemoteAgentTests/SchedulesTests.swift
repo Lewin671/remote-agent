@@ -82,7 +82,7 @@ import UIKit
         // blank there, as every choice of this form once did: only the 50 pt around the content were left.
         for (name, sheet) in [
             ("timing", AnyView(ScheduleTimingSheet(onClose: {}))),
-            ("project", AnyView(ScheduleConfigSheet(focus: .project, onClose: {}))),
+            ("project", AnyView(ScheduleProjectPicker(onClose: {}))),
             ("mode", AnyView(ScheduleConfigSheet(focus: .mode, onClose: {}))),
             ("model", AnyView(ScheduleConfigSheet(focus: .model, onClose: {}))),
             ("target", AnyView(ScheduleConfigSheet(focus: .target, showSaveButton: true, onClose: {}))),
@@ -181,7 +181,7 @@ import UIKit
         let coreNone = TabBadge(count: 0, dotKind: .none, unit: .tasks)
         #expect(conversation.resolvedDot == .wait && conversation.spoken == L10n.homeIosBadgeSessions(count: 100))
         #expect(schedules.resolvedDot == .wait && schedules.spoken == L10n.homeIosBadgeTasks(count: 3))
-        #expect(newResult.resolvedDot == .link && newResult.spoken == L10n.homeIosNewResults())
+        #expect(newResult.resolvedDot == .link && newResult.spoken == L10n.homeNewResults())
         #expect(coreNone.resolvedDot == .none && coreNone.spoken.isEmpty)
         #expect(TabBadge().resolvedDot == .none && TabBadge().spoken.isEmpty)
         #expect(scheduleResultBlockCount([24, 48, 96], budget: 192) == 2)
@@ -217,73 +217,6 @@ import UIKit
         #expect(size.height > 100, "the preview must keep the text visible")
     }
 
-    @Test func cliIsANativeInlineSegmentAndDisappearsWithOnlyOneInstalledAgent() async throws {
-        await WindowTestGate.shared.acquire()
-        defer { WindowTestGate.shared.release() }
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        for agents in [[PBAgent.codex, .claude, .antigravity], [PBAgent.codex, .claude], [.claude]] {
-            let picked = AsyncRecorder<PBAgent>()
-            let options = agents.map { ag in
-                PBCoreAgentOptionView.with {
-                    $0.agent = ag
-                    $0.displayName = agentName(ag)
-                    $0.selected = ag == .claude
-                }
-            }
-            let row = ScheduleAgentRow(availableAgents: options, selected: .claude) { picked.append($0) }
-            let host = UIHostingController(rootView: row)
-            let window = UIWindow(windowScene: scene); window.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
-            window.rootViewController = host; window.isHidden = false
-            func segments(_ view: UIView) -> [UISegmentedControl] { (view as? UISegmentedControl).map { [$0] } ?? view.subviews.flatMap(segments) }
-            if agents.count > 1 {
-                try await waitForLayout {
-                    host.view.layoutIfNeeded()
-                    return !segments(host.view).isEmpty
-                }
-            } else {
-                var frames = 0
-                try await waitForLayout {
-                    host.view.layoutIfNeeded()
-                    frames += 1
-                    return frames >= 2
-                }
-            }
-            host.view.layoutIfNeeded()
-            let controls = segments(host.view)
-            #expect(controls.count == (agents.count > 1 ? 1 : 0))
-            if let control = controls.first {
-                #expect(control.numberOfSegments == agents.count)
-                #expect(control.titleForSegment(at: 0) == "Codex" && control.titleForSegment(at: 1) == "Claude Code")
-                if agents.count > 2 { #expect(control.titleForSegment(at: 2) == "Antigravity") }
-                #expect(control.selectedSegmentIndex == 1)
-                #expect(control.selectedSegmentTintColor?.resolvedColor(with: control.traitCollection) == UIColor(DS.segOn).resolvedColor(with: control.traitCollection))
-                let normal = control.titleTextAttributes(for: .normal)?[.foregroundColor] as? UIColor
-                let selected = control.titleTextAttributes(for: .selected)?[.foregroundColor] as? UIColor
-                #expect(normal?.resolvedColor(with: control.traitCollection) == UIColor(DS.ink).resolvedColor(with: control.traitCollection))
-                #expect(selected?.resolvedColor(with: control.traitCollection) == UIColor(DS.ink).resolvedColor(with: control.traitCollection))
-                control.selectedSegmentIndex = 0; control.sendActions(for: .valueChanged)
-                try await picked.waitFor("selects codex") { $0.last == .codex }
-                #expect(picked.items.last == .codex)
-                if agents.count == 2 {
-                    let swapped = [PBAgent.codex, .antigravity].map { ag in
-                        PBCoreAgentOptionView.with {
-                            $0.agent = ag
-                            $0.displayName = agentName(ag)
-                        }
-                    }
-                    host.rootView = ScheduleAgentRow(availableAgents: swapped, selected: .codex) { picked.append($0) }
-                    try await waitForLayout {
-                        host.view.layoutIfNeeded()
-                        return control.titleForSegment(at: 1) == "Antigravity"
-                    }
-                    control.selectedSegmentIndex = 1; control.sendActions(for: .valueChanged)
-                    try await picked.waitFor("selects the replacement CLI") { $0.last == .antigravity }
-                }
-            }
-            window.isHidden = true
-        }
-    }
-
     private func outerScrollView(in view: UIView) -> UIScrollView? {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap { self.outerScrollView(in: $0) }.first
     }
@@ -295,14 +228,15 @@ import UIKit
         host.view.layoutIfNeeded()
     }
 
-    @Test func keepDateAndTimeTogetherUsesStaticNonBreakingSpaceAndDetailButtonsMeet44Pt() {
-        #expect(keepDateAndTimeTogether("创建于 2026-10-01 09:30") == "创建于 2026-10-01\u{00A0}09:30")
-        #expect(keepDateAndTimeTogether("2026-10-01   7:05 运行") == "2026-10-01\u{00A0}7:05 运行")
+    @Test func aDateAndItsTimeStayOnOneLineAndDetailButtonsMeet44Pt() {
+        let j = "\u{2060}"
+        #expect(keepDateAndTimeTogether("你创建 · 1月4日 15:20") == "你创建 · 1\(j)月\(j)4\(j)日\u{00A0}15:20")
+        #expect(keepDateAndTimeTogether("10-1   7:05 运行") == "1\(j)0\(j)-\(j)1\u{00A0}7:05 运行")
 
         for button in [
-            ScheduleHeaderActionButton(title: L10n.toolsIosEdit(), action: {}),
-            ScheduleHeaderActionButton(title: L10n.homeIosNewResults(), action: {}),
-            ScheduleHeaderActionButton(title: L10n.scheduleMarkAllAsRead(), fontSize: 12, weight: .medium, textStyle: .caption, action: {}),
+            LabelAction(L10n.toolsIosEdit(), action: {}),
+            LabelAction(L10n.homeNewResults(), action: {}),
+            LabelAction(L10n.scheduleMarkAllAsRead(), size: 12, weight: .medium, relativeTo: .caption, action: {}),
         ] {
             let size = UIHostingController(rootView: button).sizeThatFits(in: CGSize(width: 300, height: 200))
             #expect(size.width >= 43.5 && size.height >= 43.5)

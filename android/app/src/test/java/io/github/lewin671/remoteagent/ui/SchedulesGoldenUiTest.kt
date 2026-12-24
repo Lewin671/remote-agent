@@ -94,7 +94,7 @@ class SchedulesGoldenUiTest {
         // While resultLoading is true, interim summary is held behind an inline loader inside the result card
         // without hiding the rest of the detail page (settings, message, history).
         ui.onNodeWithText("2 PRs merged").assertDoesNotExist()
-        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleReadingTasks())).assertExists()
+        ui.onNodeWithText(messageTextForTest(UiMessages.projectsReadingDirectory())).assertExists()
         ui.onNodeWithText("任务名").assertExists()
 
         ui.runOnIdle {

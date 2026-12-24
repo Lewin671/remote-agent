@@ -35,7 +35,7 @@ class ScheduleResultLayoutTest {
             RaTheme(ThemeMode.DARK) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
-                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown(text) }
+                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown(parseMarkdownDocument(text)) }
                 }
             }
         }
@@ -48,7 +48,7 @@ class ScheduleResultLayoutTest {
 
     @Test fun aSingleOversizeParagraphPreviewsEightWholeLinesBeforeExpanding() {
         val text = "这是同一个完整段落，需要按整段保留。".repeat(60)
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown("---\n\n$text\n\n---") } } }
+        ui.setContent { RaTheme(ThemeMode.LIGHT) { Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown(parseMarkdownDocument("---\n\n$text\n\n---")) } } }
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         ui.onNodeWithText(text).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
         assertEquals(8, layouts.single().lineCount)
@@ -72,7 +72,7 @@ class ScheduleResultLayoutTest {
                     }
                 }
                 CompositionLocalProvider(LocalWindowInfo provides testWindow) {
-                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown(text) }
+                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown(parseMarkdownDocument(text)) }
                 }
             }
         }

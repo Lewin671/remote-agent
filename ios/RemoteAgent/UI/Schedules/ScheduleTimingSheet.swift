@@ -33,8 +33,8 @@ struct ScheduleTimingContent: View {
     var onRetryMutation: () -> Void = {}
     var onAbandonMutation: () -> Void = {}
 
-    @State private var intervalInput = ""
-    @State private var countInput = ""
+    @State private var interval = DraftTextSync()
+    @State private var count = DraftTextSync()
     @State private var zoneSearch = ""
     @State private var pickingZone = false
     @State private var atDirty = false
@@ -68,7 +68,7 @@ struct ScheduleTimingContent: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.scheduleFrequency())
             timeSection(enabled: sheetEnabled).disabled(!sheetEnabled)
-            endSection(enabled: sheetEnabled).disabled(!sheetEnabled)
+            endSection(enabled: sheetEnabled).disabled(!sheetEnabled).padding(.top, timeNote.isEmpty ? 12 : 20)
             Hint(L10n.scheduleTasksDoNotRunWhileTheComputerSleepsOr())
         }
         .sheet(isPresented: $pickingZone) { zonePickerSheet }
@@ -83,12 +83,12 @@ struct ScheduleTimingContent: View {
             }
         }
         .onChange(of: draft.atMs) { _, val in if val > 0 { atDirty = false } }
-        .onChange(of: draft.interval, initial: true) { _, val in if intervalInput != val { intervalInput = val } }
-        .onChange(of: draft.count, initial: true) { _, val in if countInput != val { countInput = val } }
+        .onChange(of: draft.interval, initial: true) { _, val in interval.reconcile(coreText: val, coreRevision: 0) }
+        .onChange(of: draft.count, initial: true) { _, val in count.reconcile(coreText: val, coreRevision: 0) }
     }
 
     private func apply() {
-        let interval = intervalInput, count = countInput, onceDirty = atDirty, once = displayedOnce
+        let interval = interval.text, count = count.text, onceDirty = atDirty, once = displayedOnce
         let dirty = untilDirty, shownUntil = displayedUntilDate, snap = draft
         onApply {
             ScheduleZones.fillApply(
@@ -105,9 +105,10 @@ struct ScheduleTimingContent: View {
         }
     }
 
-    /// What the chosen kind asks for: a date and a time, a time of day, or how many of which unit.
+    /// What the chosen kind asks for: a date and a time, the days and a time of day, or how many of which unit.
     @ViewBuilder private func timeSection(enabled: Bool) -> some View {
-        SheetGroup(inset: 0) {
+        if draft.kind == .weekly { weekdayPicker.padding(.bottom, 12) }
+        SheetGroup {
             switch draft.kind {
             case .once:
                 let once = displayedOnce
@@ -127,7 +128,7 @@ struct ScheduleTimingContent: View {
                     HStack(spacing: 10) {
                         Text(L10n.scheduleEvery())
                         Spacer(minLength: 10)
-                        numberField("30", text: $intervalInput) { val in if val != draft.interval { onUpdate { $0.interval = val } } }
+                        numberField(L10n.scheduleEvery(), placeholder: "30", text: $interval) { val in onUpdate { $0.interval = val } }
                         unitMenu
                     }
                 }
@@ -152,14 +153,18 @@ struct ScheduleTimingContent: View {
                 }
             }
         }
-        if draft.kind == .weekly { weekdayPicker.padding(.bottom, 12) }
-        if draft.showJitter && draft.hasJitterHint { note(draft.jitterHint.rendered()) }
-        if draft.showIntervalHint && draft.hasIntervalHint { note(draft.intervalHint.rendered()) }
+        if !timeNote.isEmpty { Hint(timeNote) }
+    }
+
+    /// What the time asked for means: how much later a run may start, how short an interval may be.
+    private var timeNote: String {
+        draft.showJitter && draft.hasJitterHint ? draft.jitterHint.rendered()
+            : draft.showIntervalHint && draft.hasIntervalHint ? draft.intervalHint.rendered() : ""
     }
 
     @ViewBuilder private func endSection(enabled: Bool) -> some View {
         if draft.kind != .once || draft.showTimezone {
-            SheetGroup(inset: 0) {
+            SheetGroup {
                 if draft.kind != .once {
                     MenuRow(text: L10n.sessionEnd(), options: [L10n.scheduleNever(), L10n.scheduleAfterARunCount(), L10n.scheduleEndDate()], selection: Binding(
                         get: { Self.ends.firstIndex(of: draft.end) ?? 0 },
@@ -171,7 +176,7 @@ struct ScheduleTimingContent: View {
                             HStack(spacing: 10) {
                                 Text(L10n.scheduleCount())
                                 Spacer(minLength: 10)
-                                numberField("5", text: $countInput) { val in if val != draft.count { onUpdate { $0.count = val } } }
+                                numberField(L10n.scheduleCount(), placeholder: "5", text: $count) { val in onUpdate { $0.count = val } }
                             }
                         }
                     } else if draft.end == .date {
@@ -209,15 +214,15 @@ struct ScheduleTimingContent: View {
     }
 
     private var unitMenu: some View {
-        let names = [L10n.scheduleIosMinutes(), L10n.scheduleIosHours(), L10n.scheduleIosDays(), L10n.scheduleIosSeconds()]
+        let names = [L10n.scheduleMinutes(), L10n.scheduleHours(), L10n.scheduleDays(), L10n.scheduleSeconds()]
         let chosen = Self.units.firstIndex(of: draft.unit) ?? 0
         return Menu {
-            Picker(L10n.scheduleEvery(), selection: Binding(get: { chosen }, set: { index in onUpdate { $0.unit = Self.units[index] } })) {
+            Picker(L10n.scheduleUnit(), selection: Binding(get: { chosen }, set: { index in onUpdate { $0.unit = Self.units[index] } })) {
                 ForEach(names.indices, id: \.self) { Text(names[$0]).tag($0) }
             }
         } label: {
             HStack(spacing: 4) {
-                Text(names[chosen]).font(.subheadline).ink(DS.ink2)
+                Text(names[chosen]).font(.callout).ink(DS.ink2)
                 MenuMark()
             }
             .frame(minWidth: DS.minHit, minHeight: DS.minHit, alignment: .trailing)
@@ -225,17 +230,16 @@ struct ScheduleTimingContent: View {
         }
     }
 
-    private func numberField(_ placeholder: String, text: Binding<String>, onEdit: @escaping (String) -> Void) -> some View {
-        TextField(placeholder, text: text)
+    private func numberField(_ label: String, placeholder: String, text: Binding<DraftTextSync>, onEdit: @escaping (String) -> Void) -> some View {
+        TextField(
+            "", text: Binding(get: { text.wrappedValue.text }, set: { if text.wrappedValue.applyLocalEdit($0) { onEdit($0) } }),
+            prompt: Text(placeholder).foregroundStyle(DS.ink2)
+        )
             .keyboardType(.numberPad).multilineTextAlignment(.center)
             .padding(.horizontal, 10)
             .frame(width: 72, height: 34)
             .background(DS.soft, in: Capsule())
-            .onChange(of: text.wrappedValue) { _, val in onEdit(val) }
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text).font(.footnote).ink(DS.ink2).padding(.horizontal, DS.Space.sheetText).padding(.bottom, 12)
+            .accessibilityLabel(label)
     }
 
     private var weekdayPicker: some View {
@@ -269,7 +273,7 @@ struct ScheduleTimingContent: View {
         return NavigationStack {
             List(filtered, id: \.self) { id in
                 let label = zoneLabel(id)
-                ListItem(label, desc: label == id ? nil : id, checked: id == draft.zone, last: id == filtered.last) {
+                ListItem(label, desc: label == id ? "" : id, checked: id == draft.zone, last: id == filtered.last) {
                     var patch = PBScheduleFormUpdateTimingAction()
                     let converted = ScheduleZones.fillZoneChange(draft: draft, nextZone: id, action: &patch)
                     let finalPatch = patch
@@ -282,7 +286,7 @@ struct ScheduleTimingContent: View {
                     pickingZone = false
                 }
                 .listRowBackground(DS.group).listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
+                .listRowInsets(EdgeInsets())
             }
             .listStyle(.insetGrouped).scrollContentBackground(.hidden)
             .contentMargins(.top, 8, for: .scrollContent)

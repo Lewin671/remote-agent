@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AgentMark } from "../agent-mark";
 import { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import {
-  ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeKind, ScheduleFormNoticeSeverity,
+  ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeSeverity,
   ScheduleIntervalUnit, ScheduleMenuItemKind, ScheduleOperationKind, ScheduleRunStatus,
   ScheduleTargetType, ScheduleTileKind, ScheduleTileSpan, ScheduleTimingEnd, ScheduleTimingKind,
   type ScheduleEndedGroupView, type ScheduleEndedRowView,
@@ -14,18 +14,18 @@ import {
 import { NewSessionModelPanelState, OrchestratorPanelMode } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import {
-  routeForMachineCli, routeForMachineSettings, routeForSession, routeForTask, useCoreHost, useProjectView, useScheduleDetailView,
+  routeForMachineCli, routeForMachineSettings, routeForSession, routeForTask, useCoreHost, useScheduleDetailView,
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
 } from "../core/host";
 import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
-import { Alert, Banner, Exp, GlassButton, NavBar, OverlayPortal, RoundCheck, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
+import { Alert, Banner, DiscardAlert, Exp, GlassButton, InputDialog, LoadingRow, NavBar, Segmented, Sheet, Switch } from "../ui";
+import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
 import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
 import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
-import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
+import { ProjectPicker } from "./NewSession";
 import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";
 
 const { t } = l10n;
@@ -44,14 +44,31 @@ function Field({ name, value, onClick, disabled }: { name: string; value: ReactN
     : <div className="row schedule-field"><span>{name}</span><span className="v">{value}</span></div>;
 }
 
-function ChoiceRow({ label, sub, hint, selected, disabled, danger, end = "check", onClick }: {
-  label: ReactNode; sub?: string; hint?: string; selected?: boolean; disabled?: boolean; danger?: boolean; end?: "check" | "chev"; onClick: () => void;
+function ChoiceRow({ label, sub, hint, selected, disabled, danger, onClick }: {
+  label: string; sub?: string; hint?: string; selected?: boolean; disabled?: boolean; danger?: boolean; onClick: () => void;
 }) {
   return (
-    <button className={"mi" + (disabled ? " dis" : "")} disabled={disabled} onClick={onClick}>
-      <div className="mt"><span className={danger ? "red" : ""}>{label}</span>{sub && <div className="md">{sub}</div>}</div>
-      {end === "chev" ? <ChevronRight className="chev" /> : hint && !selected ? <span className="mi-hint">{hint}</span> : selected ? <span className="ck"><Check /></span> : null}
+    <button className={"mi" + (disabled ? " dis" : "") + (danger ? " danger" : "")} disabled={disabled} onClick={onClick}>
+      <div className="mt">{label}{sub && <div className="md">{sub}</div>}</div>
+      {selected ? <span className="ck"><Check /></span> : hint ? <span className="mi-hint">{hint}</span> : null}
     </button>
+  );
+}
+
+/** A row whose value is set in it: its name, then the control at its end. A tap anywhere on it goes to the control. */
+function InputRow({ name, children }: { name: string; children: ReactNode }) {
+  return <label className="row input-row"><span className="row-name">{name}</span>{children}</label>;
+}
+
+/** One of a few at the end of a row: what is chosen, in the system's own menu. */
+function PickValue({ label, value, disabled, options, onPick }: { label: string; value: string; disabled: boolean; options: [string, string][]; onPick: (value: string) => void }) {
+  return (
+    <span className="pick-value">
+      <select aria-label={label} disabled={disabled} value={value} onChange={(e) => onPick(e.target.value)}>
+        {options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </select>
+      <ChevronDown />
+    </span>
   );
 }
 
@@ -244,7 +261,7 @@ function unwrapFrequency(node?: Text): Text | undefined {
 const ROW: Partial<Record<ScheduleDisplayGroup, { cls: string; mark?: string; label?: () => string }>> = {
   [ScheduleDisplayGroup.ATTENTION]: { cls: "attention", mark: "wait", label: () => t("schedule.needs_your_attention") },
   [ScheduleDisplayGroup.RUNNING]: { cls: "running", mark: "run", label: () => t("schedule.running") },
-  [ScheduleDisplayGroup.FRESH]: { cls: "fresh", mark: "unread", label: () => t("home.ios_new_results") },
+  [ScheduleDisplayGroup.FRESH]: { cls: "fresh", mark: "unread", label: () => t("home.new_results") },
   [ScheduleDisplayGroup.UPCOMING]: { cls: "upcoming" },
   [ScheduleDisplayGroup.ENDED]: { cls: "ended" },
 };
@@ -362,6 +379,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
     sourceHidden ? "is-source-hidden" : "",
   ].filter(Boolean).join(" ");
 
+  const repeatMark = tile.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>;
   const tileContent = (
     <>
       <span className="tile-st">
@@ -370,21 +388,19 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
         </span>
         {tile.showUnreadDot && <i className="tab-dot unread" aria-hidden="true" />}
         <span className={isStopped ? "sched-st-txt warn" : "sched-st-txt"}>{statusStr || (!isFull ? timeStr : "")}</span>
+        {!isFull && repeatMark}
         {isFull && timeStr && <time className="sched-time">{timeStr}</time>}
       </span>
       {isFull ? (
         <>
           <span className="sched-ttl">
             <span className="tile-title">{tile.title}</span>
-            {tile.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
+            {repeatMark}
           </span>
           {bodyStr && <span className={isNewResult ? "sched-body clamp3" : "sched-body"}>{bodyStr}</span>}
         </>
       ) : (
-        <span className="tile-title">
-          {tile.title}
-          {tile.repeats && <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
-        </span>
+        <span className="tile-title">{tile.title}</span>
       )}
     </>
   );
@@ -841,111 +857,95 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     { value: String(ScheduleTimingKind.WEEKLY), label: t("schedule.weekly_on"), disabled: controlsDisabled },
     { value: String(ScheduleTimingKind.INTERVAL), label: t("schedule.every"), disabled: controlsDisabled },
   ];
-  const unitOptions: Array<[ScheduleIntervalUnit, string]> = [
-    [ScheduleIntervalUnit.SECONDS, t("schedule.android_seconds")], [ScheduleIntervalUnit.MINUTES, t("schedule.android_minutes")],
-    [ScheduleIntervalUnit.HOURS, t("schedule.android_hours")], [ScheduleIntervalUnit.DAYS, t("schedule.android_days")],
+  const unitOptions: [string, string][] = [
+    [String(ScheduleIntervalUnit.MINUTES), t("schedule.minutes")], [String(ScheduleIntervalUnit.HOURS), t("schedule.hours")],
+    [String(ScheduleIntervalUnit.DAYS), t("schedule.days")], [String(ScheduleIntervalUnit.SECONDS), t("schedule.seconds")],
   ];
+  const endOptions: [string, string][] = [
+    [String(ScheduleTimingEnd.NEVER), t("schedule.never")], [String(ScheduleTimingEnd.COUNT), t("schedule.after_a_run_count")], [String(ScheduleTimingEnd.DATE), t("schedule.end_date")],
+  ];
+  // What the time asked for means: how much later a run may start, how short an interval may be.
+  const timeNote = renderText(draft.showJitter ? draft.jitterHint : draft.showIntervalHint ? draft.intervalHint : undefined);
 
   return (
-    <Sheet onClose={() => !busy && onClose()} dirty={draft.dirty} className="timing-sheet" title={t("schedule.when")}
+    <Sheet onClose={() => !busy && onClose()} dirty={draft.dirty} title={t("schedule.when")}
       action={{ label: doneLabel, onClick: apply, disabled: !draft.timingDoneEnabled }}>
       {draft.showMutation && <ScheduleMutationBanner mutation={mutation} onRetry={onRetryMutation} onAbandon={onAbandonMutation} />}
-      <Segmented className="full" label={t("schedule.frequency")} value={String(kind)} onChange={(v) => onUpdate({ kind: Number(v) as ScheduleTimingKind })} options={kindOptions} />
-      <div className="schedule-inputs">
+      {errText && <Banner kind="err">{errText}</Banner>}
+      <Segmented className="full even" label={t("schedule.frequency")} value={String(kind)} onChange={(v) => onUpdate({ kind: Number(v) as ScheduleTimingKind })} options={kindOptions} />
+      {kind === ScheduleTimingKind.WEEKLY && (
+        <div className="weekdays">
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+            const pressed = draft.weekdays.includes(d);
+            return (
+              <button key={d} disabled={controlsDisabled} aria-pressed={pressed} className={pressed ? "on" : ""}
+                onClick={() => onUpdate({ replaceWeekdays: true, weekdays: pressed ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d] })}>
+                {weekdayShortLabel(d)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="grp">
         {kind === ScheduleTimingKind.ONCE && (
-          <label><span className="in-lbl">{t("schedule.date_and_time")}</span><input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
-            const v = e.target.value;
-            setOnceLocal(v);
-            setAtDirty(true);
-            const [d = "", tm = ""] = v.split("T");
-            onUpdate({ date: d, time: tm });
-          }} /></label>
+          <InputRow name={t("schedule.date_and_time")}>
+            <input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
+              const v = e.target.value;
+              setOnceLocal(v);
+              setAtDirty(true);
+              const [d = "", tm = ""] = v.split("T");
+              onUpdate({ date: d, time: tm });
+            }} />
+          </InputRow>
         )}
         {(kind === ScheduleTimingKind.DAILY || kind === ScheduleTimingKind.WEEKLY) && (
-          <label><span className="in-lbl">{t("schedule.time")}</span><input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
-        )}
-        {draft.showJitter && draft.jitterOptions.length > 0 && (
-          <>
-            <label><span className="in-lbl">{jitterLabel}</span>
-              <span className="select-wrap">
-                <select aria-label={jitterLabel} disabled={controlsDisabled} value={String(selectedJitter.minutes)}
-                  onChange={(e) => onUpdate({ jitterMinutes: BigInt(e.target.value) })}>
-                  {draft.jitterOptions.map((o) => <option key={String(o.minutes)} value={String(o.minutes)}>{renderText(o.label)}</option>)}
-                </select>
-                <ChevronDown />
-              </span>
-            </label>
-            {draft.jitterHint && <p className="hint">{renderText(draft.jitterHint)}</p>}
-          </>
-        )}
-        {kind === ScheduleTimingKind.DAILY && (
-          <div className="grp">
-            <label className="row check-field">{t("schedule.weekdays_only")}<RoundCheck disabled={controlsDisabled} checked={draft.workdays} onChange={(workdays) => onUpdate({ workdays })} /></label>
-          </div>
-        )}
-        {kind === ScheduleTimingKind.WEEKLY && (
-          <div className="weekdays">
-            {[1, 2, 3, 4, 5, 6, 7].map((d) => {
-              const pressed = draft.weekdays.includes(d);
-              return (
-                <button key={d} disabled={controlsDisabled} aria-pressed={pressed} className={pressed ? "on" : ""}
-                  onClick={() => onUpdate({ replaceWeekdays: true, weekdays: pressed ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d] })}>
-                  {weekdayShortLabel(d)}
-                </button>
-              );
-            })}
-          </div>
+          <InputRow name={t("schedule.time")}><input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></InputRow>
         )}
         {kind === ScheduleTimingKind.INTERVAL && (
-          <>
-            <label><span className="in-lbl">{t("schedule.android_interval")}</span><input type="number" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
-            <label><span className="in-lbl">{t("schedule.android_unit")}</span>
-              <span className="select-wrap">
-                <select aria-label={t("schedule.android_unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
-                  {unitOptions.map(([val, label]) => <option key={val} value={String(val)}>{label}</option>)}
-                </select>
-                <ChevronDown />
-              </span>
-            </label>
-            {draft.showIntervalHint && draft.intervalHint && <p className="hint">{renderText(draft.intervalHint)}</p>}
-          </>
+          <InputRow name={t("schedule.every")}>
+            <input type="number" inputMode="numeric" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} />
+            <PickValue label={t("schedule.unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} options={unitOptions} onPick={(v) => onUpdate({ unit: Number(v) as ScheduleIntervalUnit })} />
+          </InputRow>
         )}
-        {kind !== ScheduleTimingKind.ONCE && (
-          <>
-            <label><span className="in-lbl">{t("session.end")}</span>
-              <span className="select-wrap">
-                <select aria-label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
-                  <option value={String(ScheduleTimingEnd.NEVER)}>{t("schedule.never")}</option>
-                  <option value={String(ScheduleTimingEnd.COUNT)}>{t("schedule.after_a_run_count")}</option>
-                  <option value={String(ScheduleTimingEnd.DATE)}>{t("schedule.end_date")}</option>
-                </select>
-                <ChevronDown />
-              </span>
-            </label>
-            {draft.end === ScheduleTimingEnd.COUNT && (
-              <label><span className="in-lbl">{t("schedule.count")}</span><input type="number" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
-            )}
-            {draft.end === ScheduleTimingEnd.DATE && (
-              <label><span className="in-lbl">{t("schedule.end_time")}</span>
-                <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
-                  const v = e.target.value;
-                  setUntilLocal(v); setUntilDirty(true);
-                  const [d = "", rawTime = ""] = v.split("T");
-                  const tm = rawTime || draft.untilDefaultTime;
-                  const sec = !rawTime ? draft.untilDefaultSecond : 0;
-                  const res = resolveZonedWall(d, tm, draft.zone, sec);
-                  onUpdate({ untilDate: d, ...(res.ms !== undefined ? { untilMs: res.ms } : {}) });
-                }} />
-              </label>
-            )}
-          </>
+        {draft.showJitter && draft.jitterOptions.length > 0 && (
+          <InputRow name={jitterLabel}>
+            <PickValue label={jitterLabel} disabled={controlsDisabled} value={String(selectedJitter.minutes)} options={draft.jitterOptions.map((o) => [String(o.minutes), renderText(o.label)])} onPick={(v) => onUpdate({ jitterMinutes: BigInt(v) })} />
+          </InputRow>
         )}
-        {draft.showTimezone && (
-          <label><span className="in-lbl">{t("schedule.time_zone")}</span><input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
+        {kind === ScheduleTimingKind.DAILY && (
+          <div className="row"><span className="row-name">{t("schedule.weekdays_only")}</span><Switch on={draft.workdays} disabled={controlsDisabled} label={t("schedule.weekdays_only")} onChange={(workdays) => onUpdate({ workdays })} /></div>
         )}
       </div>
-      {errText && <Banner kind="err">{errText}</Banner>}
-      <div className="hint">{t("schedule.tasks_do_not_run_while_the_computer_sleeps_or")}</div>
+      {timeNote && <p className="hint">{timeNote}</p>}
+      {(kind !== ScheduleTimingKind.ONCE || draft.showTimezone) && (
+        <div className="grp">
+          {kind !== ScheduleTimingKind.ONCE && (
+            <InputRow name={t("session.end")}>
+              <PickValue label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} options={endOptions} onPick={(v) => onUpdate({ end: Number(v) as ScheduleTimingEnd })} />
+            </InputRow>
+          )}
+          {kind !== ScheduleTimingKind.ONCE && draft.end === ScheduleTimingEnd.COUNT && (
+            <InputRow name={t("schedule.count")}><input type="number" inputMode="numeric" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></InputRow>
+          )}
+          {kind !== ScheduleTimingKind.ONCE && draft.end === ScheduleTimingEnd.DATE && (
+            <InputRow name={t("schedule.end_time")}>
+              <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
+                const v = e.target.value;
+                setUntilLocal(v); setUntilDirty(true);
+                const [d = "", rawTime = ""] = v.split("T");
+                const tm = rawTime || draft.untilDefaultTime;
+                const sec = !rawTime ? draft.untilDefaultSecond : 0;
+                const res = resolveZonedWall(d, tm, draft.zone, sec);
+                onUpdate({ untilDate: d, ...(res.ms !== undefined ? { untilMs: res.ms } : {}) });
+              }} />
+            </InputRow>
+          )}
+          {draft.showTimezone && (
+            <InputRow name={t("schedule.time_zone")}><input className="zone" aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></InputRow>
+          )}
+        </div>
+      )}
+      <p className="hint">{t("schedule.tasks_do_not_run_while_the_computer_sleeps_or")}</p>
     </Sheet>
   );
 }
@@ -963,248 +963,113 @@ function TimingSheetForm({ host, form, onApplied, onClose }: {
   );
 }
 
-// --- Shared Target & Config Modals ---
-
-function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectModel, onRetryModels, onRetryMutation, onAbandonMutation, onDone, onClose }: {
-  vm: ScheduleFormViewModel; focusMode?: boolean; onSelectMachine?: (machineId: string) => void;
-  onSelectModel: (patch: ModelSelectionPatch & { mode?: ApprovalMode }) => void; onRetryModels: () => void;
-  onRetryMutation?: () => void; onAbandonMutation?: () => void; onDone?: () => void; onClose: () => void;
-}) {
-  const [pickingMachine, setPickingMachine] = useState(false);
-  const [showAllModels, setShowAllModels] = useState(false);
-  const [orchRole, setOrchRole] = useState<OrchestratorRole | undefined>();
-  const panel = vm.modelPanel, enabled = !!panel?.panelEnabled, busy = !!vm.mutation?.busy;
-  const orch = panel?.orchestrator;
-  if (orchRole && orch?.mode === OrchestratorPanelMode.DUAL_ROLE) {
-    return (
-      <Sheet
-        onClose={() => !busy && onClose()}
-        title={
-          <button type="button" className="choice-back" onClick={() => setOrchRole(undefined)}>
-            <ChevronLeft />
-            <span>Orchestrator</span>
-          </button>
-        }
-        action={{ label: t("common.done"), onClick: () => setOrchRole(undefined) }}
-      >
-        <OrchestratorRoleEditor
-          orch={orch}
-          role={orchRole}
-          onRoleChange={setOrchRole}
-          enabled={enabled}
-          onSelect={(patch) => onSelectModel(patch)}
-        />
-      </Sheet>
-    );
-  }
-  if (pickingMachine && onSelectMachine) {
-    return (
-      <Sheet onClose={() => setPickingMachine(false)} title={t("common.machine")} action={{ label: t("common.cancel"), onClick: () => setPickingMachine(false) }}>
-        <div className="list">
-          {vm.machineChoices.map((m) => (
-            <ChoiceRow key={m.machineId} label={<b>{m.name}</b>} sub={renderText(m.note) || undefined} selected={m.selected} disabled={!m.supported || m.selected || busy}
-              onClick={() => { onSelectMachine(m.machineId); setPickingMachine(false); }} />
-          ))}
-        </div>
-      </Sheet>
-    );
-  }
-  const shownModels = showAllModels ? (panel?.models ?? []) : (panel?.models ?? []).filter((m) => !m.hiddenWhenFolded);
-  const modelChoices = [
-    ...(panel?.defaultModelLabel ? [{ value: "", label: renderText(panel.defaultModelLabel), selected: !!panel.defaultModelChecked, meta: "", hint: "" }] : []),
-    ...shownModels.map((m) => ({ value: m.slug, label: m.displayName, selected: m.checked, meta: renderText(m.fixedEffortNote), hint: m.trailingHint })),
-  ];
-  const modelsErr = renderText(panel?.modelsError);
-  const modelsLoadingText = renderText(panel?.loadingText);
-  const effortNoteText = renderText(panel?.effortNote);
-  const modelPanelBody = (() => {
-    if (!panel) return null;
-    if (panel.panelState === NewSessionModelPanelState.ERROR) {
-      return <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{modelsErr}</Banner>;
-    }
-    if (panel.panelState === NewSessionModelPanelState.LOADING) {
-      return <p className="home-note"><LoaderCircle className="spin" />{modelsLoadingText}</p>;
-    }
-    return (
-      <>
-        {orch && (
-          <div className="schedule-orch">
-            <OrchestratorControls
-              orch={orch}
-              enabled={enabled}
-              onOpenRole={(role) => setOrchRole(role)}
-              onSelectModel={(patch) => onSelectModel(patch)}
-            />
-          </div>
-        )}
-        <div className="list">
-          {modelChoices.map((m) => (
-            <ChoiceRow key={m.value || "__default"} label={m.label} sub={m.meta} hint={m.hint} selected={m.selected} disabled={!enabled}
-              onClick={() => onSelectModel({ model: m.value })} />
-          ))}
-          {!showAllModels && panel.hasMoreModels && <ChoiceRow label={t("models.all")} end="chev" onClick={() => setShowAllModels(true)} />}
-        </div>
-        {!orch && (effortNoteText ? (
-          <p className="hint">{effortNoteText}</p>
-        ) : panel.effortChoices.length > 0 && (
-          <div className="schedule-inputs" style={{ marginTop: 10 }}>
-            <Segmented label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel({ effort })}
-              options={panel.effortChoices.map((v) => ({ value: v, label: v, disabled: !enabled }))} />
-          </div>
-        ))}
-        {modelsErr && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{modelsErr}</Banner>}
-      </>
-    );
-  })();
-  return (
-    <Sheet onClose={() => !busy && onClose()} dirty={!!onDone && vm.hasUnsavedChanges} title={focusMode ? t("new_session.permissions") : t("schedule.model_and_permissions")}
-      action={{ label: onDone ? renderText(vm.submitLabel) : t("common.done"), disabled: !!onDone && !vm.canSubmit, onClick: onDone ?? onClose }}>
-      {onDone && <ScheduleMutationBanner mutation={vm.mutation} onRetry={onRetryMutation} onAbandon={onAbandonMutation} />}
-      {!focusMode && vm.machineSelectable && vm.machineChoices.length > 1 && onSelectMachine && (
-        <div className="list" style={{ marginBottom: 10 }}>
-          <button className="mi" disabled={!vm.editable} onClick={() => setPickingMachine(true)}>
-            <span className="mt">{t("common.machine")}</span><span className="v">{vm.machineName}</span><ChevronRight className="chev" />
-          </button>
-        </div>
-      )}
-      {vm.modeChoices.length > 0 && (
-        <>
-          {!focusMode && <div className="label">{t("new_session.permissions")}</div>}
-          <div className="list">
-            {vm.modeChoices.map((mc) => (
-              <ChoiceRow key={mc.mode} label={renderText(mc.label)} sub={!mc.enabled ? renderText(mc.disabledReason) : undefined}
-                selected={mc.selected} disabled={!mc.enabled || !vm.editable} danger={mc.isDanger} onClick={() => onSelectModel({ mode: mc.mode })} />
-            ))}
-          </div>
-        </>
-      )}
-      {!focusMode && panel && (
-        <>
-          <div className="label">{t("models.title")}</div>
-          {modelPanelBody}
-        </>
-      )}
-    </Sheet>
-  );
-}
+// --- What a task runs with ---
 
 const SCHEDULE_FORM_PICKER_KEY = "schedule-form";
 
-function ScheduleProjectSheet({ host, vm, onPickProject, onClose }: {
-  host: CoreHost; vm: ScheduleFormViewModel; onPickProject: (projectKey: string, machineId: string) => void; onClose: () => void;
-}) {
-  const manage = useProjectView(host, "", true, "", SCHEDULE_FORM_PICKER_KEY).manage;
-  const [step, setStep] = useState<"project" | "dir">("project");
-  useEffect(() => {
-    if (step !== "dir") return;
-    host.projectOpenDirPicker(false, vm.lockMachine ? vm.machineId : "", "", SCHEDULE_FORM_PICKER_KEY);
-    return () => host.projectCloseDirPicker(SCHEDULE_FORM_PICKER_KEY);
-  }, [host, step, vm.lockMachine, vm.machineId]);
-
-  if (step === "dir" && manage?.dirPicker) {
-    return (
-      <DirPickerSheet picker={manage.dirPicker} onBack={() => setStep("project")} onClose={onClose} onNavigate={(mid, path) => host.projectDirNavigate(mid, path, SCHEDULE_FORM_PICKER_KEY)}
-        onConfirm={(path) => {
-          const mid = manage.dirPicker?.machineId || vm.machineId;
-          if (mid && host.remote) host.remote.draftMachines.set(path, mid);
-          host.projectAdd(path, SCHEDULE_FORM_PICKER_KEY);
-          onPickProject(path, mid);
-          onClose();
-        }} />
-    );
-  }
-  if (vm.lockMachine || vm.projectChoices.length > 0) {
-    return (
-      <Sheet onClose={onClose} title={t("projects.choose")} action={{ label: t("common.cancel"), onClick: onClose }}>
-        <div className="list">
-          {vm.projectChoices.map((p) => (
-            <ChoiceRow key={p.projectKey} label={<b>{renderText(p.name)}</b>} sub={p.shortPath} selected={p.selected} end={p.selected ? "check" : "chev"}
-              onClick={() => { onPickProject(p.projectKey, ""); onClose(); }} />
-          ))}
-          <ChoiceRow label={t("projects.new")} end="chev" onClick={() => setStep("dir")} />
-        </div>
-      </Sheet>
-    );
-  }
+function ScheduleProjectSheet({ host, vm, onBack, onClose }: { host: CoreHost; vm: ScheduleFormViewModel; onBack?: () => void; onClose: () => void }) {
   return (
-    <Sheet onClose={onClose} title={t("projects.choose")} action={{ label: t("common.cancel"), onClick: onClose }}>
-      {manage?.listing && (
-        <ProjectList listing={manage.listing} onSearch={host.projectSetSearch} onNew={() => setStep("dir")}
-          item={(p) => <ProjectItem key={p.key} p={p} onClick={() => { onPickProject(p.key, ""); onClose(); }} end={<ChevronRight className="chev" />} />} />
-      )}
-    </Sheet>
+    <ProjectPicker host={host} pickerKey={SCHEDULE_FORM_PICKER_KEY} machineId={vm.lockMachine ? vm.machineId : ""} onBack={onBack} onClose={onClose}
+      onPick={(key) => { host.scheduleFormSelectProject(vm.formKey, key, ""); onClose(); }}
+      onFolder={(machineId, path) => {
+        const mid = machineId || vm.machineId;
+        if (mid && host.remote) host.remote.draftMachines.set(path, mid);
+        host.projectAdd(path, SCHEDULE_FORM_PICKER_KEY);
+        host.scheduleFormSelectProject(vm.formKey, path, mid);
+        onClose();
+      }} />
   );
 }
 
-function TargetFields({ vm, showMachine = false, onOpenProject, onSelectAgent, onOpenConfig }: {
-  vm: ScheduleFormViewModel; showMachine?: boolean; onOpenProject: () => void; onSelectAgent?: (a: Agent) => void; onOpenConfig: () => void;
-}) {
-  const segs = [showMachine ? vm.machineName : "", str(vm.modelLabel), vm.orchestratorSummary || vm.effortLabel].filter(Boolean);
-  const modeLabel = str(vm.approvalModeLabel);
-  const cfgLabel = showMachine ? t("schedule.computer_and_model") : t("schedule.model_and_permissions");
+/** The project a task runs in, and the CLI that runs it. */
+function WhereRows({ vm, onOpenProject, onSelectAgent }: { vm: ScheduleFormViewModel; onOpenProject: () => void; onSelectAgent?: (agent: Agent) => void }) {
   return (
     <>
-      <Field name={t("schedule.project")} value={str(vm.projectName)} onClick={onOpenProject} />
+      <Field name={t("schedule.project")} value={str(vm.projectName)} disabled={!vm.editable} onClick={onOpenProject} />
       {vm.hasProject && (
-        <>
-          <Field name="CLI" value={vm.availableAgents.length > 1 && onSelectAgent
-            ? <Segmented label="CLI" value={String(vm.agent)} onChange={(v) => { onSelectAgent(Number(v) as Agent); }} options={vm.availableAgents.map((a) => ({ value: String(a.agent), label: a.displayName }))} />
-            : vm.agentName} />
-          <Field
-            name={cfgLabel}
-            onClick={onOpenConfig}
-            value={
-              <span className="sched-cfg-val">
-                {segs.map((s, i) => (
-                  <span key={i}>{i > 0 ? " · " : ""}<span className="sched-cfg-seg">{s}</span></span>
-                ))}
-                {modeLabel && (
-                  <span>
-                    {segs.length > 0 ? " · " : ""}
-                    <span className={vm.approvalModeIsDanger ? "sched-cfg-seg red" : "sched-cfg-seg"}>{modeLabel}</span>
-                  </span>
-                )}
-              </span>
-            }
-          />
-        </>
+        <Field name="CLI" value={vm.availableAgents.length > 1 && onSelectAgent
+          ? <Segmented label="CLI" value={String(vm.agent)} onChange={(v) => onSelectAgent(Number(v) as Agent)} options={vm.availableAgents.map((a) => ({ value: String(a.agent), label: a.displayName, disabled: !vm.editable }))} />
+          : vm.agentName} />
       )}
     </>
   );
 }
 
-function ScheduleTargetEditorSheet({ host, vm, onClose }: { host: CoreHost; vm: ScheduleFormViewModel; onClose: () => void }) {
-  const [sub, setSub] = useState<"" | "project" | "config">(vm.mode === ScheduleFormMode.EDIT_MODE ? "config" : "");
-  const [confirmFull, setConfirmFull] = useState(false);
-  const busy = !!vm.mutation?.busy;
-  const submit = () => (vm.requiresFullAccessConfirm ? setConfirmFull(true) : host.scheduleFormSubmit(vm.formKey, false));
-  const retryMut = () => host.scheduleRetryMutation(vm.machineId, vm.taskId, vm.formKey);
-  const abandonMut = () => host.scheduleAbandonMutation(vm.machineId, vm.taskId, vm.formKey);
-  const onCancelFull = () => setConfirmFull(false);
-  const onConfirmFull = () => { setConfirmFull(false); host.scheduleFormSubmit(vm.formKey, true); };
+/** Which of a task's settings a sheet is about: the permissions, the model, where it runs, or a computer and all that depends on it. */
+export type ScheduleConfigFocus = "mode" | "model" | "target" | "all";
 
-  if (sub === "project") return <ScheduleProjectSheet host={host} vm={vm} onPickProject={(key, mid) => host.scheduleFormSelectProject(vm.formKey, key, mid)} onClose={() => setSub("")} />;
-  if (sub === "config") {
+/** Where the form is what gets saved the sheet only closes; where a task that exists is changed (`saves`) it asks for 保存. */
+function ScheduleConfigSheet({ host, vm, focus, saves = false, onClose }: { host: CoreHost; vm: ScheduleFormViewModel; focus: ScheduleConfigFocus; saves?: boolean; onClose: () => void }) {
+  const [picking, setPicking] = useState(false), [confirmFull, setConfirmFull] = useState(false), [all, setAll] = useState(false);
+  const [role, setRole] = useState<OrchestratorRole | undefined>();
+  const busy = !!vm.mutation?.busy, enabled = vm.editable && !busy && !vm.mutation?.frozen;
+  const panel = vm.modelPanel, panelEnabled = enabled && !!panel?.panelEnabled, orch = panel?.orchestrator;
+  const select = (patch: ModelSelectionPatch & { mode?: ApprovalMode }) => host.scheduleFormSelectModel(vm.formKey, patch);
+  const submit = (fullAccess: boolean) => host.scheduleFormSubmit(vm.formKey, fullAccess);
+  const close = () => { if (!busy) onClose(); };
+  if (picking) return <ScheduleProjectSheet host={host} vm={vm} onBack={() => setPicking(false)} onClose={() => setPicking(false)} />;
+  if (role && orch?.mode === OrchestratorPanelMode.DUAL_ROLE) {
     return (
-      <>
-        <ScheduleConfigSheet vm={vm} focusMode={vm.mode === ScheduleFormMode.EDIT_MODE}
-          onSelectModel={(patch) => host.scheduleFormSelectModel(vm.formKey, patch)}
-          onRetryModels={() => host.scheduleFormRetryModels(vm.formKey)}
-          onRetryMutation={retryMut} onAbandonMutation={abandonMut}
-          onDone={vm.mode === ScheduleFormMode.EDIT_MODE ? submit : undefined}
-          onClose={() => (vm.mode === ScheduleFormMode.EDIT_MODE ? onClose() : setSub(""))} />
-        {confirmFull && <FullAccessAlert vm={vm} onCancel={onCancelFull} onConfirm={onConfirmFull} />}
-      </>
+      <Sheet onClose={close} dirty={saves && vm.hasUnsavedChanges} title="Orchestrator" back={() => setRole(undefined)}>
+        <OrchestratorRoleEditor inSheet orch={orch} role={role} onRoleChange={setRole} enabled={panelEnabled} onSelect={select} />
+      </Sheet>
     );
   }
+  const models = panel?.models ?? [], shown = all ? models : models.filter((x) => !x.hiddenWhenFolded);
+  const state = panel?.panelState, modelsErr = renderText(panel?.modelsError);
+  const note = renderText(orch ? orch.fixedNote : panel?.effortNote);
+  const retry = modelsErr && <Banner kind="err" action={t("common.retry")} onAction={() => host.scheduleFormRetryModels(vm.formKey)}>{modelsErr}</Banner>;
+  const efforts = orch ? [] : panel?.effortChoices ?? [];
   return (
-    <Sheet onClose={() => !busy && onClose()} dirty={vm.hasUnsavedChanges} title={t("schedule.run_in")} action={{ label: renderText(vm.submitLabel), disabled: !vm.canSubmit, onClick: submit }}>
-      <ScheduleMutationBanner mutation={vm.mutation} onRetry={retryMut} onAbandon={abandonMut} />
-      <div className="grp">
-        <TargetFields vm={vm} onOpenProject={() => setSub("project")} onSelectAgent={(a) => host.scheduleFormSelectAgent(vm.formKey, a)} onOpenConfig={() => setSub("config")} />
-      </div>
-      <p className="hint">{t("schedule.only_changes_this_task_it_still_runs_on_the")}</p>
-      {confirmFull && <FullAccessAlert vm={vm} onCancel={onCancelFull} onConfirm={onConfirmFull} />}
+    <Sheet onClose={close} dirty={saves && vm.hasUnsavedChanges}
+      title={focus === "mode" ? t("new_session.permissions") : focus === "target" ? t("schedule.run_in") : focus === "all" ? t("schedule.computer_and_model") : t("models.title")}
+      action={saves
+        ? { label: renderText(vm.submitLabel), disabled: !vm.canSubmit, onClick: () => (vm.requiresFullAccessConfirm ? setConfirmFull(true) : submit(false)) }
+        : { label: t("common.done"), onClick: onClose }}>
+      {saves && (
+        <ScheduleMutationBanner mutation={vm.mutation} onRetry={() => host.scheduleRetryMutation(vm.machineId, vm.taskId, vm.formKey)} onAbandon={() => host.scheduleAbandonMutation(vm.machineId, vm.taskId, vm.formKey)} />
+      )}
+      {focus === "target" && <div className="grp"><WhereRows vm={vm} onOpenProject={() => setPicking(true)} onSelectAgent={(a) => host.scheduleFormSelectAgent(vm.formKey, a)} /></div>}
+      {focus === "all" && !vm.lockMachine && vm.machineSelectable && vm.machineChoices.length > 1 && (
+        <>
+          <div className="fl">{t("common.machine")}</div>
+          <div className="list">
+            {vm.machineChoices.map((x) => (
+              <ChoiceRow key={x.machineId} label={x.name} sub={renderText(x.note)} selected={x.selected} disabled={!enabled || !x.supported} onClick={() => host.scheduleFormSelectMachine(vm.formKey, x.machineId)} />
+            ))}
+          </div>
+        </>
+      )}
+      {focus === "mode" && (
+        <div className="list">
+          {vm.modeChoices.map((x) => (
+            <ChoiceRow key={x.mode} label={renderText(x.label)} sub={x.enabled ? "" : renderText(x.disabledReason)} selected={x.selected} disabled={!enabled || !x.enabled} danger={x.isDanger} onClick={() => select({ mode: x.mode })} />
+          ))}
+        </div>
+      )}
+      {focus !== "mode" && state === NewSessionModelPanelState.ERROR && retry}
+      {focus !== "mode" && state === NewSessionModelPanelState.LOADING && <LoadingRow text={renderText(panel?.loadingText)} />}
+      {focus !== "mode" && panel && state !== NewSessionModelPanelState.ERROR && state !== NewSessionModelPanelState.LOADING && (
+        <>
+          {orch && <OrchestratorControls orch={orch} enabled={panelEnabled} onOpenRole={setRole} onSelectModel={select} />}
+          {efforts.length > 0 && (
+            <>
+              <div className="fl">{renderText(panel.effortTitle)}</div>
+              <Segmented className="full even" label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => select({ effort })} options={efforts.map((v) => ({ value: v, label: v, disabled: !panelEnabled }))} />
+            </>
+          )}
+          {/* The sheet's own title is 模型: the list says it again only to stand apart from what is over it. */}
+          {(focus !== "model" || orch || efforts.length > 0) && <div className="fl">{t("models.title")}</div>}
+          <div className="list">
+            <ChoiceRow label={renderText(panel.defaultModelLabel)} selected={panel.defaultModelChecked} disabled={!panelEnabled} onClick={() => select({ model: "" })} />
+            {shown.map((x) => <ChoiceRow key={x.slug} label={x.displayName || x.slug} hint={x.trailingHint} selected={x.checked} disabled={!panelEnabled} onClick={() => select({ model: x.slug })} />)}
+            {shown.length < models.length && <button className="mi link-row" onClick={() => setAll(true)}><div className="mt">{t("models.all")}</div><ChevronDown className="chev" /></button>}
+          </div>
+          {note && <p className="hint">{note}</p>}
+          {retry}
+        </>
+      )}
+      {confirmFull && <FullAccessAlert vm={vm} onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); submit(true); }} />}
     </Sheet>
   );
 }
@@ -1212,34 +1077,27 @@ function ScheduleTargetEditorSheet({ host, vm, onClose }: { host: CoreHost; vm: 
 // --- Detail View ---
 
 function TaskNameDialog({ vm, onSetTitle, onSave, onClose }: { vm: ScheduleFormViewModel; onSetTitle: (title: string) => void; onSave: () => void; onClose: () => void }) {
-  const input = useRef<HTMLInputElement>(null), root = useRef<HTMLDivElement>(null);
-  const busy = !!vm.mutation?.busy, errText = renderText(vm.mutation?.error);
-  useEscape(() => !busy && onClose());
-  useOverlayExit(root);
-  useDialogFocus(root);
-  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
+  const why = renderText(vm.mutation?.error);
   return (
-    <OverlayPortal>
-      <div className="overlay" ref={root}>
-        <div className="dim" onClick={() => !busy && onClose()} />
-        <form className="dialog rename" role="dialog" aria-modal="true" aria-label={t("schedule.rename_task")}
-          onSubmit={(e) => { e.preventDefault(); if (vm.canSubmit) onSave(); }}>
-          <h5>{t("schedule.rename_task")}</h5>
-          <input ref={input} className="field" aria-label={t("schedule.task_name")} placeholder={t("schedule.leave_blank_to_use_the_message_s_first_sentence")}
-            enterKeyHint="done" readOnly={!vm.editable} value={vm.title} onChange={(e) => onSetTitle(e.target.value)} />
-          {errText ? <p className="red">{t("settings.save_error", { reason: errText })}</p> : <p>{t("schedule.saving_blank_uses_the_message_s_first_sentence")}</p>}
-          <div className="btns">
-            <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-            <button type="submit" className="btn pri" disabled={!vm.canSubmit}>{renderText(vm.submitLabel)}</button>
-          </div>
-        </form>
-      </div>
-    </OverlayPortal>
+    <InputDialog
+      title={t("schedule.rename_task")}
+      label={t("schedule.task_name")}
+      value={vm.title}
+      note={t("schedule.saving_blank_uses_the_message_s_first_sentence")}
+      error={why && t("settings.save_error", { reason: why })}
+      busy={!!vm.mutation?.busy}
+      editable={vm.editable}
+      canSave={vm.canSubmit}
+      save={renderText(vm.submitLabel)}
+      onChange={onSetTitle}
+      onSave={onSave}
+      onClose={onClose}
+    />
   );
 }
 
-export function ScheduleResultCard({ card, onOpenSession, onShowLatestResult }: {
-  card: ScheduleResultCardView; onOpenSession: (sessionId: string, runId: string, firstSeq: bigint) => void; onShowLatestResult: () => void;
+export function ScheduleResultCard({ card, onOpenSession }: {
+  card: ScheduleResultCardView; onOpenSession: (sessionId: string, runId: string, firstSeq: bigint) => void;
 }) {
   const [expanded, setExpanded] = useState(false), [long, setLong] = useState(false), body = useRef<HTMLDivElement>(null);
   const fallback = !card.markdownBody ? renderText(card.fallbackReasonText) : "";
@@ -1269,28 +1127,25 @@ export function ScheduleResultCard({ card, onOpenSession, onShowLatestResult }: 
   }, [text, expanded]);
 
   return (
-    <>
-      <section className="schedule-result">
-        <div className="schedule-result-head">
-          {card.unreadOnEntry && unreadDot(t("schedule.unread_on_entry"))}
-          <span>{renderText(card.timeText)}</span>
-          {card.showConversationAction && (
-            <button onClick={() => onOpenSession(card.sessionId, card.runId, card.firstSeq)}>{t("schedule.conversation")}<ChevronRight /></button>
-          )}
-        </div>
-        {card.resultTitle && <h4>{card.resultTitle}</h4>}
-        {text && (
-          <>
-            <div className="ai" ref={body}>
-              {!card.markdownBody ? <p className="preline">{fallback}</p> : <Markdown doc={card.markdownDocument} text={card.markdownBody} />}
-            </div>
-            {long && !expanded && <button className="schedule-expand" onClick={() => setExpanded(true)}>{t("markdown.expand")}<ChevronDown /></button>}
-          </>
+    <section className="schedule-result">
+      <div className="schedule-result-head">
+        {card.unreadOnEntry && unreadDot(t("schedule.unread_on_entry"))}
+        <span>{renderText(card.timeText)}</span>
+        {card.showConversationAction && (
+          <button onClick={() => onOpenSession(card.sessionId, card.runId, card.firstSeq)}>{t("schedule.conversation")}<ChevronRight /></button>
         )}
-        {!text && card.resultLoading && <LoaderCircle className="spin" />}
-      </section>
-      {card.hasNewerResult && <button className="schedule-more" onClick={onShowLatestResult}>{t("home.ios_new_results")}</button>}
-    </>
+      </div>
+      {card.resultTitle && <h4>{card.resultTitle}</h4>}
+      {text && (
+        <>
+          <div className="ai" ref={body}>
+            {!card.markdownBody ? <p className="preline">{fallback}</p> : <Markdown doc={card.markdownDocument} text={card.markdownBody} />}
+          </div>
+          {long && !expanded && <button className="schedule-expand" onClick={() => setExpanded(true)}>{t("markdown.expand")}<ChevronDown /></button>}
+        </>
+      )}
+      {!text && card.resultLoading && <LoadingRow text={t("projects.reading_directory")} />}
+    </section>
   );
 }
 
@@ -1343,7 +1198,6 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
   const attnMsgStr = str(vm.attention?.message);
   const attnActStr = str(vm.attention?.primaryActionLabel);
   const activeStatusStr = str(vm.activeRun?.statusText);
-  const emptyHistoryStr = str(vm.emptyHistoryText) || t("schedule.has_not_run_yet");
   const earlierCountStr = str(vm.earlierCountText);
   const viewAllStr = str(vm.viewAllText);
   const timingValStr = str(vm.timingText);
@@ -1358,14 +1212,12 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
   const canEditDef = !!vm.actions?.canEditDefinition;
   const canRename = !!vm.actions?.canRename;
   const canToggleNotify = !!vm.actions?.canToggleNotify;
-  const showEmptyHistory = vm.emptyHistory || (!vm.activeRun?.hasActive && vm.earlierGroups.length === 0);
   const showEnableCli = !!vm.attention?.showEnableCliAction && !!actions.onOpenMachineSettings;
   const showRecover = !!vm.attention?.showPrimaryAction;
   const stoppedLeadStr = vm.stopped ? str(vm.stoppedLead) : "";
   const subtitleRestStr = stoppedLeadStr ? str(vm.detailSubtitleRest) : headerSub;
   const runNowItem = vm.actions?.menuItems.find((m) => m.kind === ScheduleMenuItemKind.RUN_NOW);
   const runNowLabelStr = str(runNowItem?.label);
-  const latestResultHeading = str(vm.latestResultTitle) || t("schedule.latest_result");
   const repeatBadge = vm.repeats ? <i className="sched-rep inline" role="img" aria-label={t("schedule.repeats")}><Repeat /></i> : null;
   const moreCls = menuOpen ? "more open" : "more";
 
@@ -1400,10 +1252,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
       <div className="body schedule-body schedule-detail-body">
         <div className="schedule-detail-content">
           <div className="sd-head">
-            <div className="sd-head-row">
-              <h3>{vm.title}</h3>
-              {vm.repeats && <i className="sched-rep" role="img" aria-label={t("schedule.repeats")}><Repeat /></i>}
-            </div>
+            <h3>{vm.title}{repeatBadge}</h3>
             {(stoppedLeadStr || subtitleRestStr) && (
               <div className="sd-sub">
                 {stoppedLeadStr && <span className="warn-txt">{stoppedLeadStr}</span>}
@@ -1412,8 +1261,8 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
               </div>
             )}
           </div>
-          {vm.readOnly && readOnlyStr && <Banner>{readOnlyStr}</Banner>}
           {machineErr && <Banner kind="err" action={vm.canRetryMachineList ? t("common.retry") : undefined} onAction={actions.onRetryMachine}>{machineErr}</Banner>}
+          {vm.readOnly && readOnlyStr && <Banner>{readOnlyStr}</Banner>}
           <ScheduleMutationBanner mutation={vm.mutation} onRetry={actions.onRetryMutation} onAbandon={actions.onAbandonMutation} />
           {vm.attention?.show && (
             <div className="schedule-attention" role="status">
@@ -1425,14 +1274,14 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
               </span>
               {(showEnableCli || showRecover) && (
                 <div className="schedule-attention-acts">
-                  {showEnableCli && (
-                    <button type="button" className="link" onClick={() => actions.onOpenMachineSettings!(vm.attention?.disabledAgent || undefined)}>
-                      {t("schedule.enable_cli")}
-                    </button>
-                  )}
                   {showRecover && (
                     <button type="button" className="btn pri sm schedule-recover-btn" disabled={!vm.attention.primaryActionEnabled} onClick={() => actions.onOperate(ScheduleOperationKind.RECOVER)}>
                       {attnActStr}
+                    </button>
+                  )}
+                  {showEnableCli && (
+                    <button type="button" className={showRecover ? "link" : "btn pri sm schedule-recover-btn"} onClick={() => actions.onOpenMachineSettings!(vm.attention?.disabledAgent || undefined)}>
+                      {t("schedule.enable_cli")}
                     </button>
                   )}
                 </div>
@@ -1442,7 +1291,8 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
           {vm.activeRun?.hasActive && (
             <div className="schedule-result schedule-running">
               <div className="schedule-result-head">
-                <span><LoaderCircle className="spin" />{activeStatusStr}</span>
+                {vm.activeRun.waiting ? <i className="tab-dot wait" aria-hidden="true" /> : <LoaderCircle className="spin" />}
+                <span>{activeStatusStr}</span>
                 {vm.activeRun.canOpenSession && vm.activeRun.sessionId && (
                   <button onClick={() => actions.onOpenSession(vm.activeRun!.sessionId, vm.activeRun!.runId, vm.activeRun!.firstSeq)}>{t("schedule.conversation")}<ChevronRight /></button>
                 )}
@@ -1451,18 +1301,19 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
           )}
           {vm.resultCard?.hasResult && (
             <>
-              <div className="label"><span>{latestResultHeading}</span></div>
-              <ScheduleResultCard card={vm.resultCard} onOpenSession={actions.onOpenSession} onShowLatestResult={actions.onShowLatestResult} />
+              <div className="label">
+                <span>{str(vm.latestResultTitle)}</span>
+                {vm.resultCard.hasNewerResult && <button type="button" className="sec-act" onClick={actions.onShowLatestResult}>{t("home.new_results")}</button>}
+              </div>
+              <ScheduleResultCard card={vm.resultCard} onOpenSession={actions.onOpenSession} />
             </>
           )}
-          {!vm.resultCard?.hasResult && showEmptyHistory && (
-            <div className="schedule-empty-run"><Clock /><span>{emptyHistoryStr}</span></div>
-          )}
 
-          {Boolean(vm.earlierGroups.length) && (
+          {(vm.earlierGroups.length > 0 || vm.emptyHistory) && (
             <section className="schedule-history">
-              <div className="label">{t("schedule.earlier")}<span>{earlierCountStr}</span></div>
+              <div className="label"><span>{str(vm.earlierTitle)}</span><span>{earlierCountStr}</span></div>
               <div className="schedule-runs">
+                {vm.emptyHistory && <p className="schedule-none">{str(vm.emptyHistoryText)}</p>}
                 {vm.earlierGroups.map((g) => {
                   if (g.foldedQuiet && !g.expanded) {
                     const foldedTitleStr = str(g.foldedTitle);
@@ -1500,22 +1351,20 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
             <button type="button" className="link sec-act" disabled={!canEditDef} onClick={() => { actions.onOpenEdit(ScheduleFormMode.EDIT_MESSAGE); }}>{t("tools.android_edit")}</button>
           </div>
           <div className="grp schedule-prompt-card">
-            <ScheduleText text={vm.message} key={vm.message} lines={5} slack={2} />
+            <ScheduleText text={vm.message} key={vm.message} />
           </div>
 
           <div className="label"><span>{t("common.settings")}</span></div>
           <section className="grp schedule-spec">
-            <div className="schedule-spec-rows">
-              <Field name={t("schedule.when")} value={timingValStr} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TIMING)} />
-              {vm.hasLimits && <Field name={t("session.end")} value={limitsValStr} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TIMING)} />}
-              <Field name={targetLblStr} value={targetValStr}
-                disabled={vm.targetType === ScheduleTargetType.NEW_SESSION ? !canEditDef : !vm.canOpenTargetSession}
-                onClick={() => (vm.targetType === ScheduleTargetType.NEW_SESSION ? actions.onOpenEdit(ScheduleFormMode.EDIT_TARGET) : vm.canOpenTargetSession && actions.onOpenSession(vm.targetSessionId))} />
-              <Field name={t("new_session.permissions")} value={<span className={vm.permissionsIsDanger ? "red" : ""}>{permValStr}</span>}
-                disabled={!vm.canEditPermissions} onClick={vm.canEditPermissions ? () => actions.onOpenEdit(ScheduleFormMode.EDIT_MODE) : undefined} />
-              <Field name={t("schedule.notify_on_completion")} value={<Switch on={vm.notifyOnFinish} disabled={!canToggleNotify} onChange={actions.onSetNotify} label={t("schedule.notify_on_completion")} />} />
-              <Field name={t("schedule.task_name")} value={<span className="task-title">{vm.taskName}</span>} disabled={!canRename} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_RENAME)} />
-            </div>
+            <Field name={t("schedule.when")} value={timingValStr} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TIMING)} />
+            <Field name={t("schedule.notify_on_completion")} value={<Switch on={vm.notifyOnFinish} disabled={!canToggleNotify} onChange={actions.onSetNotify} label={t("schedule.notify_on_completion")} />} />
+            {vm.hasLimits && <Field name={t("session.end")} value={limitsValStr} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TIMING)} />}
+            <Field name={targetLblStr} value={targetValStr}
+              disabled={vm.targetType === ScheduleTargetType.NEW_SESSION ? !canEditDef : !vm.canOpenTargetSession}
+              onClick={() => (vm.targetType === ScheduleTargetType.NEW_SESSION ? actions.onOpenEdit(ScheduleFormMode.EDIT_TARGET) : vm.canOpenTargetSession && actions.onOpenSession(vm.targetSessionId))} />
+            <Field name={t("new_session.permissions")} value={<span className={vm.permissionsIsDanger ? "red" : ""}>{permValStr}</span>}
+              disabled={!vm.canEditPermissions} onClick={vm.canEditPermissions ? () => actions.onOpenEdit(ScheduleFormMode.EDIT_MODE) : undefined} />
+            <Field name={t("schedule.task_name")} value={<span className="task-title">{vm.taskName}</span>} disabled={!canRename} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_RENAME)} />
           </section>
 
           {creationFootStr && (
@@ -1528,7 +1377,6 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
               ) : creationFootStr}
             </p>
           )}
-          {!vm.machineOnline && !vm.readOnly && readOnlyStr && <p className="foot">{readOnlyStr}</p>}
           {takeover?.hasTakeover && (
             <p className="foot">{takeover.sessionId ? <button className="link" onClick={() => actions.onOpenSession(takeover.sessionId)}>{takeoverStr}</button> : takeoverStr}</p>
           )}
@@ -1597,7 +1445,9 @@ export function ScheduleDetail({ remote, machineId, id, go, onBack }: { remote: 
         />
       )}
       {editMode === ScheduleFormMode.EDIT_TIMING && editForm.open && <TimingSheetForm host={host} form={editForm} onClose={closeEdit} />}
-      {(editMode === ScheduleFormMode.EDIT_TARGET || editMode === ScheduleFormMode.EDIT_MODE) && editForm.open && <ScheduleTargetEditorSheet host={host} vm={editForm} onClose={closeEdit} />}
+      {(editMode === ScheduleFormMode.EDIT_TARGET || editMode === ScheduleFormMode.EDIT_MODE) && editForm.open && (
+        <ScheduleConfigSheet host={host} vm={editForm} focus={editMode === ScheduleFormMode.EDIT_MODE ? "mode" : "target"} saves onClose={closeEdit} />
+      )}
     </>
   );
 }
@@ -1611,17 +1461,17 @@ export interface ScheduleFormActions {
   onOpenTiming(): void;
   onOpenProjectPicker?(): void;
   onSelectAgent?(agent: Agent): void;
-  onOpenConfig?(): void;
+  onOpenConfig?(focus: ScheduleConfigFocus): void;
   onSubmit(allowFullAccess?: boolean): void;
   onRetryMutation(): void;
   onAbandonMutation(): void;
 }
 
-export function ScheduleFormView({ vm, sessionScoped = false, actions, children }: {
-  vm: ScheduleFormViewModel; sessionScoped?: boolean; actions: ScheduleFormActions;
-  children?: (parts: { rows: ReactNode; notes: ReactNode; button: ReactNode }) => ReactNode;
+/** What a new task does, when, and where: a page of its own, or a sheet over the conversation its messages go to. */
+export function ScheduleFormView({ vm, sessionScoped = false, actions, onClose = () => {} }: {
+  vm: ScheduleFormViewModel; sessionScoped?: boolean; actions: ScheduleFormActions; onClose?: () => void;
 }) {
-  const [confirmFull, setConfirmFull] = useState(false);
+  const [confirmFull, setConfirmFull] = useState(false), [discard, setDiscard] = useState(false);
   const titleHint = renderText(vm.titlePlaceholder);
   const submit = () => {
     if (vm.requiresFullAccessConfirm) { setConfirmFull(true); }
@@ -1629,57 +1479,78 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
   };
   const timingSumStr = str(vm.timingSummary);
   const msgErrStr = str(vm.messageError);
-  const rows = (
+  const manyMachines = vm.machineChoices.length > 1;
+  const model = [str(vm.modelLabel), vm.orchestratorSummary || vm.effortLabel].filter(Boolean).join(" · ");
+  const openConfig = actions.onOpenConfig;
+  const said = vm.notices.filter((n) => n.severity === ScheduleFormNoticeSeverity.INFO);
+  // A page names its groups; the sheet in a conversation has few enough rows to go without.
+  const group = (title: string) => !sessionScoped && <div className="label"><span>{title}</span></div>;
+  const body = (
     <>
-      <label className="field schedule-prompt">
-        <small>{sessionScoped ? t("composer.message") : t("schedule.what_should_the_agent_do")}</small>
-        <ScheduleTextarea aria-label={t("schedule.what_should_the_agent_do")} placeholder={t("schedule.describe_the_scheduled_work_and_ask_the_agent_to")}
-          value={vm.message} onChange={(e) => actions.onSetMessage(e.target.value)} />
-      </label>
-      {vm.messageTooLong && <p className="gf red">{msgErrStr || t("schedule.too_long_maximum_32_kb")}</p>}
-      <label className="field schedule-name" data-name-hint={titleHint}>
-        <small>{t("schedule.task_name")}</small>
-        <input aria-label={t("schedule.task_name")} placeholder={titleHint} value={vm.title} onChange={(e) => actions.onSetTitle(e.target.value)} />
-      </label>
-      <div className="grp">
-        <Field name={t("schedule.when")} value={timingSumStr} onClick={actions.onOpenTiming} />
-        {!sessionScoped && actions.onOpenProjectPicker && actions.onOpenConfig && (
-          <TargetFields vm={vm} showMachine={vm.machineChoices.length > 1 || vm.machineSelectable}
-            onOpenProject={actions.onOpenProjectPicker} onSelectAgent={actions.onSelectAgent} onOpenConfig={actions.onOpenConfig} />
-        )}
-        <Field name={t("schedule.notify_on_completion")} value={<Switch on={vm.notifyOnFinish} onChange={actions.onSetNotify} label={t("schedule.notify_on_completion")} />} />
-      </div>
-    </>
-  );
-  const notes = (
-    <>
-      {vm.notices.map((n, i) =>
-        n.kind === ScheduleFormNoticeKind.TARGET_INFO_HINT ? (
-          <p className="gf" key={i}>{renderText(n.text)}{!vm.notifyOnFinish && <><br />{t("schedule.notify_on_completion_by_default_when_off_only_the")}</>}</p>
-        ) : n.kind === ScheduleFormNoticeKind.MODE_REQUIRED ? (
-          <p className="gf" key={i}>{renderText(n.text)}</p>
-        ) : (
-          <Banner key={i} kind={noticeKind(n.severity)}>{renderText(n.text)}</Banner>
-        ),
-      )}
       <ScheduleMutationBanner mutation={vm.mutation} onRetry={actions.onRetryMutation} onAbandon={actions.onAbandonMutation} />
+      {vm.notices.filter((n) => !said.includes(n)).map((n, i) => <Banner key={i} kind={noticeKind(n.severity)}>{renderText(n.text)}</Banner>)}
+      {group(t("schedule.what_should_the_agent_do"))}
+      <div className="grp schedule-what">
+        <ScheduleTextarea aria-label={t("schedule.what_should_the_agent_do")} placeholder={t("schedule.prompt_example")}
+          value={vm.message} onChange={(e) => actions.onSetMessage(e.target.value)} />
+        <label className="row schedule-name" data-name-hint={titleHint}>
+          <span>{t("schedule.task_name")}</span>
+          <input placeholder={titleHint} value={vm.title} onChange={(e) => actions.onSetTitle(e.target.value)} />
+        </label>
+      </div>
+      {vm.messageTooLong && <p className="gf red">{msgErrStr || t("schedule.too_long_maximum_32_kb")}</p>}
+      {group(t("schedule.time_and_notification"))}
+      <div className="grp">
+        <Field name={t("schedule.when")} value={timingSumStr} disabled={!vm.editable} onClick={actions.onOpenTiming} />
+        <Field name={t("schedule.notify_on_completion")} value={<Switch on={vm.notifyOnFinish} disabled={!vm.editable} onChange={actions.onSetNotify} label={t("schedule.notify_on_completion")} />} />
+      </div>
+      {!sessionScoped && actions.onOpenProjectPicker && openConfig && (
+        <>
+          {group(t("schedule.how_it_runs"))}
+          <div className="grp">
+            <WhereRows vm={vm} onOpenProject={actions.onOpenProjectPicker} onSelectAgent={actions.onSelectAgent} />
+            {vm.hasProject && (
+              <>
+                <Field name={t("new_session.permissions")} value={<span className={vm.approvalModeIsDanger ? "red" : ""}>{str(vm.approvalModeLabel)}</span>}
+                  disabled={!vm.editable} onClick={() => openConfig("mode")} />
+                <Field name={manyMachines ? t("schedule.computer_and_model") : t("models.title")} disabled={!vm.editable} onClick={() => openConfig(manyMachines ? "all" : "model")}
+                  value={manyMachines ? <span className="one-line-or-two"><span>{vm.machineName}</span><span>{model}</span></span> : model} />
+              </>
+            )}
+          </div>
+        </>
+      )}
+      {said.length > 0 && <div className="gf">{said.map((n, i) => <p key={i}>{renderText(n.text)}</p>)}</div>}
       {confirmFull && <FullAccessAlert vm={vm} onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); actions.onSubmit(true); }} />}
     </>
   );
-  const button = (
-    <button className={"btn pri" + (sessionScoped ? "" : " sm")} disabled={!vm.canSubmit} onClick={submit}>
-      {renderText(vm.submitLabel)}
-    </button>
+  if (sessionScoped) {
+    return (
+      <Sheet onClose={onClose} dirty={vm.hasUnsavedChanges} title={t("schedule.schedule_messages_to_this_conversation")}
+        action={{ label: renderText(vm.submitLabel), disabled: !vm.canSubmit, onClick: submit }}>
+        <div className="schedule-body">{body}</div>
+      </Sheet>
+    );
+  }
+  return (
+    <div className="page rise schedules-page schedule-create">
+      <header className="nt-hd">
+        <button className="fbtn" aria-label={t("common.close")} onClick={() => (vm.hasUnsavedChanges ? setDiscard(true) : onClose())}><X /></button>
+        <b>{t("home.new_schedule")}</b>
+        <button className="btn pri sm" disabled={!vm.canSubmit} onClick={submit}>{renderText(vm.submitLabel)}</button>
+      </header>
+      <div className="body schedule-body">{body}</div>
+      {discard && <DiscardAlert onCancel={() => setDiscard(false)} onOk={onClose} />}
+    </div>
   );
-  return children ? <>{children({ rows, notes, button })}</> : <>{rows}{notes}{button}</>;
 }
 
 export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remote; go: Go; onBack: () => void; sessionId?: string }) {
   const host = useCoreHost(remote, go);
   const [formKey, setFormKey] = useState("");
   const vm = useScheduleFormView(host, formKey);
-  const [timingOpen, setTimingOpen] = useState(false), [choosingProject, setChoosingProject] = useState(false), [configOpen, setConfigOpen] = useState(false);
-  const sessionScoped = !!sessionId;
+  const [timingOpen, setTimingOpen] = useState(false), [choosingProject, setChoosingProject] = useState(false);
+  const [config, setConfig] = useState<ScheduleConfigFocus | undefined>();
 
   useEffect(() => {
     setFormKey(host.scheduleFormOpen(sessionId ? ScheduleFormMode.CREATE_FOR_SESSION : ScheduleFormMode.CREATE_NEW, { sessionId }));
@@ -1697,35 +1568,18 @@ export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remo
     onOpenTiming: () => setTimingOpen(true),
     onOpenProjectPicker: () => setChoosingProject(true),
     onSelectAgent: (a) => host.scheduleFormSelectAgent(vm.formKey, a),
-    onOpenConfig: () => setConfigOpen(true),
+    onOpenConfig: setConfig,
     onSubmit: (allowFull = false) => host.scheduleFormSubmit(vm.formKey, allowFull),
     onRetryMutation: () => host.scheduleRetryMutation(vm.machineId, "", vm.formKey),
     onAbandonMutation: () => host.scheduleAbandonMutation(vm.machineId, "", vm.formKey),
   };
   return (
-    <ScheduleFormView vm={vm} sessionScoped={sessionScoped} actions={actions}>
-      {({ rows, notes, button }) => (
-        <>
-          {sessionScoped ? (
-            <div className="schedule-session-form">
-              <div className="sheet-head"><span className="side-act" /><b>{t("schedule.schedule_messages_to_this_conversation")}</b><button className="side-act" onClick={onBack}>{t("common.cancel")}</button></div>
-              <div className="schedule-body">{rows}{notes}<div className="schedule-create-foot">{button}</div></div>
-            </div>
-          ) : (
-            <div className="page rise schedules-page schedule-create">
-              <header className="nt-hd"><button className="fbtn" aria-label={t("common.close")} onClick={onBack}><X /></button><b>{t("home.new_schedule")}</b>{button}</header>
-              <div className="body schedule-body">{rows}{notes}</div>
-            </div>
-          )}
-          {timingOpen && <TimingSheetForm host={host} form={vm} onApplied={() => setTimingOpen(false)} onClose={() => { host.scheduleFormUpdateTiming({ formKey: vm.formKey, resetDraft: true }); setTimingOpen(false); }} />}
-          {choosingProject && <ScheduleProjectSheet host={host} vm={vm} onPickProject={(k, m) => host.scheduleFormSelectProject(vm.formKey, k, m)} onClose={() => setChoosingProject(false)} />}
-          {configOpen && (
-            <ScheduleConfigSheet vm={vm} onSelectMachine={(m) => host.scheduleFormSelectMachine(vm.formKey, m)}
-              onSelectModel={(patch) => host.scheduleFormSelectModel(vm.formKey, patch)} onRetryModels={() => host.scheduleFormRetryModels(vm.formKey)} onClose={() => setConfigOpen(false)} />
-          )}
-        </>
-      )}
-    </ScheduleFormView>
+    <>
+      <ScheduleFormView vm={vm} sessionScoped={!!sessionId} actions={actions} onClose={onBack} />
+      {timingOpen && <TimingSheetForm host={host} form={vm} onApplied={() => setTimingOpen(false)} onClose={() => { host.scheduleFormUpdateTiming({ formKey: vm.formKey, resetDraft: true }); setTimingOpen(false); }} />}
+      {choosingProject && <ScheduleProjectSheet host={host} vm={vm} onClose={() => setChoosingProject(false)} />}
+      {config && <ScheduleConfigSheet host={host} vm={vm} focus={config} onClose={() => setConfig(undefined)} />}
+    </>
   );
 }
 
@@ -1740,13 +1594,13 @@ export function ScheduleStripView({ vm, onSelectTask }: { vm: ScheduleSessionStr
         <Clock /><span>{renderText(vm.summaryText)}</span><span className="act">{t("schedule.manage")}<ChevronRight /></span>
       </button>
       {choosing && (
-        <Sheet onClose={() => setChoosing(false)} title={t("schedule.this_conversation_s_scheduled_tasks")}>
-          <div className="list schedule-choices">
+        <Sheet onClose={() => setChoosing(false)} title={t("schedule.this_conversation_s_scheduled_tasks")} action={{ label: t("common.cancel"), onClick: () => setChoosing(false) }}>
+          <div className="list">
             {vm.tasks.map((task) => (
-              <button key={`${task.machineId}/${task.taskId}`} className={"sess schedule-line" + (task.hasUnread ? " unread" : "")}
-                onClick={() => { setChoosing(false); onSelectTask(task.machineId, task.taskId); }}>
-                {task.hasUnread && <span className="gut">{unreadDot(t("home.ios_new_results"))}</span>}
-                <span className="sm"><span className="row1"><b>{task.title}</b></span><span className="mc">{[renderText(task.timingText), renderText(task.nextRunText)].filter(Boolean).join(" · ")}</span></span>
+              <button key={`${task.machineId}/${task.taskId}`} className="mi" onClick={() => { setChoosing(false); onSelectTask(task.machineId, task.taskId); }}>
+                <div className="mt">{task.title}<div className="md">{[renderText(task.timingText), renderText(task.nextRunText)].filter(Boolean).join(" · ")}</div></div>
+                {task.hasUnread && unreadDot(t("home.new_results"))}
+                <ChevronRight className="chev" />
               </button>
             ))}
           </div>

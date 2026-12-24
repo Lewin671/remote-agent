@@ -2,16 +2,32 @@ import RACore
 import RAProto
 import SwiftUI
 
-enum ScheduleConfigFocus: Sendable { case project, mode, model, target, all }
+enum ScheduleConfigFocus: Sendable { case mode, model, target, all }
+
+/// 选项目 for the task whose form is open: a sheet of its own, or a step behind the settings that `onBack` returns to.
+struct ScheduleProjectPicker: View {
+    var onBack: (() -> Void)?
+    let onClose: () -> Void
+    @Environment(AccountContext.self) private var context
+    @State private var browsing = false
+
+    var body: some View {
+        let vm = context.core.scheduleForm
+        PickProjectSheet(pickerKey: "schedule-\(vm.formKey)", machine: vm.lockMachine && !vm.machineID.isEmpty ? vm.machineID : nil,
+                         browsing: $browsing, onBack: onBack, onClose: onClose) { target in
+            guard vm.editable, !vm.mutation.busy, !vm.mutation.frozen else { return }
+            context.dispatch { $0.schedules.scheduleFormSelectProject = .with { $0.formKey = vm.formKey; $0.projectKey = target.key; $0.machineID = target.machine ?? "" } }
+            onClose()
+        }
+    }
+}
 
 struct ScheduleConfigSheet: View {
     let focus: ScheduleConfigFocus
     var showSaveButton: Bool = false
     let onClose: () -> Void
     @Environment(AccountContext.self) private var context
-    @State private var browsingNewDir = false
     @State private var pickingProject = false
-    @State private var showAllModels = false
     @State private var orchRole: OrchestratorRole? = nil
     @State private var confirmFullAccess = false
 
@@ -20,8 +36,8 @@ struct ScheduleConfigSheet: View {
 
     var body: some View {
         let enabled = vm.editable && !vm.mutation.busy && !vm.mutation.frozen
-        if focus == .project || pickingProject {
-            projectPicker(enabled: enabled)
+        if pickingProject {
+            ScheduleProjectPicker(onBack: { pickingProject = false }, onClose: { pickingProject = false })
         } else {
             VStack(alignment: .leading, spacing: 0) { config(enabled: enabled) }
                 .confirm(isPresented: $confirmFullAccess, title: vm.fullAccessConfirmTitle.rendered(),
@@ -53,7 +69,7 @@ struct ScheduleConfigSheet: View {
             case .mode: L10n.newSessionPermissions()
             case .target: L10n.scheduleRunIn()
             case .all: L10n.scheduleComputerAndModel()
-            case .project, .model: L10n.modelsTitle()
+            case .model: L10n.modelsTitle()
             }
             if showSaveButton {
                 SheetHead(title, action: vm.submitLabel.rendered(), actionEnabled: vm.canSubmit) {
@@ -69,8 +85,8 @@ struct ScheduleConfigSheet: View {
                 SheetHead(title, action: L10n.commonDone(), onAction: onClose)
             }
             if focus == .target {
-                SheetGroup(inset: 0) {
-                    GRow(L10n.scheduleProject(), value: vm.hasProject_p ? vm.projectName.rendered() : L10n.newSessionIosChooseProject(), chevron: true, enabled: enabled) {
+                SheetGroup {
+                    GRow(L10n.scheduleProject(), value: vm.projectName.rendered(), chevron: true, enabled: enabled) {
                         pickingProject = true
                     }
                     RowSeparator().padding(.horizontal, 16)
@@ -79,23 +95,20 @@ struct ScheduleConfigSheet: View {
                     }
                 }
             }
-            if (focus == .all || focus == .model) && !vm.lockMachine && vm.machineSelectable && vm.machineChoices.count > 1 {
+            if focus == .all && !vm.lockMachine && vm.machineSelectable && vm.machineChoices.count > 1 {
                 FieldLabel(L10n.commonMachine())
                 SheetGroup {
                     ForEach(Array(vm.machineChoices.enumerated()), id: \.element.machineID) { i, m in
-                        let note = m.hasNote ? m.note.rendered() : ""
-                        ListItem(m.name, desc: note.isEmpty ? nil : note, checked: m.selected, enabled: enabled && m.supported, last: i == vm.machineChoices.count - 1) {
+                        ListItem(m.name, desc: m.note.rendered(), checked: m.selected, enabled: enabled && m.supported, last: i == vm.machineChoices.count - 1) {
                             context.dispatch { $0.schedules.scheduleFormSelectMachine = .with { $0.formKey = formKey; $0.value = m.machineID } }
                         }
                     }
                 }
             }
-            if focus == .mode || focus == .all {
-                if focus == .all { FieldLabel(L10n.newSessionPermissions()) }
+            if focus == .mode {
                 SheetGroup {
                     ForEach(Array(vm.modeChoices.enumerated()), id: \.element.mode.rawValue) { i, opt in
-                        let note = !opt.enabled && opt.hasDisabledReason ? opt.disabledReason.rendered() : ""
-                        ListItem(opt.label.rendered(), desc: note.isEmpty ? nil : note, checked: opt.selected,
+                        ListItem(opt.label.rendered(), desc: opt.enabled ? "" : opt.disabledReason.rendered(), checked: opt.selected,
                                  enabled: enabled && opt.enabled, danger: opt.isDanger, last: i == vm.modeChoices.count - 1) { selectModel(mode: opt.mode) }
                     }
                 }
@@ -108,81 +121,34 @@ struct ScheduleConfigSheet: View {
         let panel = vm.modelPanel, panelEnabled = enabled && panel.panelEnabled
         switch panel.panelState {
         case .error:
-            Banner(panel.modelsError.rendered(), tone: .warn, action: L10n.commonRetry()) {
+            Banner(panel.modelsError.rendered(), tone: .error, action: L10n.commonRetry()) {
                 context.dispatch { $0.schedules.scheduleFormRetryModels = .with { $0.formKey = formKey } }
             }
         case .loading:
-            LoadingRow(panel.loadingText.rendered(), inset: 0)
+            LoadingRow(panel.loadingText.rendered())
         case .ready, .unspecified, .UNRECOGNIZED:
-            if panel.hasOrchestrator {
-                OrchestratorControlsView(
-                    orch: panel.orchestrator,
-                    enabled: panelEnabled,
-                    onOpenRole: { role in orchRole = role },
-                    onSelectPreset: { slug in selectModel(model: slug) }
+            VStack(alignment: .leading, spacing: 0) {
+                ModelChoices(
+                    enabled: panelEnabled, underItsTitle: focus == .model,
+                    orchestrator: panel.hasOrchestrator ? panel.orchestrator : nil,
+                    effortTitle: panel.effortTitle.rendered(), efforts: panel.effortChoices, selectedEffort: panel.selectedEffort,
+                    defaultLabel: panel.defaultModelLabel.rendered(), defaultChecked: panel.defaultModelChecked, models: panel.models,
+                    notes: [panel.hasOrchestrator ? panel.orchestrator.fixedNote.rendered() : panel.effortNote.rendered()],
+                    onOpenRole: { orchRole = $0 },
+                    onPick: { selectModel(model: $0.model, effort: $0.effort) }
                 )
-                .padding(.bottom, 8)
-            } else if panel.hasEffortNote {
-                Hint(panel.effortNote.rendered()).padding(.bottom, 12)
-            } else if !panel.effortChoices.isEmpty {
-                FieldLabel(L10n.modelsEffort())
-                ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: panelEnabled) { selectModel(effort: $0) }
-                    .padding(.bottom, 12)
             }
-            // The sheet's own title names the models already when it holds nothing else.
-            if focus != .model { FieldLabel(L10n.modelsTitle()) }
-            let shown = showAllModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
-            SheetGroup {
-                ListItem(panel.defaultModelLabel.rendered(),
-                         checked: panel.defaultModelChecked, enabled: panelEnabled, last: shown.isEmpty) { selectModel(model: "") }
-                ForEach(Array(shown.enumerated()), id: \.element.slug) { i, m in
-                    let hint = !m.checked && !m.trailingHint.isEmpty ? m.trailingHint : nil
-                    ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: panelEnabled, small: hint, last: i == shown.count - 1) {
-                        selectModel(model: m.slug)
-                    }
-                }
-            }
-            if !showAllModels && panel.hasMoreModels_p { TextAction(L10n.modelsAll(), style: .body, arrow: true) { showAllModels = true }.padding(.leading, DS.Space.sheetText) }
+            // The two roles follow a list here; everything else that comes first has a label of its own.
+            .padding(.top, panel.hasOrchestrator && focus != .model ? 12 : 0)
             if panel.hasModelsError {
-                Banner(panel.modelsError.rendered(), tone: .warn, action: L10n.commonRetry()) {
+                Banner(panel.modelsError.rendered(), tone: .error, action: L10n.commonRetry()) {
                     context.dispatch { $0.schedules.scheduleFormRetryModels = .with { $0.formKey = formKey } }
                 }
+                .padding(.top, 12)
             }
         }
     }
 
-    private func projectPicker(enabled: Bool) -> some View {
-        Group {
-            if browsingNewDir {
-                SheetHead(L10n.projectsNewChooseDirectory(), onBack: { browsingNewDir = false })
-                CoreDirPicker(pickerKey: "schedule-\(formKey)", machine: vm.lockMachine && !vm.machineID.isEmpty ? vm.machineID : nil, forNewTask: true) { mid, path in
-                    context.dispatch { $0.schedules.scheduleFormSelectProject = .with { $0.formKey = formKey; $0.projectKey = path; $0.machineID = mid } }
-                    finishProjectPick()
-                }
-            } else {
-                // Opened from the task's other settings, the list goes back to them.
-                if focus == .project {
-                    SheetHead(L10n.scheduleProject(), action: L10n.commonCancel(), onAction: { finishProjectPick() })
-                } else {
-                    SheetHead(L10n.scheduleProject(), onBack: { finishProjectPick() })
-                }
-                CoreProjectPickList(
-                    listing: context.core.manageProjects.listing,
-                    onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
-                    onPick: { key in
-                        guard enabled else { return }
-                        context.dispatch { $0.schedules.scheduleFormSelectProject = .with { $0.formKey = formKey; $0.projectKey = key } }
-                        finishProjectPick()
-                    },
-                    onNew: { browsingNewDir = true }
-                )
-            }
-        }
-        .task { await context.coreHost.setManageActive(true) }
-        .onDisappear { Task { await context.coreHost.setManageActive(false) } }
-    }
-
-    private func finishProjectPick() { browsingNewDir = false; if focus == .project { onClose() } else { pickingProject = false } }
     private func selectModel(
         model: String? = nil,
         effort: String? = nil,

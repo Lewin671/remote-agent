@@ -155,7 +155,7 @@ class ScheduleLayoutGallery {
     @Test fun detail() { prepare(); content { ScheduleDetailScreen(machine, "layout-task") }; both("detail") }
     @Test fun tasks() { prepare(); content { SchedulesScreen() }; both("tasks") }
     @Test fun offline() { prepare(offline = true); content { SchedulesScreen() }; both("offline-cache") }
-    @Test fun newTask() { prepare(); content { NewScheduleScreen("") }; both("new") }
+    @Test fun newTask() { prepare(); content { NewScheduleScreen() }; both("new") }
     @Test fun jump() { prepare(); ScheduleJump.requested["layout-session"] = 6; content { SessionScreen("layout-session") }; save("current-run-jump-light") }
     @Test fun takeover() { prepare(owned = true); content { SessionScreen("layout-owned") }; ui.onNodeWithText("回复后，这个对话会移到会话列表").assertExists(); both("takeover") }
 

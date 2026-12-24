@@ -17,22 +17,14 @@ import {
   ScheduleTimingEnd,
   ScheduleTimingKind,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
-import {
-  SessionPendingTrayViewSchema,
-  SessionTrayGroupKind,
-  SessionTrayGroupViewSchema,
-  SessionTrayItemViewSchema,
-  SessionTrayTone,
-} from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
-import { Agent, ApprovalMode, EventSchema, OriginSchema, SendMode } from "../gen/remoteagent/v1/event_pb";
+import { Agent, ApprovalMode, EventSchema, OriginSchema } from "../gen/remoteagent/v1/event_pb";
 import { CommandResultSchema, DefaultModeSource } from "../gen/remoteagent/v1/remote_pb";
 import { t as message } from "../i18n";
 import { CommandError } from "../dev/demo";
 import { patchSyncState, demoMachines, demoSessions } from "../test/remote-fixture";
 import { run, task, type ScheduleTaskJson } from "../test/schedule-fixture";
 import { Sidebar } from "./Home";
-import { PendingTray } from "./Queue";
 import {
   ScheduleCreate,
   ScheduleDetail,
@@ -356,9 +348,7 @@ it("offers the scheduled-send menu and links the conversation strip to its task"
   await settle();
   await act(async () => host.querySelector<HTMLButtonElement>(".navbar .more")!.click());
   await click(message("session.schedule_send"));
-  expect(document.querySelector(".schedule-session-overlay")?.textContent).toContain(
-    message("schedule.schedule_messages_to_this_conversation"),
-  );
+  expect(document.querySelector(".sheet-head")?.textContent).toContain(message("schedule.schedule_messages_to_this_conversation"));
 });
 
 it("preserves message and timing drafts when a viewport layout remounts the form", async () => {
@@ -427,7 +417,7 @@ it("uses the shared multiple-task strip wording", async () => {
   await mount(<ScheduleStrip remote={r} sessionId="s-idle" go={go} />);
   expect(host.textContent).toContain("2 个定时");
   await click(/2 个定时/);
-  expect(document.querySelectorAll(".schedule-choices .schedule-line")).toHaveLength(2);
+  expect(document.querySelectorAll(".sheet .list .mi")).toHaveLength(2);
   await click(/第二个任务/);
   expect(go).toHaveBeenCalledWith("tasks/mac/t2");
 });
@@ -730,16 +720,10 @@ it("creates with the new computer's displayed defaults after switching without e
   await mount(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />);
   await input(host.querySelector("textarea")!, "检查回复");
   await click(/^电脑和模型/);
-  const machineRow = [...document.querySelectorAll<HTMLButtonElement>("button")].find(
-    (b) => b.querySelector(".mt")?.textContent === message("common.machine"),
-  );
-  expect(machineRow, host.textContent ?? "").toBeTruthy();
-  await act(async () => machineRow!.click());
-  expect(button(/新电脑/), host.textContent ?? "").toBeTruthy();
   await click(/新电脑/);
   await click(message("common.done"));
   expect(button(/^电脑和模型/)?.textContent).toContain("新电脑");
-  expect(button(/^电脑和模型/)?.textContent).toContain(message("modes.ask"));
+  expect(button(new RegExp("^" + message("new_session.permissions")))?.textContent).toContain(message("modes.ask"));
   expect(button(/^电脑和模型/)?.textContent).not.toContain("gpt-6-astra");
   await click(message("schedule.create"));
   const creates = scheduleCalls(r, "create");
@@ -832,9 +816,9 @@ it("opens a full message editor, guards cancel and validates UTF-8 bytes", async
   expect(button(message("common.save"))?.disabled).toBe(true);
   await input(host.querySelector("textarea")!, "第一行\n第二行");
   await click(message("common.cancel"));
-  expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(message("schedule.discard_changes"));
+  expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(message("common.discard_changes_title"));
   expect(scheduleCalls(r, "update")).toHaveLength(0);
-  await click(message("schedule.discard_changes_schedule_text"));
+  await click(message("common.discard_changes"));
   expect(host.querySelector(".schedule-editor")).toBeNull();
   await click(message("tools.android_edit"));
   expect(host.querySelector("textarea")?.value).toBe(t.spec.message);
@@ -843,11 +827,11 @@ it("opens a full message editor, guards cancel and validates UTF-8 bytes", async
 it("shows the generated task name as a live placeholder and rejects an oversized creation", async () => {
   const r = remote([]);
   await mount(<ScheduleCreate remote={r} sessionId="s-idle" go={() => {}} onBack={() => {}} />);
-  await input(host.querySelector("textarea")!, "检查项目更新：\n逐条列出");
-  expect(host.querySelector<HTMLInputElement>('[aria-label="任务名"]')?.placeholder).toBe("留空会用：检查项目更新");
-  await input(host.querySelector("textarea")!, "x".repeat(32769));
+  await input(document.querySelector("textarea")!, "检查项目更新：\n逐条列出");
+  expect(document.querySelector<HTMLInputElement>(".schedule-name input")?.placeholder).toBe("留空会用：检查项目更新");
+  await input(document.querySelector("textarea")!, "x".repeat(32769));
   expect(button(message("schedule.create"))?.disabled).toBe(true);
-  expect(host.textContent).toContain(message("schedule.too_long_maximum_32_kb"));
+  expect(document.querySelector(".sheet")!.textContent).toContain(message("schedule.too_long_maximum_32_kb"));
   expect(scheduleCalls(r, "create")).toHaveLength(0);
 });
 
@@ -903,54 +887,6 @@ it("replaces the wide session timeline with a task list and keeps navigation tab
   expect(host.querySelector(".sfoot .seg .on")?.textContent).toContain(message("home.schedules_tab"));
 });
 
-it("renders scheduled source metadata from Core pending tray and keeps cancellation available", async () => {
-  const onCancelItem = vi.fn();
-  const item = create(SessionTrayItemViewSchema, {
-    requestId: "scheduled-input",
-    text: "检查新回复",
-    bodyText: create(TextSchema, { literal: "检查新回复" }),
-    statusText: create(TextSchema, { key: "queue.group_wait_answer" }),
-    sourceLabel: create(TextSchema, { literal: "定时 15:00" }),
-    group: SessionTrayGroupKind.WAIT_ANSWER,
-    tone: SessionTrayTone.NEUTRAL,
-    mode: SendMode.QUEUE,
-    canCancel: true,
-  });
-  const tray = create(SessionPendingTrayViewSchema, {
-    totalCount: 1,
-    orderedItems: [item],
-    groups: [
-      create(SessionTrayGroupViewSchema, {
-        kind: SessionTrayGroupKind.WAIT_ANSWER,
-        tone: SessionTrayTone.NEUTRAL,
-        headerText: create(TextSchema, { key: "queue.group_wait_answer" }),
-        totalCount: 1,
-        items: [item],
-      }),
-    ],
-  });
-  await mount(
-    <PendingTray
-      tray={tray}
-      onCancelItem={onCancelItem}
-      onIgnoreItem={vi.fn()}
-      onPromoteItem={vi.fn()}
-      onRestoreItem={vi.fn()}
-      onRetryItem={vi.fn()}
-      onResumeItem={vi.fn()}
-      onCancelAllPaused={vi.fn()}
-    />,
-  );
-  expect(host.querySelector(".pstream-st")?.textContent).toContain(message("queue.group_wait_answer"));
-  expect(host.querySelector(".pstream-txt .src")?.textContent).toContain("定时 15:00");
-  const deleteBtn = [...host.querySelectorAll<HTMLButtonElement>(".pstream-meta button")].find(
-    (b) => b.textContent === message("queue.delete"),
-  )!;
-  await act(async () => deleteBtn.click());
-  expect(onCancelItem).toHaveBeenCalledTimes(1);
-  expect(onCancelItem).toHaveBeenCalledWith("scheduled-input");
-});
-
 it("offers a return to the owning task from a wide run conversation", async () => {
   const r = remote();
   const demoS = (r as unknown as { demoSessions: Map<string, { info?: { taskOwned: boolean; scheduledTaskId: string } }> })
@@ -986,9 +922,9 @@ it("keeps the latest card unchanged until the new-result prompt is clicked", asy
   });
   await setTasks(r, [{ ...t, runs: [old, next] }]);
   expect(host.querySelector(".schedule-result h4")?.textContent).toBe("原结果");
-  await click(message("home.ios_new_results"));
+  await click(message("home.new_results"));
   expect(host.querySelector(".schedule-result h4")?.textContent).toBe("后来结果");
-  expect(button(message("home.ios_new_results"))).toBeUndefined();
+  expect(button(message("home.new_results"))).toBeUndefined();
 });
 
 it("marks only the recent group read, retains the attention dot, and exposes keyboard reading actions", async () => {
@@ -1098,7 +1034,7 @@ it("protects a name-only schedule draft after leaving the creation form", async 
   const r = remote([]);
   const core = getCoreHost(r);
   await mount(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />);
-  const name = host.querySelector<HTMLInputElement>('input[aria-label="任务名"]')!;
+  const name = host.querySelector<HTMLInputElement>(".schedule-name input")!;
   await input(name, "还没有提交的任务名");
   await act(async () => root!.render(<SchedulesPage remote={r} go={() => {}} />));
   await settle();
@@ -1242,7 +1178,7 @@ it("keeps wide sidebar rows compact and deduplicated without redundant banners, 
   await settle();
   expect(host.querySelector(".navbar .title > span")?.textContent).not.toContain("下次");
   expect(host.querySelector(".schedule-prompt-card .schedule-expand")).toBeNull();
-  expect(host.querySelector(".schedule-empty-run")?.textContent).toContain(message("schedule.has_not_run_yet"));
+  expect(host.querySelector(".schedule-none")?.textContent).toContain(message("schedule.has_not_run_yet"));
 
   // Detail for zoned daily task still displays full timezone in specification row.
   await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="t-daily" go={() => {}} onBack={() => {}} />));

@@ -369,7 +369,7 @@ struct SchedulesContent<ConnectionView: View>: View {
         if !unsupported.isEmpty || !offline.isEmpty || !vm.machineErrors.isEmpty {
             VStack(spacing: 8) {
                 if !unsupported.isEmpty {
-                    Banner(unsupported)
+                    Banner(unsupported, tone: .warn)
                 } else if !offline.isEmpty {
                     Banner(offline)
                 }
@@ -456,130 +456,133 @@ struct SchedulesContent<ConnectionView: View>: View {
     @Environment(\.wideSidebarControl) private var wideSidebarControl
 
     private func wideSidebarBody(_ create: SidebarCreate) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
-                    Text(L10n.homeSchedulesTab())
-                        .scaledFont(19, weight: .bold, relativeTo: .title3)
-                        .foregroundStyle(DS.ink)
-                        .lineLimit(1)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 4)
-                    SidebarCreateButton(create: create, schedules: true)
-                    if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
-                        SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
-                            .fixedSize()
-                    }
+        VStack(spacing: 0) {
+            // The title row stays where it is while the list goes under it, as over the sessions.
+            HStack(spacing: 0) {
+                Text(L10n.homeSchedulesTab())
+                    .scaledFont(19, weight: .bold, relativeTo: .title3)
+                    .foregroundStyle(DS.ink)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                SidebarCreateButton(create: create, schedules: true)
+                if let ctrl = wideSidebarControl, !ctrl.isCollapsed {
+                    SidebarToggleButton(isCollapsed: false, action: ctrl.toggle)
+                        .fixedSize()
                 }
-                .padding(.leading, 10)
-                .padding(.trailing, 0)
-                .frame(minHeight: 44)
-                .padding(.bottom, 2)
-
-                connectionBar()
-                phoneNotices
-
-                if vm.showEmptyHint && vm.hasEmptyHint {
-                    Text(vm.emptyHint.rendered())
-                        .scaledFont(13.5, relativeTo: .footnote)
-                        .foregroundStyle(DS.ink2)
-                        .padding(.horizontal, 10)
-                        .padding(.top, 12)
-                }
-
-                if !vm.attention.isEmpty {
-                    sidebarGroupHeader(L10n.scheduleIosNeedsAttention(), first: true)
-                    ForEach(vm.attention, id: \.listRowID) { item in
-                        SidebarScheduleRow(
-                            item: item,
-                            tone: .waiting,
-                            onOpen: { onOpenTask(item) },
-                            onMenuAction: { kind in
-                                onMenuAction(
-                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
-                                    kind
-                                )
-                            }
-                        )
-                    }
-                }
-                if !vm.running.isEmpty {
-                    sidebarGroupHeader(L10n.homeLive(), first: vm.attention.isEmpty)
-                    ForEach(vm.running, id: \.listRowID) { item in
-                        SidebarScheduleRow(
-                            item: item,
-                            tone: item.disconnected ? .idle : .running,
-                            onOpen: { onOpenTask(item) },
-                            onMenuAction: { kind in
-                                onMenuAction(
-                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
-                                    kind
-                                )
-                            }
-                        )
-                    }
-                }
-                if !vm.fresh.isEmpty {
-                    sidebarGroupHeader(
-                        L10n.scheduleNewResultsSchedules(),
-                        first: vm.attention.isEmpty && vm.running.isEmpty,
-                        actionTitle: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil,
-                        onAction: onMarkAllRead
-                    )
-                    ForEach(vm.fresh, id: \.listRowID) { item in
-                        SidebarScheduleRow(
-                            item: item,
-                            tone: .idle,
-                            onOpen: { onOpenTask(item) },
-                            onMenuAction: { kind in
-                                onMenuAction(
-                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
-                                    kind
-                                )
-                            }
-                        )
-                    }
-                }
-                if !vm.upcoming.isEmpty {
-                    sidebarGroupHeader(
-                        L10n.scheduleUpNext(),
-                        first: vm.attention.isEmpty && vm.running.isEmpty && vm.fresh.isEmpty
-                    )
-                    ForEach(vm.upcoming, id: \.listRowID) { item in
-                        SidebarScheduleRow(
-                            item: item,
-                            tone: .idle,
-                            onOpen: { onOpenTask(item) },
-                            onMenuAction: { kind in
-                                onMenuAction(
-                                    ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
-                                    kind
-                                )
-                            }
-                        )
-                    }
-                }
-                ForEach(vm.endedGroups, id: \.groupKey) { group in
-                    sidebarGroupHeader(group.label.rendered())
-                    ForEach(group.items, id: \.endedRowID) { row in
-                        SidebarScheduleEndedRow(
-                            row: row,
-                            onOpen: { onOpenEndedRow(row) },
-                            onMenuAction: { kind in
-                                onMenuAction(
-                                    ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
-                                    kind
-                                )
-                            }
-                        )
-                    }
-                }
-                Color.clear.frame(height: 12)
             }
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
+            .frame(minHeight: DS.minHit)
+            .padding(.leading, 18)
+            .padding(.trailing, 4)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    connectionBar()
+                    phoneNotices
+
+                    if vm.showEmptyHint && vm.hasEmptyHint {
+                        Text(vm.emptyHint.rendered())
+                            .scaledFont(13.5, relativeTo: .footnote)
+                            .foregroundStyle(DS.ink2)
+                            .padding(.horizontal, 10)
+                            .padding(.top, 12)
+                    }
+
+                    if !vm.attention.isEmpty {
+                        sidebarGroupHeader(L10n.scheduleIosNeedsAttention(), first: true)
+                        ForEach(vm.attention, id: \.listRowID) { item in
+                            SidebarScheduleRow(
+                                item: item,
+                                tone: .waiting,
+                                onOpen: { onOpenTask(item) },
+                                onMenuAction: { kind in
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                        kind
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    if !vm.running.isEmpty {
+                        sidebarGroupHeader(L10n.homeLive(), first: vm.attention.isEmpty)
+                        ForEach(vm.running, id: \.listRowID) { item in
+                            SidebarScheduleRow(
+                                item: item,
+                                tone: item.disconnected ? .idle : .running,
+                                onOpen: { onOpenTask(item) },
+                                onMenuAction: { kind in
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                        kind
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    if !vm.fresh.isEmpty {
+                        sidebarGroupHeader(
+                            L10n.scheduleNewResultsSchedules(),
+                            first: vm.attention.isEmpty && vm.running.isEmpty,
+                            actionTitle: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil,
+                            onAction: onMarkAllRead
+                        )
+                        ForEach(vm.fresh, id: \.listRowID) { item in
+                            SidebarScheduleRow(
+                                item: item,
+                                tone: .idle,
+                                onOpen: { onOpenTask(item) },
+                                onMenuAction: { kind in
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                        kind
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    if !vm.upcoming.isEmpty {
+                        sidebarGroupHeader(
+                            L10n.scheduleUpNext(),
+                            first: vm.attention.isEmpty && vm.running.isEmpty && vm.fresh.isEmpty
+                        )
+                        ForEach(vm.upcoming, id: \.listRowID) { item in
+                            SidebarScheduleRow(
+                                item: item,
+                                tone: .idle,
+                                onOpen: { onOpenTask(item) },
+                                onMenuAction: { kind in
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: item.machineID, taskID: item.taskID),
+                                        kind
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    ForEach(vm.endedGroups, id: \.groupKey) { group in
+                        sidebarGroupHeader(group.label.rendered())
+                        ForEach(group.items, id: \.endedRowID) { row in
+                            SidebarScheduleEndedRow(
+                                row: row,
+                                onOpen: { onOpenEndedRow(row) },
+                                onMenuAction: { kind in
+                                    onMenuAction(
+                                        ScheduleTaskContextTarget(machineID: row.machineID, taskID: row.taskID),
+                                        kind
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    Color.clear.frame(height: 12)
+                }
+                .padding(.horizontal, 8)
+            }
+            .scrollContentBackground(.hidden)
+            .scrollEdgeFades()
         }
-        .scrollContentBackground(.hidden)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .tint(DS.link)
     }
@@ -597,14 +600,8 @@ struct SchedulesContent<ConnectionView: View>: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 6)
             if let actionTitle {
-                ScheduleHeaderActionButton(
-                    title: actionTitle,
-                    fontSize: 12,
-                    weight: .medium,
-                    textStyle: .caption,
-                    action: onAction
-                )
-                .padding(.vertical, -14)
+                LabelAction(actionTitle, size: 12, weight: .medium, relativeTo: .caption, action: onAction)
+                    .padding(.vertical, -14)
             }
         }
         .padding(.horizontal, 10)
@@ -678,13 +675,7 @@ struct ScheduleTileButton: View {
         tile.kind == .running
     }
 
-    var spokenLabel: String {
-        let baseSpoken = tile.a11YLabel.rendered().or(tile.title)
-        let repeatsWord = L10n.scheduleRepeats()
-        return (tile.repeats && !baseSpoken.contains(repeatsWord))
-            ? [baseSpoken, repeatsWord].joined(separator: L10n.commonIosSpokenSeparator())
-            : baseSpoken
-    }
+    var spokenLabel: String { tile.a11YLabel.rendered().or(tile.title) }
 
     var body: some View {
         let spoken = spokenLabel
@@ -910,36 +901,19 @@ private final class ScheduleTileOverlayView: UIView, UIContextMenuInteractionDel
         }
     }
 
-    private func buildActions() -> [UIAction] {
-        var result: [UIAction] = []
-        for item in tile.actions.menuItems where item.enabled {
-            let label = item.label.rendered()
-            let kind = item.kind
-            let icon: UIImage?
-            var attrs: UIMenuElement.Attributes = []
-            switch kind {
-            case .runNow:
-                icon = UIImage(systemName: "play")
-            case .markRead:
-                icon = UIImage(systemName: "checkmark")
-            case .markUnread:
-                icon = UIImage(systemName: "circlebadge.fill")
-            case .pause:
-                icon = UIImage(systemName: "pause")
-            case .resume:
-                icon = UIImage(systemName: "play")
-            case .delete:
-                icon = UIImage(systemName: "trash")
-                attrs = [.destructive]
-            case .unspecified, .UNRECOGNIZED:
-                continue
-            }
-            let callback = onMenuAction
-            result.append(UIAction(title: label, image: icon, attributes: attrs) { _ in
-                callback(kind)
-            })
+    private func buildActions() -> [UIMenuElement] {
+        var groups: [(id: Int32, actions: [UIAction])] = []
+        for item in tile.actions.menuItems {
+            guard let symbol = item.kind.symbol else { continue }
+            let kind = item.kind, note = item.noteText.rendered()
+            let action = UIAction(
+                title: item.label.rendered(), subtitle: note.isEmpty ? nil : note, image: UIImage(systemName: symbol),
+                attributes: !item.enabled ? .disabled : kind == .delete ? .destructive : []
+            ) { [onMenuAction] _ in onMenuAction(kind) }
+            if groups.last?.id != item.group { groups.append((item.group, [])) }
+            groups[groups.count - 1].actions.append(action)
         }
-        return result
+        return groups.map { UIMenu(options: .displayInline, children: $0.actions) }
     }
 
     private func makeTargetedPreview() -> UITargetedPreview? {
@@ -1000,12 +974,7 @@ private struct ScheduleFullTileSurface: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 TileCliCircle(agent: tile.cli, tone: tone, size: 30, glyphSize: 15)
-                if tile.showUnreadDot {
-                    Circle()
-                        .fill(DS.link)
-                        .frame(width: 7, height: 7)
-                        .accessibilityHidden(true)
-                }
+                if tile.showUnreadDot { UnreadDot() }
                 Text(status)
                     .scaledFont(13.5, weight: isStopped ? .semibold : .regular, relativeTo: .footnote)
                     .foregroundStyle(statusColor)
@@ -1105,12 +1074,7 @@ struct SidebarScheduleRow: View {
                     }
                     if !secondLine.isEmpty {
                         HStack(spacing: 5) {
-                            if item.hasUnread_p {
-                                Circle()
-                                    .fill(DS.link)
-                                    .frame(width: 7, height: 7)
-                                    .accessibilityHidden(true)
-                            }
+                            if item.hasUnread_p { UnreadDot() }
                             Text(secondLine)
                                 .scaledFont(13, relativeTo: .footnote)
                                 .foregroundStyle(item.selected ? DS.ink.opacity(0.9) : DS.ink2)
@@ -1223,35 +1187,36 @@ struct SidebarScheduleEndedRow: View {
     }
 }
 
+private extension PBScheduleMenuItemKind {
+    /// The picture beside it in a system menu.
+    var symbol: String? {
+        switch self {
+        case .runNow, .resume: "play"
+        case .markRead: "checkmark"
+        case .markUnread: "circlebadge.fill"
+        case .pause: "pause"
+        case .delete: "trash"
+        case .unspecified, .UNRECOGNIZED: nil
+        }
+    }
+}
+
 @MainActor
 @ViewBuilder
 private func scheduleContextMenuItems(
     _ items: [PBScheduleMenuItemView],
     onAction: @escaping (PBScheduleMenuItemKind) -> Void
 ) -> some View {
-    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-        if item.enabled {
-            let label = item.label.rendered()
-            // The app's tint would draw every icon in the link blue; `sessionContextMenuItems` says why these colours.
-            Group {
-                switch item.kind {
-                case .runNow:
-                    Button { onAction(.runNow) } label: { Label(label, systemImage: "play") }
-                case .markRead:
-                    Button { onAction(.markRead) } label: { Label(label, systemImage: "checkmark") }
-                case .markUnread:
-                    Button { onAction(.markUnread) } label: { Label(label, systemImage: "circlebadge.fill") }
-                case .pause:
-                    Button { onAction(.pause) } label: { Label(label, systemImage: "pause") }
-                case .resume:
-                    Button { onAction(.resume) } label: { Label(label, systemImage: "play") }
-                case .delete:
-                    Button(role: .destructive) { onAction(.delete) } label: { Label(label, systemImage: "trash") }
-                case .unspecified, .UNRECOGNIZED:
-                    EmptyView()
-                }
+    ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+        if let symbol = item.kind.symbol {
+            let delete = item.kind == .delete
+            if i > 0, items[i - 1].group != item.group { Divider() }
+            Button(role: delete ? .destructive : nil) { onAction(item.kind) } label: {
+                MenuLabel(item.label.rendered(), note: item.noteText.rendered(), symbol: symbol)
             }
-            .tint(item.kind == .delete ? Color(.systemRed) : Color(.label))
+            .disabled(!item.enabled)
+            // The app's tint would draw every icon in the link blue; `sessionContextMenuItems` says why these colours.
+            .tint(!item.enabled ? Color(.tertiaryLabel) : delete ? Color(.systemRed) : Color(.label))
         }
     }
 }
@@ -1272,7 +1237,7 @@ struct ScheduleMutationBanner: View {
                 if mutation.canRetry || mutation.canAbandon {
                     HStack(spacing: 12) {
                         if mutation.canRetry { TextAction(mutation.retryLabel.rendered(), action: onRetry) }
-                        if mutation.canAbandon { TextAction(mutation.abandonLabel.rendered(), color: DS.red, action: onAbandon) }
+                        if mutation.canAbandon { TextAction(mutation.abandonLabel.rendered(), action: onAbandon) }
                     }.padding(.horizontal, 4)
                 }
             }

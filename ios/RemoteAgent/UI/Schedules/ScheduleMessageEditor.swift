@@ -21,33 +21,19 @@ struct ScheduleMessageEditor: View {
 /// Measures the unabridged text at the same width and Dynamic Type size.
 struct ScheduleMessageText: View {
     let text: String
-    var caption: String? = nil
-    var bubble = false
     @State private var expanded = false
-    @State private var fullHeight: CGFloat = 0
-    @State private var clippedHeight: CGFloat = 0
+    @State private var long = false
 
     var body: some View {
-        VStack(alignment: caption == nil ? .leading : .trailing, spacing: 0) {
-            Text(text).font(.body).ink(DS.ink).lineLimit(expanded ? nil : 6)
+        VStack(alignment: .leading, spacing: 0) {
+            FoldingText(text: text, open: expanded, long: $long).font(.body).ink(DS.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background { GeometryReader { p in Color.clear.onAppear { clippedHeight = p.size.height }.onChange(of: p.size.height) { _, h in if !expanded { clippedHeight = h } } } }
-                .background {
-                    Text(text).font(.body).ink(DS.ink).fixedSize(horizontal: false, vertical: true).hidden()
-                        .background { GeometryReader { p in Color.clear.onAppear { fullHeight = p.size.height }.onChange(of: p.size.height) { _, h in fullHeight = h } } }
-                }
-                .padding(.horizontal, bubble ? 12 : 0).padding(.vertical, bubble ? 8 : 0)
-                .background { if bubble { UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 5, topTrailingRadius: 18).fill(DS.soft) } }
                 .textSelection(.enabled)
-            if expanded || fullHeight > clippedHeight + 1 {
+            if long {
                 Button { expanded.toggle() } label: {
-                    HStack(spacing: 4) {
-                        Text((caption.map { $0 + " · " } ?? "") + (expanded ? L10n.markdownCollapse() : L10n.markdownExpand())).font(.footnote).ink(DS.ink2)
-                        Arrow(DS.ink2, direction: expanded ? .up : .down)
-                    }.frame(minHeight: 44)
+                    ArrowText(expanded ? L10n.markdownCollapse() : L10n.markdownExpand(), color: DS.link, style: .footnote.weight(.semibold), direction: expanded ? .up : .down)
+                        .frame(minHeight: 44)
                 }.buttonStyle(PressStyle())
-            } else if let caption {
-                Text(caption).font(.footnote).ink(DS.ink2).padding(.top, 4)
             }
         }
         .onChange(of: text) { _, _ in expanded = false }
@@ -72,28 +58,32 @@ struct ScheduleMessageEditorContent: View {
         let busy = vm.mutation.busy
         NavigationStack {
             VStack(alignment: .leading, spacing: 0) {
-                ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation)
-                    .padding(.horizontal, 16).padding(.top, 8)
                 TextEditor(text: $text).font(.body).ink(DS.ink).scrollContentBackground(.hidden)
-                    .padding(.horizontal, 12).padding(.top, 8).focused($focused)
+                    // The editor keeps 5 at either side of its words itself, which puts them 24 in.
+                    .contentMargins(.horizontal, 19, for: .scrollContent).contentMargins(.top, 8, for: .scrollContent).focused($focused)
                     .disabled(busy || !vm.editable)
                     .onChange(of: text) { _, new in if new != vm.message { onSetMessage(new) } }
-                if vm.messageTooLong && vm.hasMessageError { Hint(vm.messageError.rendered(), page: true).padding(.bottom, 16) }
+                    .pageScroll {
+                        ScheduleMutationBanner(mutation: vm.mutation, onRetry: onRetryMutation, onAbandon: onAbandonMutation)
+                            .padding(.horizontal, 16).padding(.top, 8)
+                    }
+                if vm.messageTooLong && vm.hasMessageError { Prose(vm.messageError.rendered(), color: DS.red) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { Wall(.read) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if vm.hasUnsavedChanges_p || text != vm.message { discard = true } else { onClose() } }.tint(DS.ink).disabled(busy) }
+                ToolbarItem(placement: .topBarLeading) { Button(L10n.commonCancel()) { if vm.hasUnsavedChanges_p || text != vm.message { discard = true } else { onClose() } }.tint(DS.link).disabled(busy) }
                 ToolbarItem(placement: .principal) { Text(L10n.scheduleWhatShouldTheAgentDo()).font(.headline).ink(DS.ink) }
                 ToolbarItem(placement: .topBarTrailing) { Button(vm.submitLabel.rendered(), action: onSave).tint(DS.link).disabled(!vm.canSubmit) }
             }
-            .confirm(isPresented: $discard, title: L10n.scheduleDiscardChanges(), text: L10n.scheduleIosUnsavedChangesWillBeLost(), confirm: L10n.newSessionIosAbandon(), danger: true, onConfirm: onClose)
+            .confirmDiscard(isPresented: $discard, onConfirm: onClose)
             .onChange(of: vm.formKey, initial: true) { _, key in
                 if !key.isEmpty && key != capturedFormKey { capturedFormKey = key; text = vm.message }
             }
-            .onAppear { focused = true }
+            // The message comes a moment after the page, and what is still disabled takes no focus.
+            .task(id: vm.editable) { if vm.editable { focused = true } }
         }
     }
 }

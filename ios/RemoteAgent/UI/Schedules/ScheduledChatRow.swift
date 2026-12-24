@@ -8,25 +8,36 @@ struct SessionScheduleBar: View {
     let sessionID: String
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
-    @State private var watchToken: UUID?
 
     var body: some View {
         let vm = context.core.scheduleStrips[sessionID] ?? PBScheduleSessionStripViewModel()
         SessionScheduleStripContent(vm: vm) { task in
             nav.open(.schedule(machine: task.machineID, id: task.taskID))
         }
-        .task(id: sessionID) {
-            if let prev = watchToken {
-                watchToken = nil
-                await context.coreHost.releaseScheduleStripWatch(prev)
+    }
+}
+
+/// Follows the tasks that send into a conversation while its page is open. It goes on the page and not on the
+/// bar above: the bar draws nothing until a task is known, and SwiftUI starts no `task` on a view that is empty.
+struct SessionScheduleWatch: ViewModifier {
+    let sessionID: String
+    @Environment(AccountContext.self) private var context
+    @State private var token: UUID?
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: sessionID) {
+                if let prev = token {
+                    token = nil
+                    await context.coreHost.releaseScheduleStripWatch(prev)
+                }
+                token = await context.coreHost.acquireScheduleStripWatch(sessionID)
             }
-            watchToken = await context.coreHost.acquireScheduleStripWatch(sessionID)
-        }
-        .onDisappear {
-            let token = watchToken
-            watchToken = nil
-            Task { await context.coreHost.releaseScheduleStripWatch(token) }
-        }
+            .onDisappear {
+                let last = token
+                token = nil
+                Task { await context.coreHost.releaseScheduleStripWatch(last) }
+            }
     }
 }
 
@@ -46,15 +57,20 @@ struct SessionScheduleStripContent: View {
                 }
             }
             .kitSheet(isPresented: $picking) {
-                SheetHead(L10n.scheduleIosManageScheduledTask())
+                SheetHead(L10n.scheduleThisConversationSScheduledTasks(), action: L10n.commonCancel()) { picking = false }
                 SheetGroup {
                     ForEach(Array(vm.tasks.enumerated()), id: \.element.stripID) { idx, task in
-                        let desc = [task.timingText.rendered(), task.nextRunText.rendered()]
-                            .filter { !$0.isEmpty }
-                            .joined(separator: " · ")
-                        ListItem(task.title, desc: desc, last: idx == vm.tasks.count - 1) {
+                        if idx > 0 { RowSeparator().padding(.horizontal, 16) }
+                        let when = [task.timingText.rendered(), task.nextRunText.rendered()].filter { !$0.isEmpty }.joined(separator: " · ")
+                        GRow(task.title, sub: when) {
                             picking = false
                             onOpenTask(task)
+                        }
+                        .trailing {
+                            HStack(spacing: 8) {
+                                if task.hasUnread_p { UnreadDot(label: L10n.homeNewResults()) }
+                                Arrow(DS.ink3)
+                            }
                         }
                     }
                 }
@@ -80,29 +96,24 @@ func scheduleResultBlockCount(_ heights: [CGFloat], budget: CGFloat) -> Int {
 
 struct ScheduleResultCard: View {
     let card: PBScheduleResultCardView
-    var topPadding: CGFloat = 16
     let open: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                if card.unreadOnEntry {
-                    Circle().fill(DS.link).frame(width: 7, height: 7)
-                        .accessibilityLabel(L10n.scheduleUnreadOnEntry())
-                }
-                Text(card.timeText.rendered()).font(.footnote).ink(DS.ink2)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                if card.unreadOnEntry { UnreadDot(label: L10n.scheduleUnreadOnEntry()) }
+                Text(card.timeText.rendered()).scaledFont(13.5, relativeTo: .footnote).ink(DS.ink2)
                 Spacer(minLength: 0)
-                if card.showConversationAction && !card.sessionID.isEmpty {
-                    TextAction(L10n.scheduleConversation(), arrow: true, action: open)
-                }
+                if card.showConversationAction && !card.sessionID.isEmpty { ScheduleConversationLink(open: open) }
             }
+            .frame(minHeight: 24)
             if !card.resultTitle.isEmpty {
-                Text(card.resultTitle).font(.body.weight(.semibold)).ink(DS.ink)
+                Text(card.resultTitle).scaledFont(17, weight: .semibold, relativeTo: .body).ink(DS.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if card.resultLoading {
-                LoadingRow(L10n.scheduleReadingTasks())
+                LoadingRow(inset: 0)
             } else if !card.markdownBody.isEmpty {
                 let doc = Markdown.resolved(card.markdownDocument, hasDocument: card.hasMarkdownDocument, fallback: card.markdownBody)
                 ScheduleResultBody(blocks: doc.blocks, folds: sizeClass != .regular)
@@ -113,8 +124,19 @@ struct ScheduleResultCard: View {
                 }
             }
         }
-        .padding(16).background { CardGround(shape: RoundedRectangle(cornerRadius: DS.Radius.card)) }
-        .padding(.horizontal, 16).padding(.top, topPadding)
+        .padding(.init(top: 15, leading: 16, bottom: 16, trailing: 16))
+        .background { PageCardGround() }
+        .padding(.horizontal, 16).padding(.bottom, 12)
+    }
+}
+
+/// The way to a run's conversation, at the end of its card's first line: as high as the line, and 44 to the finger.
+struct ScheduleConversationLink: View {
+    let open: () -> Void
+
+    var body: some View {
+        TextAction(L10n.scheduleConversation(), style: .footnote.weight(.semibold), alignment: .trailing, arrow: true, action: open)
+            .padding(.vertical, -10)
     }
 }
 
@@ -123,7 +145,7 @@ struct ScheduleResultBody: View {
     let folds: Bool
     @State private var expanded = false
     @State private var heights: [Int: CGFloat] = [:]
-    @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = 24
+    @ScaledMetric(relativeTo: .body) private var lineHeight = DS.markdown.bodySize * DS.markdown.bodyLineHeight
 
     var body: some View {
         let measured = (0..<blocks.count).map { heights[$0] ?? lineHeight * 8 + 1 }
@@ -136,10 +158,8 @@ struct ScheduleResultBody: View {
                 .clipped()
             if folds && (count < blocks.count || clippedFirst) {
                 Button { expanded = true } label: {
-                    HStack(spacing: 4) {
-                        Text(L10n.markdownExpand()).font(.subheadline).ink(DS.link)
-                        Arrow(DS.link, direction: .down)
-                    }.frame(minHeight: 44)
+                    ArrowText(L10n.markdownExpand(), color: DS.link, style: .footnote.weight(.semibold), direction: .down)
+                        .frame(minHeight: 44)
                 }.buttonStyle(PressStyle())
             }
         }
