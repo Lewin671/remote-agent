@@ -14,11 +14,12 @@ private struct EndSessionTarget: Equatable {
 }
 
 struct HomeScreen: View {
-    var onStartFirst: () -> Void = {}
     @Environment(Navigator.self) private var nav
     @Environment(AccountContext.self) private var context
     @State private var menu = ["scope", "browse"].contains(HomeLaunch.value("-homeSheet"))
     @State private var browsing = HomeLaunch.value("-homeSheet") == "browse"
+    /// The folder chosen behind the scope sheet's 新项目…, opened once that sheet has gone.
+    @State private var chosen: NewTaskTarget?
     @State private var filterText = HomeLaunch.value("-homeFilter") ?? ""
     @State private var renameTarget: EndSessionTarget?
     @State private var endTarget: EndSessionTarget?
@@ -66,7 +67,6 @@ struct HomeScreen: View {
             onRetryLoad: { context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() } },
             onLoadMoreEnded: { context.dispatch { $0.navigation.homeLoadMoreEnded = PBCoreHomeLoadMoreEndedAction() } },
             onOpenAddDevice: { nav.open(.addDevice()) },
-            onStartFirst: onStartFirst,
             onOpenSecurity: { nav.open(.accountSecurity) }
         )
         .onChange(of: home.scopeKey) { _, _ in
@@ -84,10 +84,13 @@ struct HomeScreen: View {
         }
         .kitSheet(isPresented: $menu, size: browsing || home.sidebarProjects.canSearch ? .large : .fit, onDismiss: {
             browsing = false
+            if let chosen { nav.openNewTask(chosen) }
+            chosen = nil
         }) {
             HomeScopeSheet(
                 home: home,
                 browsing: $browsing,
+                onNewProject: { chosen = $0 },
                 onClose: { menu = false }
             )
         }
@@ -125,16 +128,7 @@ struct HomeScreen: View {
     }
 
     private var endSessionConfirmNote: String {
-        guard let target = endTarget else { return "" }
-        if let vm = context.core.sessions[target.id] {
-            if vm.actions.hasEndConfirmNote {
-                return vm.actions.endConfirmNote.rendered()
-            }
-            let agent = vm.header.agentName.isEmpty ? agentName(vm.header.agent) : vm.header.agentName
-            let computer = vm.header.hasComputerName ? vm.header.computerName.rendered() : L10n.commonUnknownComputer()
-            return L10n.sessionEndNote(agent: agent, name: computer)
-        }
-        return target.title
+        endTarget.flatMap { context.core.sessions[$0.id]?.actions.endConfirmNote.rendered() } ?? ""
     }
 }
 
@@ -150,7 +144,6 @@ struct HomeContent: View {
     var onRetryLoad: () -> Void = {}
     var onLoadMoreEnded: () -> Void = {}
     var onOpenAddDevice: () -> Void = {}
-    var onStartFirst: () -> Void = {}
     var onOpenSecurity: () -> Void = {}
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -270,12 +263,9 @@ struct HomeContent: View {
                     Btn(L10n.homeAddDevice(), kind: .primary, fill: false, action: onOpenAddDevice)
                         .padding(.top, 20)
                 } else if empty.canRetry {
-                    Btn(L10n.commonRetry(), kind: .secondary, fill: false, action: onRetryLoad)
+                    Btn(L10n.commonRetry(), kind: .primary, fill: false, action: onRetryLoad)
                         .padding(.top, 20)
                 }
-                // When `empty.canStartFirst` is true (computers exist, 0 sessions),
-                // the bottom bar promotes the primary create capsule (`DS.pri`)
-                // and omits any duplicate button in the centre of the page.
             }
             .padding(.horizontal, 44)
             .padding(.vertical, 28)
@@ -285,7 +275,7 @@ struct HomeContent: View {
 
     @ViewBuilder private var endedSections: some View {
         ForEach(home.endedGroups, id: \.groupKey) { group in
-            SectionTitle(title: group.label.rendered(), dated: true)
+            SectionTitle(title: group.label.rendered())
             ForEach(group.items.map { EndedEntry(group: group.groupKey, row: $0) }) { entry in
                 HomeEndedRow(row: entry.row)
             }
@@ -407,7 +397,7 @@ struct HomeContent: View {
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
-            .edgeFadeMask(.bottom, depth: ScrollEdgeFadeCurve.minDepth)
+            .scrollEdgeFades()
         }
     }
 
@@ -420,7 +410,9 @@ struct HomeContent: View {
                 .padding(.vertical, 32)
         } else if empty.kind != .none && empty.kind != .unspecified,
                   home.attention.isEmpty && home.running.isEmpty && home.endedGroups.isEmpty {
-            let msg = empty.message.rendered()
+            // No heading over it here, so without a reason the note is what the heading would say.
+            let note = empty.message.rendered()
+            let msg = note.isEmpty ? home.headline.title.rendered() : note
             if !msg.isEmpty {
                 Text(msg)
                     .scaledFont(13.5, relativeTo: .footnote)
@@ -670,6 +662,8 @@ private struct HomeNotices: View {
 private struct HomeScopeSheet: View {
     let home: PBCoreHomeViewModel
     @Binding var browsing: Bool
+    /// A folder was chosen; its 新任务 opens once this sheet has gone.
+    let onNewProject: (NewTaskTarget) -> Void
     let onClose: () -> Void
     @Environment(Navigator.self) private var nav
     @Environment(AccountContext.self) private var context
@@ -678,8 +672,8 @@ private struct HomeScopeSheet: View {
         if browsing {
             SheetHead(L10n.projectsNewChooseDirectory(), onBack: { browsing = false })
             CoreDirPicker(pickerKey: "home-scope") { machine, path in
+                onNewProject(NewTaskTarget(key: path, machine: machine))
                 onClose()
-                nav.open(.newProjectAt(machine: machine, path: path))
             }
         } else {
             SheetHead(L10n.homeChooseScope(), action: L10n.commonCancel(), onAction: onClose)
@@ -714,21 +708,13 @@ private struct HomeScopeSheet: View {
                     .accessibilityAddTraits(current ? .isSelected : [])
             }
             SheetGroup {
-                Button {
+                ListItem(L10n.projectsManage(), last: true) {
                     onClose()
                     nav.open(.manageProjects)
-                } label: {
-                    HStack {
-                        Text(L10n.homeManageProjects()).font(.body).foregroundStyle(DS.link)
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(DS.ink3).accessibilityHidden(true)
-                    }
-                    .padding(.horizontal, 2)
-                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(RowPressStyle())
+                .trailing { Arrow(DS.ink3) }
             }
+            .padding(.top, 12)
         }
     }
 

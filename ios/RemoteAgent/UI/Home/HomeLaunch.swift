@@ -79,7 +79,7 @@ enum HomeLaunch {
         guard model.isDemo, !applied else { return }
         applied = true
         let host = context.coreHost
-        for _ in 0..<100 where !(await host.isDemoSeeded()) { try? await Task.sleep(for: .milliseconds(20)) }
+        await host.untilDemoSeeded()
         if let scope = value("-homeScope") {
             context.dispatch { $0.navigation.homeSetScope.scopeKey = scope == "all" ? "" : scope }
         }

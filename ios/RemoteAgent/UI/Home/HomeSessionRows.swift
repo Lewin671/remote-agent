@@ -44,28 +44,28 @@ struct HomeTileCardSurface: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 TileCliCircle(agent: agent, tone: tone, size: 30, glyphSize: 16)
-                Text(statusText)
-                    .scaledFont(13.5, relativeTo: .footnote)
-                    .foregroundStyle(statusColor)
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // The mark goes with the time: after a title of two lines it would be cut off with the words.
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(statusText)
+                        .scaledFont(13.5, relativeTo: .footnote)
+                        .foregroundStyle(statusColor)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    if repeats {
+                        Image(systemName: "repeat")
+                            .scaledFont(12, weight: .semibold, relativeTo: .caption)
+                            .foregroundStyle(isRunningSurface ? DS.onInk2 : DS.ink2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             Spacer(minLength: 8)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(titleText)
-                    .scaledFont(16, weight: .semibold, relativeTo: .callout)
-                    .lineSpacing(2)
-                    .foregroundStyle(titleColor)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                    .multilineTextAlignment(.leading)
-                if repeats {
-                    Image(systemName: "repeat")
-                        .scaledFont(13, weight: .semibold, relativeTo: .footnote)
-                        .foregroundStyle(isRunningSurface ? DS.onInk2 : DS.ink2)
-                        .accessibilityLabel(L10n.scheduleRepeats())
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(titleText)
+                .scaledFont(16, weight: .semibold, relativeTo: .callout)
+                .lineSpacing(2)
+                .foregroundStyle(titleColor)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.init(top: 13, leading: 14, bottom: 14, trailing: 14))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -293,7 +293,8 @@ private func sessionContextMenuItems(
 ) -> some View {
     ForEach(Array(menuItems.enumerated()), id: \.offset) { _, item in
         let disabled = !item.enabled || item.busy
-        let labelText = item.label.rendered()
+        let label = item.label.rendered()
+        let note = item.noteText.rendered()
         // The app's tint would draw every icon in the link blue. The system draws the words, so each icon takes the
         // system's colour for them.
         Group {
@@ -302,28 +303,28 @@ private func sessionContextMenuItems(
                 Button {
                     actions.onOpenTerminal(sessionID)
                 } label: {
-                    Label(labelText, systemImage: "terminal")
+                    MenuLabel(label, note: note, symbol: "terminal")
                 }
                 .disabled(disabled)
             case .rename:
                 Button {
                     actions.onRename(sessionID, title)
                 } label: {
-                    Label(labelText, systemImage: "pencil")
+                    MenuLabel(label, note: note, symbol: "pencil")
                 }
                 .disabled(disabled)
             case .interrupt:
                 Button(role: item.danger ? .destructive : nil) {
                     actions.onInterrupt(sessionID)
                 } label: {
-                    Label(labelText, systemImage: "square")
+                    MenuLabel(label, note: note, symbol: "square")
                 }
                 .disabled(disabled)
             case .fork:
                 Button {
                     actions.onFork(sessionID)
                 } label: {
-                    Label(labelText, systemImage: "arrow.triangle.branch")
+                    MenuLabel(label, note: note, symbol: "arrow.triangle.branch")
                 }
                 .disabled(disabled)
             case .abandonFork:
@@ -331,7 +332,7 @@ private func sessionContextMenuItems(
                 Button {
                     actions.onAbandonFork(sessionID, slotKey)
                 } label: {
-                    Label(labelText, systemImage: "xmark")
+                    MenuLabel(label, note: note, symbol: "xmark")
                 }
                 .disabled(disabled || slotKey.isEmpty)
             case .endSession:
@@ -339,7 +340,7 @@ private func sessionContextMenuItems(
                 Button(role: item.danger ? .destructive : nil) {
                     actions.onEnd(sessionID, title)
                 } label: {
-                    Label(labelText, systemImage: "xmark.circle")
+                    MenuLabel(label, note: note, symbol: "xmark.circle")
                 }
                 .disabled(disabled)
             case .mode, .model, .context, .projectSettings, .schedule, .unspecified, .UNRECOGNIZED:
@@ -350,43 +351,7 @@ private func sessionContextMenuItems(
     }
 }
 
-/// Project-detail active session row (`ProjectScreen`).
-struct HomeSessionRow: View {
-    let row: PBCoreSessionRowView
-    var last = false
-    @Environment(Navigator.self) private var nav
-
-    var body: some View {
-        let title = row.title.rendered()
-        let time = row.time.rendered()
-        let second = row.secondLine.rendered().or(row.preview.rendered())
-        let third = row.metaLine.rendered()
-        let status = row.statusText.rendered()
-        let spokenSecond = second.contains(status) ? second : [status, second].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
-        let spoken = [title, spokenSecond, third, time]
-            .filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
-        Button {
-            nav.open(.session(id: row.sessionID))
-        } label: {
-            SessionRowLayout(
-                mark: StatusKind(row),
-                title: title,
-                time: time,
-                second: second,
-                third: third,
-                agent: row.multipleAgents ? row.agent : nil,
-                oneLine: row.tone == .live,
-                last: last
-            )
-        }
-        .buttonStyle(RowPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
-/// Ended session plain text row directly on the page wall (`HomeScreen` & `ProjectScreen`).
+/// Ended session plain text row directly on the page wall.
 struct HomeEndedRow: View {
     let row: PBCoreEndedRowView
     @Environment(Navigator.self) private var nav

@@ -250,8 +250,6 @@ struct WideEmpty: View {
     @Environment(Navigator.self) private var nav
     @Environment(AccountContext.self) private var context
     @Environment(\.wideSidebarControl) private var wideSidebarControl
-    @State private var selectedKey = ""
-    @State private var selectedMachine: String?
     @State private var modelOpen = false
     @State private var settings: ProjectSettingsRequest?
     @State private var picking = false
@@ -271,7 +269,8 @@ struct WideEmpty: View {
 
     var body: some View {
         let home = context.core.home
-        let resolvedKey = selectedKey.isEmpty ? defaultProjectKey(from: home) : selectedKey
+        let resolvedKey = nav.newTask?.key ?? defaultProjectKey(from: home)
+        let machine = nav.newTask?.machine ?? ""
         Group {
             if tab == .schedules {
                 Text(L10n.homeIosChooseTask())
@@ -299,11 +298,11 @@ struct WideEmpty: View {
                         onClose: {}
                     )
                 )
-                .task(id: "\(resolvedKey):\(selectedMachine ?? "")") {
+                .task(id: "\(resolvedKey):\(machine)") {
                     await context.coreHost.showNewSession(projectKey: resolvedKey)
-                    if let selectedMachine, !selectedMachine.isEmpty {
+                    if !machine.isEmpty {
                         await context.coreHost.dispatch(PBCoreEvent.with {
-                            $0.navigation.newSessionSelectMachine.machineID = selectedMachine
+                            $0.navigation.newSessionSelectMachine.machineID = machine
                         })
                     }
                 }
@@ -323,33 +322,13 @@ struct WideEmpty: View {
             }
         }
         .onChange(of: home.scopeKey) { _, next in
-            if !next.isEmpty {
-                selectedKey = next
-                selectedMachine = nil
-            }
+            if !next.isEmpty { nav.newTask = nil }
         }
         .kitSheet(item: $settings) { request in
             CoreProjectSettingsSheet(open: request.page) { settings = nil }
         }
-        .kitSheet(isPresented: $picking, size: .large, onDismiss: { browsing = false }) {
-            Group {
-                if browsing {
-                    SheetHead(L10n.projectsNewChooseDirectory(), onBack: { browsing = false })
-                    CoreDirPicker(pickerKey: "wide-new-task", forNewTask: true) { pickedMachine, path in
-                        choose(path, on: pickedMachine)
-                    }
-                } else {
-                    SheetHead(L10n.newSessionIosWhere(), action: L10n.commonCancel(), onAction: { picking = false })
-                    CoreProjectPickList(
-                        listing: context.core.manageProjects.listing,
-                        onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
-                        onPick: { choose($0, on: nil) },
-                        onNew: { browsing = true }
-                    )
-                }
-            }
-            .task { await context.coreHost.setManageActive(true) }
-            .onDisappear { Task { await context.coreHost.setManageActive(false) } }
+        .kitSheet(isPresented: $picking, size: context.core.home.sidebarProjects.pickerSize(browsing: browsing), onDismiss: { browsing = false }) {
+            PickProjectSheet(pickerKey: "wide-new-task", browsing: $browsing, onClose: { picking = false }) { choose($0) }
         }
     }
 
@@ -379,7 +358,7 @@ struct WideEmpty: View {
                     }
                     .padding(.top, 20)
                 } else if empty.canRetry {
-                    Btn(L10n.commonRetry(), kind: .secondary, fill: false) {
+                    Btn(L10n.commonRetry(), kind: .primary, fill: false) {
                         context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() }
                     }
                     .padding(.top, 20)
@@ -394,20 +373,10 @@ struct WideEmpty: View {
         }
     }
 
-    private func choose(_ next: String, on nextMachine: String?) {
+    private func choose(_ target: NewTaskTarget) {
         picking = false
         browsing = false
-        selectedKey = next
-        selectedMachine = nextMachine
-        Task {
-            await context.coreHost.dispatch(PBCoreEvent.with {
-                $0.navigation.newSessionSelectProject.projectKey = next
-            })
-            if let nextMachine, !nextMachine.isEmpty {
-                await context.coreHost.dispatch(PBCoreEvent.with {
-                    $0.navigation.newSessionSelectMachine.machineID = nextMachine
-                })
-            }
-        }
+        nav.newTask = target
+        context.dispatch { $0.navigation.newSessionSelectProject.projectKey = target.key }
     }
 }

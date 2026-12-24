@@ -173,8 +173,8 @@ internal fun HomeScreenContent(
     var updating by remember { mutableStateOf(false) }
 
     var pressedTile by remember { mutableStateOf<PressedHomeTile?>(null) }
-    var renamingSessionId by remember { mutableStateOf<String?>(null) }
-    var stoppingSession by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var renamingSession by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var stoppingSession by remember { mutableStateOf<String?>(null) }
 
     val startFirst = { if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true }
     val scopeTitleText = uiText(vm.scopeTitle)
@@ -270,11 +270,9 @@ internal fun HomeScreenContent(
                 } else if (!hasSidebarRows && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_NONE) {
                     item(key = "empty") {
                         EmptyHomeView(
+                            heading = uiText(vm.headline.title),
                             empty = vm.empty,
-                            scopedProject = vm.scopeKey.isNotEmpty(),
-                            newTaskPrimary = vm.newTaskPrimary,
                             onPair = nav.pair,
-                            onStartFirst = startFirst,
                             onRetry = { remote.coreHost.retryHomeLoad() },
                         )
                     }
@@ -426,11 +424,9 @@ internal fun HomeScreenContent(
                 ) {
                     item(key = "empty-inline") {
                         EmptyHomeView(
+                            heading = uiText(vm.headline.title),
                             empty = vm.empty,
-                            scopedProject = vm.scopeKey.isNotEmpty(),
-                            newTaskPrimary = vm.newTaskPrimary,
                             onPair = nav.pair,
-                            onStartFirst = startFirst,
                             onRetry = { remote.coreHost.retryHomeLoad() },
                             modifier = Modifier.padding(top = 48.dp),
                         )
@@ -504,11 +500,9 @@ internal fun HomeScreenContent(
                         contentAlignment = Alignment.Center,
                     ) {
                         EmptyHomeView(
+                            heading = uiText(vm.headline.title),
                             empty = vm.empty,
-                            scopedProject = vm.scopeKey.isNotEmpty(),
-                            newTaskPrimary = vm.newTaskPrimary,
                             onPair = nav.pair,
-                            onStartFirst = startFirst,
                             onRetry = { remote.coreHost.retryHomeLoad() },
                         )
                     }
@@ -550,7 +544,7 @@ internal fun HomeScreenContent(
                         SessionMenuItemKind.SESSION_MENU_ITEM_KIND_GO_TERMINAL ->
                             nav.sessionTerminal(sid)
                         SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME ->
-                            renamingSessionId = sid
+                            renamingSession = sid to activeTitle
                         SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK ->
                             remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_FORK)
                         SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> {
@@ -559,7 +553,7 @@ internal fun HomeScreenContent(
                         SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT ->
                             remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_INTERRUPT)
                         SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION ->
-                            stoppingSession = sid to activeTitle
+                            stoppingSession = sid
                         else -> Unit
                     }
                 },
@@ -567,26 +561,21 @@ internal fun HomeScreenContent(
         }
     }
 
-    renamingSessionId?.let { sid ->
+    renamingSession?.let { (sid, title) ->
         LaunchedEffect(remote, sid) { remote.openSession(sid) }
         val sessionVm by remember(remote, sid) { remote.watchSession(sid) }
             .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
-        RenameDialog(sid, sessionVm, onClose = { renamingSessionId = null })
+        RenameDialog(sid, sessionVm, title, onClose = { renamingSession = null })
     }
 
-    stoppingSession?.let { (sid, fallbackTitle) ->
+    stoppingSession?.let { sid ->
         LaunchedEffect(remote, sid) { remote.openSession(sid) }
         val copy = uiText()
         val sessionVm by remember(remote, sid) { remote.watchSession(sid) }
             .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
-        val note = if (sessionVm.actions.hasEndConfirmNote()) {
-            uiText(sessionVm.actions.endConfirmNote)
-        } else {
-            fallbackTitle
-        }
         Alert(
             title = copy(UiMessages.sessionEndTitle()),
-            text = note,
+            text = uiText(sessionVm.actions.endConfirmNote),
             confirm = copy(UiMessages.sessionEnd()),
             danger = true,
             onDismiss = { stoppingSession = null },
@@ -598,7 +587,10 @@ internal fun HomeScreenContent(
 
     if (updating) UpdateSheet { updating = false }
     if (details) ServerDetails(connView) { details = false }
-    if (pick) PickProjectSheet(vm.sidebarProjects, onClose = { pick = false })
+    if (pick) PickProjectSheet(vm.sidebarProjects, onClose = { pick = false }) {
+        pick = false
+        nav.projectNew(it)
+    }
     if (scopeSheetOpen) ScopeSheet(vm, onPick = { remote.coreHost.setHomeScope(it) }) { scopeSheetOpen = false }
 }
 
@@ -934,21 +926,13 @@ private fun HomeTileContextMenuOverlay(
         liftedTileContent = liftedTile?.let { tile ->
             { mod -> HomeTileCard(tile = tile, lifted = true, modifier = mod) }
         },
-    ) { menuShape, maxHeight, menuModifier ->
-        TileContextMenuPopupCard(
-            menuShape = menuShape,
-            maxHeight = maxHeight,
-            modifier = menuModifier,
-            coreItems = coreItems,
-            onMenuAction = onMenuAction,
-        )
-    }
+    ) { menuModifier -> SessionTileMenu(menuModifier, coreItems, onMenuAction) }
 }
 
 /**
  * Shared lifted-tile context menu overlay used by both Home session tiles and Schedule tiles:
- * lifts the pressed tile in place (`1.02f` scale) over a same-hue scrim and anchors the `214dp`
- * `pop` menu `12dp` below it, clamped inside system bars + `16dp` margin.
+ * lifts the pressed tile in place (`1.02f` scale) over a same-hue scrim and anchors the [PopMenu]
+ * `12dp` below it, clamped inside system bars + `16dp` margin.
  */
 @Composable
 internal fun LiftedTileContextMenuOverlay(
@@ -956,12 +940,11 @@ internal fun LiftedTileContextMenuOverlay(
     rowCount: Int,
     onDismiss: () -> Unit,
     liftedTileContent: (@Composable (Modifier) -> Unit)?,
-    menuContent: @Composable (menuShape: androidx.compose.ui.graphics.Shape, maxHeight: androidx.compose.ui.unit.Dp, modifier: Modifier) -> Unit,
+    menuContent: @Composable (modifier: Modifier) -> Unit,
 ) {
     val p = pal
     val density = LocalDensity.current
     val wide = wideWindow()
-    val menuShape = if (wide) Radii.R14 else Radii.R26
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -989,9 +972,9 @@ internal fun LiftedTileContextMenuOverlay(
                 .coerceAtLeast(topBoundPx + with(density) { 96.dp.toPx() })
             val fullMaxMenuHeightPx = (bottomBoundPx - topBoundPx).coerceAtLeast(with(density) { 96.dp.toPx() })
             val fullMaxMenuHeightDp = with(density) { fullMaxMenuHeightPx.toDp() }
-            val menuWidthDp = 214.dp
+            val menuWidthDp = 236.dp
             val menuWidthPx = with(density) { menuWidthDp.toPx() }
-            val estMenuHeightPx = with(density) { ((rowCount.coerceAtLeast(1) * 50) + 20).dp.toPx() }
+            val estMenuHeightPx = with(density) { ((rowCount.coerceAtLeast(1) * 46) + 22).dp.toPx() }
             val clampedEstHeightPx = minOf(estMenuHeightPx, fullMaxMenuHeightPx)
             val gapPx = with(density) { 12.dp.toPx() }
 
@@ -1029,131 +1012,46 @@ internal fun LiftedTileContextMenuOverlay(
                         .clearAndSetSemantics { testTag = "lifted-tile-card" },
                 )
                 menuContent(
-                    menuShape,
-                    menuMaxHeightDp,
                     Modifier
                         .offset { IntOffset(menuLeft.roundToInt(), menuTop.roundToInt()) }
-                        .width(menuWidthDp),
+                        .width(menuWidthDp).heightIn(max = menuMaxHeightDp),
                 )
             } else {
-                menuContent(
-                    menuShape,
-                    fullMaxMenuHeightDp,
-                    Modifier
-                        .align(Alignment.Center)
-                        .width(menuWidthDp),
-                )
+                menuContent(Modifier.align(Alignment.Center).width(menuWidthDp).heightIn(max = fullMaxMenuHeightDp))
             }
         }
     }
 }
 
+/** What a held session tile offers; 结束会话 is on its own at the end. */
 @Composable
-private fun TileContextMenuPopupCard(
-    menuShape: androidx.compose.ui.graphics.Shape,
-    maxHeight: androidx.compose.ui.unit.Dp,
-    modifier: Modifier,
-    coreItems: List<SessionMenuItemView>,
-    onMenuAction: (SessionMenuItemView) -> Unit,
-) {
-    val p = pal
-    val regularItems = coreItems.filter { it.kind != SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION }
-    val endItems = coreItems.filter { it.kind == SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION }
-    Column(
-        modifier
-            .heightIn(max = maxHeight)
-            .testTag("home-tile-context-menu")
-            .floating(p, menuShape)
-            .clip(menuShape)
-            .background(p.pop)
-            .rim(p.dark, menuShape)
-            .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-            .verticalScroll(rememberScrollState())
-            .padding(6.dp),
-    ) {
-        for (item in regularItems) {
-            val icon = when (item.kind) {
-                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_GO_TERMINAL -> Lucide.Terminal
-                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME -> Lucide.Pencil
-                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK,
-                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> Lucide.GitFork
-                SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT -> Lucide.Box
-                else -> Lucide.Ellipsis
-            }
-            TileContextMenuItem(
-                title = uiText(item.label),
-                icon = icon,
-                danger = item.danger,
-                enabled = item.enabled && !item.busy,
-                busy = item.busy,
-                note = uiText(item.noteText),
-                noteError = item.noteError,
-                onClick = { onMenuAction(item) },
-            )
-        }
-        if (regularItems.isNotEmpty() && endItems.isNotEmpty()) {
-            TileContextMenuDivider()
-        }
-        for (item in endItems) {
-            TileContextMenuItem(
-                title = uiText(item.label),
-                icon = Lucide.Trash2,
-                danger = true,
-                enabled = item.enabled && !item.busy,
-                busy = item.busy,
-                note = uiText(item.noteText),
-                noteError = item.noteError,
-                onClick = { onMenuAction(item) },
-            )
-        }
+private fun SessionTileMenu(modifier: Modifier, items: List<SessionMenuItemView>, onAction: (SessionMenuItemView) -> Unit) {
+    val (ending, others) = items.partition { it.kind == SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION }
+    PopMenu(modifier.testTag("home-tile-context-menu")) {
+        others.forEach { SessionTileMenuItem(it, it.danger, onAction) }
+        if (others.isNotEmpty() && ending.isNotEmpty()) PopMenuDivider()
+        ending.forEach { SessionTileMenuItem(it, true, onAction) }
     }
 }
 
-/** The hairline between two groups of a tile's or a file's menu. */
 @Composable
-internal fun TileContextMenuDivider() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).height(0.5.dp).background(pal.hair))
-}
-
-@Composable
-internal fun TileContextMenuItem(
-    title: String,
-    icon: ImageVector,
-    danger: Boolean,
-    enabled: Boolean,
-    busy: Boolean = false,
-    note: String = "",
-    noteError: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val p = pal
-    val color = if (danger) p.red else p.ink
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .disabledAlpha(enabled || busy, .4f)
-            .clip(Radii.R18)
-            .rowClickable(enabled = enabled, minHeight = 48.dp, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(title, style = T.s16, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            if (busy) {
-                Spinner(color, size = 18.dp)
-            } else {
-                Ic(icon, 18.dp, color)
-            }
-        }
-        if (note.isNotEmpty()) {
-            Text(note, style = T.s12, color = if (noteError) p.red else p.ink2, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
-}
+private fun SessionTileMenuItem(item: SessionMenuItemView, danger: Boolean, onAction: (SessionMenuItemView) -> Unit) = PopMenuItem(
+    uiText(item.label),
+    icon = when (item.kind) {
+        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_GO_TERMINAL -> Lucide.Terminal
+        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME -> Lucide.Pencil
+        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK,
+        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> Lucide.GitFork
+        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_INTERRUPT -> Lucide.Box
+        SessionMenuItemKind.SESSION_MENU_ITEM_KIND_END_SESSION -> Lucide.Trash2
+        else -> Lucide.Ellipsis
+    },
+    danger = danger,
+    enabled = item.enabled,
+    busy = item.busy,
+    note = uiText(item.noteText),
+    noteError = item.noteError,
+) { onAction(item) }
 
 /** Core-driven banners shared by Home and ManageProjects (`card` radius 22, 8dp apart when stacked, orange icon circle only on attention). */
 @Composable
@@ -1191,29 +1089,17 @@ internal fun CoreBanners(
     }
 }
 
-/**
- * Centered Home empty state:
- * - `24sp / 600` title (`还没有会话` / `这个项目还没有会话`) + `16.5sp` balanced body in `ink2`.
- * - When [newTaskPrimary] is true, the bottom-right `新任务` capsule is already promoted to the
- *   sole primary button on screen, so no duplicate middle button is drawn.
- */
+/** An empty Home: what is so ([heading]), and under it what to do about it. */
 @Composable
 internal fun EmptyHomeView(
+    heading: String,
     empty: HomeEmptyView,
     onPair: () -> Unit,
-    onStartFirst: () -> Unit = {},
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    scopedProject: Boolean = false,
-    newTaskPrimary: Boolean = false,
 ) {
     val p = pal
     val msg = uiText(empty.message)
-    val headingText = when (empty.kind) {
-        HomeEmptyKind.HOME_EMPTY_KIND_SCOPED_PROJECT -> uiText(UiMessages.homeProjectNoSessions())
-        HomeEmptyKind.HOME_EMPTY_KIND_READY_TO_START -> uiText(UiMessages.homeNoSessions())
-        else -> if (scopedProject) uiText(UiMessages.homeProjectNoSessions()) else ""
-    }
     val sidebar = LocalSidebar.current
     Column(
         modifier
@@ -1221,9 +1107,9 @@ internal fun EmptyHomeView(
             .padding(horizontal = if (sidebar) 18.dp else 44.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (headingText.isNotEmpty()) {
+        if (heading.isNotEmpty()) {
             Text(
-                headingText,
+                heading,
                 style = (if (sidebar) T.s17b else T.h24).copy(lineBreak = LineBreak.Heading),
                 color = p.ink,
                 textAlign = TextAlign.Center,
@@ -1235,7 +1121,7 @@ internal fun EmptyHomeView(
                 style = ts(if (sidebar) 14.sp else 16.5.sp, lineHeight = 1.55f).copy(lineBreak = LineBreak.Heading),
                 color = p.ink2,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = if (headingText.isNotEmpty()) 8.dp else 0.dp),
+                modifier = Modifier.padding(top = if (heading.isNotEmpty()) 8.dp else 0.dp),
             )
         }
         if (empty.canAddDevice) {
@@ -1244,16 +1130,6 @@ internal fun EmptyHomeView(
                 onPair,
                 Modifier.padding(top = 20.dp),
                 ButtonKind.INK,
-                icon = Lucide.Plus,
-            )
-        }
-        if (empty.canStartFirst && !newTaskPrimary && !sidebar) {
-            PillButton(
-                uiText(UiMessages.homeStartFirst()),
-                onStartFirst,
-                Modifier.padding(top = 20.dp),
-                ButtonKind.INK,
-                icon = Lucide.Plus,
             )
         }
         if (empty.canRetry) {
@@ -1486,7 +1362,7 @@ private const val HOME_SCOPE_PICKER_KEY = "home-scope"
 
 /**
  * Scope picker sheet:
- * `sheet` top radius 34dp, `group` radius 22dp, header `选择范围` + right `管理` action,
+ * `sheet` top radius 34dp, `group` radius 22dp, 项目管理 as the last row,
  * project path rendered in regular `13sp` `ink2` (never monospace).
  */
 @Composable
@@ -1510,14 +1386,7 @@ internal fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: ()
             )
             return@Sheet
         }
-        SheetHead(
-            title = uiText(UiMessages.homeChooseScope()),
-            action = uiText(UiMessages.scheduleManage()),
-            onAction = {
-                onClose()
-                nav.manageProjects()
-            },
-        )
+        SheetHead(uiText(UiMessages.homeChooseScope()), uiText(UiMessages.commonCancel()), onClose)
         @Composable
         fun check(on: Boolean) {
             val currentScope = uiText(UiMessages.homeAndroidCurrentScope())
@@ -1559,6 +1428,9 @@ internal fun ScopeSheet(vm: HomeViewModel, onPick: (String) -> Unit, onClose: ()
                 retryEnabled = false,
                 onClick = { onPick(pr.key); onClose() },
             ) { check(vm.scopeKey == pr.key) }
+        }
+        SheetList {
+            ListItem(uiText(UiMessages.projectsManage()), last = true, onClick = { onClose(); nav.manageProjects() }, trailing = { Arrow(p.ink3, T.s15) })
         }
     }
 }

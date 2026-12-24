@@ -1,13 +1,11 @@
 package io.github.lewin671.remoteagent.ui
 
-import android.app.Activity
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Typeface
 import android.provider.Settings
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,11 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -112,7 +108,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
@@ -782,7 +777,7 @@ class WideAndThemeRegressionsTest {
             .setTitle(lit("计划"))
             .setPlan(
                 SessionPlanDockView.newBuilder()
-                    .setPlainPreview("1. 更新布局\n2. 跑通单测")
+                    .setMarkdown("1. 更新布局\n2. 跑通单测")
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Approved plan execution")))
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("Execute plan with cleared context")).setRecommended(true)),
             )
@@ -793,7 +788,7 @@ class WideAndThemeRegressionsTest {
             .setTitle(lit("计划"))
             .setPlan(
                 SessionPlanDockView.newBuilder()
-                    .setPlainPreview("1. 更新布局\n2. 跑通单测")
+                    .setMarkdown("1. 更新布局\n2. 跑通单测")
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Keep planning")))
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Approved plan execution")))
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("清空上下文后执行计划")))
@@ -908,7 +903,7 @@ class WideAndThemeRegressionsTest {
             .setTitle(lit("Plan"))
             .setPlan(
                 SessionPlanDockView.newBuilder()
-                    .setPlainPreview("1. Step A\n2. Step B")
+                    .setMarkdown("1. Step A\n2. Step B")
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_KEEP_PLANNING).setLabel(lit("Keep planning")))
                     .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(lit("Approved plan execution")).setRecommended(true)),
             )

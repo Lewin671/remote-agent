@@ -30,7 +30,7 @@ struct TabBadge: Equatable, Sendable {
             return L10n.commonIosAttention()
         }
         if dotKind == .link {
-            return L10n.homeIosNewResults()
+            return L10n.homeNewResults()
         }
         return ""
     }

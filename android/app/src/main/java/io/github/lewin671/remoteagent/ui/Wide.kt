@@ -3,11 +3,9 @@ package io.github.lewin671.remoteagent.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.captionBar
@@ -15,23 +13,15 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,25 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.agentName
-import io.github.lewin671.remoteagent.core.draftScopeStorageKey
-import io.github.lewin671.remoteagent.core.newSessionDraftScope
-import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
 import io.github.lewin671.remoteagent.core.proto.HomeViewModel
-import io.github.lewin671.remoteagent.core.proto.NewSessionViewModel
-import io.github.lewin671.remoteagent.core.proto.NoticeActionKind
 
 /** The session shown beside the home list in a wide window, which its sidebar row highlights with `sel`. */
 val LocalSelectedSession = compositionLocalOf<String?> { null }
@@ -210,6 +189,7 @@ internal fun WideNewSessionLanding(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (homeVm.hasEmpty() && (homeVm.empty.message.isCoreTextNotEmpty() || homeVm.empty.canAddDevice || homeVm.empty.canRetry)) {
                 EmptyHomeView(
+                    heading = uiText(homeVm.headline.title),
                     empty = homeVm.empty,
                     onPair = nav.pair,
                     onRetry = { remote.coreHost.retryHomeLoad() },
@@ -245,15 +225,10 @@ internal fun WideNewSessionLanding(
     )
 
     if (pickProjectOpen) {
-        PickProjectSheet(
-            homeVm.sidebarProjects,
-            onClose = { pickProjectOpen = false },
-            replace = true,
-            onPickedOverride = { chosenKey ->
-                pickProjectOpen = false
-                onPickProject(chosenKey)
-            },
-        )
+        PickProjectSheet(homeVm.sidebarProjects, onClose = { pickProjectOpen = false }) {
+            pickProjectOpen = false
+            onPickProject(it)
+        }
     }
 }
 

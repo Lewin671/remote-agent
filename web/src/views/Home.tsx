@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import { AgentMark } from "../agent-mark";
 import { isArchivedWeb, openLatestWeb } from "../compat-web";
-import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useProjectView, useSchedulesView, type Go } from "../core/host";
+import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useSchedulesView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import { Agent } from "../gen/remoteagent/v1/event_pb";
 import {
@@ -29,6 +29,7 @@ import {
   type SessionRowView,
   type TailRowView,
 } from "../gen/remoteagent/core/v1/home_view_pb";
+import { NoticeKind } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
 import { t } from "../i18n";
 import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, MessageCircle, Plus, Search, Settings, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
@@ -40,7 +41,7 @@ import { applyUpdate, useUpdate } from "../update";
 import { ConnCheck } from "./ConnCheck";
 import { DiskReminders } from "./DiskReminders";
 import { NewBox, NewFlow } from "./NewSession";
-import { CoreBanners, RemovedNotice } from "./Projects";
+import { CoreBanners } from "./Projects";
 import { SchedulesPage } from "./Schedules";
 import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
 import { SESSION_MARKS } from "./session/SessionHeader";
@@ -78,26 +79,21 @@ export function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remo
 
 function HomeEmpty({
   headingText,
-  subText,
   empty,
   onAddDevice,
   onRetry,
 }: {
   headingText?: string;
-  subText?: string;
   empty?: HomeEmptyView;
   onAddDevice: () => void;
   onRetry: () => void;
 }) {
+  const body = renderText(empty?.message);
   if (!empty || empty.kind === HomeEmptyKind.UNSPECIFIED || empty.kind === HomeEmptyKind.NONE || empty.kind === HomeEmptyKind.LOADING) return null;
-  const rawMsg = renderText(empty.message);
-  const body = empty.kind === HomeEmptyKind.LIST_FAILED && subText ? subText : rawMsg;
-  const heading = headingText || body;
-  const detail = heading && body && body !== heading ? body : "";
   return (
     <div className="home-empty">
-      {heading && <b>{heading}</b>}
-      {detail && <p>{detail}</p>}
+      {headingText && <b>{headingText}</b>}
+      {body && <p>{body}</p>}
       {empty.canAddDevice && <button type="button" className="btn pri" onClick={onAddDevice}>{t("home.add_device")}</button>}
       {empty.canRetry && <button type="button" className="btn pri" onClick={onRetry}>{t("common.retry")}</button>}
     </div>
@@ -282,7 +278,7 @@ function ScopeMenuSheet({ rows, anchor, onSelectScope, onManageProjects, onClose
         {Boolean(allRows.length) && <div className="grp">{allRows.map(renderScopeRow)}</div>}
         {Boolean(projRows.length) && <div className="grp">{projRows.map(renderScopeRow)}</div>}
         <div className="grp">
-          <button type="button" className="pi add" onClick={() => { onClose(); onManageProjects(); }}>{t("home.manage_projects")}<ChevronRight className="chev" /></button>
+          <button type="button" className="pi act" onClick={() => { onClose(); onManageProjects(); }}>{t("projects.manage")}<ChevronRight className="chev" /></button>
         </div>
       </div>
     </Sheet>
@@ -330,7 +326,7 @@ function TabDot({ kind, count, isSchedules }: { kind: TabDotKind; count?: number
     return <span className="tab-dot wait" aria-label={badgeLabel} />;
   }
   if (kind === TabDotKind.LINK) {
-    return <span className="tab-dot unread" aria-label={t("home.ios_new_results")} />;
+    return <span className="tab-dot unread" aria-label={t("home.new_results")} />;
   }
   return null;
 }
@@ -662,7 +658,6 @@ export function HomeView(p: {
         {showEmpty && (
           <HomeEmpty
             headingText={renderText(vm.headline?.title)}
-            subText={renderText(vm.headline?.sub)}
             empty={vm.empty}
             onAddDevice={p.onAddDevice}
             onRetry={p.onRetryLoad}
@@ -792,6 +787,8 @@ export function SidebarView(p: {
   banners?: ReactNode;
 }) {
   const { vm, remote, selected, tasks = false } = p;
+  // No heading over it here, so without a reason the note is what the heading would say.
+  const emptyNote = renderText(vm.empty?.message) || (vm.empty?.kind === HomeEmptyKind.LIST_FAILED ? renderText(vm.headline?.title) : "");
   const [scopeOpen, setScopeOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [rowMenu, setRowMenu] = useState<ActiveSessionListMenu | undefined>(undefined);
@@ -924,8 +921,8 @@ export function SidebarView(p: {
               ))}
             </>
           )}
-          {!vm.filterQuery && vm.attention.length === 0 && vm.running.length === 0 && vm.endedGroups.length === 0 && vm.empty?.message && (
-            <div className={vm.empty.kind === HomeEmptyKind.LOADING ? "home-note late" : "home-note"}>{renderText(vm.empty.message)}</div>
+          {!vm.filterQuery && vm.attention.length === 0 && vm.running.length === 0 && vm.endedGroups.length === 0 && emptyNote && (
+            <div className={vm.empty?.kind === HomeEmptyKind.LOADING ? "home-note late" : "home-note"}>{emptyNote}</div>
           )}
           <EndedGroups groups={vm.endedGroups} onOpenSession={p.onSelectSession} />
           <TailRow tail={vm.endedTail} onLoadMore={p.onLoadMoreEnded} onRetry={p.onRetryLoad} />
@@ -1040,12 +1037,12 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   const [draftKey, setDraftKey] = useState("");
   const projectKey = scopedProject || draftKey;
   const newVm = useNewSessionView(host, projectKey);
-  const hiddenNotice = useProjectView(host, projectKey, false).detail?.hiddenNotice;
+  const removed = newVm.notices.some((n) => n.kind === NoticeKind.PROJECT_REMOVED);
   const [picking, setPicking] = useState(false);
 
   useEffect(() => {
-    if (draftKey && (scopedProject || (!newVm.drafting && !hiddenNotice?.active))) setDraftKey("");
-  }, [draftKey, scopedProject, newVm.drafting, hiddenNotice?.active]);
+    if (draftKey && (scopedProject || (!newVm.drafting && !removed))) setDraftKey("");
+  }, [draftKey, scopedProject, newVm.drafting, removed]);
 
   if (!homeVm.canStart) {
     const blocking = homeVm.banners.filter((b) => b.blocksLoadingSkeleton);
@@ -1065,7 +1062,6 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
           <div className="home-banners"><CoreBanners banners={loadBanners} onAction={onEmptyBannerAction} /></div>
           <HomeEmpty
             headingText={renderText(homeVm.headline?.title)}
-            subText={renderText(homeVm.headline?.sub)}
             empty={homeVm.empty}
             onAddDevice={openDevices}
             onRetry={retryHome}
@@ -1083,7 +1079,6 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
         variant="start"
         fixed={Boolean(scopedProject)}
         onPickProject={scopedProject ? undefined : () => { setPicking(true); }}
-        notice={hiddenNotice?.active ? <RemovedNotice notice={hiddenNotice} onReadd={() => { host.projectToggleHide(projectKey); }} /> : undefined}
         onDraft={() => { if (!scopedProject && newVm.projectKey) setDraftKey(newVm.projectKey); }}
       />
       {picking && <NewFlow remote={remote} go={go} onClose={() => { setPicking(false); }} onPicked={(key) => { setPicking(false); host.homeSetScope(key); }} />}

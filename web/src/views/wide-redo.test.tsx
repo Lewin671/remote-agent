@@ -36,14 +36,14 @@ it.each([
 ] as const)("draws the wide window with a single wall-wide backdrop and unified palette tokens (%s / %s)", (theme, palette) => {
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.palette = palette;
-  document.body.innerHTML = `<div class="desk"><aside class="side"></aside><main class="dm"><div class="page"><div class="grp"></div><div class="me"><div>hi</div></div></div></main><div class="overlay"><div class="sheet"></div></div></div><div class="phone"><div class="page home-page"></div><div class="page"></div></div>`;
+  document.body.innerHTML = `<div class="desk"><aside class="side"></aside><main class="dm"><div class="page"><div class="grp"></div><div class="me"><div class="bub">hi</div></div></div></main><div class="overlay"><div class="sheet"></div></div></div><div class="phone"><div class="page home-page"></div><div class="page"></div></div>`;
   // Wide draws wall-wide once on .desk; .dm and inner .page stay transparent without a panel frame.
   expect(bgImg(".desk")).toContain("gradient");
   expect(bg(".dm")).toBe("transparent");
   expect(bg(".desk .page")).toBe("transparent");
   expect(bg(".side")).toBe(token("--side"));
   expect(bg(".dm .grp")).toBe(token("--card"));
-  expect(bg(".dm .me > div")).toBe(token("--soft"));
+  expect(bg(".dm .me > .bub")).toBe(token("--soft"));
   expect(bg(".desk .sheet")).toBe(token("--pop"));
   // Phone pages carry their own opaque base + wall-home or wall-read backdrop.
   expect(bg(".phone .page.home-page")).toBe(token("--base"));
@@ -340,10 +340,9 @@ it("preserves all wide new-task capabilities (image+file attach, Swarm, shortcut
     swarmLabel: create(TextSchema, { literal: "Swarm" }),
     notices: [
       create(NewSessionNoticeViewSchema, {
-        kind: NoticeKind.OFFLINE_DRAFT_CHOICES,
+        kind: NoticeKind.MACHINE_OFFLINE,
         severity: NoticeSeverity.WARN,
-        hasDraftChoices: true,
-        draftTitle: create(TextSchema, { literal: "MacBook 当前离线" }),
+        text: create(TextSchema, { literal: "MacBook 当前离线" }),
         draftChoices: [
           create(OfflineMachineChoiceViewSchema, {
             machineId: "linux",
@@ -393,8 +392,8 @@ it("preserves all wide new-task capabilities (image+file attach, Swarm, shortcut
   // Restored draft text & offline machine choice notice.
   const ask = host.querySelector<HTMLTextAreaElement>(".wstart textarea.ask")!;
   expect(ask.value).toBe("恢复的草稿内容");
-  expect(host.querySelector(".offline-draft")?.textContent).toContain("MacBook 当前离线");
-  expect(host.querySelector(".offline-draft")?.textContent).toContain("改用开发机 Linux");
+  expect(host.querySelector(".nt-banners")?.textContent).toContain("MacBook 当前离线");
+  expect(host.querySelector(".nt-banners")?.textContent).toContain("改用开发机 Linux");
   // Swarm toggle works.
   const swarmBtn = host.querySelector<HTMLButtonElement>(".wstart .swarm-toggle")!;
   expect(swarmBtn).not.toBeNull();
