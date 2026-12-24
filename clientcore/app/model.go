@@ -88,7 +88,6 @@ type Model struct {
 	activeUsageReq        *corev1.UsageScreenRequest
 	lastUsageParams       map[string]*corev1.UsageScreenOpenEvent
 	homeEndedLimit        int
-	projectEndedLimit     map[string]int
 	activeToolTickSID     string
 	toolTickDirty         bool
 

@@ -5,152 +5,17 @@ import (
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/termhistory"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
-// BuildProject constructs the ProjectViewModel for project detail (with endedLimit window) or management.
-// Optional trailing args are machineID (index 0) and pickerKey (index 1).
-func BuildProject(st *State, projectKey string, manage bool, endedLimit int, extra ...string) *corev1.ProjectViewModel {
+// BuildProject constructs 项目管理: every project, or those on the computer machineID, with the folder picker pickerKey.
+func BuildProject(st *State, machineID, pickerKey string) *corev1.ProjectViewModel {
 	if st == nil {
 		st = NewState(nil)
 	}
-	var filterMachineID, pickerKey string
-	if len(extra) > 0 {
-		filterMachineID = extra[0]
-	}
-	if len(extra) > 1 {
-		pickerKey = extra[1]
-	}
-	if manage || projectKey == "" || filterMachineID != "" {
-		return &corev1.ProjectViewModel{
-			Kind:   corev1.ProjectViewKind_PROJECT_VIEW_KIND_MANAGE,
-			Manage: buildManageProjectsView(st, filterMachineID, pickerKey),
-		}
-	}
-	return &corev1.ProjectViewModel{
-		Kind:   corev1.ProjectViewKind_PROJECT_VIEW_KIND_DETAIL,
-		Detail: buildProjectDetailView(st, projectKey, endedLimit),
-	}
-}
-
-func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.ProjectDetailView {
-	page := lists.BuildProjectPage(&st.World, key, endedLimit, st.Cal)
-
-	name := lists.ProjectName(key)
-	var nameText *corev1.Text
-	if name != "" {
-		nameText = text.Plain(name)
-	} else {
-		nameText = text.Msg(text.KeyProjectsUnknown)
-	}
-
-	var subParts []*corev1.Text
-	if page.ShortPath != "" {
-		subParts = append(subParts, text.Plain(page.ShortPath))
-	}
-	if len(page.MachineNames) > 0 {
-		nameTexts := make([]*corev1.Text, 0, len(page.MachineNames))
-		for _, mn := range page.MachineNames {
-			nameTexts = append(nameTexts, text.Plain(mn))
-		}
-		subParts = append(subParts, text.Join(text.KeyCommonListSeparator, nameTexts...))
-	}
-	subtitle := text.JoinLiteral(" · ", subParts...)
-
-	activeRows := make([]*corev1.SessionRowView, 0, len(page.Active))
-	for _, item := range page.Active {
-		activeRows = append(activeRows, buildSessionRow(item, page.Meta, st.Cal, st.HomeSelectedSessionID == item.ID, buildListSessionMenuItems(st, item)))
-	}
-
-	endedRows := make([]*corev1.EndedRowView, 0, len(page.Ended))
-	for _, item := range page.Ended {
-		endedRows = append(endedRows, buildEndedRow(item, false, st.Cal, st.HomeSelectedSessionID == item.ID))
-	}
-
-	effectiveEnded := endedLimit
-	if effectiveEnded == 0 {
-		effectiveEnded = lists.EndedPage
-	}
-	canMore := page.HasMoreEnded || page.WantPage
-	autoTok := ""
-	if canMore && !st.World.LoadingMoreSessions && st.World.SessionListError == "" &&
-		(len(page.Ended) < int(page.EndedTotal) && (st.World.Connection == lists.ConnConnected || !page.WantPage)) {
-		autoTok = endedAutoLoadToken(effectiveEnded, len(page.Ended), st)
-	}
-	var tail *corev1.TailRowView
-	if page.Tail != nil {
-		tail = buildTailRow(page.Tail, ReasonText(st.SessionListError), canMore, autoTok, nil)
-	} else if page.EndedTotal > int32(len(page.Ended)) {
-		tail = &corev1.TailRowView{
-			Kind:          corev1.TailKind_TAIL_KIND_MORE_ENDED,
-			Text:          text.Msg(text.KeyHomeTotal, text.Int("count", int64(page.EndedTotal))),
-			CanLoadMore:   canMore,
-			AutoLoadToken: autoTok,
-		}
-	}
-
-	var emptyNote *corev1.Text
-	if len(page.Active) == 0 && page.EndedTotal == 0 {
-		emptyNote = text.Msg(text.KeyProjectsNoSessions)
-	}
-
-	pendingPath := st.PrefsPendingPath[key]
-	var noticeErr *corev1.Text
-	if errTxt := ReasonText(st.PrefsSaveErrorByPath[key]); !text.IsEmpty(errTxt) {
-		noticeErr = text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", errTxt))
-	}
-	noticeText := text.Msg(text.KeyProjectsRemoved)
-	if page.IsHidden && pendingPath {
-		noticeText = text.Msg(text.KeyProjectsAdding)
-	}
-
-	var saveStatus *corev1.Text
-	if pendingPath && !page.IsHidden {
-		saveStatus = text.Msg(text.KeyCommonSaving)
-	} else if !text.IsEmpty(noticeErr) {
-		saveStatus = noticeErr
-	}
-
-	var settingsErr *corev1.Text
-	if errTxt := ReasonText(st.PrefsSettingsError[key]); !text.IsEmpty(errTxt) {
-		settingsErr = text.Msg(text.KeyProjectsSettingsFailed, text.ArgText("reason", errTxt))
-	} else if st.PrefsSavingSettings[key] {
-		settingsErr = text.Msg(text.KeyProjectsSavingSettings)
-	}
-
-	canEdit := st.World.Connection == lists.ConnConnected && !st.World.AccountControlLost && !st.World.AccountClockSkewed
-
-	return &corev1.ProjectDetailView{
-		Key:          key,
-		Name:         nameText,
-		ShortPath:    page.ShortPath,
-		Subtitle:     subtitle,
-		MachineIds:   page.MachineIDs,
-		MachineNames: page.MachineNames,
-		AnyOnline:    page.AnyOnline,
-		ActiveCount:  int32(len(page.Active)),
-		EndedTotal:   page.EndedTotal,
-		Active:       activeRows,
-		Ended:        endedRows,
-		Tail:         tail,
-		EmptyNote:    emptyNote,
-		IsHidden:     page.IsHidden,
-		IsPinned:     page.IsPinned,
-		HiddenNotice: &corev1.HiddenProjectNoticeView{
-			Active:        page.IsHidden,
-			Text:          noticeText,
-			ActionEnabled: canEdit && !pendingPath,
-			Busy:          pendingPath,
-			Error:         noticeErr,
-		},
-		SavingSettings: st.PrefsSavingSettings[key],
-		SettingsError:  settingsErr,
-		CanStart:       page.AnyOnline,
-		CanPin:         canEdit && !page.IsHidden && !pendingPath,
-		CanRemove:      canEdit && !page.IsHidden && !pendingPath,
-		SaveStatus:     saveStatus,
-	}
+	return &corev1.ProjectViewModel{Manage: buildManageProjectsView(st, machineID, pickerKey)}
 }
 
 func projectHasMachine(p *lists.ProjectSummary, machineID string) bool {
@@ -306,6 +171,8 @@ func buildDirPickerView(st *State, pickerKey string) *corev1.DirPickerView {
 	showBrowser := dp.MachineID != "" && !(dp.Loading && dp.CurrentPath == "" && len(dp.Dirs) == 0 && errText == nil)
 	var statusNote *corev1.Text
 	switch {
+	case !dp.Open:
+		// Not asked for a folder yet, so there is nothing to say about the computers.
 	case dp.MachineID == "":
 		statusNote = text.Msg(text.KeyProjectsNoOnlineComputers)
 	case len(dp.Dirs) == 0 && errText == nil && dp.Loading:
@@ -325,10 +192,36 @@ func buildDirPickerView(st *State, pickerKey string) *corev1.DirPickerView {
 		Dirs:         dp.Dirs,
 		Loading:      dp.Loading,
 		Error:        errText,
-		ConfirmLabel: text.Msg(text.KeyProjectsUseDirectory, text.Str("name", dirName)),
+		ConfirmLabel: text.Msg(text.KeyProjectsUseDirectory, text.Str("name", shortDirName(dirName))),
 		CanConfirm:   canConfirm,
 		PickerKey:    pickerKey,
 		StatusNote:   statusNote,
 		ShowBrowser:  showBrowser,
 	}
+}
+
+// shortDirName leaves the middle out of a long directory name, so that the button that names it stays on one line of
+// a phone. The whole path stands over the list. A Chinese character counts as two columns.
+func shortDirName(name string) string {
+	const head, tail = 11, 8
+	width := 0
+	for _, r := range name {
+		width += termhistory.RuneWidth(r)
+	}
+	if width <= head+tail+1 {
+		return name
+	}
+	runes := []rune(name)
+	from, to := 0, len(runes)
+	for left := head; ; from++ {
+		if left -= termhistory.RuneWidth(runes[from]); left < 0 {
+			break
+		}
+	}
+	for left := tail; ; to-- {
+		if left -= termhistory.RuneWidth(runes[to-1]); left < 0 {
+			break
+		}
+	}
+	return string(runes[:from]) + "…" + string(runes[to:])
 }

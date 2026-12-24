@@ -189,11 +189,6 @@ func (g *renderCompletenessGuard) absorbKnownIDs() {
 			g.seenProjs[k] = struct{}{}
 		}
 	}
-	for k := range c.m.projectEndedLimit {
-		if k != "" {
-			g.seenProjs[k] = struct{}{}
-		}
-	}
 	projRes := lists.BuildProjects(&st.World, "", nil, "", nil, nil)
 	for _, p := range projRes.Listed {
 		if p != nil && p.Key != "" {
@@ -276,25 +271,17 @@ func (g *renderCompletenessGuard) buildProbes() []renderProbe {
 		Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}},
 	})
 
-	// 2. PROJECT (detail + manage + pickers)
-	add(corev1.ScreenTarget_SCREEN_TARGET_PROJECT, "project(default)", &corev1.Screen{
-		Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}},
-	})
-	for _, pk := range projs {
-		add(corev1.ScreenTarget_SCREEN_TARGET_PROJECT, fmt.Sprintf("project(%s)", pk), &corev1.Screen{
-			Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{ProjectKey: pk}},
-		})
-	}
+	// 2. PROJECT (every project, one computer's, and their folder pickers)
 	add(corev1.ScreenTarget_SCREEN_TARGET_PROJECT, "project(manage)", &corev1.Screen{
-		Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}},
+		Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}},
 	})
 	for _, mid := range machs {
 		add(corev1.ScreenTarget_SCREEN_TARGET_PROJECT, fmt.Sprintf("project(manage,m=%s)", mid), &corev1.Screen{
-			Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true, MachineId: mid}},
+			Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{MachineId: mid}},
 		})
 		for _, dp := range pickers {
 			add(corev1.ScreenTarget_SCREEN_TARGET_PROJECT, fmt.Sprintf("project(manage,m=%s,picker=%s)", mid, dp), &corev1.Screen{
-				Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true, MachineId: mid, PickerKey: dp}},
+				Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{MachineId: mid, PickerKey: dp}},
 			})
 		}
 	}
@@ -999,7 +986,7 @@ func TestRenderCompletenessAuditPaths(t *testing.T) {
 				},
 			}}},
 		})
-		// 6a: Prefs mutation (ProjectToggleHide) changes ProjectChoices in ScheduleForm.
+		// 6a: Prefs mutation (ProjectToggleHide) while the form is open.
 		g.Dispatch(t, "ProjectToggleHide(withScheduleForm)", &corev1.Event{
 			NowMs: nowMs,
 			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectToggleHide{

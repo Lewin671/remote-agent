@@ -9,11 +9,9 @@ import (
 
 // OfflineMachineOption describes an online fallback machine that has previously used a project.
 type OfflineMachineOption struct {
-	ID              string
-	Name            string
-	InstalledAgents []v1.Agent
-	Config          StartConfig
-	FallbackAgent   v1.Agent
+	ID            string
+	Name          string
+	FallbackAgent v1.Agent
 }
 
 // ProjectStartResult holds the resolved launch configuration and diagnostics for a project.
@@ -349,14 +347,10 @@ func ResolveProjectStart(w *World, key, pickMachineID string, pickAgent v1.Agent
 		if cand != nil {
 			candMeta = cand.Meta
 		}
-		candAgents := MachineAgents(candMeta)
-		switched := SwitchMachine(cfg, id, candAgents)
 		res.OfflineChoices = append(res.OfflineChoices, OfflineMachineOption{
-			ID:              id,
-			Name:            MachineName(cand, id),
-			InstalledAgents: candAgents,
-			Config:          switched,
-			FallbackAgent:   switched.Agent,
+			ID:            id,
+			Name:          MachineName(cand, id),
+			FallbackAgent: SwitchMachine(cfg, id, MachineAgents(candMeta)).Agent,
 		})
 	}
 

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -184,6 +185,33 @@ func TestStandaloneNewTaskTakesCLIAndModelPicks(t *testing.T) {
 	}
 }
 
+func TestDirPickerStartsWhenAComputerComesOnline(t *testing.T) {
+	c := New()
+	defer c.Close()
+	c.Dispatch(&corev1.Event{
+		NowMs: 900,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectOpenDirPicker{
+			ProjectOpenDirPicker: &corev1.DirPickerOpenAction{PickerKey: "new-task", ForNewTask: true},
+		}}},
+	})
+	picker := func() *corev1.DirPickerView {
+		vm, err := c.View(&corev1.Screen{
+			Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{PickerKey: "new-task"}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return vm.GetProject().GetManage().GetDirPicker()
+	}
+	if got := picker(); got.GetMachineId() != "" || got.GetStatusNote().GetKey() != text.KeyProjectsNoOnlineComputers {
+		t.Fatalf("before a computer is online: %+v", got)
+	}
+	seedOneMachine(t, c)
+	if got := picker(); got.GetMachineId() != "m-1" || got.GetStatusNote().GetKey() != text.KeyProjectsReadingDirectory {
+		t.Fatalf("after one came online: %+v", got)
+	}
+}
+
 func TestDirPickerKeyedIsolation(t *testing.T) {
 	c := New()
 	defer c.Close()
@@ -224,7 +252,7 @@ func TestDirPickerKeyedIsolation(t *testing.T) {
 	viewPicker := func(key string) *corev1.DirPickerView {
 		vm, err := c.View(&corev1.Screen{
 			Screen: &corev1.Screen_Project{
-				Project: &corev1.ProjectScreenRequest{Manage: true, PickerKey: key},
+				Project: &corev1.ProjectScreenRequest{PickerKey: key},
 			},
 		})
 		if err != nil {
@@ -410,7 +438,7 @@ func TestDirPickerErrorPreservesParentPathForEscape(t *testing.T) {
 		}}},
 	})
 
-	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true, PickerKey: "manage"}}})
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{PickerKey: "manage"}}})
 	if err != nil {
 		t.Fatalf("View: %v", err)
 	}
@@ -462,7 +490,7 @@ func TestProjectRetrySaveRetriesExactFailedOperation(t *testing.T) {
 			ProjectTogglePin: &corev1.ProjectKeyAction{ProjectKey: "/work/alpha"},
 		}}},
 	})
-	vmFail, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmFail, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	var alphaRow *corev1.ProjectRowView
 	for _, r := range vmFail.GetProject().GetManage().GetListing().GetOthers() {
 		if r.GetKey() == "/work/alpha" {
@@ -485,7 +513,7 @@ func TestProjectRetrySaveRetriesExactFailedOperation(t *testing.T) {
 			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true, ProjectKey: "/work/alpha"},
 		}}},
 	})
-	vmAfterPin, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmAfterPin, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	if len(vmAfterPin.GetProject().GetManage().GetListing().GetPinned()) != 1 || vmAfterPin.GetProject().GetManage().GetListing().GetPinned()[0].GetKey() != "/work/alpha" {
 		t.Fatalf("retrying failed pin must pin /work/alpha (not hide it), got %+v", vmAfterPin.GetProject().GetManage().GetListing())
 	}
@@ -515,7 +543,7 @@ func TestProjectRetrySaveRetriesExactFailedOperation(t *testing.T) {
 			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true},
 		}}},
 	})
-	vmAfterHide, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmAfterHide, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	if len(vmAfterHide.GetProject().GetManage().GetListing().GetOthers()) != 0 || len(vmAfterHide.GetProject().GetManage().GetListing().GetPinned()) != 1 {
 		t.Fatalf("retrying failed hide must hide /work/beta (not pin it), got %+v", vmAfterHide.GetProject().GetManage().GetListing())
 	}
@@ -631,7 +659,7 @@ func TestManageProjectsDismissChangedElsewhere(t *testing.T) {
 	c := New()
 	defer c.Close()
 	c.m.state.ProjectChangedElsewhere = true
-	vmBefore, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmBefore, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -650,7 +678,7 @@ func TestManageProjectsDismissChangedElsewhere(t *testing.T) {
 			HomeRetryLoad: &corev1.HomeRetryLoadAction{DismissChangedElsewhere: true},
 		}}},
 	})
-	vmAfter, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmAfter, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -716,7 +744,7 @@ func TestManageProjectsTopBannerRetryReplaysAllFailedOps(t *testing.T) {
 			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true, ProjectKey: "/work/alpha"},
 		}}},
 	})
-	vmPartial, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmPartial, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	hasSaveBanner := false
 	for _, b := range vmPartial.GetProject().GetManage().GetBanners() {
 		if b.GetAction() == corev1.BannerAction_BANNER_ACTION_RETRY_SAVE {
@@ -752,7 +780,7 @@ func TestManageProjectsTopBannerRetryReplaysAllFailedOps(t *testing.T) {
 			HomeRetryLoad: &corev1.HomeRetryLoadAction{RetrySave: true},
 		}}},
 	})
-	vmAll, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vmAll, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	listing := vmAll.GetProject().GetManage().GetListing()
 	if len(listing.GetPinned()) != 2 || len(listing.GetOthers()) != 0 {
 		t.Fatalf("top banner retry must replay ALL failed ops (hide beta + pin gamma), got pinned=%d others=%d", len(listing.GetPinned()), len(listing.GetOthers()))
@@ -851,7 +879,7 @@ func TestFailedProjectPrefsReconciledOnRemoteUpdate(t *testing.T) {
 	})
 	fx.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs+70, bPush.GetEffects())
 
-	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{Manage: true}}})
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Project{Project: &corev1.ProjectScreenRequest{}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1643,7 +1671,28 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 			wantKind   corev1.NoticeKind
 			wantAction corev1.NoticeActionKind
 			wantLabel  string
+			wantText   string
+			wantOthers []string
 		}{
+			{
+				name: "a draft whose computer went offline goes on where the project ran before",
+				mutate: func(st *screens.State) {
+					st.World.Machines[0].Online = false
+					st.World.Machines = append(st.World.Machines, &lists.Machine{ID: "m-2", Online: true, Meta: st.World.Machines[0].Meta})
+					st.World.Sessions = []*lists.Session{{MachineID: "m-2", Info: &v1.Session{Id: "s-1", Cwd: "/repo"}}}
+				},
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantText:   text.KeyNewSessionOfflineWithDraft,
+				wantOthers: []string{"m-2"},
+			},
+			{
+				name:       "with no other computer online it offers to change the computer",
+				mutate:     func(st *screens.State) { st.World.Machines[0].Online = false },
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
+				wantLabel:  text.KeyNewSessionChangeMachine,
+				wantText:   text.KeyNewSessionOfflineWithDraft,
+			},
 			{
 				name:       "abandon start uses new_session.abandon_start",
 				mutate:     func(st *screens.State) { st.NewSessions["/repo"].Frozen = true },
@@ -1666,6 +1715,26 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				wantKind:   corev1.NoticeKind_NOTICE_KIND_PROJECT_REMOVED,
 				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_READD_PROJECT,
 				wantLabel:  text.KeyProjectsAddAgain,
+			},
+			{
+				name: "a project on its way back offers nothing",
+				mutate: func(st *screens.State) {
+					st.World.Prefs.Hidden = []*v1.ProjectPref{{Path: "/repo"}}
+					st.PrefsPendingPath["/repo"] = true
+				},
+				wantKind: corev1.NoticeKind_NOTICE_KIND_PROJECT_REMOVED,
+				wantText: text.KeyProjectsAdding,
+			},
+			{
+				name: "a project that could not be put back says why",
+				mutate: func(st *screens.State) {
+					st.World.Prefs.Hidden = []*v1.ProjectPref{{Path: "/repo"}}
+					st.PrefsSaveErrorByPath["/repo"] = world.PlainReason("disk full")
+				},
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_PROJECT_REMOVED,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_READD_PROJECT,
+				wantLabel:  text.KeyProjectsAddAgain,
+				wantText:   text.KeyCommonSaveFailed,
 			},
 			{
 				name:       "failed start uses common.retry",
@@ -1701,6 +1770,16 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				}
 				if found.GetAction() != tc.wantAction || found.GetActionLabel().GetKey() != tc.wantLabel {
 					t.Fatalf("got action=%v label=%+v, want action=%v label=%q", found.GetAction(), found.GetActionLabel(), tc.wantAction, tc.wantLabel)
+				}
+				if tc.wantText != "" && found.GetText().GetKey() != tc.wantText {
+					t.Fatalf("got text %+v, want %q", found.GetText(), tc.wantText)
+				}
+				var others []string
+				for _, c := range found.GetDraftChoices() {
+					others = append(others, c.GetMachineId())
+				}
+				if !slices.Equal(others, tc.wantOthers) {
+					t.Fatalf("got computers %v, want %v", others, tc.wantOthers)
 				}
 			})
 		}

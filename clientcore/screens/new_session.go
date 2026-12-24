@@ -270,20 +270,6 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	}
 
 	machineSelectable := len(st.World.Machines) > 1
-	showCLI := len(installedAgents) > 1
-	var locationText *corev1.Text
-	switch {
-	case res.NeedsMachineChoice:
-		locationText = text.Msg(text.KeyNewSessionLocation, text.Str("project", projNameStr))
-	case machineSelectable && showCLI:
-		locationText = text.Msg(text.KeyNewSessionLocationMachineCli, text.Str("machine", machineName), text.Str("project", projNameStr), text.Str("cli", agentCap.Name))
-	case machineSelectable:
-		locationText = text.Msg(text.KeyNewSessionLocationMachine, text.Str("machine", machineName), text.Str("project", projNameStr))
-	case showCLI:
-		locationText = text.Msg(text.KeyNewSessionLocationCli, text.Str("project", projNameStr), text.Str("cli", agentCap.Name))
-	default:
-		locationText = text.Msg(text.KeyNewSessionLocation, text.Str("project", projNameStr))
-	}
 
 	var prompt string
 	var attachments int32
@@ -329,55 +315,29 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		})
 	}
 	if offline {
-		if drafting && len(st.World.Machines) > 1 {
-			choices := make([]*corev1.OfflineMachineChoiceView, 0, len(res.OfflineChoices))
+		n := &corev1.NewSessionNoticeView{
+			Kind:     corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_INFO,
+			Text:     text.Msg(text.KeyNewSessionMachineOffline, text.Str("name", machineName)),
+			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
+		}
+		if drafting {
+			n.Severity = corev1.NoticeSeverity_NOTICE_SEVERITY_WARN
+			n.Text = text.Msg(text.KeyNewSessionOfflineWithDraft, text.Str("name", machineName))
+			// Where this project has run before is one tap away, and stands in the place of changing the computer.
 			for _, c := range res.OfflineChoices {
-				var note *corev1.Text
-				if c.FallbackAgent != cfg.Agent {
-					note = text.Msg(text.KeyNewSessionCliFallback, text.Str("name", c.Name), text.Str("missing", agentCap.Name), text.Str("agent", lists.AgentInfo(c.FallbackAgent).Name))
-				}
-				choices = append(choices, &corev1.OfflineMachineChoiceView{
+				choice := &corev1.OfflineMachineChoiceView{
 					MachineId: c.ID,
 					Title:     text.Msg(text.KeyNewSessionUseMachine, text.Str("name", c.Name)),
-					Note:      note,
-					Config: &corev1.NewSessionConfig{
-						MachineId:       c.Config.MachineID,
-						Agent:           c.Config.Agent,
-						Model:           c.Config.Model,
-						Effort:          c.Config.Effort,
-						StandardContext: c.Config.StandardContext,
-						Orchestrator:    orchestratorConfigView(c.Config.Orchestrator),
-					},
-				})
+				}
+				if c.FallbackAgent != cfg.Agent {
+					choice.Note = cliFallbackText(c.Name, cfg.Agent, c.FallbackAgent)
+				}
+				n.DraftChoices = append(n.DraftChoices, choice)
+				n.Action = corev1.NoticeActionKind_NOTICE_ACTION_KIND_UNSPECIFIED
 			}
-			var noneText *corev1.Text
-			if len(choices) == 0 {
-				noneText = text.Msg(text.KeyNewSessionOthersOffline, text.Str("name", projNameStr))
-			}
-			notices = append(notices, &corev1.NewSessionNoticeView{
-				Kind:            corev1.NoticeKind_NOTICE_KIND_OFFLINE_DRAFT_CHOICES,
-				Severity:        corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
-				Text:            text.Msg(text.KeyNewSessionOfflineDraft, text.Str("name", machineName)),
-				HasDraftChoices: true,
-				DraftTitle:      text.Msg(text.KeyNewSessionOfflineDraft, text.Str("name", machineName)),
-				DraftSubtitle:   text.Msg(text.KeyNewSessionDraftKept),
-				DraftChoices:    choices,
-				DraftNoneText:   noneText,
-			})
-		} else {
-			sev := corev1.NoticeSeverity_NOTICE_SEVERITY_INFO
-			msg := text.Msg(text.KeyNewSessionMachineOffline, text.Str("name", machineName))
-			if drafting {
-				sev = corev1.NoticeSeverity_NOTICE_SEVERITY_WARN
-				msg = text.Msg(text.KeyNewSessionOfflineWithDraft, text.Str("name", machineName))
-			}
-			notices = append(notices, &corev1.NewSessionNoticeView{
-				Kind:     corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
-				Severity: sev,
-				Text:     msg,
-				Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
-			})
 		}
+		notices = append(notices, n)
 	}
 	if res.ProtocolMismatch < 0 && machineName != "" {
 		notices = append(notices, &corev1.NewSessionNoticeView{
@@ -409,7 +369,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		notices = append(notices, &corev1.NewSessionNoticeView{
 			Kind:     corev1.NoticeKind_NOTICE_KIND_MISSING_AGENT,
 			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_INFO,
-			Text:     text.Msg(text.KeyNewSessionCliFallback, text.Str("name", machineName), text.Str("missing", lists.AgentInfo(res.MissingAgent).Name), text.Str("agent", agentCap.Name)),
+			Text:     cliFallbackText(machineName, res.MissingAgent, cfg.Agent),
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
 		})
 	}
@@ -433,18 +393,25 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	if draft != nil && !st.PrefsSettingsError[key].IsZero() {
 		notices = append(notices, &corev1.NewSessionNoticeView{
 			Kind:     corev1.NoticeKind_NOTICE_KIND_CONFIG_SAVE_ERROR,
-			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
+			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_ERROR,
 			Text:     text.Msg(text.KeyNewSessionSaveFailed),
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG,
 		})
 	}
 	if hidden {
-		notices = append(notices, &corev1.NewSessionNoticeView{
+		n := &corev1.NewSessionNoticeView{
 			Kind:     corev1.NoticeKind_NOTICE_KIND_PROJECT_REMOVED,
 			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeyNewSessionRemovedBlocked),
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_READD_PROJECT,
-		})
+		}
+		if st.PrefsPendingPath[key] {
+			n.Severity, n.Text = corev1.NoticeSeverity_NOTICE_SEVERITY_INFO, text.Msg(text.KeyProjectsAdding)
+			n.Action = corev1.NoticeActionKind_NOTICE_ACTION_KIND_UNSPECIFIED
+		} else if reason := ReasonText(st.PrefsSaveErrorByPath[key]); !text.IsEmpty(reason) {
+			n.Severity, n.Text = corev1.NoticeSeverity_NOTICE_SEVERITY_ERROR, text.Msg(text.KeyCommonSaveFailed, text.ArgText("reason", reason))
+		}
+		notices = append(notices, n)
 	}
 	if busy {
 		notices = append(notices, &corev1.NewSessionNoticeView{
@@ -636,7 +603,6 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		ModelLabel:               modelLabel,
 		EffortLabel:              effortLabel,
 		DefaultMode:              dmView,
-		LocationText:             locationText,
 		Notices:                  notices,
 		CanStart:                 canStart,
 		DisabledReason:           disabledReason,
@@ -670,6 +636,11 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		SwarmA11YLabel:           swarmA11yLabel,
 		PromptPlaceholder:        promptPlaceholder,
 	}
+}
+
+// cliFallbackText says that a computer lacks the CLI a task was set to, and which one it starts there.
+func cliFallbackText(machine string, missing, agent v1.Agent) *corev1.Text {
+	return text.Msg(text.KeyNewSessionCliFallback, text.Str("name", machine), text.Str("missing", lists.AgentInfo(missing).Name), text.Str("agent", lists.AgentInfo(agent).Name))
 }
 
 var noticeActionLabels = [...]string{
@@ -724,23 +695,16 @@ func buildModelPanelView(
 		if m == nil {
 			continue
 		}
-		var fixedNote *corev1.Text
-		if len(m.Efforts) == 1 {
-			fixedNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", m.Efforts[0]))
-		}
 		checked := cfg.Model != "" && (cfg.Model == m.Slug || (lists.IsOrchestratorModel(m) && lists.IsOrchestratorSlug(cfg.Model)))
 		trailingHint := ""
 		if lists.IsOrchestratorModel(m) && !pickedIsOrch {
 			trailingHint = lists.FormatOrchestratorSummary(m.Orchestrator, nil, machineDefOrch, m.Slug)
 		}
 		modelViews = append(modelViews, &corev1.ModelOptionView{
-			Slug:            m.Slug,
-			DisplayName:     m.DisplayName,
-			FixedEffortNote: fixedNote,
-			Checked:         checked,
-			SupportsAuto:    !m.AutoUnavailable,
-			Supports_1M:     m.ContextWindow > lists.StandardContextWindow,
-			TrailingHint:    trailingHint,
+			Slug:         m.Slug,
+			DisplayName:  m.DisplayName,
+			Checked:      checked,
+			TrailingHint: trailingHint,
 		})
 	}
 	markFoldedModelOptions(modelList, modelViews)
@@ -765,18 +729,7 @@ func buildModelPanelView(
 		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_ERROR
 	}
 
-	var effortChoices []string
-	var effortTitle, effortNote *corev1.Text
-	if len(efforts) > 1 {
-		effortChoices = efforts
-		if cfg.Effort == "" {
-			effortTitle = text.Msg(text.KeyModelsEffortDefault)
-		} else {
-			effortTitle = text.Msg(text.KeyModelsEffort)
-		}
-	} else if len(efforts) == 1 {
-		effortNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", efforts[0]))
-	}
+	effortChoices, effortTitle, effortNote := effortControl(efforts, cfg.Effort)
 
 	showCtx := agentCap.StandardContextOption
 	ctxFixed := false
@@ -808,15 +761,15 @@ func buildModelPanelView(
 			continue
 		}
 		online := lists.MachineReachable(m)
+		name := lists.MachineName(m, m.ID)
+		agents := lists.MachineAgents(m.Meta)
+		// Its dot says it is there; a note says what is different on it.
 		var note *corev1.Text
 		if !online {
 			note = text.Msg(text.KeyCommonOffline)
-		} else if !slices.Contains(lists.MachineAgents(m.Meta), cfg.Agent) {
-			note = text.Join(text.KeyCommonNoteSeparator, text.Msg(text.KeyCommonOnline))
-		} else {
-			note = text.Join(text.KeyCommonNoteSeparator, text.Msg(text.KeyCommonOnline), text.Msg(text.KeyNewSessionReadingCli, text.Str("agent", agentCap.Name)))
+		} else if !slices.Contains(agents, cfg.Agent) {
+			note = cliFallbackText(name, cfg.Agent, lists.SwitchMachine(cfg, m.ID, agents).Agent)
 		}
-		name := lists.MachineName(m, m.ID)
 		machineChoices = append(machineChoices, &corev1.MachineChoiceView{
 			MachineId:     m.ID,
 			Name:          name,
@@ -849,6 +802,20 @@ func buildModelPanelView(
 		EffortNote:            effortNote,
 		Orchestrator:          orchPanel,
 	}
+}
+
+// effortControl is what a model panel offers for the reasoning effort: the efforts under a title that says whether one
+// was chosen, or a note where the model has only one.
+func effortControl(efforts []string, chosen string) (choices []string, title, note *corev1.Text) {
+	switch {
+	case len(efforts) == 0:
+		return nil, nil, nil
+	case len(efforts) == 1:
+		return nil, nil, text.Msg(text.KeyModelsFixedEffort, text.Str("effort", efforts[0]))
+	case chosen == "":
+		return efforts, text.Msg(text.KeyModelsEffortDefault), nil
+	}
+	return efforts, text.Msg(text.KeyModelsEffort), nil
 }
 
 // StandaloneNewSessionKey is the project a new task without one in its route

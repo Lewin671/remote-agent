@@ -4,6 +4,7 @@ package app
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 
@@ -103,23 +104,9 @@ func (c *Core) View(screen *corev1.Screen) (*corev1.ViewModel, error) {
 		}, nil
 
 	case *corev1.Screen_Project:
-		var key string
-		var manage bool
-		var machineID string
-		var pickerKey string
-		if s.Project != nil {
-			key = s.Project.ProjectKey
-			manage = s.Project.Manage
-			machineID = s.Project.MachineId
-			pickerKey = s.Project.PickerKey
-		}
-		var endedLimit int
-		if c.m.projectEndedLimit != nil {
-			endedLimit = c.m.projectEndedLimit[key]
-		}
 		return &corev1.ViewModel{
 			View: &corev1.ViewModel_Project{
-				Project: screens.BuildProject(c.m.state, key, manage, endedLimit, machineID, pickerKey),
+				Project: screens.BuildProject(c.m.state, s.Project.GetMachineId(), s.Project.GetPickerKey()),
 			},
 		}, nil
 
@@ -862,6 +849,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		}
 	}
 
+	c.reconcileDirPickers(&effects, &dirty)
 	c.processSchedulesSyncStep(res, &effects, &dirty)
 	c.reconcilePendingNotifTap(&effects, &dirty)
 	c.reconcileSharedFileDownloads(&effects, &dirty)
@@ -1188,38 +1176,15 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			ctx.Dirty.Add(true, true, true)
 		}
 
-	case *corev1.NavigationEvent_ProjectLoadMoreEnded:
-		if st.World.LoadingMoreSessions {
-			return nil
-		}
-		if pk := k.ProjectLoadMoreEnded.GetProjectKey(); pk != "" {
-			if c.m.projectEndedLimit == nil {
-				c.m.projectEndedLimit = make(map[string]int)
-			}
-			c.m.projectEndedLimit[pk] = c.bumpEndedLimit(ctx, c.m.projectEndedLimit[pk], pk)
-		} else {
-			c.m.sync.RequestMoreSessions(ctx)
-		}
-		ctx.Dirty.Add(false, true, false)
-
 	case *corev1.NavigationEvent_ProjectOpenDirPicker:
 		if a := k.ProjectOpenDirPicker; a != nil && a.PickerKey != "" {
-			machID := a.MachineId
-			if machID == "" {
-				for _, m := range st.World.Machines {
-					if m != nil && lists.MachineReachable(m) && (machID == "" || m.ID < machID) {
-						machID = m.ID
-					}
-				}
-			}
 			dp := st.EnsureDirPicker(a.PickerKey)
-			dp.Open, dp.ForNewTask, dp.MachineID, dp.CurrentPath = true, a.ForNewTask, machID, a.Path
+			dp.Open, dp.ForNewTask, dp.MachineID, dp.CurrentPath = true, a.ForNewTask, a.MachineId, a.Path
 			dp.ParentPath, dp.Dirs, dp.Error, dp.ErrorText = dirParentPath(a.Path), nil, "", nil
-			if machID != "" {
+			dp.Loading, dp.ActiveRequestID = false, ""
+			if a.MachineId != "" {
 				dp.Loading = true
-				c.submitListDirs(ctx, a.PickerKey, machID, a.Path)
-			} else {
-				dp.Loading, dp.ActiveRequestID = false, ""
+				c.submitListDirs(ctx, a.PickerKey, a.MachineId, a.Path)
 			}
 			ctx.Dirty.Add(false, true, false)
 		}
@@ -1566,6 +1531,34 @@ func (c *Core) clearProjectSearch(ctx *sync.StepContext) {
 	if c.m.state.ProjectSearch != "" {
 		c.m.state.ProjectSearch = ""
 		c.m.stateDirty |= domProjectSearch
+	}
+}
+
+// reconcileDirPickers starts a folder picker that names no computer on the first one online: at once when there is one,
+// otherwise as soon as one comes online.
+func (c *Core) reconcileDirPickers(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
+	if !c.m.sync.IsConnected() {
+		return
+	}
+	for _, key := range slices.Sorted(maps.Keys(c.m.state.DirPickers)) {
+		dp := c.m.state.DirPickers[key]
+		if !dp.Open || dp.MachineID != "" {
+			continue
+		}
+		machineID := ""
+		for _, m := range c.m.state.World.Machines {
+			if m != nil && lists.MachineReachable(m) && (machineID == "" || m.ID < machineID) {
+				machineID = m.ID
+			}
+		}
+		if machineID == "" {
+			return
+		}
+		dp.MachineID, dp.Loading = machineID, true
+		c.runSyncStep(effects, dirty, func(ctx *sync.StepContext) {
+			c.submitListDirs(ctx, key, machineID, dp.CurrentPath)
+		})
+		dirty.Add(false, true, false)
 	}
 }
 
