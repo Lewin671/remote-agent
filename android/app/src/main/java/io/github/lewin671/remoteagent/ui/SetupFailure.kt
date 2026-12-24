@@ -67,7 +67,7 @@ fun AccountLoadFailureContent(
 ) {
     val copy = uiText()
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 24.dp),
+        Modifier.fillMaxSize().readableColumn(420.dp).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

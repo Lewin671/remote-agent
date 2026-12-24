@@ -65,7 +65,6 @@ internal fun DevicesScreenContent(
     PageScaffold(copy(UiMessages.settingsClientsTitle())) {
         Column(
             Modifier.weight(1f)
-                .settingsReadableColumn()
                 .verticalScrollFaded(),
         ) {
             val err = uiText(vm.errorText)
@@ -250,7 +249,7 @@ internal fun ClientScreenContent(
             return@PageScaffold
         }
         val addedWord = uiText(vm.addedText)
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
+        Column(Modifier.weight(1f).verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
             Group(
                 rows =
                     listOfNotNull<@Composable () -> Unit>(

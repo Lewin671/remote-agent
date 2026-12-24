@@ -74,7 +74,7 @@ fun LicensesPage() {
     val res = LocalContext.current.resources
     var open by remember { mutableStateOf<Triple<String, String, Int>?>(null) }
     PageScaffold(copy(UiMessages.settingsAndroidOpenSourceLicenses())) {
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
+        Column(Modifier.weight(1f).verticalScrollFaded()) {
             for ((label, items) in
                 listOf(
                     copy(UiMessages.settingsAndroidFontsSilOpenFontLicense11()) to bundledFonts(copy),

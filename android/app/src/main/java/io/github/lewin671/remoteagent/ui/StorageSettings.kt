@@ -68,7 +68,7 @@ internal fun MachineAttachmentStorageScreenContent(
             PageNote(uiText(vm.offlineOrMismatchBanner))
             return@PageScaffold
         }
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp)) {
+        Column(Modifier.weight(1f).verticalScrollFaded().padding(top = 8.dp)) {
             MachineStateNotice(vm)
             MachineSettingsNotices(vm, onRetry)
             if (vm.attachmentStorage.loaded) {
@@ -261,7 +261,7 @@ fun PhoneImageStoragePage() {
     }
 
     PageScaffold(copy(UiMessages.settingsLocalCache())) {
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp)) {
+        Column(Modifier.weight(1f).verticalScrollFaded().padding(top = 8.dp)) {
             Group(
                 rows =
                     listOf(

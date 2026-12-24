@@ -173,14 +173,14 @@ internal fun SettingsScreenContent(
                 .pageWall(if (wide) WallKind.WIDE else WallKind.HOME)
                 .then(if (embeddedWide) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
                 .verticalScrollFaded()
-                .settingsReadableColumn(),
+                .readableColumn(),
         ) {
             if (embeddedWide) {
                 Text(
                     copy(UiMessages.commonSettings()),
                     style = ts(28.sp, FontWeight.Bold, 1.25f),
                     color = p.ink,
-                    modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 28.dp, bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 4.dp),
                 )
             } else {
                 BackRow(onBack)

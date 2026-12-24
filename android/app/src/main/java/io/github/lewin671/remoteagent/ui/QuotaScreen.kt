@@ -99,7 +99,6 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
     PageScaffold(
         copy(UiMessages.settingsAccountQuota()),
         subtitle = subtitle,
-        readable = true,
     ) {
         if (!view.found) {
             PageNote(uiText(view.emptyText))

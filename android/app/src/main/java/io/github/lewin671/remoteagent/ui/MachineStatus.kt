@@ -728,7 +728,7 @@ fun MachineStatusContent(
         BackRow(onBack)
         when (view.screenState) {
             MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_LOADING, MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED -> {
-                Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScrollFaded().readableColumn().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, copy(UiMessages.machineStatusLoading()), MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC, p)
                     HeroSkeleton(main, copy, Modifier.padding(top = 18.dp))
                     StatusAdaptiveRow(Modifier.padding(top = 12.dp)) { tile ->
@@ -738,7 +738,7 @@ fun MachineStatusContent(
                 }
             }
             MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE -> {
-                Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().readableColumn().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, headerBadge, view.statusDot, p)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -767,7 +767,7 @@ fun MachineStatusContent(
                 val showingSessions = view.topUsage.selectedTab != MachineUsageTab.MACHINE_USAGE_TAB_PROCESSES
                 val toggleTab = if (showingSessions) MachineUsageTab.MACHINE_USAGE_TAB_PROCESSES else MachineUsageTab.MACHINE_USAGE_TAB_SESSIONS
 
-                Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScrollFaded().readableColumn().padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, headerBadge, view.statusDot, p)
                     SwapCard(main, true, swap, Modifier.padding(top = 18.dp)) { asHero -> if (asHero) hero(main) else tileOf(main) }
                     StatusAdaptiveRow(Modifier.padding(top = 12.dp)) { tile ->

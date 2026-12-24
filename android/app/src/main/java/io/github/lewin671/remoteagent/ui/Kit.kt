@@ -466,10 +466,6 @@ internal fun SectionLabel(
     }
 }
 
-/** Constrains Settings / Computer screens to a centered 640 dp card column (`672dp` including `16dp` outer side padding) on wide/tablet displays. */
-internal fun Modifier.settingsReadableColumn(): Modifier =
-    this.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 672.dp)
-
 /** The grab handle and title row of a sheet (title left edge aligned at 24dp = 16dp sheet padding + 8dp). */
 @Composable
 fun SheetHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, onBack: (() -> Unit)? = null, actionEnabled: Boolean = true) {

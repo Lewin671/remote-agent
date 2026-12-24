@@ -180,7 +180,7 @@ internal fun DeviceScreenContent(
             PageNote(actionDone.ifEmpty { uiText(vm.offlineOrMismatchBanner) })
             return@PageScaffold
         }
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp)) {
+        Column(Modifier.weight(1f).verticalScrollFaded().padding(top = 8.dp)) {
             MachineStateNotice(vm)
 
             // Module 0: 电脑状态

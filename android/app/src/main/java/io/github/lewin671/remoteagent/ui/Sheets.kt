@@ -36,6 +36,7 @@ import androidx.lifecycle.withResumed
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
@@ -418,7 +419,6 @@ fun PlanPage(sid: String) {
 fun PageScaffold(
     title: String,
     subtitle: String? = null,
-    readable: Boolean = false,
     action: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     wrapTitle: Boolean = false,
@@ -431,13 +431,13 @@ fun PageScaffold(
     if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().pageWall(wall).imePadding()) {
         PageBar(title, back, subtitle = subtitle, right = action, wrapTitle = wrapTitle, subtitleDot = subtitleDot)
-        if (readable) Column(Modifier.weight(1f).fillMaxWidth().readableColumn()) { content() }
-        else content()
+        Column(Modifier.weight(1f).fillMaxWidth().readableColumn(), content = content)
     }
 }
 
-fun Modifier.readableColumn(): Modifier =
-    wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 672.dp).fillMaxWidth()
+/** One column in the middle of a wide window: 640 of cards and the 16 at each side of them. */
+fun Modifier.readableColumn(max: Dp = 672.dp): Modifier =
+    wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth()
 
 @Composable
 fun PageNote(text: String) {

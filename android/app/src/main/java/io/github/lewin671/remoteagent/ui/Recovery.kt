@@ -181,7 +181,7 @@ internal fun AccountSecurityContent(
     val leaseExpiry = uiText(vm.leaseExpiryText)
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val success = uiText(vm.successNotice)
-    PageScaffold(copy(UiMessages.securityAccountSecurity()), readable = true) {
+    PageScaffold(copy(UiMessages.securityAccountSecurity())) {
         Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
             for (b in vm.overviewBannersList) {
                 val actionCallback: (() -> Unit)? = when (b.action) {

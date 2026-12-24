@@ -65,7 +65,7 @@ internal fun NotificationsScreenContent(
         copy(UiMessages.settingsNotificationsTitle()),
         subtitle = copy(UiMessages.settingsNotificationsSubtitle()),
     ) {
-        Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
+        Column(Modifier.weight(1f).verticalScrollFaded().padding(top = 8.dp, bottom = 24.dp)) {
             notifications.bannersList.forEach { banner ->
                 NotificationBanner(banner, onAction = onFixPush)
             }

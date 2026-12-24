@@ -1621,7 +1621,7 @@ internal fun ScheduleDetailScreenContent(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .settingsReadableColumn()
+                .readableColumn()
                 .verticalScrollFaded(),
         ) {
             if (vm.machineError.isCoreTextNotEmpty()) {

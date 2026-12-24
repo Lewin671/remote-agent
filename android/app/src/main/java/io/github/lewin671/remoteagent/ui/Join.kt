@@ -58,7 +58,7 @@ fun RemovedScreen(
     val p = pal
     val exitView by coreHost.exitConfirmView.collectAsState()
     Column(
-        Modifier.fillMaxSize().pageWall(WallKind.HOME).padding(horizontal = 24.dp),
+        Modifier.fillMaxSize().pageWall(WallKind.HOME).readableColumn(420.dp).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -113,7 +113,7 @@ fun RetainedDeniedScreen(
     val p = pal
     val exitView by coreHost.exitConfirmView.collectAsState()
     Column(
-        Modifier.fillMaxSize().pageWall(WallKind.HOME).padding(24.dp),
+        Modifier.fillMaxSize().pageWall(WallKind.HOME).readableColumn(420.dp).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -185,6 +185,7 @@ internal fun OnboardingContent(
                     .fillMaxSize()
                     .verticalScrollFaded()
                     .heightIn(min = minH)
+                    .readableColumn(512.dp)
                     .padding(vertical = 24.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -457,7 +458,7 @@ internal fun FirstRunPage(title: String, onBack: (() -> Unit)?, content: @Compos
     if (onBack != null) BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().pageWall(WallKind.READ).imePadding()) {
         PageBar(title, onBack, wrapTitle = true)
-        Column(Modifier.fillMaxWidth().verticalScrollFaded(), content = content)
+        Column(Modifier.fillMaxWidth().verticalScrollFaded().readableColumn(512.dp), content = content)
     }
 }
 

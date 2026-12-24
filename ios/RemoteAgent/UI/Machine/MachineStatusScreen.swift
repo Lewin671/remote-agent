@@ -312,7 +312,7 @@ struct MachineStatusScreenContent: View {
                 skeleton(name: name)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 30)
-                    .frame(maxWidth: DS.column)
+                    .readableColumn()
             }
             .pageScroll()
         case .unavailable:
@@ -332,13 +332,13 @@ struct MachineStatusScreenContent: View {
                 Spacer()
             }
             .padding(.horizontal, 16)
-            .frame(maxWidth: DS.column)
+            .readableColumn()
         default:
             ScrollView {
                 page(vm, name: name)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 30)
-                    .frame(maxWidth: DS.column)
+                    .readableColumn()
             }
             .frame(maxWidth: .infinity)
             .startAtEndForScreenshots()
