@@ -6,11 +6,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -125,6 +123,7 @@ private fun buildCasterPath(outline: Outline, size: Size, insetPx: Float): Path 
  * Soft drop shadow inset by [inset], blurred by [blurRadius], shifted down by [offsetY], and
  * strictly clipped outside [shape] (`ClipOp.Difference`) so translucent glass never bleeds grey
  * inside its interior and elevated tiles cast shadow underneath without side/top dark halos.
+ * [ring] is a hairline round the outside.
  */
 fun Modifier.outerShadow(
     color: Color,
@@ -132,10 +131,11 @@ fun Modifier.outerShadow(
     shape: Shape,
     offsetY: Dp = blurRadius,
     inset: Dp = 0.dp,
+    ring: Color = Color.Transparent,
 ): Modifier = if (android.os.Build.VERSION.SDK_INT < 28 || blurRadius <= 0.dp || color.alpha <= 0f) {
     this
 } else {
-    this then OuterShadowElement(color, blurRadius, offsetY, inset, shape)
+    this then OuterShadowElement(color, blurRadius, offsetY, inset, shape, ring)
 }
 
 private data class OuterShadowElement(
@@ -144,11 +144,12 @@ private data class OuterShadowElement(
     val offsetY: Dp,
     val inset: Dp,
     val shape: Shape,
+    val ring: Color,
 ) : ModifierNodeElement<OuterShadowNode>() {
-    override fun create(): OuterShadowNode = OuterShadowNode(color, blurRadius, offsetY, inset, shape)
+    override fun create(): OuterShadowNode = OuterShadowNode(color, blurRadius, offsetY, inset, shape, ring)
 
     override fun update(node: OuterShadowNode) {
-        node.update(color, blurRadius, offsetY, inset, shape)
+        node.update(color, blurRadius, offsetY, inset, shape, ring)
     }
 }
 
@@ -158,6 +159,7 @@ private class OuterShadowNode(
     private var offsetY: Dp,
     private var inset: Dp,
     private var shape: Shape,
+    private var ring: Color,
 ) : DelegatingNode() {
     private val cacheNode = delegate(
         CacheDrawModifierNode {
@@ -181,18 +183,21 @@ private class OuterShadowNode(
                         nc.drawPath(androidPath, paint)
                         nc.restoreToCount(checkpoint)
                     }
+                    // Centred on the edge, so the half of it outside is what shows.
+                    if (ring.alpha > 0f) drawPath(clipOutlinePath, ring, style = Stroke(1.dp.toPx()))
                 }
             }
         },
     )
 
-    fun update(newColor: Color, newBlur: Dp, newOffsetY: Dp, newInset: Dp, newShape: Shape) {
-        if (color != newColor || blurRadius != newBlur || offsetY != newOffsetY || inset != newInset || shape != newShape) {
+    fun update(newColor: Color, newBlur: Dp, newOffsetY: Dp, newInset: Dp, newShape: Shape, newRing: Color) {
+        if (color != newColor || blurRadius != newBlur || offsetY != newOffsetY || inset != newInset || shape != newShape || ring != newRing) {
             color = newColor
             blurRadius = newBlur
             offsetY = newOffsetY
             inset = newInset
             shape = newShape
+            ring = newRing
             cacheNode.invalidateDrawCache()
         }
     }
@@ -210,17 +215,7 @@ fun Modifier.glass(
     solid: Boolean = Motion.reduceTransparency,
 ): Modifier {
     val tp = if (dark) p.darkTokens else p
-    val fill = if (solid) tp.pop else tp.glass
-    return outerShadow(
-        color = tp.dropShadow.copy(alpha = if (tp.dark) 0.55f else 0.42f),
-        blurRadius = 20.dp,
-        offsetY = 18.dp,
-        inset = if (tp.dark) 18.dp else 20.dp,
-        shape = shape,
-    )
-        .clip(shape)
-        .background(fill)
-        .rim(tp.dark, shape)
+    return floating(tp, shape).clip(shape).background(if (solid) tp.pop else tp.glass).rim(tp.dark, shape)
 }
 
 /** Concentrated lift shadow underneath white running tiles and primary FABs. */
@@ -237,19 +232,18 @@ fun Modifier.liftShadow(p: PaletteTokens, shape: Shape, enabled: Boolean = true)
         this
     }
 
-/** Outer-only drop shadow for elevated floating surfaces (dock card, sidebar, menus, dialogs). */
-fun Modifier.floating(p: PaletteTokens, shape: Shape, enabled: Boolean = true): Modifier =
-    if (enabled) {
-        outerShadow(
-            color = p.dropShadow.copy(alpha = if (p.dark) 0.55f else 0.42f),
-            blurRadius = 20.dp,
-            offsetY = 18.dp,
-            inset = if (p.dark) 18.dp else 20.dp,
-            shape = shape,
-        )
-    } else {
-        this
-    }
+/**
+ * What a surface that floats (dock card, sidebar, menus, dialogs) casts outside itself. In light it has a hairline round
+ * it too: a white menu over a white card has no other edge. [alpha] is how far it has risen.
+ */
+fun Modifier.floating(p: PaletteTokens, shape: Shape, alpha: Float = 1f): Modifier = outerShadow(
+    color = p.dropShadow.copy(alpha = (if (p.dark) 0.55f else 0.42f) * alpha),
+    blurRadius = 20.dp,
+    offsetY = 18.dp,
+    inset = if (p.dark) 18.dp else 20.dp,
+    shape = shape,
+    ring = if (p.dark) Color.Transparent else p.hair.copy(alpha = p.hair.alpha * alpha),
+)
 
 /**
  * Round glass/soft button (`44dp` visual circle on phone or `34dp` when [compact] on wide windows,
@@ -329,30 +323,6 @@ fun SidebarIconButton(
             Ic(icon, 19.dp, p.ink)
         }
     }
-}
-
-/** A capsule floating over the conversation (`>= 48dp` touch height, `0.96f` press scale when interactive). */
-@Composable
-fun GlassCapsule(
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    onClickLabel: String? = null,
-    content: @Composable RowScope.() -> Unit,
-) {
-    val p = pal
-    val interactive = if (onClick != null) {
-        Modifier.scaleClickable(shape = Radii.Pill, minTouchSize = 48.dp, onClickLabel = onClickLabel, onClick = onClick)
-    } else {
-        Modifier.heightIn(min = 44.dp)
-    }
-    Row(
-        modifier
-            .then(interactive)
-            .glass(p, Radii.Pill, solid = true)
-            .padding(start = 12.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
 }
 
 private val OffscreenLayerBlock: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
@@ -493,8 +463,10 @@ private val ScrollFadeDepth = 24.dp
 /**
  * Dynamic scroll-edge alpha fade: allocates an offscreen layer ONLY while [before] or [after] is
  * positive, fading scrolled-past edges into true transparency over the page wall or sheet surface.
+ * [covered] is how much of the bottom lies under something else, such as the navigation buttons over
+ * a sheet: what is left to scroll is gone before it gets there.
  */
-fun Modifier.scrollEdgeFades(before: () -> Float, after: () -> Float): Modifier =
+fun Modifier.scrollEdgeFades(before: () -> Float, after: () -> Float, covered: Dp = 0.dp): Modifier =
     this
         .graphicsLayer {
             compositingStrategy = if (before() > 0.5f || after() > 0.5f) {
@@ -503,69 +475,76 @@ fun Modifier.scrollEdgeFades(before: () -> Float, after: () -> Float): Modifier 
                 CompositingStrategy.Auto
             }
         }
-        .then(ScrollEdgeFadesElement(before, after))
+        .then(ScrollEdgeFadesElement(before, after, covered))
 
 private class ScrollEdgeFadesElement(
     val before: () -> Float,
     val after: () -> Float,
+    val covered: Dp,
 ) : ModifierNodeElement<ScrollEdgeFadesNode>() {
-    override fun create(): ScrollEdgeFadesNode = ScrollEdgeFadesNode(before, after)
+    override fun create(): ScrollEdgeFadesNode = ScrollEdgeFadesNode(before, after, covered)
 
     override fun update(node: ScrollEdgeFadesNode) {
         node.before = before
         node.after = after
+        if (node.covered != covered) {
+            node.covered = covered
+            node.cache.invalidateDrawCache()
+        }
     }
 
-    override fun equals(other: Any?): Boolean = other is ScrollEdgeFadesElement && other.before === before && other.after === after
+    override fun equals(other: Any?): Boolean =
+        other is ScrollEdgeFadesElement && other.before === before && other.after === after && other.covered == covered
 
-    override fun hashCode(): Int = 31 * before.hashCode() + after.hashCode()
+    override fun hashCode(): Int = 31 * (31 * before.hashCode() + after.hashCode()) + covered.hashCode()
 }
 
 private class ScrollEdgeFadesNode(
     var before: () -> Float,
     var after: () -> Float,
+    var covered: Dp,
 ) : DelegatingNode() {
-    init {
-        delegate(
-            CacheDrawModifierNode {
-                val depth = ScrollFadeDepth.toPx()
-                val topFull = EdgeAlphaMaskNode.topEraseBrush(startY = 0f, endY = depth)
-                val botFull = EdgeAlphaMaskNode.bottomEraseBrush(startY = size.height - depth, endY = size.height)
-                onDrawWithContent {
-                    drawContent()
-                    val topAlpha = (before() / depth).coerceIn(0f, 1f)
-                    if (topAlpha > 0f && size.height > depth) {
-                        drawRect(
-                            brush = topFull,
-                            topLeft = Offset.Zero,
-                            size = Size(size.width, depth),
-                            alpha = topAlpha,
-                            blendMode = BlendMode.DstOut,
-                        )
-                    }
-                    val botAlpha = (after() / depth).coerceIn(0f, 1f)
-                    if (botAlpha > 0f && size.height > depth) {
-                        drawRect(
-                            brush = botFull,
-                            topLeft = Offset(0f, size.height - depth),
-                            size = Size(size.width, depth),
-                            alpha = botAlpha,
-                            blendMode = BlendMode.DstOut,
-                        )
-                    }
+    val cache = delegate(
+        CacheDrawModifierNode {
+            val depth = ScrollFadeDepth.toPx()
+            val end = size.height - covered.toPx()
+            val topFull = EdgeAlphaMaskNode.topEraseBrush(startY = 0f, endY = depth)
+            val botFull = EdgeAlphaMaskNode.bottomEraseBrush(startY = end - depth, endY = end)
+            onDrawWithContent {
+                drawContent()
+                val topAlpha = (before() / depth).coerceIn(0f, 1f)
+                if (topAlpha > 0f && size.height > depth) {
+                    drawRect(
+                        brush = topFull,
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, depth),
+                        alpha = topAlpha,
+                        blendMode = BlendMode.DstOut,
+                    )
                 }
-            },
-        )
-    }
+                val botAlpha = (after() / depth).coerceIn(0f, 1f)
+                if (botAlpha > 0f && end > depth) {
+                    drawRect(
+                        brush = botFull,
+                        topLeft = Offset(0f, end - depth),
+                        size = Size(size.width, size.height - end + depth),
+                        alpha = botAlpha,
+                        blendMode = BlendMode.DstOut,
+                    )
+                }
+            }
+        },
+    )
 }
 
-fun Modifier.scrollEdgeFades(state: ScrollState): Modifier =
-    scrollEdgeFades({ state.value.toFloat() }, { (state.maxValue - state.value).toFloat() })
+/** [top]: false where something is pinned at the top, which would fade with what goes under it. */
+fun Modifier.scrollEdgeFades(state: ScrollState, covered: Dp = 0.dp, top: Boolean = true): Modifier =
+    scrollEdgeFades({ if (top) state.value.toFloat() else 0f }, { (state.maxValue - state.value).toFloat() }, covered)
 
 fun Modifier.scrollEdgeFades(state: LazyListState): Modifier =
     scrollEdgeFades({ if (state.canScrollBackward) 1e6f else 0f }, { if (state.canScrollForward) 1e6f else 0f })
 
-fun Modifier.verticalScrollFaded(): Modifier = composed {
+fun Modifier.verticalScrollFaded(covered: Dp = 0.dp): Modifier = composed {
     val state = rememberScrollState()
-    scrollEdgeFades(state).verticalScroll(state)
+    scrollEdgeFades(state, covered).verticalScroll(state)
 }

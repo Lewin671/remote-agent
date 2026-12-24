@@ -98,6 +98,7 @@ fun PillButton(
     small: Boolean = false,
     icon: ImageVector? = null,
     shape: Shape = Radii.Pill,
+    busy: Boolean = false,
 ) {
     val p = pal
     val (back, fore) = when (kind) {
@@ -117,6 +118,7 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
+        if (busy) Spinner(fore, size = 15.dp)
         if (icon != null) Ic(icon, if (small) 18.dp else 20.dp, fore)
         Text(text, style = if (small) T.s15b else T.s17b, color = fore, textAlign = TextAlign.Center, maxLines = 2)
     }
@@ -212,7 +214,8 @@ fun Notice(
             .clip(Radii.R22)
             .background(p.groupSurface())
             .then(if (LocalOnSheet.current) Modifier else Modifier.rim(p.dark, Radii.R22))
-            .padding(start = 14.dp, end = if (action != null) 6.dp else 14.dp),
+            .heightIn(min = 52.dp)
+            .padding(start = 16.dp, end = if (action != null) 8.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -244,6 +247,11 @@ fun Notice(
         }
     }
 }
+
+/** A [Notice] between a page's groups, at the cards' margin. */
+@Composable
+internal fun PageNotice(text: String, tone: NoticeTone = NoticeTone.PLAIN, action: String? = null, onAction: (() -> Unit)? = null) =
+    Notice(text, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), tone, action, onAction)
 
 /**
  * Group header on a list page: ended date groups are `14 / 600` in `ink2` at the
@@ -380,6 +388,7 @@ fun FilterField(
 /**
  * Segmented control: `36dp` tall on `soft` track, `3dp` padding, chosen thumb
  * on `segOn` (translucent with 0.5dp inner rim in dark mode, crisp white with light shadow in light mode).
+ * [dense]: smaller words with nothing kept beside them, for the levels of a setting ([LevelSegments]).
  */
 @Composable
 fun Segmented(
@@ -392,12 +401,13 @@ fun Segmented(
     dark: Boolean = false,
     equalWidth: Boolean = true,
     compact: Boolean = false,
+    dense: Boolean = false,
 ) {
     val tp = if (dark) pal.darkTokens else pal
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
     val trackH = if (compact) 34.dp else 36.dp
     val itemH = if (compact) 28.dp else 30.dp
-    val textStyle = if (compact) T.s13b else T.s14b
+    val textStyle = if (compact || dense) T.s13b else T.s14b
     Box(
         modifier
             .heightIn(min = trackH)
@@ -418,9 +428,9 @@ fun Segmented(
                 val on = i == selected
                 val ok = enabled(i)
                 val text = when {
+                    !ok -> tp.ink3
                     on -> tp.ink
-                    ok -> tp.ink2
-                    else -> tp.ink3
+                    else -> tp.ink2
                 }
                 val shown by animateColorAsState(text, tween(Motion.FAST, easing = Motion.Decelerate), label = "segment-ink")
                 val interaction = remember(i) { MutableInteractionSource() }
@@ -436,7 +446,7 @@ fun Segmented(
                             enabled = ok,
                             role = Role.Tab,
                         ) { onSelect(i) }
-                        .padding(horizontal = if (compact) 12.dp else 13.dp),
+                        .padding(horizontal = if (dense) 0.dp else if (compact) 12.dp else 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
@@ -452,11 +462,25 @@ fun Segmented(
 }
 
 @Composable
-internal fun segmentsWidth(items: List<String>): Dp {
+internal fun segmentsWidth(items: List<String>, equal: Boolean = false, dense: Boolean = false): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(items, density) {
-        with(density) { items.sumOf { measurer.measure(it, T.s14b).size.width }.toDp() } + 27.dp * items.size + 6.dp
+    return remember(items, density, equal, dense) {
+        val widths = items.map { measurer.measure(it, if (dense) T.s13b else T.s14b).size.width }
+        with(density) { (if (equal) widths.max() * widths.size else widths.sum()).toDp() } + (if (dense) 1.dp else 27.dp) * items.size + 6.dp
+    }
+}
+
+/**
+ * The levels of one setting over the whole width (推理强度, 上下文窗口), in a sheet and in the model panel alike: as many as
+ * six share the row. [selected] is -1 while none of them holds.
+ */
+@Composable
+fun LevelSegments(items: List<String>, selected: Int, enabled: Boolean = true, onPick: (Int) -> Unit) {
+    val width = segmentsWidth(items, equal = true, dense = true)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (width <= maxWidth) Segmented(items, selected, onPick, Modifier.fillMaxWidth(), enabled = { enabled }, dense = true, compact = wideWindow())
+        else SegmentStack(items, selected, onPick, enabled = enabled)
     }
 }
 
@@ -476,7 +500,7 @@ internal fun SegmentStack(items: List<String>, selected: Int, onSelect: (Int) ->
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(title, style = T.s14b, color = if (on) p.ink else p.ink2)
+                Text(title, style = T.s14b, color = if (!enabled) p.ink3 else if (on) p.ink else p.ink2)
             }
         }
     }

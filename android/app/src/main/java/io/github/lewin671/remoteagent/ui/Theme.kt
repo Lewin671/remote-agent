@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +22,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawModifierNode
@@ -43,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.data.ThemeMode
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -311,6 +313,7 @@ object T {
 }
 
 private val type = Typography(
+    displayLarge = ts(52.sp, FontWeight.Medium, 1.15f).digits(),
     displaySmall = T.title,
     headlineSmall = T.h22,
     titleLarge = T.h20,
@@ -377,6 +380,7 @@ fun RaTheme(p: PaletteTokens, content: @Composable () -> Unit) {
         surfaceContainer = p.card, surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.pop,
         inverseSurface = p.ink, inverseOnSurface = p.base, scrim = p.scrim,
     )
+    val selection = remember(p) { TextSelectionColors(handleColor = p.link, backgroundColor = p.link.copy(alpha = .28f)) }
     CompositionLocalProvider(
         LocalPalette provides p,
         LocalReduceTransparency provides Motion.reduceTransparency,
@@ -385,6 +389,7 @@ fun RaTheme(p: PaletteTokens, content: @Composable () -> Unit) {
             CompositionLocalProvider(
                 LocalIndication provides NoIndication,
                 LocalRippleConfiguration provides null,
+                LocalTextSelectionColors provides selection,
                 content = content,
             )
         }

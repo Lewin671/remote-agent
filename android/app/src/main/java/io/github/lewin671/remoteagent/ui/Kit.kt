@@ -1,5 +1,23 @@
 package io.github.lewin671.remoteagent.ui
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import io.github.lewin671.remoteagent.core.UiMessages
 import androidx.compose.animation.core.animateFloat
 
@@ -18,11 +36,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -32,10 +52,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -62,14 +80,18 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
@@ -218,15 +240,20 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
-/** A grouped list (radius 26 on pages, 22 inside sheets, 0.5dp hairlines between rows). */
+/** A [GroupCard] with a page's margins around it. */
 @Composable
 fun Group(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
+    GroupCard(modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), rows)
+}
+
+/** A grouped list (radius 26 on pages, 22 inside sheets, 0.5dp hairlines between rows) in a column that is 16 in already: a sheet, a form. */
+@Composable
+fun GroupCard(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
     val p = pal
     val shape = if (LocalOnSheet.current) Radii.R22 else if (wideWindow()) Radii.R16 else Radii.R26
     Column(
         modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
             .clip(shape)
             .background(p.groupSurface())
             .then(if (LocalOnSheet.current) Modifier else Modifier.rim(p.dark, shape)),
@@ -237,12 +264,21 @@ fun Group(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
     }
 }
 
+/** A row's name: 17, 15 in a wide window. */
+internal val rowTitleStyle: TextStyle @Composable get() = if (wideWindow()) T.s15 else T.s17
+
+/** What a row says at its end: 16, 15 in a wide window. */
+internal val rowValueStyle: TextStyle @Composable get() = if (wideWindow()) T.s15 else T.s16
+
 /**
- * A row in a group: 15 with a value at the right. A row that goes somewhere
+ * A row in a group: its name with a value at the right. A row that goes somewhere
  * has a [chevron], after its value, or at its end without one; one that does
  * something is blue ([action]) or red ([danger]), its chevron right after
  * the text and an [icon] such as a plus before it. [singleLineValue] keeps compact
  * settings on one line, including at large font sizes, and truncates the trailing value.
+ * [sub] is a line under the text, [valueLead] stands before the value, as the dot of a computer that is online.
+ * [menu] is for a value picked where it stands ([MenuRow]).
+ * [valueTail] follows the value after a dot, or stands on a line of its own under it when both do not fit on one.
  */
 @Composable
 fun GRow(
@@ -250,6 +286,7 @@ fun GRow(
     value: String? = null,
     onClick: (() -> Unit)? = null,
     chevron: Boolean = false,
+    menu: Boolean = false,
     action: Boolean = false,
     danger: Boolean = false,
     enabled: Boolean = true,
@@ -258,12 +295,15 @@ fun GRow(
     trailing: (@Composable () -> Unit)? = null,
     icon: ImageVector? = null,
     singleLineValue: Boolean = false,
+    sub: String? = null,
+    valueLead: (@Composable () -> Unit)? = null,
+    valueTail: String? = null,
 ) {
     val p = pal
     val wide = wideWindow()
     val rowHeight = if (wide) 46.dp else 54.dp
-    val titleStyle = if (wide) T.s15 else T.s17
-    val valStyle = if (wide) T.s15 else T.s16
+    val titleStyle = rowTitleStyle
+    val valStyle = rowValueStyle
     val ink = if (danger) p.red else if (action) p.link else if (enabled) p.ink else p.ink2
     if (value != null && !singleLineValue && androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.8f) {
         Column(Modifier.fillMaxWidth().heightIn(min = rowHeight).then(if (onClick != null) Modifier.rowClickable(enabled = enabled, minHeight = rowHeight, onClick = onClick) else Modifier)
@@ -274,8 +314,9 @@ fun GRow(
                 trailing?.invoke()
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-                Text(value, style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
-                if (chevron) Arrow(p.ink3, T.s15)
+                valueLead?.invoke()
+                Text(listOfNotNull(value, valueTail).joinToString(" · "), style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
+                if (chevron || menu) Arrow(p.ink3, T.s15, down = menu)
             }
         }
         return
@@ -286,23 +327,63 @@ fun GRow(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         lead?.invoke()
-        Row(Modifier.weight(1f).padding(vertical = if (wide) 10.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Ic(icon, iconSize(titleStyle), ink)
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(text, style = titleStyle, color = ink, maxLines = if (singleLineValue) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (chevron && action) {
-                Spacer(Modifier.width(4.dp))
-                Arrow(ink, titleStyle)
+        val name: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.padding(vertical = if (sub != null) 8.dp else if (wide) 10.dp else 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (icon != null) {
+                        Ic(icon, iconSize(titleStyle), ink)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(text, style = titleStyle, color = ink, maxLines = if (singleLineValue) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (chevron && action) {
+                        Spacer(Modifier.width(4.dp))
+                        Arrow(ink, titleStyle)
+                    }
+                }
+                if (sub != null) Text(sub, style = T.s13, color = p.ink2)
             }
         }
-        if (value != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value, style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, maxLines = if (singleLineValue) 1 else 2, overflow = if (singleLineValue) TextOverflow.Ellipsis else TextOverflow.Clip, modifier = Modifier.widthIn(max = 220.dp))
-            if (chevron) Arrow(p.ink3, T.s15)
+        if (value == null) name(Modifier.weight(1f)) else RowSplit(Modifier.weight(1f), { name(Modifier) }) {
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                valueLead?.invoke()
+                if (valueTail != null) OneLineOrTwo(value, valueTail, valStyle, valueColor ?: p.ink2, Modifier.weight(1f, fill = false))
+                else Text(value, style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, maxLines = if (singleLineValue) 1 else 2, overflow = if (singleLineValue) TextOverflow.Ellipsis else TextOverflow.Clip, modifier = Modifier.weight(1f, fill = false))
+                if (chevron || menu) Arrow(p.ink3, T.s15, down = menu)
+            }
         }
         trailing?.invoke()
         if (chevron && value == null && !action) Arrow(p.ink3, T.s15)
+    }
+}
+
+/** [value] and [tail] with a dot between them when that fits on one line, otherwise one under the other. */
+@Composable
+private fun OneLineOrTwo(value: String, tail: String, style: TextStyle, color: Color, modifier: Modifier) {
+    val whole = "$value · $tail"
+    Layout({
+        Text(whole, style = style, color = color, maxLines = 1)
+        Text("$value\n$tail", style = style, color = color, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }, modifier.clearAndSetSemantics { this.text = AnnotatedString(whole) }) { (one, two), space ->
+        val fits = one.maxIntrinsicWidth(Constraints.Infinity) <= space.maxWidth
+        val shown = (if (fits) one else two).measure(space.copy(minWidth = 0, minHeight = 0))
+        layout(shown.width, shown.height) { shown.placeRelative(0, 0) }
+    }
+}
+
+/** A row's width between its name and its value: both whole when they fit; if not, the name first, and what it leaves for the value, though never less than two fifths. */
+@Composable
+private fun RowSplit(modifier: Modifier, name: @Composable () -> Unit, value: @Composable () -> Unit) {
+    Layout({ Box { name() }; Box { value() } }, modifier) { (first, second), space ->
+        val room = (space.maxWidth - 10.dp.roundToPx()).coerceAtLeast(0)
+        val left = room - first.maxIntrinsicWidth(Constraints.Infinity)
+        val kept = second.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(maxOf(left, room * 2 / 5))
+        val names = first.measure(Constraints(maxWidth = room - kept))
+        val values = second.measure(Constraints(maxWidth = kept))
+        val height = maxOf(names.height, values.height)
+        layout(space.maxWidth, height) {
+            names.placeRelative(0, (height - names.height) / 2)
+            values.placeRelative(space.maxWidth - values.width, (height - values.height) / 2)
+        }
     }
 }
 
@@ -349,19 +430,7 @@ fun GRowSeg(text: String, items: List<String>, icon: ImageVector? = null, enable
     }
 }
 
-/** A small title above a group, 14 / 600 ink2 aligned to the 24 dp prose left edge. */
-@Composable
-fun GLabel(text: String) {
-    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = T.s14b, color = pal.ink2, modifier = Modifier.weight(1f))
-    }
-}
-
-/**
- * Section header above grouped cards:
- * aligned to the `24dp` prose left edge on phones (`14 / 600` `ink2`) and `32dp` (`16dp` outer
- * card margin + `16dp` inner card padding, `13 / 600` `ink2`) on centered `640dp` wide columns.
- */
+/** The title over a group: `14 / 600` `ink2`, and `13 / 600` in a wide window. 20 under the card before it, 12 of which is the card's own, and 6 over its own. */
 @Composable
 internal fun SectionLabel(
     text: String,
@@ -373,10 +442,10 @@ internal fun SectionLabel(
 ) {
     val p = pal
     val wide = wideWindow()
-    val side = if (wide) 32.dp else 24.dp
+    val side = LocalHintInset.current
     val style = if (wide) T.s13b else T.s14b
     Row(
-        modifier.fillMaxWidth().padding(start = side, end = side, top = if (wide) 22.dp else 18.dp, bottom = if (wide) 8.dp else 6.dp),
+        modifier.fillMaxWidth().padding(start = side, end = side, top = 8.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = style, color = p.ink2, modifier = Modifier.weight(1f))
@@ -392,7 +461,7 @@ internal fun SectionLabel(
                     .padding(vertical = 2.dp),
             )
         } else if (trailing.isNotEmpty()) {
-            Text(trailing, style = style.digits(), color = p.ink2)
+            Text(trailing, style = (if (wide) T.s13 else T.s14).digits(), color = p.ink2)
         }
     }
 }
@@ -403,8 +472,10 @@ internal fun Modifier.settingsReadableColumn(): Modifier =
 
 /** The grab handle and title row of a sheet (title left edge aligned at 24dp = 16dp sheet padding + 8dp). */
 @Composable
-fun SheetHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, onBack: (() -> Unit)? = null) {
+fun SheetHead(title: String, action: String? = null, onAction: (() -> Unit)? = null, onBack: (() -> Unit)? = null, actionEnabled: Boolean = true) {
     val p = pal
+    // On a second step the phone's own Back does what the arrow does, instead of closing the whole sheet.
+    if (onBack != null) BackHandler(onBack = onBack)
     Row(
         Modifier
             .fillMaxWidth()
@@ -419,7 +490,10 @@ fun SheetHead(title: String, action: String? = null, onAction: (() -> Unit)? = n
         // Leave 24 dp between a potentially long title and its action.
         Text(title, style = T.s17b, color = p.ink, modifier = Modifier.weight(1f).padding(end = if (action != null) 14.dp else 0.dp))
         // As wide as its words: 完成 and 取消 fit in 48 dp, 以后再说 does not.
-        if (action != null) Box(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).tap { onAction?.invoke() }, contentAlignment = Alignment.Center) { Text(action, style = T.s15, color = p.link, maxLines = 1) }
+        if (action != null) Box(
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).tap(actionEnabled) { onAction?.invoke() }.disabledAlpha(actionEnabled),
+            contentAlignment = Alignment.Center,
+        ) { Text(action, style = T.s17, color = p.link, maxLines = 1) }
     }
 }
 
@@ -451,13 +525,13 @@ fun Sheet(
     var confirmDiscard by remember { mutableStateOf(false) }
     val currentDirty by rememberUpdatedState(dirty)
     val currentCanDismiss by rememberUpdatedState(canDismiss)
+    // Whether the sheet may go now. One with changes asks first, and stays where it is meanwhile.
+    val mayGo = {
+        if (currentCanDismiss && currentDirty) confirmDiscard = true
+        currentCanDismiss && !currentDirty
+    }
     if (wideWindow()) {
-        val dismissFromScrim = {
-            when {
-                currentDirty -> confirmDiscard = true
-                currentCanDismiss -> onClose()
-            }
-        }
+        val dismissFromScrim = { if (mayGo()) onClose() }
         Dialog(
             onDismissRequest = dismissFromScrim,
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -482,7 +556,7 @@ fun Sheet(
                             .background(p.pop)
                             .rim(p.dark, Radii.R20)
                             .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                            .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                            .then(if (scroll) Modifier.verticalScrollFaded() else Modifier)
                             .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 20.dp),
                         content = content,
                     )
@@ -490,24 +564,14 @@ fun Sheet(
             }
         }
     } else {
-        val navBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         ModalBottomSheet(
-            onDismissRequest = {
-                if (currentDirty) confirmDiscard = true else onClose()
-            },
+            onDismissRequest = onClose,
             modifier = Modifier.windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             ),
             sheetState = rememberModalBottomSheetState(
                 skipPartiallyExpanded = true,
-                confirmValueChange = { target ->
-                    if (target == androidx.compose.material3.SheetValue.Hidden && currentDirty) {
-                        confirmDiscard = true
-                        false
-                    } else {
-                        currentCanDismiss || target != androidx.compose.material3.SheetValue.Hidden
-                    }
-                },
+                confirmValueChange = { it != androidx.compose.material3.SheetValue.Hidden || mayGo() },
             ),
             containerColor = p.sheet,
             shape = Radii.sheet,
@@ -517,22 +581,27 @@ fun Sheet(
             contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         ) {
             ClearDialogBars()
+            // Material answers a back press by sliding the sheet away before it asks whether it may go, and never brings it back.
+            BackHandler(enabled = dirty || !canDismiss) { mayGo() }
+            // Material already keeps the sheet above the keyboard: what is left to clear is the navigation bar.
+            val navBottom = WindowInsets.safeDrawing.exclude(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
             androidx.compose.runtime.CompositionLocalProvider(LocalOnSheet provides true, LocalHintInset provides 8.dp) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .then(if (scroll) Modifier.verticalScrollFaded(covered = navBottom) else Modifier)
                         .padding(start = 16.dp, end = 16.dp, bottom = navBottom + 24.dp),
                     content = content,
                 )
             }
         }
     }
-    if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
+    if (confirmDiscard) DiscardAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
 }
 
+/** The one question asked before what has been typed or picked is thrown away. */
 @Composable
-private fun DiscardChangesAlert(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun DiscardAlert(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val copy = uiText()
     Alert(
         title = copy(UiMessages.commonDiscardChangesTitle()),
@@ -546,19 +615,33 @@ private fun DiscardChangesAlert(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 }
 
 /**
- * How far in from its container a note or a title over a group starts, so that it lies 28 dp from the screen's
- * edge, where the group titles of a page are ([GLabel]). A container that is already 16 in (a sheet, a form
- * column) gives 12.
+ * How far in from its container the words around groups start (the titles over them, the notes under them, and words
+ * that stand on their own), so that they lie 24 from the edge of the screen or of a wide window's column. A
+ * container that is 16 in already (a sheet, a form column) gives 8.
  */
 val LocalHintInset = androidx.compose.runtime.compositionLocalOf { 24.dp }
 
-/** 分组说明: 13 ink2 under a group, aligned to the 24 dp prose left edge; [inset] overrides where it starts. */
+/**
+ * What the group above needs said: 13 ink2. It sits 8 under its own card and 20 over the next one, so that it reads
+ * as the first one's; several follow each other 6 apart. Empty ones are left out.
+ */
+@Composable
+fun GroupNote(vararg notes: String, color: Color = pal.ink2) {
+    val shown = notes.filter { it.isNotEmpty() }
+    if (shown.isEmpty()) return
+    // A group leaves 12 under itself; a note takes 4 of them back.
+    Column(Modifier.offset(y = (-4).dp).padding(horizontal = LocalHintInset.current).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (note in shown) Text(note, style = T.s13, color = color)
+    }
+}
+
+/** A note under a card that leaves no space under itself, as those of a sheet and a form: 13 ink2, 8 down; [inset] overrides where it starts. */
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier, color: Color? = null, inset: Dp = LocalHintInset.current) {
     Text(text, style = T.s13, color = color ?: pal.ink2, modifier = modifier.padding(horizontal = inset).padding(top = 8.dp))
 }
 
-/** A column that is 16 in from the screen's edge, as a form page's: its notes still start 24 in. */
+/** A column that is 16 in from the screen's edge, as a form page's: the words in it still start where a page's do. */
 @Composable
 fun FormColumn(modifier: Modifier = Modifier, horizontalAlignment: Alignment.Horizontal = Alignment.Start, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = horizontalAlignment) {
@@ -568,32 +651,58 @@ fun FormColumn(modifier: Modifier = Modifier, horizontalAlignment: Alignment.Hor
 
 @Composable
 fun FieldLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = T.s13, color = pal.ink2, modifier = modifier.padding(horizontal = LocalHintInset.current).padding(top = 12.dp, bottom = 6.dp))
+    Text(text, style = T.s13b, color = pal.ink2, modifier = modifier.padding(horizontal = LocalHintInset.current).padding(top = 16.dp, bottom = 6.dp))
 }
 
-/** A choice in a sheet's list: title, optional description, a check when chosen; [icon] goes before the title. */
+/** What a sheet is still reading, in the place of what it will show. */
 @Composable
-fun ListItem(title: String, desc: String? = null, checked: Boolean = false, onClick: (() -> Unit)?, enabled: Boolean = true, danger: Boolean = false, small: String? = null, last: Boolean = false, trailing: (@Composable () -> Unit)? = null, icon: ImageVector? = null) {
+fun LoadingRow(text: String = uiText(UiMessages.projectsReadingDirectory()), inset: Dp = LocalHintInset.current) = IconText(Lucide.LoaderCircle, text, pal.ink2, modifier = Modifier.padding(horizontal = inset, vertical = 12.dp))
+
+/** Words that stand on their own, on a page or in a sheet: they start where its titles do. */
+@Composable
+fun Prose(text: String, modifier: Modifier = Modifier, style: TextStyle = T.s13, color: Color = pal.ink2) {
+    Text(text, style = style, color = color, modifier = modifier.padding(horizontal = LocalHintInset.current))
+}
+
+/** A choice in a sheet's list: title, optional description, a check when chosen; [icon] goes before the title, [small] after it or, with no room left, under it. */
+@Composable
+fun ListItem(title: String, desc: String = "", checked: Boolean = false, onClick: (() -> Unit)?, enabled: Boolean = true, danger: Boolean = false, small: String = "", last: Boolean = false, trailing: (@Composable () -> Unit)? = null, icon: ImageVector? = null) {
     val p = pal
+    val wide = wideWindow()
+    val rowHeight = if (wide) 46.dp else 52.dp
+    val style = if (wide) T.s15 else T.s17
     val ink = if (!enabled) p.ink2 else if (danger) p.red else p.ink
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).then(if (!last) Modifier.bottomLine(p.hair, 16.dp) else Modifier)
-            .then(if (onClick != null) Modifier.rowClickable(enabled = enabled, minHeight = 50.dp, onClick = onClick) else Modifier).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = rowHeight).then(if (!last) Modifier.bottomLine(p.hair, 16.dp) else Modifier)
+            .then(if (onClick != null) Modifier.rowClickable(enabled = enabled, minHeight = rowHeight, onClick = onClick) else Modifier).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    Ic(icon, iconSize(T.s17), ink)
+                    Ic(icon, iconSize(style), ink)
                     Spacer(Modifier.width(4.dp))
                 }
-                Text(title, style = if (desc != null) T.s17b else T.s17, color = ink)
-                if (small != null) Text(small, style = T.s13, color = p.ink2, modifier = Modifier.padding(start = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, style = style, color = ink, modifier = Modifier.alignByBaseline())
+                    if (small.isNotEmpty()) Text(small, style = T.s13, color = p.ink2, modifier = Modifier.alignByBaseline())
+                }
             }
-            if (desc != null) Text(desc, style = T.s13, color = p.ink2)
+            if (desc.isNotEmpty()) Text(desc, style = T.s13, color = p.ink2)
         }
         trailing?.invoke()
         if (checked) Mark(Lucide.Check, p.link, 16.dp)
+    }
+}
+
+/** The last row of a list of models that leaves some out: it shows them in place. */
+@Composable
+fun AllModelsRow(onClick: () -> Unit) {
+    val wide = wideWindow()
+    val rowHeight = if (wide) 46.dp else 52.dp
+    Row(Modifier.fillMaxWidth().heightIn(min = rowHeight).rowClickable(minHeight = rowHeight, onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(uiText(UiMessages.modelsAll()), Modifier.weight(1f), style = if (wide) T.s15 else T.s17, color = pal.link)
+        Arrow(pal.ink3, T.s15, down = true)
     }
 }
 
@@ -601,7 +710,7 @@ fun ListItem(title: String, desc: String? = null, checked: Boolean = false, onCl
 @Composable
 fun SheetList(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val p = pal
-    val shape = if (LocalOnSheet.current) Radii.R22 else Radii.R26
+    val shape = if (LocalOnSheet.current) Radii.R22 else if (wideWindow()) Radii.R16 else Radii.R26
     Column(modifier.fillMaxWidth().clip(shape).background(p.groupSurface()), content = content)
 }
 
@@ -619,8 +728,7 @@ fun Alert(
     onConfirm: () -> Unit,
 ) {
     DialogCard({ if (dismissEnabled) onDismiss() }) {
-        Text(title, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = if (text.isEmpty()) 20.dp else 6.dp))
-        if (text.isNotEmpty()) Text(text, style = T.s15, color = pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp))
+        DialogWords(title, text)
         Btns {
             PillButton(cancel, { if (dismissEnabled) onDismiss() }, Modifier.weight(1f), enabled = dismissEnabled)
             PillButton(confirm, { if (confirmEnabled) onConfirm() }, Modifier.weight(1f), if (danger) ButtonKind.DANGER else ButtonKind.INK, enabled = confirmEnabled)
@@ -628,9 +736,22 @@ fun Alert(
     }
 }
 
-/** The shell of a dialog: centred, at most 340 wide, `pop` surface, radius 26 (phone) / 20 (wide), same-hue scrim, highlight rim and drop shadow. */
+/** What a dialog asks (17 semibold) and what it means (15), 8 apart and 18 over the buttons, set from the left as everything else is. */
 @Composable
-fun DialogCard(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun DialogWords(title: String, text: String = "") {
+    Text(title, style = T.s17b.copy(lineBreak = LineBreak.Heading), color = pal.ink, modifier = Modifier.fillMaxWidth().padding(bottom = if (text.isEmpty()) 20.dp else 8.dp).semantics { heading() })
+    if (text.isNotEmpty()) Text(text, style = T.s15, color = pal.ink2, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
+}
+
+/** The shell of a dialog: centred, at most [maxWidth] wide, `pop` surface, radius 26 (phone) / 20 (wide), same-hue scrim, highlight rim and drop shadow. */
+@Composable
+fun DialogCard(
+    onDismiss: () -> Unit,
+    maxWidth: Dp = if (wideWindow()) 380.dp else 340.dp,
+    margin: Dp = 28.dp,
+    padding: PaddingValues = PaddingValues(start = 20.dp, top = 22.dp, end = 20.dp, bottom = 20.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val p = pal
     val shape = if (wideWindow()) Radii.R20 else Radii.R26
     Dialog(
@@ -644,19 +765,19 @@ fun DialogCard(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Uni
                 .background(p.scrim)
                 .pointerInput(onDismiss) { detectTapGestures(onTap = { onDismiss() }) }
                 .safeDrawingPadding()
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = margin, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
                 Modifier
-                    .widthIn(max = 340.dp)
+                    .widthIn(max = maxWidth)
                     .fillMaxWidth()
                     .floating(p, shape)
                     .clip(shape)
                     .background(p.pop)
                     .rim(p.dark, shape)
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                    .padding(22.dp),
+                    .padding(padding),
                 content = content,
             )
         }
@@ -692,7 +813,7 @@ class SheetAction(
 fun ActionSheet(info: (@Composable () -> Unit)?, groups: List<List<SheetAction>>, onDismiss: () -> Unit) {
     val p = pal
     val busy = groups.any { g -> g.any { it.busy } }
-    Sheet(onClose = { if (!busy) onDismiss() }, canDismiss = !busy) {
+    Sheet(onDismiss, canDismiss = !busy) {
         if (info != null) Box(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), contentAlignment = Alignment.CenterStart) { info() }
         groups.filter { it.isNotEmpty() }.forEachIndexed { gi, g ->
             Column(Modifier.fillMaxWidth().padding(top = if (gi > 0) 12.dp else 0.dp).clip(Radii.R22).background(p.group)) {
@@ -702,40 +823,44 @@ fun ActionSheet(info: (@Composable () -> Unit)?, groups: List<List<SheetAction>>
     }
 }
 
-/** The top of an [ActionSheet]: what it is about in bold, after [lead] if any, and a second line ([mono] for a path). */
+/** The top of an [ActionSheet]: what it is about in bold, after [lead] if any, and a second line. */
 @Composable
-fun SheetInfo(title: String, sub: String, mono: Boolean = false, lead: (@Composable () -> Unit)? = null) {
+fun SheetInfo(title: String, sub: String, lead: (@Composable () -> Unit)? = null) {
     val p = pal
     Column(horizontalAlignment = Alignment.Start) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             lead?.invoke()
-            Text(title, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = T.s17b, color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (sub.isNotEmpty()) Text(sub, style = if (mono) T.mono12.copy(fontSize = 13.sp) else T.s13, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (sub.isNotEmpty()) Text(sub, style = T.s13, color = p.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** One row of an [ActionSheet] group: 17, its value at the end in ink2 and a chevron; a thin line above all but the [first]. */
+/** One row of an [ActionSheet] group: 17, its value at the end in ink2 and a chevron; a thin line above all but the [first]. The name keeps its room, a long value gives way. */
 @Composable
 internal fun ActionSheetRow(a: SheetAction, first: Boolean = true, onClick: () -> Unit) {
     val p = pal
+    val wide = wideWindow()
     val on = a.enabled && !a.busy
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 50.dp).then(if (first) Modifier else Modifier.topLine(p.hair, 16.dp))
-            .rowClickable(enabled = on, minHeight = 50.dp, onClick = onClick).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.Center,
+    val rowHeight = if (wide) 46.dp else 52.dp
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = rowHeight).then(if (first) Modifier else Modifier.topLine(p.hair, 16.dp))
+            .rowClickable(enabled = on, minHeight = rowHeight, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (a.busy) Spinner(p.ink2, size = 15.dp)
-            Text(a.text, style = T.s17, color = if (!a.enabled) p.ink3 else if (a.danger && a.value == null) p.red else p.ink, modifier = Modifier.weight(1f))
-            if (a.value != null) {
-                Text(a.value, style = T.s17, color = if (a.danger) p.red else if (a.warn) p.waitInk else p.ink2,
-                    textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
-                Arrow(p.ink3, T.s15)
+        Column(if (a.value == null) Modifier.weight(1f) else Modifier) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (a.busy) Spinner(p.ink2, size = 15.dp)
+                Text(a.text, style = if (wide) T.s15 else T.s17, color = if (!a.enabled) p.ink3 else if (a.busy) p.ink2 else if (a.danger && a.value == null) p.red else p.ink)
             }
+            if (a.note.isNotEmpty()) Text(a.note, style = T.s13, color = if (a.noteError) p.red else p.ink2)
         }
-        if (a.note.isNotEmpty()) Text(a.note, style = T.s13, color = if (a.noteError) p.red else p.ink2, modifier = Modifier.padding(top = 2.dp))
+        if (a.value != null) Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
+            if (a.value.isNotEmpty()) Text(a.value, Modifier.weight(1f, fill = false), style = if (wide) T.s15 else T.s16, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (!a.enabled) p.ink3 else if (a.danger) p.red else if (a.warn) p.waitInk else p.ink2)
+            Arrow(p.ink3, T.s15)
+        }
     }
 }
 
@@ -748,37 +873,72 @@ fun Code(text: String, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VA
     }
 }
 
-/** A field's box: `soft`, radius 14, at least 48 tall. */
+/** A field's box: `soft`, radius 22, at least 48 tall. */
 @Composable
 fun FieldBox(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Radii.R14).background(pal.soft).padding(horizontal = 14.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart, content = content)
+    Box(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Radii.R22).background(pal.soft).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart, content = content)
 }
 
 internal val WIDE_WINDOW_MIN_WIDTH = 840.dp
 
+/**
+ * A dialog that asks for a few words: [title], the box with [initial] in it and all of it chosen, [note] or in red why
+ * saving them failed (13), and the buttons. The keyboard comes up with it: there is nothing else to do in it.
+ * [clean] is what may be typed, applied to every change; while [busy] the dialog cannot be left.
+ */
 @Composable
 fun InputAlert(
     title: String,
     initial: String,
     placeholder: String,
-    confirm: String,
-    onDismiss: () -> Unit,
-    dismiss: String = uiText(UiMessages.commonCancel()),
-    text: String? = null,
+    note: String,
+    confirm: String = uiText(UiMessages.commonSave()),
     error: String = "",
-    confirmEnabled: Boolean = true,
-    maxLength: Int = 40,
+    busy: Boolean = false,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    clean: (String) -> String = { it },
+    onChange: (String) -> Unit = {},
+    onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var value by remember(initial) { androidx.compose.runtime.mutableStateOf(initial) }
-    DialogCard(onDismiss) {
-        Text(title, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp))
-        InputField(value, { value = it.take(maxLength) }, placeholder)
-        if (text != null) Text(text, style = T.s13, color = pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-        if (error.isNotEmpty()) Notice(error, Modifier.padding(top = 10.dp), NoticeTone.ERROR)
-        Btns(Modifier.padding(top = 14.dp)) {
-            PillButton(dismiss, onDismiss, Modifier.weight(1f))
-            PillButton(confirm, { onConfirm(value) }, Modifier.weight(1f), ButtonKind.INK, enabled = confirmEnabled)
+    val p = pal
+    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
+    val focus = remember { FocusRequester() }
+    fun save() { if (enabled && !busy) onConfirm(value.text) }
+    DialogCard({ if (!busy) onDismiss() }) {
+        // The keyboard only comes up for a window that has the focus, and a dialog gets it a moment after it opens.
+        val window = LocalWindowInfo.current
+        LaunchedEffect(window) { snapshotFlow { window.isWindowFocused }.collect { if (it) focus.requestFocus() } }
+        Text(title, style = T.s17b, color = p.ink, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).semantics { heading() })
+        BasicTextField(
+            value,
+            { typed ->
+                val kept = clean(typed.text.replace('\n', ' ').replace('\r', ' '))
+                fun at(i: Int) = i.coerceAtMost(kept.length)
+                val composing = typed.composition?.let { TextRange(at(it.start), at(it.end)) }?.takeIf { !it.collapsed }
+                val changed = kept != value.text
+                value = if (kept == typed.text) typed else TextFieldValue(kept, TextRange(at(typed.selection.start), at(typed.selection.end)), composing)
+                if (changed) onChange(kept)
+            },
+            Modifier.fillMaxWidth().focusRequester(focus),
+            readOnly = readOnly,
+            textStyle = T.s17.copy(color = p.ink),
+            cursorBrush = SolidColor(p.link),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { save() }),
+            decorationBox = { inner ->
+                FieldBox {
+                    if (value.text.isEmpty()) Text(placeholder, style = T.s17, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    inner()
+                }
+            },
+        )
+        Text(error.ifEmpty { note }, style = T.s13, color = if (error.isEmpty()) p.ink2 else p.red, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        Btns(Modifier.padding(top = 16.dp)) {
+            PillButton(uiText(UiMessages.commonCancel()), onDismiss, Modifier.weight(1f), enabled = !busy)
+            PillButton(confirm, ::save, Modifier.weight(1f), ButtonKind.INK, enabled = enabled && !busy)
         }
     }
 }

@@ -1,7 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -97,26 +95,24 @@ fun Sw(on: Boolean) {
     }
 }
 
-/** A row with a switch; [sub] explains it under the title. */
+/** A row with a switch; [sub] explains it under the title. One that cannot be turned dims the switch and leaves the words; [busy] while the change is still on its way. */
 @Composable
-fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun ToggleRow(title: String, sub: String, value: Boolean, enabled: Boolean = true, busy: Boolean = false, onChange: (Boolean) -> Unit) {
     val p = pal
-    val wide = wideWindow()
-    val rowHeight = if (wide) 46.dp else 54.dp
     Row(
         Modifier.fillMaxWidth()
-            .heightIn(min = rowHeight)
-            .disabledAlpha(enabled)
-            .toggleable(value = value, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .heightIn(min = if (wideWindow()) 46.dp else 54.dp)
+            .toggleable(value = value, enabled = enabled && !busy, role = Role.Switch, onValueChange = onChange)
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = if (wide) T.s15 else T.s17, color = p.ink)
+            Text(title, style = rowTitleStyle, color = p.ink)
             if (sub.isNotEmpty()) Text(sub, style = T.s13, color = p.ink2)
         }
-        Sw(value)
+        if (busy) Spinner(p.ink2, size = 15.dp)
+        Box(Modifier.disabledAlpha(enabled || busy)) { Sw(value) }
     }
 }
 
@@ -144,14 +140,15 @@ internal fun DisambiguatorTag(code: String, a11y: String = "", modifier: Modifie
 
 /**
  * One setting's few values at the right of its row (外观): the same segmented control as everywhere,
- * on the row's card, so the chosen one is the light slider. Values that do not fit are listed instead.
+ * on the row's card, so the chosen one is the light slider. [fill] gives it a line of its own, each value
+ * an equal share. Values that do not fit are listed instead.
  */
 @Composable
-fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, onSelect: (Int) -> Unit) {
+fun SegPick(items: List<String>, selected: Int, enabled: Boolean = true, fill: Boolean = false, onSelect: (Int) -> Unit) {
     val wide = wideWindow()
-    val width = segmentsWidth(items)
-    BoxWithConstraints(Modifier.alpha(if (enabled) 1f else .45f)) {
-        if (width <= maxWidth) Segmented(items, selected, onSelect, enabled = { enabled }, equalWidth = false, compact = wide)
+    val width = segmentsWidth(items, equal = fill)
+    BoxWithConstraints {
+        if (width <= maxWidth) Segmented(items, selected, onSelect, if (fill) Modifier.fillMaxWidth() else Modifier, enabled = { enabled }, equalWidth = fill, compact = wide)
         else SegmentStack(items, selected, onSelect, enabled = enabled)
     }
 }
@@ -170,20 +167,32 @@ internal fun ChoiceSheet(
 ) {
     Sheet(onClose) {
         SheetHead(title, if (wideWindow()) uiText(UiMessages.commonCancel()) else null, onClose)
-        SheetList { options.forEachIndexed { i, (label, desc) ->
-            val ok = enabled(i)
-            ListItem(
-                label,
-                desc,
-                checked = i == selected,
-                enabled = ok,
-                danger = danger(i),
-                last = i == options.size - 1,
-                onClick = if (ok) ({ onPick(i) }) else null,
-            )
-        } }
+        ChoiceList(options, selected, enabled, danger, onPick)
         if (!footer.isNullOrEmpty()) {
             Hint(footer)
         }
+    }
+}
+
+/** The options of a [ChoiceSheet], for a sheet that opens them as its second step. */
+@Composable
+internal fun ChoiceList(
+    options: List<Pair<String, String?>>,
+    selected: Int,
+    enabled: (Int) -> Boolean = { true },
+    danger: (Int) -> Boolean = { false },
+    onPick: (Int) -> Unit,
+) = SheetList {
+    options.forEachIndexed { i, (label, desc) ->
+        val ok = enabled(i)
+        ListItem(
+            label,
+            desc.orEmpty(),
+            checked = i == selected,
+            enabled = ok,
+            danger = danger(i),
+            last = i == options.lastIndex,
+            onClick = if (ok) ({ onPick(i) }) else null,
+        )
     }
 }

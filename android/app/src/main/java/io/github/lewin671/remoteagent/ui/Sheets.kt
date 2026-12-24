@@ -1,9 +1,7 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,27 +26,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
@@ -78,12 +63,7 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
     Sheet(onClose) {
         SheetHead(copy(UiMessages.modesTitle()))
         if (actions.hasModeTerminalNotice()) {
-            Text(
-                uiText(actions.modeTerminalNotice),
-                style = T.s12,
-                color = p.ink2,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+            Prose(uiText(actions.modeTerminalNotice), Modifier.padding(bottom = 10.dp))
         }
         val choices = actions.modeChoicesList
         SheetList {
@@ -102,7 +82,6 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
                 )
             }
         }
-        if (actions.hasModePermissionNotice()) Hint(uiText(actions.modePermissionNotice))
         if (actions.hasModeFooterText()) Hint(uiText(actions.modeFooterText))
         if (actions.hasModeErrorText()) Hint(uiText(actions.modeErrorText), color = p.red)
     }
@@ -131,76 +110,26 @@ private fun limitCodePoints(text: String, max: Int): String {
     return if (i < text.length) text.substring(0, i) else text
 }
 
+/** 重命名会话. [fallbackTitle] stands in for the title until the session has been read. */
 @Composable
-fun RenameDialog(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
+fun RenameDialog(sid: String, vm: SessionViewModel, fallbackTitle: String = "", onClose: () -> Unit) {
     val copy = uiText()
-    val p = pal
     val remote = LocalRemote.current
-    val maxLen = vm.actions.renameMaxCodePoints
-    val titleText = uiText(vm.header.title)
-    val initial = remember(sid) { limitCodePoints(titleText.trim(), maxLen) }
-    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
     val slot = vm.actions.rename
     val initialSeq = remember(sid) { slot.succeededSeq }
-    val busy = slot.busy || slot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
     LaunchedEffect(slot.succeededSeq) {
         if (slot.succeededSeq > initialSeq) onClose()
     }
-    val focus = remember { FocusRequester() }
-    fun save() {
-        if (busy) return
-        remote.renameSession(sid, value.text)
-    }
-    DialogCard(onDismiss = { if (!busy) onClose() }) {
-        val window = LocalWindowInfo.current
-        LaunchedEffect(window) {
-            snapshotFlow { window.isWindowFocused }.collect { if (it) focus.requestFocus() }
-        }
-        Text(
-            copy(UiMessages.sessionRenameTitle()),
-            style = T.s17b,
-            color = p.ink,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        )
-        BasicTextField(
-            value,
-            { next ->
-                val capped = limitCodePoints(next.text, maxLen)
-                value = if (capped == next.text) next else next.copy(
-                    text = capped,
-                    selection = TextRange(
-                        next.selection.start.coerceAtMost(capped.length),
-                        next.selection.end.coerceAtMost(capped.length),
-                    ),
-                    composition = next.composition?.let { c ->
-                        val s = c.start.coerceAtMost(capped.length)
-                        val e = c.end.coerceAtMost(capped.length)
-                        if (s < e) TextRange(s, e) else null
-                    },
-                )
-            },
-            Modifier.fillMaxWidth().padding(bottom = 8.dp).focusRequester(focus),
-            textStyle = T.s15.copy(color = p.ink),
-            cursorBrush = SolidColor(p.link),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { save() }),
-            decorationBox = { inner -> FieldBox { inner() } },
-        )
-        val err = if (vm.actions.hasRenameErrorText()) uiText(vm.actions.renameErrorText) else ""
-        Text(
-            err.ifEmpty { copy(UiMessages.sessionAutoTitleHint()) },
-            style = T.s13,
-            color = if (err.isNotEmpty()) p.red else p.ink2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-        )
-        Btns {
-            PillButton(uiText(UiMessages.commonCancel()), onClose, Modifier.weight(1f), enabled = !busy)
-            PillButton(uiText(UiMessages.commonSave()), { save() }, Modifier.weight(1f), ButtonKind.INK, enabled = !busy)
-        }
-    }
+    InputAlert(
+        title = copy(UiMessages.sessionRenameTitle()),
+        initial = limitCodePoints((if (vm.header.found) uiText(vm.header.title) else fallbackTitle).trim(), vm.actions.renameMaxCodePoints),
+        placeholder = copy(UiMessages.sessionTitleLabel()),
+        note = copy(UiMessages.sessionAutoTitleHint()),
+        error = if (vm.actions.hasRenameErrorText()) uiText(vm.actions.renameErrorText) else "",
+        busy = slot.busy || slot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING,
+        clean = { limitCodePoints(it, vm.actions.renameMaxCodePoints) },
+        onDismiss = onClose,
+    ) { remote.renameSession(sid, it) }
 }
 
 @Composable
@@ -214,7 +143,7 @@ fun ContextBox(
 ) {
     val p = pal
     Row(
-        Modifier.fillMaxWidth().clip(Radii.R16).background(p.groupSurface()).padding(12.dp),
+        Modifier.fillMaxWidth().clip(Radii.R22).background(p.groupSurface()).padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -229,35 +158,7 @@ fun ContextBox(
     }
 }
 
-@Composable
-fun ChoiceGrid(
-    items: List<String>,
-    selected: String?,
-    enabled: Boolean,
-    label: (String) -> String = { it },
-    onPick: (String) -> Unit,
-) {
-    val p = pal
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in items.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (e in row) {
-                val on = e == selected
-                Box(
-                    Modifier.weight(1f).heightIn(min = 48.dp)
-                        .scaleClickable(enabled = enabled, shape = Radii.R14, minTouchSize = 48.dp) { onPick(e) }
-                        .clip(Radii.R14)
-                        .background(if (on) p.sel else p.groupSurface())
-                        .then(if (on) Modifier.border(1.dp, p.link, Radii.R14) else Modifier),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(label(e), style = T.s13, color = if (on) p.link else if (enabled) p.ink else p.ink2)
-                }
-            }
-            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
-        }
-    }
-}
-
+/** 会话设置: the context and 压缩, the reasoning effort, the model, and the way to 用量与速度. */
 @Composable
 fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = null, onClose: () -> Unit) {
     val copy = uiText()
@@ -305,78 +206,52 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
                 Hint(uiText(actions.compactErrorText), color = p.red)
             }
         }
-        FieldLabel(copy(UiMessages.modelsTitle()), Modifier.padding(top = 2.dp))
+        val belowContext = Modifier.padding(top = if (header.hasContext) 12.dp else 0.dp)
         when (actions.modelSheetState) {
+            // What the session runs with where its CLI cannot change it: read, not chosen.
             SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOCKED -> {
-                SheetList {
-                    ListItem(uiText(actions.lockedModelLabel), small = copy(UiMessages.sessionModelLocked()), enabled = false, last = true, onClick = null)
-                }
-                if (actions.hasLockedOrchestrator) {
-                    FieldLabel(copy(UiMessages.modelsOrchestratorPairTitle()))
-                    val lines = listOfNotNull(
-                        if (actions.hasLockedOrchestratorPlanner()) uiText(actions.lockedOrchestratorPlanner).ifEmpty { null } else null,
-                        if (actions.hasLockedOrchestratorExecutor()) uiText(actions.lockedOrchestratorExecutor).ifEmpty { null } else null,
-                    )
-                    SheetList {
-                        ListItem(
-                            lines.joinToString("\n"),
-                            small = copy(UiMessages.sessionEffortLocked()),
-                            enabled = false,
-                            last = true,
-                            onClick = null,
-                        )
-                    }
-                } else {
-                    FieldLabel(copy(UiMessages.modelsEffort()))
-                    SheetList {
-                        ListItem(uiText(actions.lockedEffortLabel), small = copy(UiMessages.sessionEffortLocked()), enabled = false, last = true, onClick = null)
-                    }
-                }
+                val rows = listOf(UiMessages.modelsTitle() to actions.lockedModelLabel) + if (actions.hasLockedOrchestrator) listOf(
+                    UiMessages.modelsOrchestratorPlanner() to actions.lockedOrchestratorPlanner,
+                    UiMessages.modelsOrchestratorExecutor() to actions.lockedOrchestratorExecutor,
+                ) else listOf(UiMessages.modelsEffort() to actions.lockedEffortLabel)
+                GroupCard(belowContext, rows.map { (name, value) -> { GRow(copy(name), uiText(value)) } })
             }
             else -> {
                 if (actions.hasModelsError()) {
                     Notice(
                         uiText(actions.modelsError),
+                        belowContext,
                         tone = NoticeTone.ERROR,
                         action = uiText(UiMessages.commonRetry()),
                         onAction = { remote.openSession(sid, refreshModels = true) },
                     )
                 }
                 if (actions.modelSheetState == SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOADING) {
-                    Text(copy(UiMessages.sessionReadingModels()), style = T.s13, color = p.ink2, modifier = Modifier.padding(vertical = 12.dp))
+                    LoadingRow(copy(UiMessages.sessionReadingModels()))
                 } else if (actions.modelSheetState != SessionModelSheetState.SESSION_MODEL_SHEET_STATE_ERROR) {
-                    val offered = actions.modelChoicesList
-                    val folded = actions.foldedModelChoicesList
-                    val list = if (all || folded.isEmpty()) offered else folded
-                    if (list.isNotEmpty()) {
-                        SheetList {
-                            list.forEachIndexed { i, m ->
-                                ListItem(
-                                    m.displayName,
-                                    small = uiText(m.note).ifEmpty { null },
-                                    checked = m.selected,
-                                    enabled = actions.canSwitchModel,
-                                    last = i == list.size - 1,
-                                    onClick = { if (!m.selected) setModel(m.slug, "") },
-                                )
-                            }
-                        }
-                    }
-                    if (!all && actions.hasMoreModels) AllModels { all = true }
                     val efforts = actions.effortChoicesList
                     if (efforts.isNotEmpty()) {
                         FieldLabel(copy(UiMessages.modelsEffort()))
-                        val labels = efforts.associate { it.id to uiText(it.label) }
-                        ChoiceGrid(
-                            efforts.map { it.id },
-                            efforts.firstOrNull { it.selected }?.id,
-                            actions.canSwitchModel,
-                            label = { id -> labels[id] ?: id },
-                        ) { setModel("", it) }
-                    } else if (actions.hasEffortNote()) {
-                        FieldLabel(copy(UiMessages.modelsEffort()))
-                        Hint(uiText(actions.effortNote))
+                        LevelSegments(efforts.map { uiText(it.label) }, efforts.indexOfFirst { it.selected }, actions.canSwitchModel) { setModel("", efforts[it].id) }
                     }
+                    val folded = actions.foldedModelChoicesList
+                    val shown = if (all || folded.isEmpty()) actions.modelChoicesList else folded
+                    val more = !all && actions.hasMoreModels
+                    FieldLabel(copy(UiMessages.modelsTitle()))
+                    SheetList {
+                        shown.forEachIndexed { i, m ->
+                            ListItem(
+                                m.displayName,
+                                small = uiText(m.note),
+                                checked = m.selected,
+                                enabled = actions.canSwitchModel,
+                                last = i == shown.lastIndex && !more,
+                                onClick = { if (!m.selected) setModel(m.slug, "") },
+                            )
+                        }
+                        if (more) AllModelsRow { all = true }
+                    }
+                    if (efforts.isEmpty() && actions.hasEffortNote()) Hint(uiText(actions.effortNote))
                 }
             }
         }
@@ -384,45 +259,23 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
         if (actions.hasModelSwitchingText()) Hint(uiText(actions.modelSwitchingText))
         if (actions.hasModelErrorText()) Hint(uiText(actions.modelErrorText), color = p.red)
         if (actions.hasUsageEntry() && actions.usageEntry.visible) {
-            val ue = actions.usageEntry
-            val titleText = copy(UiMessages.sessionUsageEntryTitle())
-            val valText = uiText(ue.valueText)
-            val sub = uiText(ue.subtitle)
-            val foot = uiText(ue.footnote)
-            val canNav = ue.supported && onOpenUsage != null
-            val a11yLabel = listOf(titleText, sub, valText).filter { it.isNotEmpty() }.joinToString(" · ")
-            androidx.compose.foundation.layout.Spacer(Modifier.heightIn(min = 8.dp))
-            SheetList {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .heightIn(min = 50.dp)
-                        .then(
-                            if (canNav) Modifier.clickable(role = Role.Button) {
-                                onClose()
-                                onOpenUsage?.invoke()
-                            } else Modifier,
-                        )
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = a11yLabel
-                        }
-                        .padding(horizontal = 18.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(titleText, style = T.s17, color = if (canNav) p.ink else p.ink2)
-                        if (sub.isNotEmpty()) {
-                            Text(sub, style = T.s13, color = p.ink2)
-                        }
-                    }
-                    if (valText.isNotEmpty()) {
-                        Text(valText, style = T.s15.digits(), color = p.ink2)
-                    }
-                    if (canNav) {
-                        Arrow(p.ink3, T.s15)
-                    }
-                }
-            }
+            val usage = actions.usageEntry
+            val open = onOpenUsage?.takeIf { usage.supported }
+            GroupCard(
+                Modifier.padding(top = 20.dp),
+                listOf {
+                    if (usage.loading) GRow(copy(UiMessages.sessionUsageEntryTitle()), trailing = { Spinner(p.ink2, size = 15.dp) })
+                    else GRow(
+                        copy(UiMessages.sessionUsageEntryTitle()),
+                        uiText(usage.valueText).ifEmpty { null },
+                        onClick = { onClose(); open?.invoke() },
+                        chevron = true,
+                        enabled = open != null,
+                        sub = uiText(usage.subtitle).ifEmpty { null },
+                    )
+                },
+            )
+            val foot = uiText(usage.footnote)
             if (foot.isNotEmpty()) Hint(foot)
         }
     }
@@ -441,21 +294,18 @@ fun ApprovalPage(sid: String, aid: String) {
     val a = if (hasApproval) dock.approval else null
     var reason by Drafts.of("deny:$aid")
     val context = LocalContext.current
-    val subtitle = listOfNotNull(
-        uiText(vm.header.title).ifEmpty { null },
-        if (a != null) uiText(dock.timeLeftPlain).ifEmpty { null } else null,
-    ).joinToString(" · ").ifEmpty { null }
+    val nav = LocalNav.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Answered here, it goes back to the session, as a question's page does. Handled elsewhere or out of time, it stays and says so.
+    var decided by remember(aid) { mutableStateOf(false) }
+    LaunchedEffect(a == null, decided) { if (a == null && decided) lifecycle.withResumed { nav.back() } }
 
-    PageScaffold(copy(UiMessages.approvalDetails()), subtitle = subtitle, grouped = false) {
+    PageScaffold(copy(UiMessages.approvalDetails()), subtitle = uiText(vm.header.title).ifEmpty { null }, grouped = false) {
         if (a == null) {
-            Text(
-                if (vm.timeline.loaded) copy(UiMessages.sessionApprovalResolved()) else copy(UiMessages.projectsReadingDirectory()),
-                style = T.s15,
-                color = p.ink2,
-                modifier = Modifier.padding(16.dp),
-            )
+            if (decided) return@PageScaffold
+            PageNote(if (vm.timeline.loaded) copy(UiMessages.sessionApprovalResolved()) else copy(UiMessages.projectsReadingDirectory()))
             if (vm.timeline.loaded && reason.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(horizontal = 16.dp)) {
                     Code(reason)
                     TextAction(
                         uiText(UiMessages.commonCopy()),
@@ -466,7 +316,7 @@ fun ApprovalPage(sid: String, aid: String) {
             }
             return@PageScaffold
         }
-        val decision = rememberApprovalReply(sid, a.approvalId, dock.command, fromPage = true)
+        val decision = rememberApprovalReply(sid, a.approvalId, dock.command, fromPage = true) { decided = true }
         val actions = a.pageActions
         val bodyVersion = actions.bodyVersion
         val card = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
@@ -492,7 +342,7 @@ fun ApprovalPage(sid: String, aid: String) {
             }
         }
         DarkCard(Modifier.weight(1f, fill = false).then(card)) {
-            DarkCardHead(uiText(dock.title), uiText(dock.timeLeftPlain), agent = vm.header.agent)
+            DarkCardHead(uiText(dock.title), uiText(dock.meta), uiText(dock.timeLeftPlain), hot = dock.urgent, agent = vm.header.agent)
             if (dock.isSkeleton) {
                 Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.padding(top = 12.dp))
                 return@DarkCard
@@ -500,7 +350,7 @@ fun ApprovalPage(sid: String, aid: String) {
             Column(
                 Modifier.weight(1f, fill = false)
                     .onGloballyPositioned { scrollMeasured = true }
-                    .verticalScroll(scrollState),
+                    .scrollEdgeFades(scrollState).verticalScroll(scrollState),
             ) { ApprovalContent(a) }
             ApprovalButtons(
                 approvalId = a.approvalId,
@@ -545,25 +395,20 @@ fun PlanPage(sid: String) {
                 } else {
                     copy(UiMessages.projectsReadingDirectory())
                 }
-                Text(
-                    note,
-                    style = T.s15,
-                    color = pal.ink2,
-                    modifier = Modifier.padding(16.dp),
-                )
+                PageNote(note)
             }
             return@PageScaffold
         }
         val plan = vm.dock.plan
         val md = plan.markdown
         if (vm.dock.isSkeleton || md.isEmpty()) {
-            Text(copy(UiMessages.sessionSkeleton()), style = T.s13, color = pal.ink2, modifier = Modifier.padding(16.dp))
+            PageNote(copy(UiMessages.sessionSkeleton()))
             return@PageScaffold
         }
         Column(Modifier.weight(1f).verticalScrollFaded().padding(horizontal = 16.dp)) {
             Markdown(rememberResolvedMarkdown(plan.document, plan.hasDocument(), md), bleed = 16.dp)
         }
-        Column(Modifier.padding(horizontal = 14.dp).topLine(pal.hair).padding(top = 8.dp, bottom = 16.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp).padding(top = 8.dp, bottom = 16.dp)) {
             PlanButtons(sid, vm, full = true, onCard = false) { nav.back() }
         }
     }
@@ -592,22 +437,15 @@ fun PageScaffold(
 }
 
 fun Modifier.readableColumn(): Modifier =
-    wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 672.dp)
+    wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 672.dp).fillMaxWidth()
 
 @Composable
 fun PageNote(text: String) {
     Text(
         text,
-        style = T.s13,
+        style = T.s13.copy(lineBreak = LineBreak.Heading),
         color = pal.ink2,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(24.dp),
     )
-}
-
-@Composable
-fun AllModels(onClick: () -> Unit) {
-    Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onClick), contentAlignment = Alignment.CenterStart) {
-        ArrowText(uiText(UiMessages.modelsAll()), pal.link, T.s15)
-    }
 }
