@@ -437,6 +437,7 @@ func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread b
 	if listContext && readItem != nil {
 		menu = append(menu, readItem)
 	}
+	// What holds back every line here is said once, under the first of them.
 	var runNote *corev1.Text
 	if !acc.CanRunNow {
 		runNote = runDisabled
@@ -458,28 +459,18 @@ func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread b
 			kind = corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RESUME
 			lbl = text.Msg(text.KeyScheduleResume)
 		}
-		var toggleNote *corev1.Text
-		if !acc.CanToggle {
-			toggleNote = baseDisabled
-		}
 		menu = append(menu, &corev1.ScheduleMenuItemView{
-			Kind:     kind,
-			Group:    0,
-			Label:    lbl,
-			NoteText: toggleNote,
-			Enabled:  acc.CanToggle,
+			Kind:    kind,
+			Group:   0,
+			Label:   lbl,
+			Enabled: acc.CanToggle,
 		})
 	}
-	var delNote *corev1.Text
-	if !acc.CanDelete {
-		delNote = baseDisabled
-	}
 	menu = append(menu, &corev1.ScheduleMenuItemView{
-		Kind:     corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE,
-		Group:    1,
-		Label:    text.Msg(text.KeyScheduleDeleteTask),
-		NoteText: delNote,
-		Enabled:  acc.CanDelete,
+		Kind:    corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE,
+		Group:   1,
+		Label:   text.Msg(text.KeyScheduleDeleteTask),
+		Enabled: acc.CanDelete,
 	})
 
 	return &corev1.ScheduleTaskActionsView{
@@ -601,11 +592,11 @@ func taskDestinationText(st *State, t *schedule.Task) *corev1.Text {
 }
 
 // activeRunView is the view of a run still in progress; its zero form for nil.
-func activeRunView(r *schedule.Run) *corev1.ScheduleActiveRunView {
+func activeRunView(st *State, dw *lists.World, machineID string, r *schedule.Run, bounds schedule.CalendarBounds) *corev1.ScheduleActiveRunView {
 	if r == nil {
 		return &corev1.ScheduleActiveRunView{}
 	}
-	return &corev1.ScheduleActiveRunView{
+	view := &corev1.ScheduleActiveRunView{
 		HasActive: true,
 		RunId:     r.ID,
 		SessionId: r.SessionID,
@@ -615,7 +606,21 @@ func activeRunView(r *schedule.Run) *corev1.ScheduleActiveRunView {
 			text.ArgTimestamp(paramTime, schedule.RunTimeMs(r), corev1.TimestampStyle_TIMESTAMP_STYLE_TIME),
 		),
 		CanOpenSession: r.SessionID != "",
+		Waiting:        runWaitsForUser(st, dw, machineID, r),
 	}
+	if view.Waiting {
+		view.StatusText = text.JoinLiteral(" · ", runActivityText(st, r), schedule.StartedRowText(r, bounds))
+	}
+	return view
+}
+
+// runWaitsForUser reports whether the conversation of a run waits for the user, as the session list would say it.
+func runWaitsForUser(st *State, dw *lists.World, machineID string, r *schedule.Run) bool {
+	if r == nil || scheduleMachineDisconnected(dw, machineID) {
+		return false
+	}
+	item := lists.ItemOf(&st.World, findSessionEntry(st, r.SessionID), st.Cal)
+	return item != nil && item.NeedsAttention
 }
 
 // runActivityText is what a run is doing now, as the session list would say it.
@@ -723,7 +728,10 @@ func buildScheduleTileView(
 			tile.StatusText = runTileStatusText(st, run)
 		}
 		tile.TimeText = schedule.StartedRowText(run, bounds)
-		tile.ActiveRun = activeRunView(run)
+		tile.ActiveRun = activeRunView(st, dw, e.MachineID, run, bounds)
+		if tile.ActiveRun.Waiting {
+			tile.Kind = corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_STOPPED
+		}
 	case schedule.InboxFresh:
 		ln := schedule.LatestNotification(t)
 		tile.Span = corev1.ScheduleTileSpan_SCHEDULE_TILE_SPAN_FULL
@@ -766,6 +774,9 @@ func buildScheduleTileView(
 	}
 	if !text.IsEmpty(tile.BodyText) {
 		a11yParts = append(a11yParts, tile.BodyText)
+	}
+	if tile.Repeats {
+		a11yParts = append(a11yParts, text.Msg(text.KeyScheduleRepeats))
 	}
 	a11yStatus := text.JoinLiteral(" · ", a11yParts...)
 	titleTxt := text.Plain(t.Spec.Title)
@@ -815,7 +826,7 @@ func buildScheduleEndedGroups(st *State, endedShown []schedule.TaskEntry, bounds
 func buildSchedulesStatusSubtitle(
 	dw *lists.World,
 	liveLoaded, loading bool,
-	stoppedCount, runningCount, freshCount, pausedCount, visibleTotal int,
+	stoppedCount, waitingCount, runningCount, freshCount, pausedCount, visibleTotal int,
 	nextMs int64,
 	bounds schedule.CalendarBounds,
 ) (sub *corev1.Text, details bool, connecting bool) {
@@ -852,6 +863,13 @@ func buildSchedulesStatusSubtitle(
 		return nil, false, false
 	}
 	switch {
+	case waitingCount > 0 && runningCount > 0:
+		return text.Msg(text.KeyHomeStatusWaitingAndRunning,
+			text.Int("count", int64(stoppedCount+waitingCount)),
+			text.Int(paramRunning, int64(runningCount)),
+		), false, false
+	case waitingCount > 0:
+		return text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(stoppedCount+waitingCount))), false, false
 	case stoppedCount > 0 && freshCount > 0:
 		return text.Msg(text.KeyScheduleStatusStoppedAndNew,
 			text.Int(paramStopped, int64(stoppedCount)),
@@ -931,7 +949,10 @@ func buildTaskItemView(
 		} else {
 			view.Preview = runActivityText(st, run)
 		}
-		view.ActiveRun = activeRunView(run)
+		view.ActiveRun = activeRunView(st, dw, e.MachineID, run, bounds)
+		if view.ActiveRun.Waiting {
+			view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ATTENTION
+		}
 	case schedule.InboxFresh:
 		view.Group = corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_FRESH
 		ln := schedule.LatestNotification(t)
@@ -1090,6 +1111,15 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 
 	dw := displayWorld(st)
 	visibleTotal := len(stopped) + len(running) + len(fresh) + len(upcoming) + len(endedAll)
+	// A run that waits for the user looks like a task that stopped, not like one at work, and comes right after those.
+	var waiting []schedule.TaskEntry
+	running = slices.DeleteFunc(running, func(e schedule.TaskEntry) bool {
+		waits := runWaitsForUser(st, &dw, e.MachineID, schedule.ActiveRun(e.Task))
+		if waits {
+			waiting = append(waiting, e)
+		}
+		return waits
+	})
 	views := func(group schedule.InboxGroup, list []schedule.TaskEntry) []*corev1.ScheduleTaskItemView {
 		out := make([]*corev1.ScheduleTaskItemView, 0, len(list))
 		for _, e := range list {
@@ -1104,11 +1134,11 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		emptyHint = text.Msg(text.KeyScheduleTellTheAgentInAConversationCheckForMe)
 	}
 
-	tiles := make([]*corev1.ScheduleTileView, 0, len(stopped)+len(running)+len(fresh)+len(upcoming))
+	tiles := make([]*corev1.ScheduleTileView, 0, len(stopped)+len(waiting)+len(running)+len(fresh)+len(upcoming))
 	for _, e := range stopped {
 		tiles = append(tiles, buildScheduleTileView(st, &dw, e, schedule.InboxAttention, bounds))
 	}
-	for _, e := range running {
+	for _, e := range slices.Concat(waiting, running) {
 		tiles = append(tiles, buildScheduleTileView(st, &dw, e, schedule.InboxRunning, bounds))
 	}
 	for _, e := range fresh {
@@ -1134,6 +1164,7 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		st.World.LiveLoaded,
 		loading,
 		len(stopped),
+		len(waiting),
 		len(running),
 		len(fresh),
 		pausedCount,
@@ -1155,7 +1186,7 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		Loading:               loading,
 		ShowEmptyHint:         showEmptyHint,
 		EmptyHint:             emptyHint,
-		Attention:             views(schedule.InboxAttention, stopped),
+		Attention:             append(views(schedule.InboxAttention, stopped), views(schedule.InboxRunning, waiting)...),
 		Running:               views(schedule.InboxRunning, running),
 		Fresh:                 views(schedule.InboxFresh, fresh),
 		Upcoming:              views(schedule.InboxUpcoming, upcoming),
@@ -1308,7 +1339,12 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 	if task.Active != nil && schedule.IsInProgressStatus(task.Active.Status) {
 		active = task.Active
 	}
-	activeView := activeRunView(active)
+	dw := displayWorld(st)
+	activeView := activeRunView(st, &dw, machineID, active, bounds)
+	mutView := mutationView(mut, false)
+	if task.ManualRequest == nil {
+		mutView.Notice = nil // The run it announced has started.
+	}
 
 	// Result pinning & resolution.
 	allRuns := schedule.AllRuns(task)
@@ -1464,6 +1500,10 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		groupViews = append(groupViews, gv)
 	}
 
+	earlierTitle := text.Msg(text.KeyScheduleRunHistory)
+	if activeView.HasActive || resultCard.HasResult {
+		earlierTitle = text.Msg(text.KeyScheduleEarlier)
+	}
 	var earlierCountTxt, viewAllTxt *corev1.Text
 	if len(earlier) > 0 {
 		earlierCountTxt = text.Msg(text.KeyScheduleRunsCount, text.Int("count", int64(len(earlier))))
@@ -1521,7 +1561,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		ReadOnlyNotice:       readOnlyNotice,
 		MachineError:         machineErr,
 		CanRetryMachineList:  writable,
-		Mutation:             mutationView(mut, false),
+		Mutation:             mutView,
 		Attention:            attView,
 		ActiveRun:            activeView,
 		ResultCard:           resultCard,
@@ -1529,6 +1569,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		TotalEarlierRuns:     int32(len(earlier)),
 		HasMoreEarlierRuns:   hasMoreEarlier,
 		ShowAllRuns:          showAllRuns,
+		EarlierTitle:         earlierTitle,
 		EarlierCountText:     earlierCountTxt,
 		ViewAllText:          viewAllTxt,
 		EmptyHistory:         emptyHistory,
@@ -1548,7 +1589,6 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		CanEditPermissions:   canEditPerm,
 		TaskName:             task.Spec.Title,
 		CreationFooter:       schedule.CreationFooterText(task, bounds),
-		RunOnceFooter:        text.Msg(text.KeyScheduleAndroidRunOnceNowDoesNotCountTowardAutomaticRunsOr),
 		Takeover:             mapTakeoverView(task),
 		Actions:              actions,
 		MenuSubtitle:         taskMenuSubtitle(st, entry, bounds),
@@ -1583,10 +1623,9 @@ func buildTimingDraftView(form *ScheduleFormState, editable, busy bool) *corev1.
 	var jitterOptions []*corev1.ScheduleJitterOptionView
 	if showJitter {
 		jitterLabel = text.Msg(text.KeyScheduleJitterLabel)
-		jitterHint = text.Msg(text.KeyScheduleJitterHint)
-		selected := d.JitterMinutes
-		if selected < 0 {
-			selected = 0
+		selected := max(d.JitterMinutes, 0)
+		if selected > 0 {
+			jitterHint = text.Msg(text.KeyScheduleJitterHint)
 		}
 		mins := schedule.JitterOptionMinutes(selected)
 		jitterOptions = make([]*corev1.ScheduleJitterOptionView, 0, len(mins))
@@ -1692,24 +1731,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	}
 
 	// Project & Machine & Agent & Model & Mode resolution.
-	projRes := lists.BuildProjects(&st.World, "", st.RememberedScope, st.RememberedScopeToken, nil, st.Scope)
-	var projChoices []*corev1.ScheduleProjectOptionView
-	for _, p := range projRes.Listed {
-		if p == nil || p.Hidden {
-			continue
-		}
-		pn := text.Plain(p.Name)
-		if p.Name == "" {
-			pn = text.Msg(text.KeyProjectsUnknown)
-		}
-		projChoices = append(projChoices, &corev1.ScheduleProjectOptionView{
-			ProjectKey: p.Key,
-			Name:       pn,
-			ShortPath:  p.ShortPath,
-			Selected:   p.Key == form.ProjectKey,
-		})
-	}
-
 	var projectNameTxt *corev1.Text
 	if form.ProjectKey != "" {
 		if pn := lists.ProjectName(form.ProjectKey); pn != "" {
@@ -1718,7 +1739,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			projectNameTxt = text.Plain(form.ProjectKey)
 		}
 	} else {
-		projectNameTxt = text.Msg(text.KeyScheduleAndroidChooseAProject)
+		projectNameTxt = text.Msg(text.KeyProjectsChoose)
 	}
 
 	cfg := form.Config
@@ -1852,10 +1873,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		if mi == nil || mi.Slug == "" {
 			continue
 		}
-		var fixedNote *corev1.Text
-		if len(mi.Efforts) == 1 && mi.Efforts[0] != "" {
-			fixedNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", mi.Efforts[0]))
-		}
 		dispName := mi.DisplayName
 		if dispName == "" {
 			dispName = lists.AgentModelLabel(cfg.Agent, mi.Slug)
@@ -1866,21 +1883,13 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			trailingHint = lists.FormatOrchestratorSummary(mi.Orchestrator, nil, machineDefOrch, mi.Slug)
 		}
 		modelOpts = append(modelOpts, &corev1.ModelOptionView{
-			Slug:            mi.Slug,
-			DisplayName:     dispName,
-			FixedEffortNote: fixedNote,
-			Checked:         checked,
-			TrailingHint:    trailingHint,
+			Slug:         mi.Slug,
+			DisplayName:  dispName,
+			Checked:      checked,
+			TrailingHint: trailingHint,
 		})
 	}
 	markFoldedModelOptions(modelList, modelOpts)
-	hasMoreModels := false
-	for _, o := range modelOpts {
-		if o != nil && o.HiddenWhenFolded {
-			hasMoreModels = true
-			break
-		}
-	}
 
 	panelEnabled := editable && (len(modelList) > 0 || !modelsLoading)
 	if modelsLoading {
@@ -1899,13 +1908,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	case !modelsLoading && !text.IsEmpty(modelsErrTxt) && len(modelOpts) == 0:
 		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_ERROR
 	}
-	var panelEfforts []string
-	var effortNote *corev1.Text
-	if len(efforts) > 1 {
-		panelEfforts = efforts
-	} else if len(efforts) == 1 {
-		effortNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", efforts[0]))
-	}
+	panelEfforts, effortTitle, effortNote := effortControl(efforts, cfg.Effort)
 	modelPanel := &corev1.ScheduleModelPanelView{
 		ModelsError:         modelsErrTxt,
 		DefaultModelLabel:   defaultModelLabel,
@@ -1914,9 +1917,9 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		EffortChoices:       panelEfforts,
 		SelectedEffort:      selectedEffort,
 		PanelEnabled:        panelEnabled,
-		HasMoreModels:       hasMoreModels,
 		PanelState:          panelState,
 		LoadingText:         panelLoadingTxt,
+		EffortTitle:         effortTitle,
 		EffortNote:          effortNote,
 		Orchestrator:        orchPanel,
 	}
@@ -1972,41 +1975,35 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	var notices []*corev1.ScheduleFormNoticeView
 	if effMachineID != "" && !supported {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_UNSUPPORTED_MACHINE,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeyScheduleUpdateRemoteAgentOnThisComputerToUseScheduled),
 		})
 	} else if effMachineID != "" && !writable {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_MACHINE_OFFLINE,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeyScheduleTheComputerIsOfflineConnectToCreateTasks),
 		})
 	}
 	if isNewSessionConfig && !startSettled {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_READING_PREVIOUS,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_INFO,
 			Text:     text.Msg(text.KeyNewSessionReadingPrevious),
 		})
 	}
 	if planBlocked {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_PLAN_MODE_BLOCKED,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeySchedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions),
 		})
 	}
 	if modeMissing && form.ProjectKey != "" {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_MODE_REQUIRED,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_INFO,
 			Text:     text.Msg(text.KeyScheduleSelectExplicitPermissionsBeforeCreatingAScheduledTask),
 		})
 	}
 	if isSessionCreate && form.Trigger.Type == "interval" {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_INTERVAL_HINT,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_INFO,
 			Text:     text.Msg(text.KeyScheduleTheFirstRunIsAfterAFullIntervalTo),
 		})
@@ -2017,10 +2014,15 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			hint = text.Msg(text.KeyScheduleMessagesWillGoToTheCurrentConversationAndWait)
 		}
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT,
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_INFO,
 			Text:     hint,
 		})
+		if !form.NotifyOnFinish {
+			notices = append(notices, &corev1.ScheduleFormNoticeView{
+				Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_INFO,
+				Text:     text.Msg(text.KeyScheduleNotifyOnCompletionByDefaultWhenOffOnlyThe),
+			})
+		}
 	}
 
 	canSubmit := true
@@ -2083,24 +2085,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		}
 	}
 
-	var locationTxt *corev1.Text
-	if isNewSessionConfig && form.ProjectKey != "" {
-		pn := lists.ProjectName(form.ProjectKey)
-		aName := lists.AgentInfo(cfg.Agent).Name
-		multiMach := len(st.World.Machines) > 1
-		multiCLI := len(installedAgents) > 1
-		switch {
-		case multiMach && multiCLI:
-			locationTxt = text.Msg(text.KeyNewSessionLocationMachineCli, text.Str("machine", machineName), text.Str("project", pn), text.Str("cli", aName))
-		case multiMach:
-			locationTxt = text.Msg(text.KeyNewSessionLocationMachine, text.Str("machine", machineName), text.Str("project", pn))
-		case multiCLI:
-			locationTxt = text.Msg(text.KeyNewSessionLocationCli, text.Str("project", pn), text.Str("cli", aName))
-		default:
-			locationTxt = text.Msg(text.KeyNewSessionLocation, text.Str("project", pn))
-		}
-	}
-
 	requiresFullAccess := isNewSessionConfig && effectiveMode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !frozen
 	var fullConfirmTitle, fullConfirmBody, fullConfirmAction *corev1.Text
 	if requiresFullAccess {
@@ -2147,7 +2131,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		Timing:                    buildTimingDraftView(form, editable, busy),
 		ProjectName:               projectNameTxt,
 		HasProject:                form.ProjectKey != "",
-		ProjectChoices:            projChoices,
 		MachineName:               machineName,
 		MachineSelectable:         !lockMachine && len(st.World.Machines) > 1,
 		MachineChoices:            machineChoices,
@@ -2165,7 +2148,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		ApprovalModeIsDanger:      effectiveMode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS,
 		ModeChoices:               modeChoices,
 		RequiresFullAccessConfirm: requiresFullAccess,
-		LocationText:              locationTxt,
 		Editable:                  editable,
 		CanSubmit:                 canSubmit,
 		SubmitLabel:               submitLabel,

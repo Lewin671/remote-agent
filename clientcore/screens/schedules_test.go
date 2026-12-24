@@ -7,6 +7,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
+	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
@@ -86,6 +87,7 @@ func TestScheduleListRows(t *testing.T) {
 		`{"id":"over",` + daily + `,"status":"completed","spec":{"title":"O",` + intoChat + `}}`,
 	}, ","))
 
+	st.World.Connection = lists.ConnConnected
 	vm := BuildSchedules(st, 0)
 	var got []string
 	for _, group := range [][]*corev1.ScheduleTaskItemView{vm.Attention, vm.Running, vm.Fresh, vm.Upcoming} {
@@ -95,9 +97,9 @@ func TestScheduleListRows(t *testing.T) {
 	}
 	want := []string{
 		"stopped / time.yesterday / stopped / execution_failed / ",
+		"ask /  /  / list_state.popup / ",
 		"run / started_at|TIME /  / Reading the feed / ",
 		"queued /  /  / waiting_for_the_current_turn_to_end / ",
-		"ask /  /  / list_state.popup / ",
 		"new / running /  / All good / running",
 		"tonight / time.day_clock|time.today|TIME /  / sends_to_conversation|Release notes / ",
 		"sat / time.day_clock|WEEKDAY|TIME / last_run_unfinished / background_timeout_compact / ",
@@ -116,8 +118,28 @@ func TestScheduleListRows(t *testing.T) {
 	if vm.Upcoming[0].Repeats || !vm.Upcoming[1].Repeats {
 		t.Fatal("a task that runs once must not look like a repeating one")
 	}
-	if r := vm.Running[0].ActiveRun; !r.CanOpenSession || r.SessionId != "s-run" || r.RunId != "a1" || r.FirstSeq != 5 {
+	if r := vm.Running[0].ActiveRun; !r.CanOpenSession || r.SessionId != "s-run" || r.RunId != "a1" || r.FirstSeq != 5 || r.Waiting {
 		t.Fatalf("running row opens %+v", r)
+	}
+	// A run that waits for the user is their turn, not a task at work: in the rows, the tiles and the line at the top.
+	if ask := vm.Attention[1]; ask.Group != corev1.ScheduleDisplayGroup_SCHEDULE_DISPLAY_GROUP_ATTENTION ||
+		!ask.ActiveRun.Waiting || !ask.ActiveRun.CanOpenSession || flatText(ask.ActiveRun.StatusText) != "list_state.popup" {
+		t.Fatalf("row of a waiting run: %+v", ask)
+	}
+	if tile := vm.Tiles[1]; tile.TaskId != "ask" || tile.Kind != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_STOPPED || !tile.ActiveRun.CanOpenSession {
+		t.Fatalf("tile of a waiting run: %+v", tile)
+	}
+	if got := flatText(vm.Subtitle); got != "home.status_waiting_and_running" {
+		t.Fatalf("subtitle = %q", got)
+	}
+	// The note that a run was asked for goes once that run shows.
+	st.Schedules.Mutations["op:m1/run"] = &ScheduleMutationState{NoticeText: text.Msg(text.KeyScheduleRequestedARunNowTheAutomaticScheduleIsUnchanged)}
+	if d := BuildScheduleDetail(st, "m1", "run", 0); !d.ActiveRun.HasActive || d.Mutation.Notice != nil {
+		t.Fatalf("detail of a started run: %+v, notice %v", d.ActiveRun, d.Mutation.Notice)
+	}
+	// Past runs are only 更早 next to something newer.
+	if a, b := flatText(BuildScheduleDetail(st, "m1", "run", 0).EarlierTitle), flatText(BuildScheduleDetail(st, "m1", "sat", 0).EarlierTitle); a != "earlier" || b != "run_history" {
+		t.Fatalf("titles over past runs = %q, %q", a, b)
 	}
 	// The settings of a task whose run has its own conversation are reached from there.
 	if strip := BuildScheduleSessionStrip(st, "s-run"); !strip.Visible || len(strip.Tasks) != 1 || strip.Tasks[0].TaskId != "run" {
@@ -303,8 +325,8 @@ func TestScheduleDisconnectedRunningAndFreshActiveRun(t *testing.T) {
 	if got := flatText(runTile.GetTimeText()); got != "started_at|TIME" {
 		t.Fatalf("offline running tile TimeText = %q, want started_at|TIME", got)
 	}
-	if got := flatText(runTile.GetA11YLabel()); got != "home.tile_a11y|R|list_state.unlinked · started_at|TIME" {
-		t.Fatalf("offline running tile A11YLabel = %q, want home.tile_a11y|R|list_state.unlinked · started_at|TIME", got)
+	if got := flatText(runTile.GetA11YLabel()); got != "home.tile_a11y|R|list_state.unlinked · started_at|TIME · repeats" {
+		t.Fatalf("offline running tile A11YLabel = %q, want home.tile_a11y|R|list_state.unlinked · started_at|TIME · repeats", got)
 	}
 	if len(offVM.Running) != 1 || !offVM.Running[0].GetDisconnected() ||
 		flatText(offVM.Running[0].GetPreview()) != "list_state.unlinked" ||

@@ -560,7 +560,7 @@ func TestScheduleBusinessConflictAndOperate(t *testing.T) {
 		}}},
 	})
 	runDC := findScheduleDispatches(runBatch, "run")[0]
-	settleScheduleCommand(t, c, runDC, 1791633600100, []byte(`{"id":"t1","revision":4,"status":"active","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T08:00:00Z","spec":{"title":"Daily","message":"msg","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}`), "", "")
+	settleScheduleCommand(t, c, runDC, 1791633600100, []byte(`{"id":"t1","revision":4,"status":"active","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T08:00:00Z","manual_request":{"request_id":"r1","requested_at":"2026-10-10T08:00:00Z"},"spec":{"title":"Daily","message":"msg","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}`), "", "")
 	dvm = viewDetailVM(t, c, "m-1", "t1")
 	if dvm.Mutation.Notice.GetKey() != text.KeyScheduleRequestedARunNowTheAutomaticScheduleIsUnchanged {
 		t.Fatalf("expected run notice, got %v", dvm.Mutation.Notice)
@@ -647,8 +647,8 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 		}}},
 	})
 	fvm := viewFormVM(t, c, "")
-	if !fvm.Timing.ShowJitter || len(fvm.Timing.JitterOptions) != 4 || !fvm.Timing.JitterOptions[0].Selected || fvm.Timing.JitterOptions[0].Minutes != 0 {
-		t.Fatalf("expected default daily jitter options [0*,15,30,60], got show=%v opts=%+v", fvm.Timing.ShowJitter, fvm.Timing.JitterOptions)
+	if !fvm.Timing.ShowJitter || len(fvm.Timing.JitterOptions) != 4 || !fvm.Timing.JitterOptions[0].Selected || fvm.Timing.JitterOptions[0].Minutes != 0 || fvm.Timing.JitterHint != nil {
+		t.Fatalf("expected default daily jitter options [0*,15,30,60] and no note, got show=%v opts=%+v hint=%v", fvm.Timing.ShowJitter, fvm.Timing.JitterOptions, fvm.Timing.JitterHint)
 	}
 	jitter50 := int64(50)
 	c.Dispatch(&corev1.Event{
@@ -661,8 +661,8 @@ func TestScheduleFormResetDraftPreservesCommittedTrigger(t *testing.T) {
 		}}},
 	})
 	with50 := viewFormVM(t, c, fvm.FormKey)
-	if len(with50.Timing.JitterOptions) != 5 || with50.Timing.JitterOptions[3].Minutes != 50 || !with50.Timing.JitterOptions[3].Selected {
-		t.Fatalf("expected 50 inserted and selected, got %+v", with50.Timing.JitterOptions)
+	if len(with50.Timing.JitterOptions) != 5 || with50.Timing.JitterOptions[3].Minutes != 50 || !with50.Timing.JitterOptions[3].Selected || with50.Timing.JitterHint == nil {
+		t.Fatalf("expected 50 inserted, selected and explained, got %+v hint=%v", with50.Timing.JitterOptions, with50.Timing.JitterHint)
 	}
 	everyKind := corev1.ScheduleTimingKind_SCHEDULE_TIMING_KIND_INTERVAL
 	everyUnit := corev1.ScheduleIntervalUnit_SCHEDULE_INTERVAL_UNIT_HOURS
@@ -1357,7 +1357,7 @@ func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
 		t.Fatalf("expected Home SchedulesTabDot=NONE after marking all read, err=%v got=%v", err, homeVM.GetHome().GetSchedulesTabDot())
 	}
 
-	// Offline machine disables mutating menu items with notes while keeping local mark-unread enabled.
+	// Offline machine disables mutating menu items, saying why once, while keeping local mark-unread enabled.
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600070,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
@@ -1379,8 +1379,9 @@ func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
 	}
 	for _, item := range off.GetActions().GetMenuItems() {
 		wantEnabled := item.Kind == corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD
-		if item.Enabled != wantEnabled || (!wantEnabled && item.NoteText == nil) {
-			t.Fatalf("offline menu item %v: enabled=%v note=%v, want enabled=%v", item.Kind, item.Enabled, item.NoteText, wantEnabled)
+		wantNote := item.Kind == corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW
+		if item.Enabled != wantEnabled || (item.NoteText != nil) != wantNote {
+			t.Fatalf("offline menu item %v: enabled=%v note=%v, want enabled=%v note=%v", item.Kind, item.Enabled, item.NoteText, wantEnabled, wantNote)
 		}
 	}
 }
