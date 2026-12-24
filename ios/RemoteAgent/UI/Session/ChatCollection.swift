@@ -309,7 +309,14 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         let offset = max(0, place.offset + delta)
         ChatDiagnosticRing.shared.record(.keepTarget, entity: entities[place.id] ?? 0, Double(place.top - place.offset), Double(delta))
         ChatDiagnosticRing.shared.record(.positionY, entity: tracker.diagnosticEntity, Double(offset))
-        collection.contentOffset.y = offset
+        put(at: offset)
+    }
+
+    /// Moves the list there now. Rows that turn out lower than the list took them for make its content shorter, and the
+    /// scroll view then slides back from past the end by itself: setting `contentOffset` would leave that running, and it
+    /// would take the list as far again from where it was just put.
+    private func put(at y: CGFloat) {
+        collection.setContentOffset(CGPoint(x: collection.contentOffset.x, y: y), animated: false)
     }
 
     private func laidOut(_ place: Anchor?) {
@@ -381,7 +388,7 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         ChatDiagnosticRing.shared.record(.proxyEnd, entity: tracker.diagnosticEntity)
         collection.scrollToItem(at: index, at: .bottom, animated: false)
         collection.layoutIfNeeded()
-        collection.contentOffset.y = max(0, collection.contentSize.height - collection.bounds.height)
+        put(at: max(0, collection.contentSize.height - collection.bounds.height))
         playEntrances()
     }
 
@@ -394,10 +401,10 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         collection.scrollToItem(at: index, at: .top, animated: false)
         collection.layoutIfNeeded()
         if let frame = collection.layoutAttributesForItem(at: index)?.frame {
-            collection.contentOffset.y = min(frame.minY, max(0, collection.contentSize.height - collection.bounds.height))
+            put(at: min(frame.minY, max(0, collection.contentSize.height - collection.bounds.height)))
             collection.layoutIfNeeded()
             if let settled = collection.layoutAttributesForItem(at: index)?.frame {
-                collection.contentOffset.y = min(settled.minY, max(0, collection.contentSize.height - collection.bounds.height))
+                put(at: min(settled.minY, max(0, collection.contentSize.height - collection.bounds.height)))
             }
         }
     }

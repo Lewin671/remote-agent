@@ -100,6 +100,23 @@ import UIKit
         #expect(h.tracker.scroll.following)
     }
 
+    /// The rows at the end turn out lower than the list took them for, so its content gets shorter while it goes there.
+    /// The scroll view answers that with an animation of its own, which must not take the list away from the end again.
+    @Test func lowRowsAtTheEndDoNotPullTheListAwayFromIt() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+        let h = try Harness()
+        defer { h.close() }
+        h.window.frame.size.height = 552
+        h.ids = (0..<60).map { "row-\($0)" }
+        for id in h.ids { h.heights[id] = 52 }
+        for id in h.ids.suffix(7) { h.heights[id] = 28 }
+        h.heights["row-52"] = 900
+        h.update()
+        try await h.wait { h.list.contentOffset.y > 0 }
+        #expect(h.gap < 1)
+    }
+
     @Test func scheduledTargetQueuedBeforeMountWinsTheInitialEnd() async throws {
         await WindowTestGate.shared.acquire()
         defer { WindowTestGate.shared.release() }
