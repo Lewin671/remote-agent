@@ -254,7 +254,8 @@ import UIKit
                 $0.totalTokens = 720_000_000
                 $0.totalTokensText = .with { $0.literal = "7.2亿" }
                 $0.scopeText = .with { $0.literal = "全部 2 个模型" }
-                $0.sublineText = .with { $0.literal = "862 次请求 · ▼72%" }
+                $0.sublineText = .with { $0.literal = "862 次" }
+                $0.deltaText = .with { $0.literal = "▼72% 较昨天" }
                 $0.requestCount = 862
                 $0.hasTokensDelta_p = true
                 $0.tokensDeltaPercent = -72
@@ -418,7 +419,7 @@ import UIKit
             render(CheckRow("已离线保存恢复码", isOn: .constant(checked)))
         }
 
-        // `UsageModelTable` caps Dynamic Type at `.xxxLarge` so 200% (`.accessibility2`) does not blow up and truncate numeric columns.
+        // The columns of `UsageModelTable` stop growing at `.xxxLarge`, so 200% (`.accessibility2`) does not cut its numbers. The note under it goes on growing.
         var usageVM = PBCoreUsageViewModel()
         usageVM.found = true
         usageVM.supported = true
@@ -450,16 +451,14 @@ import UIKit
                 $0.ttftText = .with { $0.literal = "0.4s" }
             },
         ]
-        let cappedTable = UIHostingController(
-            rootView: UsageModelTable(vm: usageVM, isWide: false, onSelectSort: { _ in }, onSelectRow: { _ in })
-                .environment(\.dynamicTypeSize, .xxxLarge)
-        )
-        let a11yTable = UIHostingController(
-            rootView: UsageModelTable(vm: usageVM, isWide: false, onSelectSort: { _ in }, onSelectRow: { _ in })
-                .environment(\.dynamicTypeSize, .accessibility2)
-        )
-        let h1 = cappedTable.sizeThatFits(in: CGSize(width: 390, height: 2400)).height
-        let h2 = a11yTable.sizeThatFits(in: CGSize(width: 390, height: 2400)).height
+        func height(_ view: some View, width: CGFloat, at size: DynamicTypeSize) -> CGFloat {
+            UIHostingController(rootView: view.environment(\.dynamicTypeSize, size)).sizeThatFits(in: CGSize(width: width, height: 2400)).height
+        }
+        func columns(at size: DynamicTypeSize) -> CGFloat {
+            height(UsageModelTable(vm: usageVM, isWide: false, onSelectSort: { _ in }, onSelectRow: { _ in }), width: 390, at: size)
+                - height(Hint(L10n.usageFooterNote()), width: 342, at: size)
+        }
+        let (h1, h2) = (columns(at: .xxxLarge), columns(at: .accessibility2))
         #expect(h1 > 40 && abs(h2 - h1) <= 1.0, "UsageModelTable must clamp Dynamic Type at .xxxLarge (h1=\(h1), h2=\(h2))")
     }
 }

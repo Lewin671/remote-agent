@@ -422,28 +422,41 @@ private struct UsageHeroBlock: View {
     let isWide: Bool
     let onClearSeries: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// How much larger than at the standard text size the small text is: the column of five numbers grows with it.
+    @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
+
     private var hero: PBCoreUsageHeroView {
         vm.hasHero ? vm.hero : PBCoreUsageHeroView()
     }
 
-    private var subline: String {
-        if hero.scrubbing || !hero.hasSublineText { return "" }
-        return hero.sublineText.rendered()
+    /// What it took, and how that compares with the period before: under it when both do not fit on one line.
+    private var subline: some View {
+        let parts = [hero.sublineText.rendered(), hero.deltaText.rendered()].filter { !$0.isEmpty }
+        return ViewThatFits(in: .horizontal) {
+            Text(parts.joined(separator: " · "))
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(parts, id: \.self) { Text($0) }
+            }
+        }
     }
 
     var body: some View {
         let compRowH: CGFloat = isWide ? 18 : 17
-        let minCompH = CGFloat(max(0, Int(hero.periodCompositionRows))) * compRowH + 5
+        let minCompH = (CGFloat(max(0, Int(hero.periodCompositionRows))) * compRowH) * textScale + 5
         let topGap: CGFloat = isWide ? 14 : 18
-        let compW: CGFloat = isWide ? 168 : 132
+        let compW = (isWide ? 168 : 132) * textScale
         let bigSize: CGFloat = isWide ? 52 : 44
+        // From this size on the total and the five numbers no longer fit beside each other.
+        let stacked = typeSize >= .xxLarge
+        let sides = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
 
         VStack(alignment: .leading, spacing: 2) {
             scopeLine
                 .frame(minHeight: 18)
                 .padding(.top, topGap)
 
-            HStack(alignment: .top, spacing: 12) {
+            sides {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(hero.hasTotalTokensText ? hero.totalTokensText.rendered() : "0")
@@ -458,16 +471,17 @@ private struct UsageHeroBlock: View {
                             .foregroundStyle(DS.ink2)
                     }
 
-                    Text(subline)
+                    subline
                         .scaledFont(12, relativeTo: .caption)
                         .monospacedDigit()
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
-                        .frame(minHeight: 17, alignment: .leading)
+                        .frame(minHeight: 17 * textScale, alignment: .topLeading)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                compositionColumn(lineHeight: compRowH, minHeight: minCompH, width: compW)
+                compositionColumn(lineHeight: compRowH * textScale, minHeight: minCompH)
+                    .frame(width: stacked ? nil : compW)
             }
         }
     }
@@ -505,16 +519,17 @@ private struct UsageHeroBlock: View {
                 Button(action: onClearSeries) {
                     ZStack {
                         Circle()
-                            .fill(DS.soft)
+                            .fill(DS.sel)
                             .frame(width: 18, height: 18)
                         Image(systemName: "xmark")
                             .scaledFont(9, weight: .bold, relativeTo: .caption2)
                             .foregroundStyle(DS.ink)
                     }
-                    .frame(minWidth: 32, minHeight: 28)
+                    .frame(width: DS.minHit, height: DS.minHit)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(-(DS.minHit - 18) / 2)
                 .accessibilityLabel(L10n.usageScopeClearA11Y())
             } else {
                 Text(hero.hasScopeText ? hero.scopeText.rendered() : L10n.usageScopeAllModels(count: Int(hero.totalModelCount)))
@@ -526,7 +541,7 @@ private struct UsageHeroBlock: View {
         }
     }
 
-    @ViewBuilder private func compositionColumn(lineHeight: CGFloat, minHeight: CGFloat, width: CGFloat) -> some View {
+    @ViewBuilder private func compositionColumn(lineHeight: CGFloat, minHeight: CGFloat) -> some View {
         let comp = hero.hasComposition ? hero.composition : PBCoreUsageCompositionView()
         let items: [(String, String, Bool)] = [
             comp.hasUncachedInputText ? (L10n.usageCompUncached(), comp.uncachedInputText.rendered(), false) : nil,
@@ -556,7 +571,6 @@ private struct UsageHeroBlock: View {
             }
         }
         .padding(.top, 5)
-        .frame(minWidth: width, alignment: .topLeading)
         .frame(minHeight: minHeight, alignment: .topLeading)
     }
 }
@@ -621,9 +635,7 @@ private struct UsageChartsStack: View {
     let isWide: Bool
     let onScrub: (Int32, Bool) -> Void
 
-    @GestureState private var isScrubActive = false
     @State private var lastBucket: Int?
-    @State private var chartWidth: CGFloat = 358
     private let haptic = UISelectionFeedbackGenerator()
 
     var body: some View {
@@ -656,8 +668,7 @@ private struct UsageChartsStack: View {
                         strip: vm.hasCacheHitStrip ? vm.cacheHitStrip : PBCoreUsageMetricStripView(),
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
-                        height: stripH,
-                        lineColor: DS.ink2
+                        height: stripH
                     )
 
                     UsageStripBlock(
@@ -666,8 +677,7 @@ private struct UsageChartsStack: View {
                         strip: vm.hasOutputSpeedStrip ? vm.outputSpeedStrip : PBCoreUsageMetricStripView(),
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
-                        height: stripH,
-                        lineColor: DS.ink2
+                        height: stripH
                     )
 
                     UsageStripBlock(
@@ -676,8 +686,7 @@ private struct UsageChartsStack: View {
                         strip: vm.hasTtftStrip ? vm.ttftStrip : PBCoreUsageMetricStripView(),
                         scrubbing: scrubbing,
                         scrubIdx: scrubIdx,
-                        height: stripH,
-                        lineColor: DS.ink2
+                        height: stripH
                     )
                 }
 
@@ -692,17 +701,15 @@ private struct UsageChartsStack: View {
                     .allowsHitTesting(false)
                 }
             }
-            .background {
-                GeometryReader { g in
-                    Color.clear
-                        .onAppear { chartWidth = g.size.width }
-                        .onChange(of: g.size.width) { _, w in chartWidth = w }
-                }
-            }
-            .contentShape(Rectangle())
-            .gesture(scrubGesture(bucketCount: n))
-            .onChange(of: isScrubActive) { _, active in
-                if !active {
+            .overlay {
+                ChartHold { share in
+                    guard n > 0 else { return }
+                    let bucket = max(0, min(n - 1, Int(share * CGFloat(n))))
+                    guard bucket != lastBucket else { return }
+                    lastBucket = bucket
+                    haptic.selectionChanged()
+                    onScrub(Int32(bucket), false)
+                } onEnd: {
                     lastBucket = nil
                     onScrub(0, true)
                 }
@@ -713,37 +720,41 @@ private struct UsageChartsStack: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(vm.hasChartsA11YLabel ? vm.chartsA11YLabel.rendered() : "")
     }
+}
 
-    private func scrubGesture(bucketCount: Int) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.15, maximumDistance: 10)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .local))
-            .updating($isScrubActive) { value, state, _ in
-                switch value {
-                case .second(true, let drag):
-                    if !state {
-                        haptic.prepare()
-                        haptic.selectionChanged()
-                    }
-                    state = true
-                    if let drag, bucketCount > 0, chartWidth > 0 {
-                        let raw = Int(floor(drag.location.x / chartWidth * CGFloat(bucketCount)))
-                        let idx = max(0, min(bucketCount - 1, raw))
-                        if lastBucket != idx {
-                            if lastBucket != nil {
-                                haptic.selectionChanged()
-                            }
-                            lastBucket = idx
-                            onScrub(Int32(idx), false)
-                        }
-                    }
-                default:
-                    break
-                }
+/// Reads the charts under a finger held still for 0.15 s and then moved: where it is, as a share of the width.
+/// A finger that moves sooner scrolls the page. A SwiftUI long press sequenced before a drag cannot say this: it keeps
+/// the scroll view under it from moving at all.
+private struct ChartHold: UIViewRepresentable {
+    let onMove: (CGFloat) -> Void
+    let onEnd: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held))
+        hold.minimumPressDuration = 0.15
+        hold.allowableMovement = 10
+        view.addGestureRecognizer(hold)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.hold = self }
+
+    @MainActor final class Coordinator: NSObject {
+        var hold: ChartHold
+
+        init(_ hold: ChartHold) { self.hold = hold }
+
+        @objc func held(_ press: UILongPressGestureRecognizer) {
+            guard let view = press.view, view.bounds.width > 0 else { return }
+            switch press.state {
+            case .began, .changed: hold.onMove(press.location(in: view).x / view.bounds.width)
+            case .ended, .cancelled, .failed: hold.onEnd()
+            default: break
             }
-            .onEnded { _ in
-                lastBucket = nil
-                onScrub(0, true)
-            }
+        }
     }
 }
 
@@ -781,13 +792,15 @@ private struct UsageBarChartCanvas: View {
                 let barW = max(1, bw - gap)
 
                 for (i, b) in buckets.enumerated() {
-                    let tok = hasSelected ? Double(b.selectedTokens) : Double(b.allTokens)
-                    guard tok > 0 else { continue }
-                    let x = CGFloat(i) * bw + gap / 2
-                    let barH = min(innerH, max(1.5, CGFloat(tok / yMax) * innerH))
-                    let rect = CGRect(x: x, y: size.height - barH, width: barW, height: barH)
-                    let fillColor = (scrubbing && scrubIdx == i) ? DS.ink : DS.data
-                    ctx.fill(Path(roundedRect: rect, cornerRadius: 1.6), with: .color(fillColor))
+                    func bar(_ tokens: UInt64, _ color: Color) {
+                        guard tokens > 0 else { return }
+                        let h = min(innerH, max(1.5, CGFloat(Double(tokens) / yMax) * innerH))
+                        let rect = CGRect(x: CGFloat(i) * bw + gap / 2, y: size.height - h, width: barW, height: h)
+                        ctx.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(color))
+                    }
+                    // One model in front of all of them together.
+                    if hasSelected { bar(b.allTokens, DS.soft) }
+                    bar(hasSelected ? b.selectedTokens : b.allTokens, scrubbing && scrubIdx == i ? DS.ink : DS.data)
                 }
 
                 if barChart.hasYMaxText {
@@ -826,7 +839,6 @@ private struct UsageStripBlock: View {
     let scrubbing: Bool
     let scrubIdx: Int
     let height: CGFloat
-    var lineColor: Color = DS.data
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -914,7 +926,8 @@ private struct UsageStripBlock: View {
 
                     let hasSel = !strip.selectedPoints.isEmpty
                     let frontPts = hasSel ? strip.selectedPoints : strip.allPoints
-                    drawSeries(frontPts, color: lineColor, width: 1.6, drawDots: true)
+                    if hasSel { drawSeries(strip.allPoints, color: DS.faint, width: 1.2, drawDots: false) }
+                    drawSeries(frontPts, color: DS.ink2, width: 1.6, drawDots: true)
 
                     let mark = scrubbing
                         ? coord(frontPts, scrubIdx)
@@ -926,7 +939,7 @@ private struct UsageStripBlock: View {
                             ctx.stroke(Path(ellipseIn: ringRect), with: .color(DS.ink), lineWidth: 1.6)
                         } else {
                             let dotRect = CGRect(x: mark.x - 2.2, y: mark.y - 2.2, width: 4.4, height: 4.4)
-                            ctx.fill(Path(ellipseIn: dotRect), with: .color(lineColor))
+                            ctx.fill(Path(ellipseIn: dotRect), with: .color(DS.ink2))
                         }
                     }
                 }
@@ -970,10 +983,16 @@ struct UsageModelTable: View {
     let onSelectSort: (PBCoreUsageSortColumn) -> Void
     let onSelectRow: (PBCoreUsageModelRowView) -> Void
 
+    @Environment(\.horizontalSizeClass) private var width
+
     private var sortBy: PBCoreUsageSortColumn { vm.sortBy }
 
+    /// From the card's edge to a row's selected ground, and from there to its words: 16 together, as in any card.
+    private static let cardPad: CGFloat = 6
+    private static let rowPad: CGFloat = 10
+
     var body: some View {
-        let hPad: CGFloat = isWide ? 12 : 16
+        let margin: CGFloat = isWide ? 0 : 16
         let sortCols: [(PBCoreUsageSortColumn, CGFloat)] = [
             (.tokens, 62),
             (.cacheHit, 42),
@@ -981,54 +1000,47 @@ struct UsageModelTable: View {
             (.ttft, 44),
         ]
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text(L10n.usageColModel())
-                    .scaledFont(11.5, relativeTo: .caption)
-                    .foregroundStyle(DS.ink2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(Array(sortCols.enumerated()), id: \.offset) { idx, col in
-                    let headerText = idx < vm.sortHeaderTexts.count ? vm.sortHeaderTexts[idx].rendered() : ""
-                    sortHeader(headerText, column: col.0, width: col.1)
-                }
-            }
-            .padding(.horizontal, hPad)
-            .padding(.bottom, 7)
-
-            Rectangle().fill(DS.hair).frame(height: 0.5)
-
-            ForEach(Array(vm.rows.enumerated()), id: \.element.seriesKey) { idx, row in
-                let prevSel = idx > 0 && vm.rows[idx - 1].selected
-                if idx > 0 && !row.selected && !prevSel {
-                    Rectangle()
-                        .fill(DS.hair)
-                        .frame(height: 0.5)
-                        .padding(.horizontal, hPad)
-                }
-                modelRow(row, hPad: hPad)
-            }
-
-            Rectangle().fill(DS.hair).frame(height: 0.5)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.usageFooterNote())
-                    .scaledFont(11.5, relativeTo: .caption)
-                    .lineSpacing(4)
-                    .foregroundStyle(DS.ink2)
-                if vm.hasUnsupportedFootnote {
-                    let extra = vm.unsupportedFootnote.rendered()
-                    if !extra.isEmpty {
-                        Text(extra)
-                            .scaledFont(11.5, relativeTo: .caption)
-                            .lineSpacing(4)
-                            .foregroundStyle(DS.ink2)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(L10n.usageColModel())
+                        .scaledFont(11.5, relativeTo: .caption)
+                        .foregroundStyle(DS.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(Array(sortCols.enumerated()), id: \.offset) { idx, col in
+                        let headerText = idx < vm.sortHeaderTexts.count ? vm.sortHeaderTexts[idx].rendered() : ""
+                        sortHeader(headerText, column: col.0, width: col.1)
                     }
                 }
+                .padding(.horizontal, Self.cardPad + Self.rowPad)
+                .padding(.bottom, 4)
+
+                VStack(spacing: 0) {
+                    ForEach(Array(vm.rows.enumerated()), id: \.element.seriesKey) { idx, row in
+                        let prevSel = idx > 0 && vm.rows[idx - 1].selected
+                        if idx > 0 && !row.selected && !prevSel {
+                            Rectangle()
+                                .fill(DS.hair)
+                                .frame(height: 0.5)
+                                .padding(.horizontal, Self.rowPad)
+                        }
+                        modelRow(row)
+                    }
+                }
+                .padding(Self.cardPad)
+                .background { PageCardGround() }
             }
-            .padding(.horizontal, hPad)
-            .padding(.top, 14)
-            .padding(.bottom, 6)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+
+            Group {
+                Hint(L10n.usageFooterNote())
+                if vm.hasUnsupportedFootnote {
+                    let extra = vm.unsupportedFootnote.rendered()
+                    if !extra.isEmpty { Hint(extra) }
+                }
+            }
+            .padding(.horizontal, 8)
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, margin)
     }
 
     @ViewBuilder private func sortHeader(
@@ -1044,16 +1056,16 @@ struct UsageModelTable: View {
                 .scaledFont(11.5, weight: active ? .semibold : .regular, relativeTo: .caption)
                 .foregroundStyle(active ? DS.ink : DS.ink2)
                 .lineLimit(1)
-                .frame(minWidth: width, alignment: .trailing)
-                .frame(minHeight: 24, alignment: .trailing)
+                .frame(minWidth: width, minHeight: DS.minHit, alignment: .trailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(.vertical, -(DS.minHit - 24) / 2)
     }
 
-    @ViewBuilder private func modelRow(_ row: PBCoreUsageModelRowView, hPad: CGFloat) -> some View {
+    @ViewBuilder private func modelRow(_ row: PBCoreUsageModelRowView) -> some View {
         let deltaStr = row.hasDeltaText ? row.deltaText.rendered() : ""
-        let shape = RoundedRectangle(cornerRadius: isWide ? 10 : 0, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.page(width) - Self.cardPad, style: .continuous)
 
         Button {
             onSelectRow(row)
@@ -1087,7 +1099,7 @@ struct UsageModelTable: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(DS.soft).frame(height: 3)
                             Capsule()
-                                .fill(DS.data)
+                                .fill(row.selected ? DS.ink : DS.data)
                                 .frame(width: w, height: 3)
                         }
                     }
@@ -1107,7 +1119,7 @@ struct UsageModelTable: View {
                 }
                 .frame(minHeight: 17)
             }
-            .padding(.horizontal, hPad)
+            .padding(.horizontal, Self.rowPad)
             .padding(.top, 9)
             .padding(.bottom, 10)
             .background(row.selected ? DS.sel : Color.clear, in: shape)
