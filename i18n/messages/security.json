@@ -1304,8 +1304,8 @@
   },
   {
     "key": "security.the_security_operation_s_outcome_is_unverified_continue_the",
-    "zh-CN": "安全操作结果尚未核实，请先继续原操作；退出会删除唯一完成材料。",
-    "en": "The security operation’s outcome is unverified. Continue the original operation first; exiting deletes the only completion materials.",
+    "zh-CN": "上一次安全操作还没有确认结果，请先把它做完。退出会删掉这台设备上完成它所需的密钥。",
+    "en": "The last security operation is not confirmed yet. Finish it first: signing out deletes the keys on this device that it needs.",
     "notes": "security-operation 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -1704,8 +1704,8 @@
   },
   {
     "key": "security.after_submission_wait_48_hours_the_current_managing_client",
-    "zh-CN": "提交后需等待 48 小时。当前管理端可以否决申请；恢复后无法读取恢复边界之前的历史。",
-    "en": "After submission, wait 48 hours. The current managing client can reject the request; history from before the recovery boundary will be unreadable.",
+    "zh-CN": "提交后要等 48 小时，这期间原管理端可以否决。恢复后能接着用还在进行的会话，更早的记录在这台设备上看不到。",
+    "en": "It takes effect 48 hours after you submit, and until then the current managing client can reject it. You can then go on with sessions still in progress; older history cannot be read on this device.",
     "notes": "AuthoritySetup 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
@@ -1752,8 +1752,8 @@
   },
   {
     "key": "security.the_original_recovery_draft_is_preserved_the_new_recovery",
-    "zh-CN": "原恢复草稿已保留。新恢复码不会再次显示；未保存时仍可完成原恢复，进入账户后立即换码。",
-    "en": "The original recovery draft is preserved. The new recovery code will not be shown again; you can still finish the original recovery without saving it. Replace it immediately after entering the account.",
+    "zh-CN": "上次的恢复申请还在，可以接着做完。新的恢复码不会再显示；如果当时没有保存，恢复后请马上换一个。",
+    "en": "Your earlier recovery request is still here and can be finished. Its new recovery code will not be shown again; if you did not save it, replace it as soon as you are back in.",
     "notes": "AuthoritySetup 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [

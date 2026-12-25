@@ -974,7 +974,7 @@
 "security_add_another_device" = "Add another device";
 "security_add_on_authority" = "To add a computer or client, open Settings › Add device on the managing client (%1$@).";
 "security_after_removing_this_unfinished_pairing_generate_a_new_code" = "After removing this unfinished pairing, generate a new code in Add device so the new device can join again.";
-"security_after_submission_wait_48_hours_the_current_managing_client" = "After submission, wait 48 hours. The current managing client can reject the request; history from before the recovery boundary will be unreadable.";
+"security_after_submission_wait_48_hours_the_current_managing_client" = "It takes effect 48 hours after you submit, and until then the current managing client can reject it. You can then go on with sessions still in progress; older history cannot be read on this device.";
 "security_allow_to_join" = "Allow to join";
 "security_also_remove_old_devices" = "Also remove old devices";
 "security_also_remove_old_devices_hint" = "Existing entries for this device model were found. After approval succeeds, these old entries will be removed:";
@@ -1174,11 +1174,11 @@
 "security_the_new_recovery_code_backup_is_unconfirmed_replace_the" = "The new recovery code backup is unconfirmed. Replace the code and save it offline immediately.";
 "security_the_original_device_identity_keys_and_history_are_kept_scan" = "The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join.";
 "security_the_original_device_identity_keys_and_history_are_preserved" = "The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, enter its 8-digit code here, then compare four patterns to finish binding.";
-"security_the_original_recovery_draft_is_preserved_the_new_recovery" = "The original recovery draft is preserved. The new recovery code will not be shown again; you can still finish the original recovery without saving it. Replace it immediately after entering the account.";
+"security_the_original_recovery_draft_is_preserved_the_new_recovery" = "Your earlier recovery request is still here and can be finished. Its new recovery code will not be shown again; if you did not save it, replace it as soon as you are back in.";
 "security_the_page_is_paused_return_to_the_foreground_to" = "The page is paused. Return to the foreground to continue security operations.";
 "security_the_pairing_code_is_wrong_or_has_already_been" = "The pairing code is wrong or has already been used";
 "security_the_public_key_may_already_be_published_abandoning_only" = "The public key may already be published. Abandoning only clears local preparation and does not withdraw the key seen by the managing client. If transferred, this device will still verify management and renew control; keep the saved recovery code.";
-"security_the_security_operation_s_outcome_is_unverified_continue_the" = "The security operation’s outcome is unverified. Continue the original operation first; exiting deletes the only completion materials.";
+"security_the_security_operation_s_outcome_is_unverified_continue_the" = "The last security operation is not confirmed yet. Finish it first: signing out deletes the keys on this device that it needs.";
 "security_the_server_does_not_recognize_this_device" = "The server does not recognize this device";
 "security_the_unfinished_account_is_deleted_from_this_device" = "The unfinished account on this device is deleted. You can create one again and get a new recovery code.";
 "security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon" = "The unpublished pairing draft expired. You can explicitly abandon it and start over.";

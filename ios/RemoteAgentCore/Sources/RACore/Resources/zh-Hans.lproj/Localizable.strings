@@ -974,7 +974,7 @@
 "security_add_another_device" = "添加另一台设备";
 "security_add_on_authority" = "要添加电脑或客户端，在管理端（%1$@）上打开「设置 › 添加设备」。";
 "security_after_removing_this_unfinished_pairing_generate_a_new_code" = "移除这个未完成的配对后，可在「添加设备」生成新配对码，让新设备重新加入。";
-"security_after_submission_wait_48_hours_the_current_managing_client" = "提交后需等待 48 小时。当前管理端可以否决申请；恢复后无法读取恢复边界之前的历史。";
+"security_after_submission_wait_48_hours_the_current_managing_client" = "提交后要等 48 小时，这期间原管理端可以否决。恢复后能接着用还在进行的会话，更早的记录在这台设备上看不到。";
 "security_allow_to_join" = "允许加入";
 "security_also_remove_old_devices" = "同时移除旧设备";
 "security_also_remove_old_devices_hint" = "检测到已有同型号设备，批准成功后将自动移除以下旧记录：";
@@ -1174,11 +1174,11 @@
 "security_the_new_recovery_code_backup_is_unconfirmed_replace_the" = "新恢复码尚未确认备份，请立即换码并离线保存。";
 "security_the_original_device_identity_keys_and_history_are_kept_scan" = "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。";
 "security_the_original_device_identity_keys_and_history_are_preserved" = "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里，再核对 4 个图案完成加入。";
-"security_the_original_recovery_draft_is_preserved_the_new_recovery" = "原恢复草稿已保留。新恢复码不会再次显示；未保存时仍可完成原恢复，进入账户后立即换码。";
+"security_the_original_recovery_draft_is_preserved_the_new_recovery" = "上次的恢复申请还在，可以接着做完。新的恢复码不会再显示；如果当时没有保存，恢复后请马上换一个。";
 "security_the_page_is_paused_return_to_the_foreground_to" = "页面已暂停，请回到前台继续安全操作";
 "security_the_pairing_code_is_wrong_or_has_already_been" = "配对码不对，或者已经用过了";
 "security_the_public_key_may_already_be_published_abandoning_only" = "接任公钥可能已经发布，放弃只清除本机准备，不会撤回管理端已看到的公钥。若已交接，本机仍会核实管理权并续期；请保留已保存的恢复码。";
-"security_the_security_operation_s_outcome_is_unverified_continue_the" = "安全操作结果尚未核实，请先继续原操作；退出会删除唯一完成材料。";
+"security_the_security_operation_s_outcome_is_unverified_continue_the" = "上一次安全操作还没有确认结果，请先把它做完。退出会删掉这台设备上完成它所需的密钥。";
 "security_the_server_does_not_recognize_this_device" = "服务器不认识这台设备";
 "security_the_unfinished_account_is_deleted_from_this_device" = "这台设备上没建完的账户会被删除。之后可以重新创建，会得到新的恢复码。";
 "security_the_unpublished_pairing_draft_expired_you_can_explicitly_abandon" = "配对草稿已过期，尚未发布，可明确放弃后重新开始";
