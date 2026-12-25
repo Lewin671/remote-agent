@@ -1694,6 +1694,15 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				wantText:   text.KeyNewSessionOfflineWithDraft,
 			},
 			{
+				name: "with this device cut off the link takes the blame, and another computer is no way out",
+				mutate: func(st *screens.State) {
+					st.World.Machines[0].Online = false
+					st.World.Connection = lists.ConnNoNetwork
+				},
+				wantKind: corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantText: text.KeyConnectionNoNetwork,
+			},
+			{
 				name:       "abandon start uses new_session.abandon_start",
 				mutate:     func(st *screens.State) { st.NewSessions["/repo"].Frozen = true },
 				wantKind:   corev1.NoticeKind_NOTICE_KIND_UNKNOWN_START,
@@ -1782,6 +1791,16 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 					t.Fatalf("got computers %v, want %v", others, tc.wantOthers)
 				}
 			})
+		}
+	})
+
+	t.Run("a brief drop of the link does not put the computer down as offline", func(t *testing.T) {
+		st := baseState()
+		unreachable := false
+		st.World.Machines[0].Reachable = &unreachable
+		st.World.Connection, st.DisplayGrace = lists.ConnOffline, true
+		if got := screens.BuildNewSession(st, "/repo").GetNotices(); len(got) != 0 {
+			t.Fatalf("got notices %+v, want none", got)
 		}
 	})
 

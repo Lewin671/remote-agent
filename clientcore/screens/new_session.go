@@ -283,7 +283,9 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	drafting := prompt != "" || attachments > 0
 	listed := st.World.MachinesListed
 	machineOnline := lists.MachineReachable(machine)
-	offline := listed && machine != nil && !machineOnline
+	// A brief drop of the link says nothing about the computer.
+	computerOnline := machineOnline || (st.DisplayGrace && machine != nil && machine.Online)
+	offline := listed && machine != nil && !computerOnline
 	hidden := lists.IsHidden(st.World.Prefs, key)
 	// diskCritical blocks starting while the computer reports critical disk
 	// pressure. A previous start that failed with disk_full only raises a notice
@@ -321,7 +323,10 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Text:     text.Msg(text.KeyNewSessionMachineOffline, text.Str("name", machineName)),
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
 		}
-		if drafting {
+		if !st.DisplayGrace && lists.WorldUnlinked(&st.World) {
+			// This device is the one cut off, and another computer is no way out.
+			n.Text, n.Action = linkDownText(st.World.Connection), corev1.NoticeActionKind_NOTICE_ACTION_KIND_UNSPECIFIED
+		} else if drafting {
 			n.Severity = corev1.NoticeSeverity_NOTICE_SEVERITY_WARN
 			n.Text = text.Msg(text.KeyNewSessionOfflineWithDraft, text.Str("name", machineName))
 			// Where this project has run before is one tap away, and stands in the place of changing the computer.
@@ -527,7 +532,6 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		protoAutoIssue = corev1.AutoIssueKind_AUTO_ISSUE_KIND_NONE
 	}
 
-	computerOnline := machineOnline || (st.DisplayGrace && machine != nil && machine.Online)
 	unlinked := !st.DisplayGrace && (lists.WorldUnlinked(&st.World) || lists.MachineUnlinked(machine, &st.World))
 	onlineReady := machineOnlineReady(
 		st.World.Connection,
@@ -823,6 +827,18 @@ func effortControl(efforts []string, chosen string) (choices []string, title, no
 // must agree on it, or picks land on a draft the view never shows.
 func StandaloneNewSessionKey(st *State) string {
 	return standaloneKey(st, lists.BuildProjects(&st.World, st.ProjectSearch, st.RememberedScope, st.RememberedScopeToken, nil, st.Scope))
+}
+
+// linkDownText names what keeps this device from the server.
+func linkDownText(conn lists.ConnectionKind) *corev1.Text {
+	switch conn {
+	case lists.ConnNoNetwork:
+		return text.Msg(text.KeyConnectionNoNetwork)
+	case lists.ConnReconnecting:
+		return text.Msg(text.KeyConnectionReconnecting)
+	default:
+		return text.Msg(text.KeyConnectionServerRetrying)
+	}
 }
 
 func standaloneKey(st *State, projRes *lists.ProjectsViewResult) string {
