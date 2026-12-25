@@ -65,10 +65,12 @@ it("keeps the tray's thumbnails square on a wide page", () => {
   // Message preview geometry is now supplied from each image, not fixed in CSS.
 });
 
-it("keeps an approval's or a plan's buttons to 480 on a wide window", () => {
-  document.body.innerHTML = `<div class="dock"><div class="btns decide"><button class="btn no">拒绝</button><button class="btn pri">允许</button></div></div>`;
-  expect(innerWidth).toBeGreaterThanOrEqual(900);
-  expect(getComputedStyle(document.querySelector(".btns.decide")!).maxWidth).toBe("480px");
+it("stands what the dock opens as a page in the middle of a wide window", () => {
+  document.body.innerHTML = `<div class="desk"><div class="page dpage"><div class="tc"></div></div><div class="page ppage"><div class="pfoot"></div></div></div>`;
+  for (const at of [".dpage > .tc", ".pfoot"]) {
+    const s = getComputedStyle(document.querySelector(at)!);
+    expect([s.marginLeft, s.marginRight]).toEqual(["auto", "auto"]);
+  }
 });
 
 it("wraps a docked approval command anywhere without clamping lines or scrolling inside pre", () => {

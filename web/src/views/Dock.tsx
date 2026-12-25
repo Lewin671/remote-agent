@@ -925,14 +925,14 @@ export function PlanPage({
 }) {
   if (dock.isSkeleton || (!plan.markdown && plan.choices.length === 0)) {
     return (
-      <div className="page">
+      <div className="page ppage">
         <NavBar onBack={onBack} title={i18n.t("dock.plan_full")} sub={title} />
         <div className="body chat muted">{i18n.t("session.skeleton")}</div>
       </div>
     );
   }
   return (
-    <div className="page">
+    <div className="page ppage">
       <NavBar onBack={onBack} title={i18n.t("dock.plan_full")} sub={title} />
       <div className="body chat">
         <div className="ai">

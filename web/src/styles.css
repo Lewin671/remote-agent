@@ -368,8 +368,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* An answer that did not arrive: what to do ends the line, the reason is under it. */
 .tc.line.err { flex-wrap: wrap; gap: 0 18px; padding: 6px 16px 14px; border-radius: 28px; }
 .tc.line.err > .ml { flex: 1 0 100%; margin-top: 0; }
-/* On a wide window the card keeps to 480. */
-@media (min-width: 900px) { .tc { max-width: 480px; } }
 
 /* A session row (sidebar & lists) and plain-text ended rows directly on the wall. */
 .sess { display: flex; width: 100%; padding-left: 24px; text-align: left; align-items: center; gap: 11px; }
@@ -755,9 +753,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .btns { display: flex; gap: 8px; }
 .btns.decide { flex-wrap: wrap; }
 .btns.decide > .btn { white-space: nowrap; flex: 1 1 auto; }
-/* On a wide window an approval's or a plan's buttons keep to a row of
-   480 at the left, not stretched across the column. */
-@media (min-width: 900px) { .btns.decide { max-width: 480px; } }
 /* Buttons: 50 high capsules, 17 / 600. Primary uses --pri / --pri-ink,
    secondary uses --soft, and destructive dialog actions use --red-fill. */
 .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; border-radius: 25px; padding: 8px 22px; min-height: 50px; line-height: 1.25;
@@ -1324,15 +1319,15 @@ button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 .dh .ib.mr { width: 34px; height: 34px; border-radius: 50%; font-size: 19px; }
 /* The conversation: one column of at most 720, in the middle, that the
    input and the dock share; side by side, each half has 24 of its own. */
-.desk .ccol .chat { --chat-pad: 24px; padding: 14px var(--chat-pad) 20px; }
+.desk :is(.ccol, .ppage) .chat { --chat-pad: 24px; padding: 14px var(--chat-pad) 20px; }
 .desk .ccol .me > :is(.bub, .schedule-text) { max-width: min(520px, 84%); font-size: 15px; line-height: 1.62; border-radius: 18px; padding: 7px 15px; }
-.desk .ccol .ai { font-size: 15px; line-height: 1.62; }
-.desk .ccol .ai :is(code, .ref) { font-size: 13.5px; }
-.desk .ccol .ai .mdh.h1, .desk .ccol .ai .mdh.h2 { font-size: 17px; }
-.desk .ccol .ai .mdh.h3 { font-size: 15px; }
-.desk .ccol .ai .mdh.h4 { font-size: 13px; }
-.desk .ccol .ai .mdh code { font-size: 13.5px; }
-.desk .ccol .ai :is(.mdh.h1, .mdh.h2) code { font-size: 15px; }
+.desk :is(.ccol, .ppage) .ai { font-size: 15px; line-height: 1.62; }
+.desk :is(.ccol, .ppage) .ai :is(code, .ref) { font-size: 13.5px; }
+.desk :is(.ccol, .ppage) .ai .mdh.h1, .desk :is(.ccol, .ppage) .ai .mdh.h2 { font-size: 17px; }
+.desk :is(.ccol, .ppage) .ai .mdh.h3 { font-size: 15px; }
+.desk :is(.ccol, .ppage) .ai .mdh.h4 { font-size: 13px; }
+.desk :is(.ccol, .ppage) .ai .mdh code { font-size: 13.5px; }
+.desk :is(.ccol, .ppage) .ai :is(.mdh.h1, .mdh.h2) code { font-size: 15px; }
 .desk .cbar { margin: 6px 24px 18px; min-height: 48px; border-radius: 24px; }
 .desk .cbar:has(.attachments), .desk .cbar:has(.cline.wrap) { border-radius: 20px; }
 .desk .cbar .cm-plus, .desk .cbar .snd { width: 36px; height: 36px; border-radius: 50%; }
@@ -1346,12 +1341,16 @@ button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 .desk .cbar .draft { font-size: 15px; line-height: 1.45; min-height: 36px; padding: 7px 4px; }
 .desk .cbar .cline.wrap > .draft { padding: 6px 8px 2px; }
 .desk .dock { margin: 0 24px 10px; }
-.desk .dock > .tc { border-radius: 22px; padding: 12px; max-width: none; }
+.desk :is(.dock, .dpage) > .tc { border-radius: 22px; padding: 12px; }
 .desk .endcard { position: relative; margin: 6px 24px 18px; border-radius: 22px; padding: 16px 18px; box-shadow: var(--drop); }
 .desk .toast { margin: 0 24px 8px; border-radius: 16px; }
 .desk .session > :is(.connbar, .schedule-strip),
 .desk .p-chat :is(.cbar, .dock, .endcard, .toast) { width: min(720px, calc(100% - 48px)); margin-inline: auto; }
-.desk .p-chat .chat { padding-inline: max(24px, calc((100% - 720px) / 2)); }
+.desk :is(.p-chat, .ppage) .chat { padding-inline: max(24px, calc((100% - 720px) / 2)); }
+/* What the dock opens as a page keeps to the same column: the card, or a whole plan and its choices in one row. */
+.desk .dpage > .tc, .desk .pfoot { width: min(720px, calc(100% - 48px)); margin: auto auto 18px; }
+.desk .pfoot { flex-flow: row wrap; justify-content: flex-end; margin-top: 0; padding: 12px 0 0; }
+.desk .pfoot > .banner { flex: 1 0 100%; }
 /* The terminal: a dark rounded-16 panel set 8px from the window edges, top flush below 58px .dh. */
 .desk .tcol { padding: 0 8px 8px 8px; }
 .desk .p-split .tcol { padding: 0 8px 8px 0; }
@@ -2248,11 +2247,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* The dock is as wide as the column and lines up with the input under it.
    Its decisions sit at the right in two buttons of a fixed least width; the
    "don't ask again" link is on the left of the same row. */
-.desk .dock .btns, .desk .dock .btns.decide { max-width: none; justify-content: flex-end; margin-top: 12px; }
-.desk .dock .btns > .btn, .desk .dock .btns.decide > .btn { flex: none; min-width: 112px; }
-.desk .dock .pending-actions:has(> .btns + .ml) { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
-.desk .dock .pending-actions:has(> .btns + .ml) > .btns { margin-top: 0; }
-.desk .dock .pending-actions:has(> .btns + .ml) > .ml { margin-top: 0; }
+.desk :is(.dock, .dpage, .pfoot) .btns { justify-content: flex-end; margin-top: 12px; }
+.desk .pfoot .btns { margin-top: 0; }
+.desk :is(.dock, .dpage, .pfoot) .btns > .btn { flex: none; min-width: 112px; }
+.desk :is(.dock, .dpage) .pending-actions:has(> .btns + .ml) { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.desk :is(.dock, .dpage) .pending-actions:has(> .btns + .ml) > .btns { margin-top: 0; }
+.desk :is(.dock, .dpage) .pending-actions:has(> .btns + .ml) > .ml { margin-top: 0; }
 
 /* ---- What a control opens, opens against it: the project, the CLI and the settings of a new
    task are menus of one kind, under the control that was pressed. ---- */
