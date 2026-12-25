@@ -2237,13 +2237,15 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .schedule-create.page.rise { animation: mo-fade var(--m-base) var(--ease-out); }
 .desk .schedule-create > .nt-hd { padding: 0 max(16px, calc((100% - 640px) / 2 + 16px)); min-height: 58px; }
 .desk .schedule-create > .nt-hd > b { font-size: 15px; letter-spacing: -.02em; }
-.desk .schedule-editor { background-color: var(--base); background-image: var(--noise), var(--wall-wide); align-items: center; padding-bottom: 24px; }
-.desk .schedule-editor > .schedule-editor-nav { width: min(760px, 100%); padding: 0 16px; min-height: 52px; }
+/* The message by itself: laid out as the page of a new schedule is, straight on the window's wall. */
+.desk .schedule-detail:has(+ .schedule-editor) { visibility: hidden; }
+.desk .schedule-editor { background: none; align-items: center; padding: 0 24px 24px; }
+.desk .schedule-editor > :where(.schedule-editor-nav, textarea, .hint, .banner) { flex: none; width: min(608px, 100%); margin: 0; }
+.desk .schedule-editor > .schedule-editor-nav { min-height: 58px; padding: 0 8px; }
 .desk .schedule-editor > .schedule-editor-nav b { font-size: 15px; letter-spacing: -.02em; }
-.desk .schedule-editor > .schedule-editor-nav button { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 14px; }
-.desk .schedule-editor > textarea { width: min(728px, calc(100% - 32px)); margin: 8px 16px 0; padding: 14px 16px; border-radius: 14px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--hair); font-size: 15px; line-height: 1.55; }
-.desk .schedule-editor > textarea:focus-visible { box-shadow: inset 0 0 0 1px var(--ink3); }
-.desk .schedule-editor > :is(.hint, .banner) { width: min(728px, calc(100% - 32px)); margin: 8px 16px 0; }
+.desk .schedule-editor > .schedule-editor-nav button { min-width: 0; min-height: 32px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: var(--w6); }
+.desk .schedule-editor > textarea { flex: 0 1 auto; field-sizing: content; min-height: min(320px, 100%); margin-top: 22px; padding: 14px 16px; border-radius: 16px; background: var(--card); font-size: 15px; line-height: 1.55; }
+.desk .schedule-editor > :is(.hint, .banner) { margin-top: 8px; }
 
 /* The dock is as wide as the column and lines up with the input under it.
    Its decisions sit at the right in two buttons of a fixed least width; the
