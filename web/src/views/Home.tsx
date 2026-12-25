@@ -240,13 +240,8 @@ function TailRow({ tail, onLoadMore, onRetry }: { tail?: TailRowView; onLoadMore
   if (!summary && !body) return null;
   let content: ReactNode = null;
   if (body) {
-    if (tail.canLoadMore && onLoadMore) {
-      content = <button type="button" className="tail" onClick={onLoadMore}>{body}</button>;
-    } else if (tail.retry) {
-      content = <div className="tail">{body} <button type="button" onClick={onRetry}>{t("common.retry")}</button></div>;
-    } else {
-      content = <div className="tail">{body}</div>;
-    }
+    const press = tail.canLoadMore ? onLoadMore : tail.retry ? onRetry : undefined;
+    content = press ? <button type="button" className="tail" onClick={press}>{body}</button> : <div className="tail">{body}</div>;
   }
   return (
     <div ref={ref}>
