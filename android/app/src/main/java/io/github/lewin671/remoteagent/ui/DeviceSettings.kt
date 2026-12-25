@@ -3,7 +3,6 @@ package io.github.lewin671.remoteagent.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,8 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -201,25 +202,12 @@ internal fun DeviceScreenContent(
                 val rows: List<@Composable () -> Unit> = buildList {
                     for (sec in vm.quotaRowsList) {
                         add {
-                            val primary = uiText(sec.summaryPrimaryText)
-                            val window = uiText(sec.summaryWindowText)
-                            val trailingText = if (primary.isNotEmpty()) {
-                                buildAnnotatedString {
-                                    withStyle(
-                                        SpanStyle(
-                                            color = if (sec.summaryPrimaryWarn) p.waitInk else p.ink2,
-                                            fontWeight = if (sec.summaryPrimaryWarn) FontWeight.SemiBold else FontWeight.Normal,
-                                        ),
-                                    ) { append(primary) }
-                                    if (window.isNotEmpty()) {
-                                        withStyle(SpanStyle(color = p.ink2)) { append(" · "); append(window) }
-                                    }
-                                }
-                            } else AnnotatedString("")
+                            val left = uiText(sec.summaryPrimaryText)
+                            val primary = if (sec.summaryPrimaryWarn) AnnotatedString(left, SpanStyle(p.waitInk, fontWeight = FontWeight.SemiBold)) else AnnotatedString(left)
                             AlignedNavRow(
                                 onClick = onOpenQuota,
                                 leading = { AgentMarks.of(sec.agent)?.let { Icon(it, null, Modifier.size(20.dp), p.ink2) } },
-                                value = { if (trailingText.isNotEmpty()) Text(trailingText, style = rowValueStyle.digits(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                value = { CliValue(primary, AnnotatedString(uiText(sec.summaryWindowText))) },
                                 trailing = { Arrow(p.ink3, T.s15) },
                             ) {
                                 Text(sec.agentName, style = rowTitleStyle, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -253,8 +241,8 @@ internal fun DeviceScreenContent(
                 ClientsAlignedCard(
                     rows = vm.cliVersionsList.map { cli ->
                         @Composable {
-                            val modelLbl = uiText(cli.defaultModelLabel)
-                            val modeLbl = uiText(cli.defaultModeLabel)
+                            // 完全放行 is a warning.
+                            val mode = AnnotatedString(uiText(cli.defaultModeLabel), SpanStyle(if (cli.defaultModeDanger) p.red else p.ink2))
                             AlignedNavRow(
                                 onClick = { openCliAgent = cli.agent },
                                 leading = {
@@ -262,7 +250,7 @@ internal fun DeviceScreenContent(
                                         Icon(it, null, Modifier.size(20.dp), if (cli.enabled) p.ink2 else p.ink3)
                                     }
                                 },
-                                value = { CliDefaults(cli.enabled, uiText(cli.disabledLabel), modelLbl, modeLbl, cli.defaultModeDanger) },
+                                value = { if (cli.enabled) CliValue(AnnotatedString(uiText(cli.defaultModelLabel)), mode) else CliValue(AnnotatedString(uiText(cli.disabledLabel))) },
                                 trailing = { Arrow(p.ink3, T.s15) },
                             ) {
                                 Text(cli.name, style = rowTitleStyle, color = if (cli.enabled) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -466,17 +454,16 @@ internal fun DeviceScreenContent(
     }
 }
 
-/**
- * What a CLI starts with, in one line: its model and approval mode. 完全放行 is a warning and is never
- * cut; the model beside it gives way, and takes the dot between them with it.
- */
+/** What a CLI's row says at its end: what is left of its quota and in which window, or the model and approval mode it starts with. */
 @Composable
-private fun RowScope.CliDefaults(enabled: Boolean, disabled: String, model: String, mode: String, danger: Boolean) {
-    val p = pal
-    if (!enabled) return Text(disabled, style = rowValueStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-    val before = if (danger) (if (model.isNotEmpty() && mode.isNotEmpty()) "$model ·" else model) else listOf(model, mode).filter { it.isNotEmpty() }.joinToString(" · ")
-    if (before.isNotEmpty()) Text(before, style = rowValueStyle, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-    if (danger && mode.isNotEmpty()) Text(mode, style = rowValueStyle, color = p.red, softWrap = false, maxLines = 1)
+private fun CliValue(first: AnnotatedString, second: AnnotatedString = AnnotatedString("")) {
+    val style = rowValueStyle.digits()
+    when {
+        first.isEmpty() && second.isEmpty() -> Unit
+        first.isEmpty() || second.isEmpty() -> Text(first.ifEmpty { second }, style = style, color = pal.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // At a large font the value stands under the name, from the left.
+        else -> OneLineOrTwo(first, second, style, pal.ink2, align = if (LocalDensity.current.fontScale >= 1.3f) Alignment.Start else Alignment.End)
+    }
 }
 
 /** What keeps a computer's settings from being changed at all: it left the account, it is away, or one side needs an update. */

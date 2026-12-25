@@ -146,7 +146,6 @@ struct MachineScreenContent<Management: View>: View {
     let onUpdateDaemonSettings: (_ timeoutSeconds: Int32?, _ idleCloseMinutes: Int32?, _ imageQuotaBytes: Int64?, _ cleanImages: Bool) -> Void
     @ViewBuilder let managementSection: () -> Management
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var cliSheetAgent: CliSheetAgent?
     @State private var directSheetOpen = false
     @State private var daemonPick: DaemonPick?
@@ -334,41 +333,20 @@ struct MachineScreenContent<Management: View>: View {
         }
     }
 
-    @ViewBuilder private func quotaRow(_ sec: PBQuotaCliSection) -> some View {
-        let rem = sec.summaryPrimaryText.rendered()
-        let win = sec.summaryWindowText.rendered()
-        let warn = sec.summaryPrimaryWarn
-
-        if !rem.isEmpty && !win.isEmpty {
-            GRow(sec.agentName, value: "· " + win, chevron: true, valueLines: 1) {
-                onOpenQuota()
-            }
-            .lead {
-                AgentMark(sec.agent, style: .body, named: true)
-                    .frame(width: 22, alignment: .center)
-            }
-            .valueLead {
-                Text(rem)
-                    .font(.callout)
-                    .fontWeight(warn ? .semibold : .regular)
-                    .ink(warn ? DS.waitInk : DS.ink2)
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-            }
-        } else {
-            GRow(
-                sec.agentName,
-                value: rem,
-                chevron: true,
-                valueColor: (!rem.isEmpty && warn) ? DS.waitInk : DS.ink2,
-                valueLines: 1
-            ) {
-                onOpenQuota()
-            }
-            .lead {
-                AgentMark(sec.agent, style: .body, named: true)
-                    .frame(width: 22, alignment: .center)
-            }
+    private func quotaRow(_ sec: PBQuotaCliSection) -> some View {
+        let window = sec.summaryWindowText.rendered()
+        return GRow(
+            sec.agentName,
+            value: sec.summaryPrimaryText.rendered(),
+            valueTail: window.isEmpty ? nil : window,
+            chevron: true,
+            valueColor: sec.summaryPrimaryWarn ? DS.waitInk : nil,
+            valueStrong: sec.summaryPrimaryWarn,
+            valueLines: 1
+        ) {
+            onOpenQuota()
         }
+        .lead { AgentMark(sec.agent, style: .body, gap: 0, color: DS.ink2, named: true) }
     }
 
     private func usageEntrySummary(_ vm: PBMachineSettingsViewModel) -> String {
@@ -390,38 +368,22 @@ struct MachineScreenContent<Management: View>: View {
 
     @ViewBuilder private func cliRow(_ a: PBCliVersionView) -> some View {
         let unverifiedWord = L10n.settingsCliUnverifiedShort()
-        let modelLabel = a.defaultModelLabel.rendered()
-        let modeLabel = a.defaultModeLabel.rendered()
-        let disabledLabel = a.disabledLabel.rendered().or(L10n.settingsCliDisabled())
-
-        let (leadValue, trailingValue, trailingColor): (String?, String?, Color) = {
-            if !a.enabled {
-                return (nil, disabledLabel, DS.ink2)
-            }
-            if !modelLabel.isEmpty && !modeLabel.isEmpty {
-                // The dot goes with the model: the gap to the mode is the row's own, the same on both sides of it.
-                return (modelLabel + " ·", modeLabel, a.defaultModeDanger ? DS.red : DS.ink2)
-            }
-            if !modeLabel.isEmpty {
-                return (nil, modeLabel, a.defaultModeDanger ? DS.red : DS.ink2)
-            }
-            return (nil, modelLabel.isEmpty ? nil : modelLabel, DS.ink2)
-        }()
+        let model = a.enabled ? a.defaultModelLabel.rendered() : a.disabledLabel.rendered().or(L10n.settingsCliDisabled())
+        let mode = a.enabled ? a.defaultModeLabel.rendered() : ""
+        let modeColor = a.defaultModeDanger ? DS.red : DS.ink2
 
         GRow(
             a.name.or(agentName(a.agent)),
-            value: trailingValue,
+            value: model.or(mode),
+            valueTail: model.isEmpty || mode.isEmpty ? nil : mode,
             chevron: true,
-            valueColor: trailingColor,
+            valueColor: model.isEmpty ? modeColor : nil,
+            tailColor: modeColor,
             valueLines: 1
         ) {
             cliSheetAgent = CliSheetAgent(agent: a.agent)
         }
-        .lead {
-            AgentMark(a.agent, style: .body, named: true)
-                .frame(width: 22, alignment: .center)
-                .opacity(a.enabled ? 1 : 0.45)
-        }
+        .lead { AgentMark(a.agent, style: .body, gap: 0, color: DS.ink2, named: true).opacity(a.enabled ? 1 : 0.45) }
         .subView {
             if !a.verified {
                 // No version read: only the unverified word, not "· unknown".
@@ -429,15 +391,6 @@ struct MachineScreenContent<Management: View>: View {
                 let line = Text(unverifiedWord).foregroundStyle(DS.ink2).fontWeight(.semibold)
                     + Text(verSuffix).foregroundStyle(DS.ink2)
                 line
-            }
-        }
-        .valueLead {
-            if let leadValue {
-                Text(leadValue)
-                    .font(.callout)
-                    .foregroundStyle(DS.ink2)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
             }
         }
     }

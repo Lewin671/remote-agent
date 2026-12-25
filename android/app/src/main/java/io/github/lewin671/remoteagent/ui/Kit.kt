@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -346,7 +347,7 @@ fun GRow(
         if (value == null) name(Modifier.weight(1f)) else RowSplit(Modifier.weight(1f), { name(Modifier) }) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 valueLead?.invoke()
-                if (valueTail != null) OneLineOrTwo(value, valueTail, valStyle, valueColor ?: p.ink2, Modifier.weight(1f, fill = false))
+                if (valueTail != null) OneLineOrTwo(AnnotatedString(value), AnnotatedString(valueTail), valStyle, valueColor ?: p.ink2, Modifier.weight(1f, fill = false))
                 else Text(value, style = valStyle, color = valueColor ?: p.ink2, textAlign = TextAlign.End, maxLines = if (singleLineValue) 1 else 2, overflow = if (singleLineValue) TextOverflow.Ellipsis else TextOverflow.Clip, modifier = Modifier.weight(1f, fill = false))
                 if (chevron || menu) Arrow(p.ink3, T.s15, down = menu)
             }
@@ -356,14 +357,17 @@ fun GRow(
     }
 }
 
-/** [value] and [tail] with a dot between them when that fits on one line, otherwise one under the other. */
+/** [value] and [tail] with a dot between them when that fits on one line, otherwise one under the other: a [value] too long for its line is cut, the [tail] is not. */
 @Composable
-private fun OneLineOrTwo(value: String, tail: String, style: TextStyle, color: Color, modifier: Modifier) {
-    val whole = "$value · $tail"
+internal fun OneLineOrTwo(value: AnnotatedString, tail: AnnotatedString, style: TextStyle, color: Color, modifier: Modifier = Modifier, align: Alignment.Horizontal = Alignment.End) {
+    val whole = buildAnnotatedString { append(value); append(" · "); append(tail) }
     Layout({
         Text(whole, style = style, color = color, maxLines = 1)
-        Text("$value\n$tail", style = style, color = color, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }, modifier.clearAndSetSemantics { this.text = AnnotatedString(whole) }) { (one, two), space ->
+        Column(horizontalAlignment = align) {
+            Text(value, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tail, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }, modifier.clearAndSetSemantics { this.text = whole }) { (one, two), space ->
         val fits = one.maxIntrinsicWidth(Constraints.Infinity) <= space.maxWidth
         val shown = (if (fits) one else two).measure(space.copy(minWidth = 0, minHeight = 0))
         layout(shown.width, shown.height) { shown.placeRelative(0, 0) }

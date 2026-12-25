@@ -226,8 +226,7 @@ import UIKit
                 #expect(picked.width <= width + 0.5, "\(size) in \(width): the CLI picker is wider than the screen")
                 let heading = GroupLabel("Computer", trailing: "All devices").environment(\.dynamicTypeSize, size)
                 #expect(try await fitted(heading, width: width).width <= width + 0.5, "\(size) in \(width): the heading")
-                let row = GRow("Claude Code", value: "· 5 hr", chevron: true, valueLines: 1) {}
-                    .valueLead { Text("8% left").font(.subheadline) }
+                let row = GRow("Claude Code", value: "8% left", valueTail: "5 hr", chevron: true, valueStrong: true, valueLines: 1) {}
                     .environment(\.dynamicTypeSize, size)
                 #expect(try await fitted(row, width: width).width <= width + 0.5, "\(size) in \(width): the quota row")
             }

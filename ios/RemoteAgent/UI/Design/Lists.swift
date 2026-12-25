@@ -192,6 +192,8 @@ struct GRow: View {
     private let danger: Bool
     private let enabled: Bool
     private let valueColor: Color?
+    private let tailColor: Color?
+    private let valueStrong: Bool
     private let valueLines: Int?
     private let onTap: (() -> Void)?
     private var lead: AnyView?
@@ -204,10 +206,10 @@ struct GRow: View {
 
     /// `sub` is a second line under the text, 13 muted: what a client runs on, a computer's quota in short.
     /// `menu` marks a value that is picked from a menu (`MenuRow`) with ⌃⌄, where `chevron` marks one that opens a page.
-    /// `valueTail` follows the value after a dot, or stands on a line of its own under it when both do not fit on one.
+    /// `valueTail` follows the value after a dot, or stands on a line of its own under it when both do not fit on one: a value too long for its line is cut, the tail is not.
     init(
         _ text: String, tag: String? = nil, tagA11y: String? = nil, sub: String? = nil, value: String? = nil, valueTail: String? = nil, chevron: Bool = false, menu: Bool = false, action: Bool = false, danger: Bool = false,
-        enabled: Bool = true, valueColor: Color? = nil, valueLines: Int? = 2, onTap: (() -> Void)? = nil
+        enabled: Bool = true, valueColor: Color? = nil, tailColor: Color? = nil, valueStrong: Bool = false, valueLines: Int? = 2, onTap: (() -> Void)? = nil
     ) {
         self.text = text
         self.tag = tag
@@ -221,6 +223,8 @@ struct GRow: View {
         self.danger = danger
         self.enabled = enabled
         self.valueColor = valueColor
+        self.tailColor = tailColor
+        self.valueStrong = valueStrong
         self.valueLines = valueLines
         self.onTap = onTap
     }
@@ -275,20 +279,25 @@ struct GRow: View {
         }
     }
 
-    private func written(_ value: String) -> some View {
-        Text(value).font(.callout).ink(valueColor ?? DS.ink2).multilineTextAlignment(.trailing)
+    private var first: Text { Text(value ?? "").font(.callout).fontWeight(valueStrong ? .semibold : nil).foregroundStyle(valueColor ?? DS.ink2) }
+    private var tail: Text? { valueTail.map { Text($0).font(.callout).foregroundStyle(tailColor ?? DS.ink2) } }
+
+    private var valueInOneLine: some View {
+        (tail.map { first + Text(" · ").font(.callout).foregroundStyle(DS.ink2) + $0 } ?? first).multilineTextAlignment(.trailing)
     }
 
-    private var valueInOneLine: String { [value, valueTail].compactMap(\.self).joined(separator: " · ") }
-
-    @ViewBuilder private func valueText(_ value: String) -> some View {
-        if let valueTail {
+    @ViewBuilder private var valueText: some View {
+        if let tail {
             ViewThatFits(in: .horizontal) {
-                written(valueInOneLine).lineLimit(1)
-                written(value + "\n" + valueTail).lineLimit(2)
+                valueInOneLine.lineLimit(1)
+                VStack(alignment: .trailing, spacing: 0) {
+                    first
+                    tail
+                }
+                .lineLimit(1)
             }
         } else {
-            written(value).lineLimit(valueLines)
+            valueInOneLine.lineLimit(valueLines)
         }
     }
 
@@ -309,14 +318,14 @@ struct GRow: View {
                     HStack(spacing: 4) {
                         Spacer(minLength: 0)
                         valueLead.padding(.trailing, 1)
-                        written(valueInOneLine)
+                        valueInOneLine
                         valueMark
                     }
                     HStack(alignment: .top, spacing: 4) {
                         Spacer(minLength: 0)
                         VStack(alignment: .trailing, spacing: 0) {
                             valueLead
-                            written(valueInOneLine)
+                            valueInOneLine
                         }
                         valueMark
                     }
@@ -332,7 +341,7 @@ struct GRow: View {
                         HStack(spacing: 4) {
                             valueLead.padding(.trailing, 1)
                             // The value is measured first. Two words of about one width would each be handed half, and one of them cut though both fit.
-                            valueText(value).layoutPriority(1)
+                            valueText.layoutPriority(1)
                             valueMark
                         }
                         .padding(.vertical, 8)

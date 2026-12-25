@@ -47,7 +47,7 @@ internal fun AlignedNavRow(
     startPadding: Dp = 16.dp,
     role: Role? = null,
     leading: (@Composable () -> Unit)? = null,
-    value: (@Composable RowScope.() -> Unit)? = null,
+    value: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -61,22 +61,20 @@ internal fun AlignedNavRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (leading != null) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leading() }
-        val under = value != null && LocalDensity.current.fontScale >= 1.3f
-        Column(if (value == null || under) Modifier.weight(1f) else Modifier) {
+        val under = LocalDensity.current.fontScale >= 1.3f
+        val beside = value.takeIf { !under }
+        Column(if (beside == null) Modifier.weight(1f) else Modifier) {
             content()
-            if (value != null && under) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), content = value)
+            if (value != null && under) Box(Modifier.padding(top = 2.dp)) { value() }
         }
-        if (value != null && !under) Row(
-            Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-            content = value,
-        )
-        if (trailing != null) Row(
+        if (beside != null || trailing != null) Row(
+            if (beside != null) Modifier.weight(1f) else Modifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            content = trailing,
-        )
+        ) {
+            if (beside != null) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { beside() }
+            trailing?.invoke(this)
+        }
     }
 }
 
