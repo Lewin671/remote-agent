@@ -25,7 +25,7 @@ T = 25.0
 # The phone shows the app in its default palette, dark. Its screens are drawn in
 # the app's own points (390 wide) and scaled into the bezel, so the measures here
 # are the ones of docs/design-components.md.
-C = palette.resolved_data()["blue"]["dark"]
+C = palette.resolved_data()[palette.DEFAULT]["dark"]
 SCREEN_W, SCREEN_H = 390, 754
 
 # Official monochrome vector paths from docs/design/client-v69.html
@@ -99,7 +99,7 @@ ICONS = {
 }
 
 # The stage around the devices
-STAGE, CARD, MUTED, FAINT = "#060c1c", "#0c1832", "#93a4c4", "#6f80a2"
+STAGE, CARD, MUTED, FAINT = "#0a0a0b", "#17171a", "#a1a1a9", "#7d7d86"
 
 COPY = {
     "en": dict(
@@ -352,21 +352,9 @@ def paint(color: str, attr: str = "fill") -> str:
     return f'{attr}="{color}"'
 
 
-def wall_defs(name: str, wall: dict) -> str:
-    """One of the app's walls: the vertical gradient, and the light falling in from the top."""
-    stops = "".join(f'<stop offset="{pos:g}%" stop-color="{col}"/>' for pos, col in wall["stops"])
-    light = wall["light"]
-    (rx, ry), (cx, cy) = light["size"], light["at"]
-    glow = "".join(f'<stop offset="{p:g}" stop-color="{light["color"]}" stop-opacity="{a:g}"/>'
-                   for p, a in zip(light["pos"], light["alpha"]))
-    return (f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1">{stops}</linearGradient>'
-            f'<radialGradient id="{name}-l" cx="0" cy="0" r="1" '
-            f'gradientTransform="translate({cx / 100:g} {cy / 100:g}) scale({rx / 100:g} {ry / 100:g})">{glow}</radialGradient>')
-
-
-def wall(name: str, x: float, y: float, w: float, h: float, rx: float = 0) -> str:
-    box = f'x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{rx:g}"'
-    return f'<rect {box} fill="url(#{name})"/><rect {box} fill="url(#{name}-l)"/>'
+def ground(x: float, y: float, w: float, h: float, rx: float = 0) -> str:
+    """The app's own ground: the default palette is one flat colour."""
+    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{rx:g}" fill="{C["base"]}"/>'
 
 
 def icon(name: str, cx: float, cy: float, size: float, color: str, width: float = 1.9) -> str:
@@ -381,12 +369,12 @@ def round_button(cx: float, cy: float, name: str, size: float = 21) -> str:
 
 def tile(kind: str, x: float, y: float, w: float, h: float, mark: str, status: str, title, meta: str = "",
          body=(), dot: bool = False, repeat: bool = False) -> str:
-    """A tile of the app. on: running, white; wait: waiting for the user, orange mark; quiet: the rest."""
+    """A tile of the app. on: running, a step brighter; wait: waiting for the user, orange mark; quiet: the rest."""
     on = kind == "on"
-    ink, ink2 = (C["on_ink"], C["on_ink2"]) if on else (C["ink"], C["ink2"])
+    ink, ink2 = C["ink"], C["ink2"]
     disc = {"on": 'fill="url(#g-go)"', "wait": 'fill="url(#g-wait)"', "quiet": paint(C["soft"])}[kind]
     p = [f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="26" {paint(C["tile_on"] if on else C["tile"])}'
-         + (' filter="url(#sh-tile)"/>' if on else ' stroke="#ffffff" stroke-opacity="0.1" stroke-width="0.8"/>'),
+         + ' stroke="#ffffff" stroke-opacity="0.1" stroke-width="0.8"' + (' filter="url(#sh-tile)"/>' if on else '/>'),
          f'<circle cx="{x + 29:g}" cy="{y + 28:g}" r="15" {disc}/>',
          f'<use href="#m-{mark}" x="{x + 20.5:g}" y="{y + 19.5:g}" width="17" height="17" fill="#ffffff"/>']
     sx = x + 52
@@ -420,7 +408,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     # ---------------- TIMELINE (25.0 s, seamless) ----------------
     # Scene 1 (0.0 -> 7.3, wraps 24.6 -> 25.0): desk -> encrypted relay -> phone
     #   0.35        the permission prompt appears on the desk
-    #   0.5 .. 1.4  it travels to the phone, whose white tile turns to one that waits
+    #   0.5 .. 1.4  it travels to the phone, whose running tile turns to one that waits
     #   2.3         the tile is tapped, the chat with its approval slides in
     #   3.6         Allow is tapped; 3.9 .. 4.6 the answer travels back
     #   4.7         the desk runs the tests; 5.4 the final reply, on both
@@ -434,18 +422,15 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
 
     w(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img">')
     w("<defs>")
-    # The stage is the night side of the app's own blue
-    w(f'<radialGradient id="g-top" cx="50%" cy="-8%" r="72%">'
-      f'<stop offset="0%" stop-color="{C["top_home"]}" stop-opacity="0.26"/>'
-      f'<stop offset="50%" stop-color="{C["top_home"]}" stop-opacity="0.07"/>'
-      f'<stop offset="100%" stop-color="{STAGE}" stop-opacity="0"/></radialGradient>')
-    w(f'<radialGradient id="g-low" cx="50%" cy="116%" r="68%">'
-      f'<stop offset="0%" stop-color="{C["go_b"]}" stop-opacity="0.22"/>'
-      f'<stop offset="100%" stop-color="{STAGE}" stop-opacity="0"/></radialGradient>')
+    # The stage is as black as the app, with a little light from above
+    w('<radialGradient id="g-top" cx="50%" cy="-10%" r="78%">'
+      '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>'
+      '<stop offset="50%" stop-color="#ffffff" stop-opacity="0.035"/>'
+      '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></radialGradient>')
     w('<linearGradient id="g-icon" x1="0" y1="0" x2="0" y2="1">'
       '<stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e9e9ef"/></linearGradient>')
     w('<linearGradient id="g-ti" x1="0" y1="0" x2="1" y2="1">'
-      '<stop offset="0%" stop-color="#454a58"/><stop offset="48%" stop-color="#1b1f2a"/><stop offset="100%" stop-color="#343947"/></linearGradient>')
+      '<stop offset="0%" stop-color="#55555b"/><stop offset="48%" stop-color="#232326"/><stop offset="100%" stop-color="#404045"/></linearGradient>')
     w('<linearGradient id="g-rail" x1="0" y1="0" x2="1" y2="0">'
       '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.06"/>'
       '<stop offset="50%" stop-color="#ffffff" stop-opacity="0.24"/>'
@@ -453,8 +438,6 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     for name in ("go", "wait"):
         w(f'<linearGradient id="g-{name}" x1="0" y1="0" x2="0" y2="1">'
           f'<stop offset="0%" stop-color="{C[name + "_a"]}"/><stop offset="100%" stop-color="{C[name + "_b"]}"/></linearGradient>')
-    w(wall_defs("w-home", C["wall_home"]))
-    w(wall_defs("w-read", C["wall_read"]))
 
     # Crisp drop shadows
     w('<filter id="sh-lg" x="-12%" y="-10%" width="124%" height="128%">'
@@ -464,7 +447,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w('<filter id="sh-icon" x="-70%" y="-50%" width="240%" height="260%">'
       '<feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.5"/></filter>')
     w('<filter id="sh-tile" x="-12%" y="-10%" width="124%" height="136%">'
-      '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#020a1e" flood-opacity="0.32"/></filter>')
+      '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.32"/></filter>')
     w('<filter id="glow-o" x="-150%" y="-150%" width="400%" height="400%">'
       '<feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
 
@@ -494,7 +477,6 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w('<g clip-path="url(#cp-stage)">')
     w(f'<rect width="{W}" height="{H}" fill="{STAGE}"/>')
     w(f'<rect width="{W}" height="{H}" fill="url(#g-top)"/>')
-    w(f'<rect width="{W}" height="{H}" fill="url(#g-low)"/>')
 
     # =========================================================================
     # SCENE 1 & SCENE 2 CONTAINER (0.0 -> 12.8s, plus 24.6 -> 25.0s loop join)
@@ -537,7 +519,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w('<g clip-path="url(#cp-mac)">')
     w(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" {paint(C["term"])}/>')
     # Titlebar
-    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="36" fill="#111c36"/>')
+    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="36" fill="#1f1f22"/>')
     w(f'<line x1="{mx}" y1="{my+36}" x2="{mx+mw}" y2="{my+36}" stroke="#ffffff" stroke-opacity="0.08"/>')
     for idx, col in enumerate(("#ff5f57", "#febc2e", "#28c840")):
         w(f'<circle cx="{mx + 18 + idx * 18}" cy="{my + 18}" r="5.2" fill="{col}"/>')
@@ -548,19 +530,19 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     tx = mx + 20
     w(f'<rect x="{mx+14}" y="{my+50}" width="{mw-28}" height="28" rx="6" fill="#ffffff" fill-opacity="0.065"/>')
     w(f'<text x="{tx}" y="{my+69}" class="mono" font-size="12.5" fill="#f5f5f7">'
-      f'<tspan fill="#8793ad">❯ </tspan>{esc(s["mac_prompt"])}</text>')
+      f'<tspan fill="#8f8f98">❯ </tspan>{esc(s["mac_prompt"])}</text>')
 
-    w(f'<circle cx="{tx+4}" cy="{my+100}" r="3.6" fill="#dfe6f3"/>')
-    w(f'<text x="{tx+16}" y="{my+104}" class="mono" font-size="12.3" fill="#dfe6f3">{esc(s["mac_plan"])}</text>')
+    w(f'<circle cx="{tx+4}" cy="{my+100}" r="3.6" fill="#e3e3e8"/>')
+    w(f'<text x="{tx+16}" y="{my+104}" class="mono" font-size="12.3" fill="#e3e3e8">{esc(s["mac_plan"])}</text>')
 
     w(f'<circle cx="{tx+4}" cy="{my+132}" r="3.6" fill="{C["green"]}"/>')
     w(f'<text x="{tx+16}" y="{my+136}" class="mono" font-size="12.3" fill="#f5f5f7">'
       f'<tspan font-weight="600">Update</tspan>(internal/handler/routes.go)</text>')
-    w(f'<text x="{tx+18}" y="{my+156}" class="mono" font-size="11.8" fill="#8793ad" xml:space="preserve">'
+    w(f'<text x="{tx+18}" y="{my+156}" class="mono" font-size="11.8" fill="#8f8f98" xml:space="preserve">'
       f'└ Updated 5 files (<tspan fill="{C["green"]}">+84</tspan> <tspan fill="{C["red"]}">−61</tspan>)</text>')
 
-    w(f'<circle cx="{tx+4}" cy="{my+186}" r="3.6" fill="#dfe6f3"/>')
-    w(f'<text x="{tx+16}" y="{my+190}" class="mono" font-size="12.3" fill="#dfe6f3">{esc(s["mac_split"])}</text>')
+    w(f'<circle cx="{tx+4}" cy="{my+186}" r="3.6" fill="#e3e3e8"/>')
+    w(f'<text x="{tx+16}" y="{my+190}" class="mono" font-size="12.3" fill="#e3e3e8">{esc(s["mac_split"])}</text>')
 
     # Pending permission prompt inside the desk's tmux
     k_mac_ask = kf.span((0.35, 4.6), fade=0.22)
@@ -568,10 +550,10 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<line x1="{tx}" y1="{my+212}" x2="{mx+mw-20}" y2="{my+212}" stroke="{C["wait_a"]}" stroke-opacity="0.45"/>')
     w(f'<text x="{tx}" y="{my+236}" class="mono" font-size="12.5" font-weight="600" fill="{C["wait_a"]}">Bash command</text>')
     w(f'<text x="{tx+14}" y="{my+260}" class="mono" font-size="12.8" font-weight="500" fill="#ffffff">go test ./... -count=1</text>')
-    w(f'<text x="{tx+14}" y="{my+280}" class="mono" font-size="11.8" fill="#8793ad">{esc(s["mac_desc"])}</text>')
-    w(f'<text x="{tx}" y="{my+310}" class="mono" font-size="12.3" fill="#dfe6f3">Do you want to proceed?</text>')
+    w(f'<text x="{tx+14}" y="{my+280}" class="mono" font-size="11.8" fill="#8f8f98">{esc(s["mac_desc"])}</text>')
+    w(f'<text x="{tx}" y="{my+310}" class="mono" font-size="12.3" fill="#e3e3e8">Do you want to proceed?</text>')
     w(f'<text x="{tx}" y="{my+331}" class="mono" font-size="12.3" font-weight="600" fill="{C["data"]}">❯ 1. Yes</text>')
-    w(f'<text x="{tx}" y="{my+351}" class="mono" font-size="12.3" fill="#8793ad" xml:space="preserve">  2. No, and tell Claude what to do differently</text>')
+    w(f'<text x="{tx}" y="{my+351}" class="mono" font-size="12.3" fill="#8f8f98" xml:space="preserve">  2. No, and tell Claude what to do differently</text>')
     w("</g>")
 
     # The command that ran, and its output
@@ -580,13 +562,13 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<circle cx="{tx+4}" cy="{my+226}" r="3.6" fill="{C["green"]}"/>')
     w(f'<text x="{tx+16}" y="{my+230}" class="mono" font-size="12.3" fill="#f5f5f7">'
       f'<tspan font-weight="600">Bash</tspan>(go test ./... -count=1)</text>')
-    w(f'<text x="{tx+18}" y="{my+250}" class="mono" font-size="11.8" fill="#8793ad">'
+    w(f'<text x="{tx+18}" y="{my+250}" class="mono" font-size="11.8" fill="#8f8f98">'
       f'└ <tspan fill="{C["green"]}">ok</tspan>  api/internal/handler  0.42s (42 tests)</text>')
     w("</g>")
 
     k_mac_done = kf.span((5.4, 7.4), fade=0.25)
     w(f'<g {anim_style(k_mac_done)}>')
-    w(f'<circle cx="{tx+4}" cy="{my+282}" r="3.6" fill="#dfe6f3"/>')
+    w(f'<circle cx="{tx+4}" cy="{my+282}" r="3.6" fill="#e3e3e8"/>')
     w(f'<text x="{tx+16}" y="{my+286}" class="mono" font-size="12.3" fill="#f5f5f7">{esc(s["mac_done"])}</text>')
     w("</g>")
 
@@ -640,7 +622,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     cx0 = 132
     w(f'<rect x="{cx0}" y="222" width="146" height="30" rx="15" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.13"/>')
     w(f'<circle cx="{cx0+16}" cy="237" r="4" fill="{C["green"]}"/>')
-    w(f'<text x="{cx0+28}" y="241.5" font-size="12" font-weight="600" fill="#eaf0fb">{esc(s["c3_pill"])}</text>')
+    w(f'<text x="{cx0+28}" y="241.5" font-size="12" font-weight="600" fill="#f0f0f3">{esc(s["c3_pill"])}</text>')
 
     w(f'<text x="{cx0}" y="294" font-size="34" font-weight="700" letter-spacing="-0.025em" fill="#f5f5f7">{esc(s["c3_h1"])}</text>')
     w(f'<text x="{cx0}" y="334" font-size="34" font-weight="700" letter-spacing="-0.025em" fill="#f5f5f7">{esc(s["c3_h2"])}</text>')
@@ -652,7 +634,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         by0 = 446 + idx * 36
         w(f'<circle cx="{cx0+12}" cy="{by0-4}" r="11" fill="#ffffff" fill-opacity="0.09"/>')
         w(f'<path d="m{cx0+7.5} {by0-4} 3 3 6-6.5" fill="none" stroke="#f5f5f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
-        w(f'<text x="{cx0+32}" y="{by0+1}" font-size="14.5" fill="#e2eaf8">{esc(btxt)}</text>')
+        w(f'<text x="{cx0+32}" y="{by0+1}" font-size="14.5" fill="#e6e6ea">{esc(btxt)}</text>')
     w("</g>")
 
     # --- The phone (x=914 in scene 1, glides 164 to the left in scene 2) ---
@@ -673,7 +655,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<g transform="translate(9 9) scale({296 / SCREEN_W:.5f})">')
     ink, ink2 = paint(C["ink"]), paint(C["ink2"])
 
-    w(f'<rect width="{SCREEN_W}" height="{SCREEN_H}" fill="{C["wall_read"]["stops"][-1][1]}"/>')
+    w(ground(0, 0, SCREEN_W, SCREEN_H))
 
     # ================== THE HOME PAGE (until the tile is tapped) ==================
     k_home = kf.add([
@@ -685,7 +667,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         ("100%", "opacity:1;transform:translateX(0)"),
     ])
     w(f'<g {anim_style(k_home, post=False)}>')
-    w(wall("w-home", 0, 0, SCREEN_W, SCREEN_H))
+    w(ground(0, 0, SCREEN_W, SCREEN_H))
     w(f'<text x="24" y="95" font-size="33" font-weight="700" letter-spacing="-0.01em" {ink}>{esc(s["home"])}</text>')
     w(icon("down", 172 if lang == "zh" else 210, 85, 19, C["ink"], 2.2))
     w(round_button(352, 83, "gear"))
@@ -740,7 +722,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         ("100%", "opacity:0;transform:translateX(396px)"),
     ])
     w(f'<g {anim_style(k_chat)}>')
-    w(wall("w-read", 0, 0, SCREEN_W, SCREEN_H))
+    w(ground(0, 0, SCREEN_W, SCREEN_H))
 
     k_body = kf.span((0.0, 8.15), (24.0, T), fade=0.25)
     w(f'<g {anim_style(k_body, post=False)}>')
@@ -835,7 +817,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<text x="16" y="182" font-size="13" {ink2}>{esc(s["fit"])}</text>')
     w(f'<text x="374" y="182" text-anchor="end" font-size="13" font-weight="500" {paint(C["link"])}>{esc(s["restore"])}</text>')
     w(f'<rect x="0" y="194" width="{SCREEN_W}" height="0.8" {paint(C["hair"])}/>')
-    red, green, grey = paint(C["red"]), paint(C["green"]), 'fill="#8793ad"'
+    red, green, grey = paint(C["red"]), paint(C["green"]), 'fill="#8f8f98"'
     lines = (
         (0, f'<tspan {grey}>• Edited</tspan> internal/handler/routes.go'),
         (1, f'<tspan {red}>  - mux.HandleFunc("/v1/users", fn)</tspan>'),
@@ -846,7 +828,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         (8, esc(s["tty_done"])),
     )
     for row, line in lines:
-        w(f'<text x="16" y="{222 + row * 21}" class="mono" font-size="13" fill="#e6ebf5" xml:space="preserve">{line}</text>')
+        w(f'<text x="16" y="{222 + row * 21}" class="mono" font-size="13" fill="#e6e6ea" xml:space="preserve">{line}</text>')
     prompt_y = 222 + 10 * 21
     w(f'<text x="16" y="{prompt_y}" class="mono" font-size="13" {paint(C["data"])}>❯</text>')
     k_typed = kf.span((9.3, 12.6), fade=0.35)
@@ -926,7 +908,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     cw, ch, cy_b = 374, 514, 134
     ink, ink2 = paint(C["ink"]), paint(C["ink2"])
 
-    def card(i: int, tag: str, head: str, p1: str, p2: str, wall_name: str) -> None:
+    def card(i: int, tag: str, head: str, p1: str, p2: str) -> None:
         """A card of this scene, left open inside the piece of app it holds."""
         x = (52, 453, 854)[i]
         w(f'<g {anim_style(kf.span((12.70 + 0.12 * i, 17.75), fade=0.38, dy=18))}>')
@@ -935,15 +917,15 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         w(f'<text x="{x + 28}" y="{cy_b + 66}" font-size="20.5" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">{esc(head)}</text>')
         w(f'<text x="{x + 28}" y="{cy_b + 91}" font-size="12.8" fill="{MUTED}">{esc(p1)}</text>')
         w(f'<text x="{x + 28}" y="{cy_b + 110}" font-size="12.8" fill="{MUTED}">{esc(p2)}</text>')
-        w(wall(wall_name, x + 14, cy_b + 128, cw - 28, 372, 30))
+        w(ground(x + 14, cy_b + 128, cw - 28, 372, 30))
         # the app's own points again: 390 across the well
         w(f'<g transform="translate({x + 14} {cy_b + 128}) scale({(cw - 28) / SCREEN_W:.5f})">')
 
     # --- Notifications, on a lock screen ---
-    card(0, s["b1_tag"], s["b1_h"], s["b1_p1"], s["b1_p2"], "w-home")
+    card(0, s["b1_tag"], s["b1_h"], s["b1_p1"], s["b1_p2"])
 
     def note(y: float, h: float, where: str, at: str, title: str, line: str = "") -> None:
-        w(f'<rect x="14" y="{y}" width="362" height="{h}" rx="24" fill="#071a44" fill-opacity="0.62" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8"/>')
+        w(f'<rect x="14" y="{y}" width="362" height="{h}" rx="24" fill="{C["dock"]}" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8"/>')
         w(f'<use href="#app-sq" x="28" y="{y + 13}" width="20" height="20"/>')
         w(f'<text x="56" y="{y + 28}" font-size="13" {ink2}>remote-agent · {where}</text>')
         w(f'<text x="361" y="{y + 28}" text-anchor="end" font-size="13" {ink2}>{esc(at)}</text>')
@@ -967,7 +949,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w("</g></g>")
 
     # --- A screenshot out, a report and a recording back ---
-    card(1, s["b2_tag"], s["b2_h"], s["b2_p1"], s["b2_p2"], "w-read")
+    card(1, s["b2_tag"], s["b2_h"], s["b2_p1"], s["b2_p2"])
     # the screenshot: a page whose price runs out of its card
     w('<g transform="translate(246 20)">'
       '<rect width="128" height="96" rx="16" fill="#eef4fd"/>'
@@ -992,7 +974,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w("</g></g>")
 
     # --- Schedules: a result, a run under way, and what comes next ---
-    card(2, s["b3_tag"], s["b3_h"], s["b3_p1"], s["b3_p2"], "w-home")
+    card(2, s["b3_tag"], s["b3_h"], s["b3_p1"], s["b3_p2"])
     w(tile("quiet", 14, 14, 362, 126, "claude", s["b3_new"], (s["b3_t"],), "08:02", (s["b3_b1"], s["b3_b2"]), dot=True, repeat=True))
     w(tile("on", 14, 150, 362, 110, "codex", "gh pr view 482", (s["b3_r2_l"],), s["b3_r2_r"], repeat=True))
     for i, (mark, (at, l1, l2)) in enumerate(zip(("agy", "claude"), s["b3_next"])):
@@ -1018,7 +1000,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     for nx, is_mid, nt, ns in nodes:
         bg_op = "0.08" if is_mid else "0.05"
         bd_op = "0.22" if is_mid else "0.12"
-        w(f'<rect x="{nx}" y="{ny_a}" width="{nw}" height="{nh}" rx="20" fill="{C["link"]}" fill-opacity="{bg_op}" stroke="{C["link"]}" stroke-opacity="{bd_op}"/>')
+        w(f'<rect x="{nx}" y="{ny_a}" width="{nw}" height="{nh}" rx="20" fill="#ffffff" fill-opacity="{bg_op}" stroke="#ffffff" stroke-opacity="{bd_op}"/>')
         tx_n = nx + 20
         if is_mid:
             w(f'<g transform="translate({tx_n} {ny_a+15})">'
@@ -1063,7 +1045,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     for px_p, pw_p, sym, lbl in pills:
         w(f'<rect x="{px_p}" y="438" width="{pw_p}" height="42" rx="21" {paint(C["soft"])} stroke="#ffffff" stroke-opacity="0.12"/>')
         w(f'<use href="{sym}" x="{px_p+20}" y="450" width="17" height="17" fill="#f5f5f7"/>')
-        w(f'<text x="{px_p+46}" y="464" font-size="14.5" font-weight="500" fill="#eaf0fb">{lbl}</text>')
+        w(f'<text x="{px_p+46}" y="464" font-size="14.5" font-weight="500" fill="#f0f0f3">{lbl}</text>')
     w("</g>")
 
     # =========================================================================
@@ -1098,7 +1080,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     text-rendering: geometricPrecision;
   }}
   .mono {{ font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }}
-  .eye {{ font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; fill: #a9b8d4; }}
+  .eye {{ font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; fill: #b4b4bc; }}
   .h2 {{ font-size: 32px; font-weight: 700; letter-spacing: -0.026em; fill: #f5f5f7; }}
   .post {{ opacity: 0; }}
   .an {{
