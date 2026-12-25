@@ -1346,6 +1346,8 @@ button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 .desk .toast { margin: 0 24px 8px; border-radius: 16px; }
 .desk .session > :is(.connbar, .schedule-strip),
 .desk .p-chat :is(.cbar, .dock, .endcard, .toast) { width: min(720px, calc(100% - 48px)); margin-inline: auto; }
+/* Beside the terminal, what spans both panes keeps to their edges. */
+.desk .session:has(> .p-split) > :is(.connbar, .schedule-strip) { width: auto; margin-inline: 24px 8px; }
 .desk :is(.p-chat, .ppage) .chat { padding-inline: max(24px, calc((100% - 720px) / 2)); }
 /* What the dock opens as a page keeps to the same column: the card, or a whole plan and its choices in one row. */
 .desk .dpage > .tc, .desk .pfoot { width: min(720px, calc(100% - 48px)); margin: auto auto 18px; }
