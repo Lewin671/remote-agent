@@ -147,7 +147,7 @@ class V63UiInteractionsTest {
 
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
-                DarkCard {
+                WaitCard {
                     val actions = io.github.lewin671.remoteagent.core.proto.ApprovalActionsView.newBuilder()
                         .setShowDenyForm(denying)
                         .setNeedScrollToView(!denying && scrollNeeded)

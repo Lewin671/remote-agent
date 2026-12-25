@@ -37,21 +37,14 @@ import io.github.lewin671.remoteagent.core.proto.SessionCommandState
 import io.github.lewin671.remoteagent.proto.Agent
 
 /*
- * The dark card (design-system §6 终端卡): what waits for the user, dark in
- * both themes. The same shell carries an approval on the home page, and,
- * once the session is redrawn, every item docked above the composer. The
- * pieces here are that shell, its head, the black command block, its
- * buttons and field, and the one line a submitted card shrinks to;
- * [ApprovalCard] puts them together for the home page.
+ * The card of what waits for the user, docked above the composer or on a page of its own: its shell,
+ * its head, the command block, its buttons and field, and the one line a submitted card shrinks to.
  */
 
-/** Whole lines of a command the home's card shows before 看完整命令. */
+/** Lines of a command from which its block keeps a height of its own beside an open field. */
 const val CARD_LINES = 5
 
-/**
- * What is drawn on the floating card: ordinary tokens. The card is a plain surface, not a dark one; only
- * its dot is orange.
- */
+/** What is drawn on the card: ordinary tokens, for the card is a plain surface; only its dot is orange. */
 object CardInk {
     val text: Color @Composable get() = pal.ink
     val text2: Color @Composable get() = pal.ink2
@@ -84,7 +77,7 @@ internal fun Modifier.cardSurface(shape: Shape): Modifier {
 
 /** The shell: `dock` surface, radius 28 on phones / 22 on wide windows, 14 in from its edge. */
 @Composable
-fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun WaitCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val wide = wideWindow()
     val shape = if (wide) Radii.R22 else Radii.R28
     Column(
@@ -99,7 +92,7 @@ fun DarkCard(modifier: Modifier = Modifier, float: Boolean = false, content: @Co
  * What does not fit beside the kind goes under it, and [trailing] keeps its corner.
  */
 @Composable
-fun DarkCardHead(
+fun WaitCardHead(
     kind: String,
     right: String = "",
     left: String = "",
@@ -327,7 +320,7 @@ fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
-/** A field on the dark card, radius 12, 17 text; the caret is orange. */
+/** A field on the card, radius 12, 17 text; the caret is orange. */
 @Composable
 fun CardField(
     value: String,
@@ -377,7 +370,7 @@ fun CardField(
  * elsewhere. When the answer did not reach the computer, 放弃 and 重试 end the line and the reason is under it, whole.
  */
 @Composable
-fun DarkCardLine(
+fun WaitCardLine(
     kind: String,
     status: String,
     modifier: Modifier = Modifier,
@@ -458,11 +451,11 @@ fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modif
     val status = st?.let { uiText(it.resultText) }.orEmpty()
     val retry: (() -> Unit)? = if (d.failed && st?.canRetry == true) d.retryAction else null
     val abandon: (() -> Unit)? = if (d.failed && st?.canAbandon == true) d.abandonAction else null
-    DarkCardLine(kind, status, modifier, failed = d.failed, agent = agent, retry = retry, abandon = abandon)
+    WaitCardLine(kind, status, modifier, failed = d.failed, agent = agent, retry = retry, abandon = abandon)
 }
 
 /**
- * An approval's buttons on the dark card (home card, dock, and approval page).
+ * An approval's buttons, in the dock and on the approval page.
  */
 @Composable
 fun ApprovalButtons(

@@ -152,7 +152,7 @@ private fun Modifier.overAir(air: androidx.compose.ui.unit.Dp) = layout { measur
 
 @Composable
 private fun DockSkeleton() = DockShell {
-    DarkCard(float = true) { Text(uiText(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText()) }
+    WaitCard(float = true) { Text(uiText(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText()) }
 }
 
 /** Main entry point for Session's docked pending action card (`SessionViewModel.dock`). */
@@ -173,7 +173,7 @@ internal fun SessionDock(
 
     if (externalText.isNotEmpty()) {
         DockShell {
-            DarkCardLine("", externalText, agent = vm.header.agent)
+            WaitCardLine("", externalText, agent = vm.header.agent)
         }
     }
     if (!dock.hasItem) {
@@ -254,8 +254,8 @@ private fun PendingCoreDock(
     AnimatedContent(open, transitionSpec = { dockSwap() }, label = "dock-fold") { isOpen ->
         DockShell {
             if (!isOpen) DockLine(label, rest, agent, toggle)
-            else DarkCard(float = true) {
-                DarkCardHead(label, rest, left, hot = dock.urgent, agent = agent, trailing = {
+            else WaitCard(float = true) {
+                WaitCardHead(label, rest, left, hot = dock.urgent, agent = agent, trailing = {
                     // Before it is measured, the most it scrolls is Int.MAX_VALUE.
                     if (onFull != null && (long || scrollState.maxValue in 1 until Int.MAX_VALUE)) {
                         CardLink(copy(UiMessages.markdownExpand()), onFull)
@@ -555,8 +555,8 @@ fun QuestionPage(sid: String, qid: String) {
             nav.back()
             nav.sessionTerminal(sid)
         }
-        DarkCard(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
-            DarkCardHead(uiText(vm.dock.title), uiText(vm.dock.question.progressText), agent = vm.header.agent)
+        WaitCard(Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+            WaitCardHead(uiText(vm.dock.title), uiText(vm.dock.question.progressText), agent = vm.header.agent)
             key(vm.dock.question.activeIndex) {
                 Column(Modifier.weight(1f, fill = false).verticalScrollFaded()) {
                     QuestionBody(sid, vm, toTerminal, part = 1)

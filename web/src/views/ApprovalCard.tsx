@@ -1,7 +1,6 @@
 import * as i18n from "../i18n";
-// The dark card (design-system §6 终端卡): a command waiting to be allowed,
-// dark in both themes, the same on the home, in a session's dock and on the
-// approval page. All action gating, latch, and mode transitions come from
+// The approval card: what a tool asks to do, the same in a session's dock
+// and on the approval page. All action gating, latch, and mode transitions come from
 // Core's ApprovalActionsView; this shell only measures pixel/line overflow,
 // reports discrete layout facts, and drives smooth scrolling.
 

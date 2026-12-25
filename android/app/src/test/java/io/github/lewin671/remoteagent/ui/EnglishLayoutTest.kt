@@ -59,8 +59,8 @@ class EnglishLayoutTest(private val locale: String, private val width: Int) {
         val details = text(UiMessages.dockMore(2))
         val collapse = text(UiMessages.markdownCollapse())
         val expand = text(UiMessages.markdownExpand())
-        show { DarkCard {
-            DarkCardHead(uiText(kind), details, trailing = {
+        show { WaitCard {
+            WaitCardHead(uiText(kind), details, trailing = {
                 if (kind == kinds[1]) CardLink(expand, {})
                 CardLink(collapse, {}, up = true)
             })

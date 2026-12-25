@@ -1,7 +1,7 @@
 import * as i18n from "../i18n";
 // What a session waits for, docked above the input (design-system §6 停靠区):
-// approvals, questions, plans and terminal popups, each in the dark card's
-// shell. Only the first item is docked, open or folded to one dark line;
+// approvals, questions, plans and terminal popups, each in the same card.
+// Only the first item is docked, open or folded to one line;
 // what has no room opens as a page, and the buttons stay in view.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";

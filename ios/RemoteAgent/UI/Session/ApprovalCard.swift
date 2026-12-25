@@ -1,6 +1,5 @@
-// The decision on an approval, on the dark card (design-system §6 「终端卡」),
-// wherever an approval is drawn: the home page's card, the session's dock
-// and the approval's own page. 不允许 asks for a reason in place; once
+// The decision on an approval, in the session's dock and on the approval's
+// own page. 拒绝 asks for a reason in place; once
 // decided the card shrinks to one status line of Core's `PBCoreSessionCommandState`
 // (unless Core's `actions.showDenyForm` keeps the deny form open during delivery/failure).
 import RACore

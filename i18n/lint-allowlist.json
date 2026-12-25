@@ -140,7 +140,7 @@
     "reason": "CSS class for file attachment layout, never rendered as text; lexical presentation sink false positive."
   },
   {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/DarkCard.kt",
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/WaitCard.kt",
     "literal": "deny:${a.approvalId}",
     "reason": "Internal remember/saveable key for approval denial input; never displayed."
   },
@@ -1455,7 +1455,7 @@
     "reason": "Default BCP-47 locale tag passed to resolveUiMessage; internal identifier, never displayed as UI copy."
   },
   {
-    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/DarkCard.kt",
+    "path": "android/app/src/main/java/io/github/lewin671/remoteagent/ui/WaitCard.kt",
     "literal": "deny:$approvalId",
     "reason": "Internal Drafts state map key for pending approval denial reasons; never displayed as UI copy."
   },

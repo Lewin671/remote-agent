@@ -342,11 +342,11 @@ fun ApprovalPage(sid: String, aid: String) {
                 }
             }
         }
-        DarkCard(Modifier.weight(1f, fill = false).then(card)) {
-            DarkCardHead(uiText(dock.title), uiText(dock.meta), uiText(dock.timeLeftPlain), hot = dock.urgent, agent = vm.header.agent)
+        WaitCard(Modifier.weight(1f, fill = false).then(card)) {
+            WaitCardHead(uiText(dock.title), uiText(dock.meta), uiText(dock.timeLeftPlain), hot = dock.urgent, agent = vm.header.agent)
             if (dock.isSkeleton) {
                 Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardInk.text2, modifier = Modifier.padding(top = 12.dp))
-                return@DarkCard
+                return@WaitCard
             }
             Column(
                 Modifier.weight(1f, fill = false)
