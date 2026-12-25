@@ -1611,6 +1611,11 @@
   },
   {
     "path": "web/src/views/Home.tsx",
+    "literal": "settings/add-device",
+    "reason": "Internal CSS class name, ARIA/HTML attribute, route path, MIME type, or internal Error sentinel; never rendered to users."
+  },
+  {
+    "path": "web/src/views/Home.tsx",
     "literal": "tail",
     "reason": "Non-UI identifier, CSS class, protobuf case, internal invariant, or JSX TypeScript generic false positive."
   },
