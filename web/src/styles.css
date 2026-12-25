@@ -726,6 +726,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .opt.on { background: var(--pri); color: var(--pri-ink); }
 .tc .opt.on small { color: color-mix(in srgb, var(--pri-ink) 66%, transparent); }
 .tc .opt:disabled:not(.on) { opacity: .6; }
+.tc .opt.on:disabled { opacity: 1; }
 /* The choices are one grouped list, a hairline between rows, as lists are everywhere else. */
 .tc .opt:has(+ .opt) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .tc .opt + .opt { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
@@ -737,7 +738,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tc .opt.on:not(:has(.box)) .tag { background: color-mix(in srgb, var(--pri-ink) 16%, transparent); color: color-mix(in srgb, var(--pri-ink) 66%, transparent); }
 .tc .opt .box { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink3); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13.5px; }
 .tc .opt.on .box { background: var(--pri); color: var(--pri-ink); box-shadow: none; }
-.tc .opt > .ck { flex: none; font-size: 18px; }
+.tc .opt > .ck { flex: none; font-size: 18px; color: inherit; }
 .tc .st { margin-top: 4px; padding-inline: 2px; font-size: 13px; color: var(--ink2); display: flex; align-items: center; gap: 8px; }
 .tc .st .lk { margin: 0 0 0 auto; display: inline-flex; align-items: center; min-height: 44px; }
 .tc .ai { margin: 12px 0 0; }
@@ -863,7 +864,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* The reader's one line at its top: ink2, with a link 重试 at most. */
 .terminal-history .thstat { color: var(--ink2); font: 13px/1.4 var(--sans); white-space: pre-wrap; position: sticky; left: 0; padding-bottom: 12px; }
 .terminal-history .thstat button { color: var(--link); font-weight: var(--w6); padding: 0 4px; }
-.terminal-history .thstat button:disabled { color: var(--ink3); }
+.terminal-history .thstat button:disabled { color: var(--ink3); opacity: 1; }
 /* The one-line status while the first capture is on its way. */
 .thint { position: absolute; left: 12px; right: 12px; top: 6px; z-index: 2; background: var(--term); color: var(--ink2); font-size: 13px; line-height: 1.4; pointer-events: none; }
 .thint button { pointer-events: auto; color: var(--link); font-weight: var(--w6); padding: 8px; }
@@ -1057,7 +1058,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .ban-ic.is-wt { background: var(--wait); color: #fff; }
 .banner > span:not(.ban-ic) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .banner button { margin-left: auto; color: var(--link); font-weight: var(--w6); font-size: 14.5px; white-space: nowrap; min-height: 28px; padding: 0 2px; flex: none; }
-.banner button:disabled { color: var(--ink2); }
+.banner button:disabled { color: var(--ink2); opacity: 1; }
 .banner.err { color: var(--red); }
 .skel { height: 12px; border-radius: 6px; background: var(--soft); margin: 7px 0; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5; } }
@@ -1176,6 +1177,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .sw.off::after { right: auto; left: 2px; }
 /* One that cannot be switched is faint by itself: the words beside it say why. */
 .sw:disabled:not([aria-busy]) { opacity: .4; }
+.sw[aria-busy]:disabled { opacity: 1; }
 .sw-wait { flex: none; margin-left: auto; font-size: 15px; color: var(--ink2); }
 .sw-wait + .sw { margin-left: 0; }
 /* What the group above needs said: 8 under its card, 20 over the next one, several of them 6 apart. */
@@ -2115,12 +2117,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk ::selection { background: color-mix(in srgb, var(--link) 28%, transparent); }
 .desk button, .desk summary, .desk [role="button"], .desk a, .desk select, .desk label[for], .desk .row.backup-check { cursor: pointer; }
 .desk :is(input:not([type="checkbox"], [type="radio"], [type="button"]), textarea), .desk .wbox, .desk .find, .desk .cbar { cursor: text; }
-.desk :is(button, [role="button"], select, input, textarea):disabled { cursor: default; opacity: .4; }
+.desk :is(button, [role="button"], select, input, textarea):disabled { cursor: default; }
+/* Faint, unless it has a look of its own for this: a picked answer, a busy switch, a run without a session. */
+:where(.desk) :where(button, [role="button"], select, input, textarea):disabled { opacity: .4; }
 .desk .tile-pop-mi:disabled { opacity: 1; }
-.desk .mini:disabled { opacity: .4; }
 /* A menu item grays its own words and keeps the reason under it readable. */
 .desk .list .mi:disabled { opacity: 1; }
-.desk :is(.tok, .link, .seg button, .cm-plus.off, .snd.stop):disabled { opacity: .4; }
 /* Scrollbars: thin, drawn over the content, and only plain under the pointer. */
 .desk * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .desk *:hover { scrollbar-color: var(--ink3) transparent; }

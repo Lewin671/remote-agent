@@ -325,3 +325,8 @@ it("defines every CSS custom property referenced without a fallback", () => {
   }
   expect([...missing].sort()).toEqual([]);
 });
+
+it("keeps a picked answer readable while it is sent on a wide window", () => {
+  document.body.innerHTML = `<div class="desk"><div class="tc"><button class="opt" disabled></button><button class="opt on" disabled></button><button class="btn" disabled></button></div></div>`;
+  expect([...document.querySelectorAll("button")].map((b) => getComputedStyle(b).opacity)).toEqual([".6", "1", ".4"]);
+});
