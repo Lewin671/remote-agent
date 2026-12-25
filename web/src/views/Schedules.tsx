@@ -292,7 +292,7 @@ export function ScheduleItemRow({ item, last = false, selected = false, actions 
       : item.group === ScheduleDisplayGroup.RUNNING
         ? " is-on"
         : "";
-  const rowCls = ["sess", "schedule-line", look?.cls ?? "", item.disconnected ? "is-disc" : "", item.paused ? "paused" : "", isSelected ? "sel" : "", last ? "last" : ""].filter(Boolean).join(" ");
+  const rowCls = ["sess", "schedule-line", look?.cls ?? "", item.disconnected ? "is-disc" : "", item.paused ? "paused" : "", isSelected ? "sel" : "", menuOpen && hasMenu ? "menu-open" : "", last ? "last" : ""].filter(Boolean).join(" ");
   return (
     <div className={isSelected ? "schedule-row-wrap schedule-selected" : "schedule-row-wrap"} ref={wrap}>
       <button className={rowCls}
@@ -518,7 +518,7 @@ function SchedulePlainEndedRow({ row, selected = false, actions }: {
   const [menuOpen, setMenuOpen] = useState(false);
   const isSelected = row.selected || selected;
   const time = str(row.timeText);
-  const cls = isSelected ? "old sched-ended-row sel" : "old sched-ended-row";
+  const cls = "old sched-ended-row" + (isSelected ? " sel" : "") + (menuOpen ? " menu-open" : "");
   return (
     <div className="schedule-row-wrap" ref={wrap}>
       <button

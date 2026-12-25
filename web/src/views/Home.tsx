@@ -105,12 +105,14 @@ export function SessionRow({
   row,
   onSelect,
   onOpenMenu,
+  menuOpen,
   last,
   fresh,
 }: {
   row: SessionRowView;
   onSelect: () => void;
   onOpenMenu?: (sessionId: string, el: HTMLElement) => void;
+  menuOpen?: boolean;
   last?: boolean;
   fresh?: boolean;
 }) {
@@ -126,6 +128,7 @@ export function SessionRow({
     (isRunning ? " is-on" : isWaiting ? " is-wt" : isDisconnected ? " is-disc" : "") +
     (last ? " last" : "") +
     (row.selected ? " sel" : "") +
+    (menuOpen ? " menu-open" : "") +
     (fresh ? " fresh" : "");
   const icCls = "sr-ic" + (isRunning ? " is-on" : isWaiting ? " is-wt" : isDisconnected ? " is-disc" : "");
   const timeVal = renderText(row.time);
@@ -160,14 +163,16 @@ function AttentionSidebarRow({
   selected,
   onSelect,
   onOpenMenu,
+  menuOpen,
 }: {
   row: AttentionRowView;
   selected: boolean;
   onSelect: () => void;
   onOpenMenu?: (sessionId: string, el: HTMLElement) => void;
+  menuOpen?: boolean;
 }) {
   const waitingTone = !row.disconnected;
-  const cls = "sess" + (waitingTone ? " is-wt" : " is-disc") + (selected ? " sel" : "");
+  const cls = "sess" + (waitingTone ? " is-wt" : " is-disc") + (selected ? " sel" : "") + (menuOpen ? " menu-open" : "");
   const icCls = "sr-ic" + (waitingTone ? " is-wt" : " is-disc");
   const timeVal = renderText(row.time);
   const second = renderText(row.secondLine) || renderText(row.summary);
@@ -896,6 +901,7 @@ export function SidebarView(p: {
                   selected={selected ? selected === row.sessionId : row.selected}
                   onSelect={() => { p.onSelectSession(row.sessionId); }}
                   onOpenMenu={openRowMenu}
+                  menuOpen={resolvedRowMenu?.sessionId === row.sessionId}
                 />
               ))}
             </>
@@ -911,6 +917,7 @@ export function SidebarView(p: {
                   fresh={fresh(row.sessionId)}
                   onSelect={() => { p.onSelectSession(row.sessionId); }}
                   onOpenMenu={openRowMenu}
+                  menuOpen={resolvedRowMenu?.sessionId === row.sessionId}
                 />
               ))}
             </>

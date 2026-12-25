@@ -393,7 +393,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .amark { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -.14em; margin-right: .4em; }
 .sess .mc > .amark { font-size: 1.15em; margin-right: .4em; vertical-align: -.17em; }
 .sess .mc { font-size: 13px; color: var(--ink2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sess.sel { background: var(--sel); }
+/* The row a menu is open for stays marked: the menu covers the pointer that opened it. */
+.sess:is(.sel, .menu-open) { background: var(--sel); }
 @media (hover: hover) { .sess:hover:not(.sel), .old:hover:not(.sel) { background: var(--sel); } }
 /* An ended session: plain text directly on the wall (left edge 24px, no card, no divider). */
 .old { display: flex; align-items: center; width: 100%; min-height: 45px; padding: 0 24px; border-radius: 10px; text-align: left; }
@@ -401,7 +402,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .old .sm { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border-bottom: 0; }
 .old .sm > span:first-child { flex: 1; min-width: 0; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .old .sm > span:last-child { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; margin-left: auto; }
-.old.sel { background: var(--sel); }
+.old:is(.sel, .menu-open) { background: var(--sel); }
 /* The end of a list: 还有 N 个 in link, or a count in ink2. */
 .more-row { display: flex; align-items: center; gap: 2px; width: 100%; min-height: 44px; padding: 13px 24px; font-size: 15px; color: var(--link); text-align: left; }
 .tail { display: block; width: 100%; text-align: left; padding: 13px 24px; font-size: 14.5px; color: var(--ink2); }
