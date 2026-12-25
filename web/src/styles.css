@@ -1546,6 +1546,7 @@ input.field { margin: 0; }
 
 .pair-wait-actions { padding: 24px 16px 16px; }
 .pair-wait-actions .btn { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.pair-wait-actions .gf { margin-top: 10px; }
 
 
 /* Quota value rows and wide 640px settings column. */
