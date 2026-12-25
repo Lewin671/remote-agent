@@ -12,6 +12,8 @@ import (
 
 var weekdayCodes = [7]string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
+var monthCodes = [12]string{"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}
+
 func reasonArg(name string, txt *corev1.Text, raw string) *corev1.TextArg {
 	if !text.IsEmpty(txt) {
 		return text.ArgText(name, txt)

@@ -225,7 +225,7 @@ func TestScheduleTilesOrderSpanPurePreviewAndSubtitles(t *testing.T) {
 	if g0 := vm.EndedGroups[0]; flatText(g0.Label) != "time.today" || len(g0.Items) != 1 || flatText(g0.Items[0].TimeText) != "TIME" {
 		t.Fatalf("ended_groups[0] = %+v (label=%q)", g0, flatText(g0.Label))
 	}
-	if g1 := vm.EndedGroups[1]; flatText(g1.Label) != "time.month_group" || len(g1.Items) != 1 || flatText(g1.Items[0].TimeText) != "MONTH_DAY" {
+	if g1 := vm.EndedGroups[1]; flatText(g1.Label) != "time.month_group|oct" || len(g1.Items) != 1 || flatText(g1.Items[0].TimeText) != "MONTH_DAY" {
 		t.Fatalf("ended_groups[1] = %+v (label=%q)", g1, flatText(g1.Label))
 	}
 

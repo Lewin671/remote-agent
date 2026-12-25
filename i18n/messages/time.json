@@ -204,13 +204,47 @@
   },
   {
     "key": "time.month_group",
-    "zh-CN": "{month} 月",
-    "en": "Month {month}",
-    "notes": "结束会话列表当前年份月份分组标题；month 为月份数字 空间：短标签/列表行保持紧凑，正文可多行。 变量：month，来自当前界面数据；示例只供翻译。",
+    "zh-CN": {
+      "select": "month",
+      "forms": {
+        "jan": "1 月",
+        "feb": "2 月",
+        "mar": "3 月",
+        "apr": "4 月",
+        "may": "5 月",
+        "jun": "6 月",
+        "jul": "7 月",
+        "aug": "8 月",
+        "sep": "9 月",
+        "oct": "10 月",
+        "nov": "11 月",
+        "dec": "12 月",
+        "other": "1 月"
+      }
+    },
+    "en": {
+      "select": "month",
+      "forms": {
+        "jan": "January",
+        "feb": "February",
+        "mar": "March",
+        "apr": "April",
+        "may": "May",
+        "jun": "June",
+        "jul": "July",
+        "aug": "August",
+        "sep": "September",
+        "oct": "October",
+        "nov": "November",
+        "dec": "December",
+        "other": "January"
+      }
+    },
+    "notes": "结束会话与定时列表当前年份的月份分组标题；month 为月份代码 jan…dec，英文写月份全名 空间：短标签/列表行保持紧凑，正文可多行。 变量：month，来自当前界面数据；示例只供翻译。",
     "params": {
       "month": {
-        "type": "integer",
-        "example": 11
+        "type": "string",
+        "example": "nov"
       }
     },
     "platforms": [
@@ -286,17 +320,51 @@
   },
   {
     "key": "time.year_month_group",
-    "zh-CN": "{year} 年 {month} 月",
-    "en": "{year}/{month}",
-    "notes": "结束会话列表跨年份分组标题；year/month 为本地年月 空间：短标签/列表行保持紧凑，正文可多行。 变量：year, month，来自当前界面数据；示例只供翻译。",
+    "zh-CN": {
+      "select": "month",
+      "forms": {
+        "jan": "{year} 年 1 月",
+        "feb": "{year} 年 2 月",
+        "mar": "{year} 年 3 月",
+        "apr": "{year} 年 4 月",
+        "may": "{year} 年 5 月",
+        "jun": "{year} 年 6 月",
+        "jul": "{year} 年 7 月",
+        "aug": "{year} 年 8 月",
+        "sep": "{year} 年 9 月",
+        "oct": "{year} 年 10 月",
+        "nov": "{year} 年 11 月",
+        "dec": "{year} 年 12 月",
+        "other": "{year} 年 1 月"
+      }
+    },
+    "en": {
+      "select": "month",
+      "forms": {
+        "jan": "January {year}",
+        "feb": "February {year}",
+        "mar": "March {year}",
+        "apr": "April {year}",
+        "may": "May {year}",
+        "jun": "June {year}",
+        "jul": "July {year}",
+        "aug": "August {year}",
+        "sep": "September {year}",
+        "oct": "October {year}",
+        "nov": "November {year}",
+        "dec": "December {year}",
+        "other": "January {year}"
+      }
+    },
+    "notes": "结束会话与定时列表跨年份的月份分组标题；year 为本地年份，month 为月份代码 jan…dec，英文写月份全名 空间：短标签/列表行保持紧凑，正文可多行。 变量：year, month，来自当前界面数据；示例只供翻译。",
     "params": {
       "year": {
         "type": "integer",
         "example": 2025
       },
       "month": {
-        "type": "integer",
-        "example": 11
+        "type": "string",
+        "example": "nov"
       }
     },
     "platforms": [

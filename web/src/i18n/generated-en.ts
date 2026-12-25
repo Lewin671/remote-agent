@@ -2116,7 +2116,24 @@ export const messages = {
     "plural": "count"
   },
   "time.month_day": "{month}/{day}",
-  "time.month_group": "Month {month}",
+  "time.month_group": {
+    "forms": {
+      "apr": "April",
+      "aug": "August",
+      "dec": "December",
+      "feb": "February",
+      "jan": "January",
+      "jul": "July",
+      "jun": "June",
+      "mar": "March",
+      "may": "May",
+      "nov": "November",
+      "oct": "October",
+      "other": "January",
+      "sep": "September"
+    },
+    "select": "month"
+  },
   "time.today": "Today",
   "time.tomorrow": "Tomorrow",
   "time.used_time": "Used {time}",
@@ -2133,7 +2150,24 @@ export const messages = {
     },
     "select": "day"
   },
-  "time.year_month_group": "{year}/{month}",
+  "time.year_month_group": {
+    "forms": {
+      "apr": "April {year}",
+      "aug": "August {year}",
+      "dec": "December {year}",
+      "feb": "February {year}",
+      "jan": "January {year}",
+      "jul": "July {year}",
+      "jun": "June {year}",
+      "mar": "March {year}",
+      "may": "May {year}",
+      "nov": "November {year}",
+      "oct": "October {year}",
+      "other": "January {year}",
+      "sep": "September {year}"
+    },
+    "select": "month"
+  },
   "time.yesterday": "Yesterday",
   "tools.android_edit": "Edit",
   "tools.background": "Running in background",

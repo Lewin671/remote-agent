@@ -628,9 +628,10 @@ func endedGroupLabel(g *lists.EndedGroup, cal lists.Calendar) *corev1.Text {
 		}
 		return text.Msg(text.KeyTimeWeekday, text.Str("day", weekdayCodes[idx]))
 	default:
+		month := text.Str("month", monthCodes[min(max(int(g.Month), 1), len(monthCodes))-1])
 		if g.Year != 0 && (cal.NowYear == 0 || g.Year != cal.NowYear) {
-			return text.Msg(text.KeyTimeYearMonthGroup, text.Int("year", int64(g.Year)), text.Int("month", int64(g.Month)))
+			return text.Msg(text.KeyTimeYearMonthGroup, text.Int("year", int64(g.Year)), month)
 		}
-		return text.Msg(text.KeyTimeMonthGroup, text.Int("month", int64(g.Month)))
+		return text.Msg(text.KeyTimeMonthGroup, month)
 	}
 }

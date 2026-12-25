@@ -1996,7 +1996,19 @@
         <item quantity="other">"%1$d minutes ago"</item>
     </plurals>
     <string name="time_month_day">"%2$d/%1$d"</string>
-    <string name="time_month_group">"Month %1$d"</string>
+    <string name="time_month_group_apr">"April"</string>
+    <string name="time_month_group_aug">"August"</string>
+    <string name="time_month_group_dec">"December"</string>
+    <string name="time_month_group_feb">"February"</string>
+    <string name="time_month_group_jan">"January"</string>
+    <string name="time_month_group_jul">"July"</string>
+    <string name="time_month_group_jun">"June"</string>
+    <string name="time_month_group_mar">"March"</string>
+    <string name="time_month_group_may">"May"</string>
+    <string name="time_month_group_nov">"November"</string>
+    <string name="time_month_group_oct">"October"</string>
+    <string name="time_month_group_other">"January"</string>
+    <string name="time_month_group_sep">"September"</string>
     <string name="time_today" formatted="false">"Today"</string>
     <string name="time_tomorrow" formatted="false">"Tomorrow"</string>
     <string name="time_used_time">"Used %1$s"</string>
@@ -2008,7 +2020,19 @@
     <string name="time_weekday_thu">"Thu"</string>
     <string name="time_weekday_tue">"Tue"</string>
     <string name="time_weekday_wed">"Wed"</string>
-    <string name="time_year_month_group">"%2$d/%1$d"</string>
+    <string name="time_year_month_group_apr">"April %2$d"</string>
+    <string name="time_year_month_group_aug">"August %2$d"</string>
+    <string name="time_year_month_group_dec">"December %2$d"</string>
+    <string name="time_year_month_group_feb">"February %2$d"</string>
+    <string name="time_year_month_group_jan">"January %2$d"</string>
+    <string name="time_year_month_group_jul">"July %2$d"</string>
+    <string name="time_year_month_group_jun">"June %2$d"</string>
+    <string name="time_year_month_group_mar">"March %2$d"</string>
+    <string name="time_year_month_group_may">"May %2$d"</string>
+    <string name="time_year_month_group_nov">"November %2$d"</string>
+    <string name="time_year_month_group_oct">"October %2$d"</string>
+    <string name="time_year_month_group_other">"January %2$d"</string>
+    <string name="time_year_month_group_sep">"September %2$d"</string>
     <string name="time_yesterday" formatted="false">"Yesterday"</string>
     <string name="tools_android_collapsed" formatted="false">"Collapsed"</string>
     <string name="tools_android_edit" formatted="false">"Edit"</string>

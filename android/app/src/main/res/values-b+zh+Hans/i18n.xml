@@ -1905,7 +1905,19 @@
         <item quantity="other">"%1$d 分钟前"</item>
     </plurals>
     <string name="time_month_day">"%2$d月%1$d日"</string>
-    <string name="time_month_group">"%1$d 月"</string>
+    <string name="time_month_group_apr">"4 月"</string>
+    <string name="time_month_group_aug">"8 月"</string>
+    <string name="time_month_group_dec">"12 月"</string>
+    <string name="time_month_group_feb">"2 月"</string>
+    <string name="time_month_group_jan">"1 月"</string>
+    <string name="time_month_group_jul">"7 月"</string>
+    <string name="time_month_group_jun">"6 月"</string>
+    <string name="time_month_group_mar">"3 月"</string>
+    <string name="time_month_group_may">"5 月"</string>
+    <string name="time_month_group_nov">"11 月"</string>
+    <string name="time_month_group_oct">"10 月"</string>
+    <string name="time_month_group_other">"1 月"</string>
+    <string name="time_month_group_sep">"9 月"</string>
     <string name="time_today" formatted="false">"今天"</string>
     <string name="time_tomorrow" formatted="false">"明天"</string>
     <string name="time_used_time">"%1$s用过"</string>
@@ -1917,7 +1929,19 @@
     <string name="time_weekday_thu">"周四"</string>
     <string name="time_weekday_tue">"周二"</string>
     <string name="time_weekday_wed">"周三"</string>
-    <string name="time_year_month_group">"%2$d 年 %1$d 月"</string>
+    <string name="time_year_month_group_apr">"%2$d 年 4 月"</string>
+    <string name="time_year_month_group_aug">"%2$d 年 8 月"</string>
+    <string name="time_year_month_group_dec">"%2$d 年 12 月"</string>
+    <string name="time_year_month_group_feb">"%2$d 年 2 月"</string>
+    <string name="time_year_month_group_jan">"%2$d 年 1 月"</string>
+    <string name="time_year_month_group_jul">"%2$d 年 7 月"</string>
+    <string name="time_year_month_group_jun">"%2$d 年 6 月"</string>
+    <string name="time_year_month_group_mar">"%2$d 年 3 月"</string>
+    <string name="time_year_month_group_may">"%2$d 年 5 月"</string>
+    <string name="time_year_month_group_nov">"%2$d 年 11 月"</string>
+    <string name="time_year_month_group_oct">"%2$d 年 10 月"</string>
+    <string name="time_year_month_group_other">"%2$d 年 1 月"</string>
+    <string name="time_year_month_group_sep">"%2$d 年 9 月"</string>
     <string name="time_yesterday" formatted="false">"昨天"</string>
     <string name="tools_android_collapsed" formatted="false">"已收起"</string>
     <string name="tools_android_edit" formatted="false">"编辑"</string>

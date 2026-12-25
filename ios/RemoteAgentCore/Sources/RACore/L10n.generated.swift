@@ -1781,12 +1781,12 @@ public enum L10n {
     public static func timeJustNow(locale: String = MessageLocale.current) -> String { f("time_just_now", locale) }
     public static func timeMinutesAgo(count: Int, locale: String = MessageLocale.current) -> String { f("time_minutes_ago", locale, [Int64(count)]) }
     public static func timeMonthDay(day: Int, month: Int, locale: String = MessageLocale.current) -> String { f("time_month_day", locale, [Int64(day), Int64(month)]) }
-    public static func timeMonthGroup(month: Int, locale: String = MessageLocale.current) -> String { f("time_month_group", locale, [Int64(month)]) }
+    public static func timeMonthGroup(month: String, locale: String = MessageLocale.current) -> String { f(selectKey("time_month_group", month, ["apr", "aug", "dec", "feb", "jan", "jul", "jun", "mar", "may", "nov", "oct", "sep"]), locale, [month]) }
     public static func timeToday(locale: String = MessageLocale.current) -> String { f("time_today", locale) }
     public static func timeTomorrow(locale: String = MessageLocale.current) -> String { f("time_tomorrow", locale) }
     public static func timeUsedTime(time: String, locale: String = MessageLocale.current) -> String { f("time_used_time", locale, [time]) }
     public static func timeWeekday(day: String, locale: String = MessageLocale.current) -> String { f(selectKey("time_weekday", day, ["fri", "mon", "sat", "sun", "thu", "tue", "wed"]), locale, [day]) }
-    public static func timeYearMonthGroup(month: Int, year: Int, locale: String = MessageLocale.current) -> String { f("time_year_month_group", locale, [Int64(month), Int64(year)]) }
+    public static func timeYearMonthGroup(month: String, year: Int, locale: String = MessageLocale.current) -> String { f(selectKey("time_year_month_group", month, ["apr", "aug", "dec", "feb", "jan", "jul", "jun", "mar", "may", "nov", "oct", "sep"]), locale, [month, Int64(year)]) }
     public static func timeYesterday(locale: String = MessageLocale.current) -> String { f("time_yesterday", locale) }
     public static func toolsBackground(locale: String = MessageLocale.current) -> String { f("tools_background", locale) }
     public static func toolsBackgroundAgent(locale: String = MessageLocale.current) -> String { f("tools_background_agent", locale) }
@@ -3830,12 +3830,12 @@ public enum L10nMessage {
     public static func timeJustNow() -> LocalizedMessage { .init(key: "time_just_now") }
     public static func timeMinutesAgo(count: Int) -> LocalizedMessage { .init(key: "time_minutes_ago", arguments: [.integer(Int64(count))]) }
     public static func timeMonthDay(day: Int, month: Int) -> LocalizedMessage { .init(key: "time_month_day", arguments: [.integer(Int64(day)), .integer(Int64(month))]) }
-    public static func timeMonthGroup(month: Int) -> LocalizedMessage { .init(key: "time_month_group", arguments: [.integer(Int64(month))]) }
+    public static func timeMonthGroup(month: String) -> LocalizedMessage { .init(key: L10n.selectKey("time_month_group", month, ["apr", "aug", "dec", "feb", "jan", "jul", "jun", "mar", "may", "nov", "oct", "sep"]), arguments: [.string(month)]) }
     public static func timeToday() -> LocalizedMessage { .init(key: "time_today") }
     public static func timeTomorrow() -> LocalizedMessage { .init(key: "time_tomorrow") }
     public static func timeUsedTime(time: String) -> LocalizedMessage { .init(key: "time_used_time", arguments: [.string(time)]) }
     public static func timeWeekday(day: String) -> LocalizedMessage { .init(key: L10n.selectKey("time_weekday", day, ["fri", "mon", "sat", "sun", "thu", "tue", "wed"]), arguments: [.string(day)]) }
-    public static func timeYearMonthGroup(month: Int, year: Int) -> LocalizedMessage { .init(key: "time_year_month_group", arguments: [.integer(Int64(month)), .integer(Int64(year))]) }
+    public static func timeYearMonthGroup(month: String, year: Int) -> LocalizedMessage { .init(key: L10n.selectKey("time_year_month_group", month, ["apr", "aug", "dec", "feb", "jan", "jul", "jun", "mar", "may", "nov", "oct", "sep"]), arguments: [.string(month), .integer(Int64(year))]) }
     public static func timeYesterday() -> LocalizedMessage { .init(key: "time_yesterday") }
     public static func toolsBackground() -> LocalizedMessage { .init(key: "tools_background") }
     public static func toolsBackgroundAgent() -> LocalizedMessage { .init(key: "tools_background_agent") }
@@ -5155,10 +5155,10 @@ time.duration_seconds=i:count
 time.hours_ago=i:count
 time.minutes_ago=i:count
 time.month_day=i:day,i:month
-time.month_group=i:month
+time.month_group=s:month|month:apr,aug,dec,feb,jan,jul,jun,mar,may,nov,oct,sep
 time.used_time=s:time
 time.weekday=s:day|day:fri,mon,sat,sun,thu,tue,wed
-time.year_month_group=i:month,i:year
+time.year_month_group=s:month,i:year|month:apr,aug,dec,feb,jan,jul,jun,mar,may,nov,oct,sep
 tools.completed_calls=i:count
 tools.completed_commands=i:count
 tools.completed_files=i:count

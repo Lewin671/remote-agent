@@ -1613,12 +1613,12 @@ export interface MessageArgs {
   "time.just_now": { [name: string]: never };
   "time.minutes_ago": { count: number };
   "time.month_day": { day: number; month: number };
-  "time.month_group": { month: number };
+  "time.month_group": { month: string };
   "time.today": { [name: string]: never };
   "time.tomorrow": { [name: string]: never };
   "time.used_time": { time: string };
   "time.weekday": { day: string };
-  "time.year_month_group": { month: number; year: number };
+  "time.year_month_group": { month: string; year: number };
   "time.yesterday": { [name: string]: never };
   "tools.android_edit": { [name: string]: never };
   "tools.background": { [name: string]: never };
@@ -3951,7 +3951,24 @@ export const defaultMessages = {
     "plural": "count"
   },
   "time.month_day": "{month}月{day}日",
-  "time.month_group": "{month} 月",
+  "time.month_group": {
+    "forms": {
+      "apr": "4 月",
+      "aug": "8 月",
+      "dec": "12 月",
+      "feb": "2 月",
+      "jan": "1 月",
+      "jul": "7 月",
+      "jun": "6 月",
+      "mar": "3 月",
+      "may": "5 月",
+      "nov": "11 月",
+      "oct": "10 月",
+      "other": "1 月",
+      "sep": "9 月"
+    },
+    "select": "month"
+  },
   "time.today": "今天",
   "time.tomorrow": "明天",
   "time.used_time": "{time}用过",
@@ -3968,7 +3985,24 @@ export const defaultMessages = {
     },
     "select": "day"
   },
-  "time.year_month_group": "{year} 年 {month} 月",
+  "time.year_month_group": {
+    "forms": {
+      "apr": "{year} 年 4 月",
+      "aug": "{year} 年 8 月",
+      "dec": "{year} 年 12 月",
+      "feb": "{year} 年 2 月",
+      "jan": "{year} 年 1 月",
+      "jul": "{year} 年 7 月",
+      "jun": "{year} 年 6 月",
+      "mar": "{year} 年 3 月",
+      "may": "{year} 年 5 月",
+      "nov": "{year} 年 11 月",
+      "oct": "{year} 年 10 月",
+      "other": "{year} 年 1 月",
+      "sep": "{year} 年 9 月"
+    },
+    "select": "month"
+  },
   "time.yesterday": "昨天",
   "tools.android_edit": "编辑",
   "tools.background": "后台运行",
