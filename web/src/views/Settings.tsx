@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as l10n from "../i18n";
 import { t } from "../i18n";
 import { AgentMark } from "../agent-mark";
@@ -134,15 +134,16 @@ function ClientIcon({ kind }: { kind: ClientIconKind }) {
   return <Icon />;
 }
 
+// Before the first paint: until the core knows them, the page would show its defaults for a frame.
 function SyncClientEffects({ remote }: { remote: Remote }) {
   const host = useCoreHost(remote);
   const update = useUpdate();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     host.syncBrowserPrefs();
   }, [host]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const ver = versionText(import.meta.env.VITE_PRODUCT_VERSION, import.meta.env.VITE_BUILD_COMMIT);
     host.reportClientUpdateState({
       currentVersion: ver,
