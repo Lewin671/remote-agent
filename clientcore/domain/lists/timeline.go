@@ -121,7 +121,6 @@ type HomeTailKind uint8
 const (
 	TailNone HomeTailKind = iota
 	TailEarlierOffline
-	TailEarlierListFailed
 	TailEarlierFailed
 	TailLoadingEarlier
 	TailFilterNoMatches
@@ -898,22 +897,13 @@ func computeHomeHeadline(
 
 // EarlierTailInfo computes the pagination footer state when more sessions may live on the server.
 func EarlierTailInfo(w *World) *HomeTailInfo {
-	sessErr := ""
-	if w != nil {
-		sessErr = w.SessionListError
+	switch {
+	case w == nil || w.Connection != ConnConnected:
+		return &HomeTailInfo{Kind: TailEarlierOffline}
+	case w.SessionListError != "":
+		return &HomeTailInfo{Kind: TailEarlierFailed, RawError: w.SessionListError, Retry: true}
 	}
-	online := w != nil && w.Connection == ConnConnected
-	retry := online && sessErr != ""
-	if !online {
-		return &HomeTailInfo{Kind: TailEarlierOffline, Retry: retry}
-	}
-	if sessErr != "" && !w.SessionsListed {
-		return &HomeTailInfo{Kind: TailEarlierListFailed, RawError: sessErr, Retry: retry}
-	}
-	if sessErr != "" {
-		return &HomeTailInfo{Kind: TailEarlierFailed, RawError: sessErr, Retry: retry}
-	}
-	return &HomeTailInfo{Kind: TailLoadingEarlier, Retry: retry}
+	return &HomeTailInfo{Kind: TailLoadingEarlier}
 }
 
 // BuildProjectsAndHome computes both ProjectsViewResult and HomeData in a single pass over w.
@@ -1091,37 +1081,33 @@ func buildHomeWithAgg(
 	more := heldMore || (!filtering && moreSess && int32(len(tl.ended)) < tl.endedTotal)
 
 	var tailInfo *HomeTailInfo
-	if filtering {
-		if !wantAll {
-			if tl.size == 0 {
-				tailInfo = &HomeTailInfo{Kind: TailFilterNoMatches, Query: trimmedQuery}
-			} else {
-				tailInfo = &HomeTailInfo{Kind: TailFilterMatches, Count: tl.size, Query: trimmedQuery}
-			}
-		}
-	} else if tl.endedTotal > EndedPage {
-		if more {
-			tailInfo = &HomeTailInfo{Kind: TailTotalLoadEarlier, Count: tl.endedTotal}
-		} else {
-			tailInfo = &HomeTailInfo{Kind: TailTotal, Count: tl.endedTotal}
-		}
+	switch {
+	case filtering && tl.size == 0:
+		tailInfo = &HomeTailInfo{Kind: TailFilterNoMatches, Query: trimmedQuery}
+	case filtering:
+		tailInfo = &HomeTailInfo{Kind: TailFilterMatches, Count: tl.size, Query: trimmedQuery}
+	case tl.endedTotal > EndedPage && more:
+		tailInfo = &HomeTailInfo{Kind: TailTotalLoadEarlier, Count: tl.endedTotal}
+	case tl.endedTotal > EndedPage:
+		tailInfo = &HomeTailInfo{Kind: TailTotal, Count: tl.endedTotal}
 	}
 
-	listFailed := !w.SessionsListed && w.SessionListError != ""
-	if (len(items) > 0 || listFailed || filtering) && (tailInfo != nil || more || wantAll || wantPage || listFailed) {
-		if listFailed || ((wantAll || wantPage) && (tailInfo == nil || w.SessionListError != "")) {
-			items = append(items, &HomeRowData{
-				RowID: "tail",
-				Kind:  HomeRowTail,
-				Tail:  EarlierTailInfo(w),
-			})
-		} else {
-			items = append(items, &HomeRowData{
-				RowID: "tail",
-				Kind:  HomeRowTail,
-				Tail:  tailInfo,
-			})
+	switch {
+	case w.Connection == ConnConnected && !w.SessionsListed && w.SessionListError != "" && (filtering || len(tl.ended) < EndedPage):
+		// What was not read since the start is said above the list, with the way to read it. A filter still tells what
+		// it finds in the list kept from last time.
+		if !filtering {
+			tailInfo = nil
 		}
+	case wantAll || wantPage && (tailInfo == nil || w.SessionListError != ""):
+		tailInfo = EarlierTailInfo(w)
+	}
+	if tailInfo != nil && (len(items) > 0 || filtering) {
+		items = append(items, &HomeRowData{
+			RowID: "tail",
+			Kind:  HomeRowTail,
+			Tail:  tailInfo,
+		})
 	}
 
 	waitingTotal := knownWaitingTotal

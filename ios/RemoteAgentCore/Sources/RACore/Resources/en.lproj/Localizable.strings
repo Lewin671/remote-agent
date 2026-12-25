@@ -324,7 +324,6 @@
 "home_lease_ended" = "Remote control has ended and your computers stopped updating. Open the managing client (%1$@) once to resume.";
 "home_lease_ending" = "Remote control ends %2$@. Open the managing client (%1$@) once to renew it.";
 "home_list_failed" = "Could not load sessions: %1$@";
-"home_list_failed_retry" = "Could not read the session list: %1$@ · Tap to retry";
 "home_live" = "In progress";
 "home_loading_earlier" = "Loading earlier sessions…";
 "home_new_results" = "New results";

@@ -341,7 +341,6 @@ object UiMessages {
     fun homeLeaseEnded(name: String): UiMessage = UiMessage("home.lease_ended", mapOf("name" to name))
     fun homeLeaseEnding(name: String, time: String): UiMessage = UiMessage("home.lease_ending", mapOf("name" to name, "time" to time))
     fun homeListFailed(reason: String): UiMessage = UiMessage("home.list_failed", mapOf("reason" to reason))
-    fun homeListFailedRetry(reason: String): UiMessage = UiMessage("home.list_failed_retry", mapOf("reason" to reason))
     fun homeLive(): UiMessage = UiMessage("home.live")
     fun homeLoadingEarlier(): UiMessage = UiMessage("home.loading_earlier")
     fun homeMatches(count: Int, query: String): UiMessage = UiMessage("home.matches", mapOf("count" to count, "query" to query))

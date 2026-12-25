@@ -362,7 +362,6 @@ export interface MessageArgs {
   "home.lease_ended": { name: string };
   "home.lease_ending": { name: string; time: string };
   "home.list_failed": { reason: string };
-  "home.list_failed_retry": { reason: string };
   "home.live": { [name: string]: never };
   "home.loading_earlier": { [name: string]: never };
   "home.matches": { count: number; query: string };
@@ -2322,7 +2321,6 @@ export const defaultMessages = {
   "home.lease_ended": "远程控制已到期，电脑暂停更新。打开一次管理端（{name}）就会恢复。",
   "home.lease_ending": "远程控制 {time} 到期。打开一次管理端（{name}）就会续期。",
   "home.list_failed": "没能读取会话列表：{reason}",
-  "home.list_failed_retry": "没能读取会话列表：{reason} · 点这里重试",
   "home.live": "进行中",
   "home.loading_earlier": "正在读取更早的会话…",
   "home.matches": {

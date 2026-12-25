@@ -38,7 +38,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	sessionListErr := ReasonText(st.SessionListError)
 	headline := buildHomeHeadlineView(homeData.Headline, sessionListErr)
 	subtitle, subDetails, subConnecting := buildHomeStatusSubtitle(homeData.Headline, sessionListErr)
-	// Nothing was read: one banner, beside the list in a wide window, says why and brings the way to read it all again.
+	// Where nothing was read, the empty page leaves the reason to the banner beside it in a wide window.
 	listFailed := homeData.Empty != nil && homeData.Empty.Kind == lists.HomeEmptyListFailed
 	var banners []*corev1.BannerView
 	if s := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(s) {
@@ -64,6 +64,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		b.ShowInSidebar = true
 		banners = append(banners, b)
 	}
+	// One banner says why the lists could not be read and reads them all again, the projects among them.
 	if !text.IsEmpty(sessionListErr) {
 		b := bannerView(bannerListError, false, true, false, sessionListErr, text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
 		b.ShowInSidebar, b.ShowInEmpty = true, !listFailed
@@ -74,7 +75,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		b := bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
 		b.ShowInSidebar, b.ShowInEmpty = true, true
 		banners = append(banners, b)
-	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil && !listFailed {
+	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil && text.IsEmpty(sessionListErr) {
 		b := bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
 		b.ShowInEmpty = true
 		banners = append(banners, b)
@@ -155,7 +156,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		case lists.HomeRowTail:
 			if row.Tail != nil && !unreachable {
 				var summary *corev1.Text
-				if filtering && homeData.WantAll && homeData.MatchedSize > 0 {
+				if filtering && homeData.WantAll && homeData.MatchedSize > 0 && row.Tail.Kind != lists.TailFilterMatches {
 					summary = text.Msg(text.KeyHomeMatchesLoading, text.Int("count", int64(homeData.MatchedSize)), text.Str("query", st.HomeFilterQuery))
 				}
 				canMore := homeData.HasMoreEnded && (row.Tail.Kind == lists.TailTotalLoadEarlier || row.Tail.Kind == lists.TailTotal || row.Tail.Kind == lists.TailFilterMatches)

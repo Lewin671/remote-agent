@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(629).apply {
+    HashMap<String, UiMessageSpec>(627).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -1776,7 +1776,6 @@ private fun registerFormattedUiMessages0(m: HashMap<String, UiMessageSpec>) {
     m["home.lease_ended"] = UiMessageSpec(R.string.home_lease_ended, arrayOf("name"))
     m["home.lease_ending"] = UiMessageSpec(R.string.home_lease_ending, arrayOf("name", "time"))
     m["home.list_failed"] = UiMessageSpec(R.string.home_list_failed, arrayOf("reason"))
-    m["home.list_failed_retry"] = UiMessageSpec(R.string.home_list_failed_retry, arrayOf("reason"))
     m["home.matches"] = UiMessageSpec(R.plurals.home_matches, arrayOf("count", "query"), pluralParam = "count")
     m["home.matches_loading"] = UiMessageSpec(R.plurals.home_matches_loading, arrayOf("count", "query"), pluralParam = "count")
     m["home.no_matches"] = UiMessageSpec(R.string.home_no_matches, arrayOf("query"))
@@ -1849,10 +1848,10 @@ private fun registerFormattedUiMessages0(m: HashMap<String, UiMessageSpec>) {
     m["machine_status.total_swap"] = UiMessageSpec(R.string.machine_status_total_swap, arrayOf("size", "swap"))
     m["machine_status.uptime"] = UiMessageSpec(R.string.machine_status_uptime, arrayOf("duration"))
     m["markdown.line_count"] = UiMessageSpec(R.plurals.markdown_line_count, arrayOf("count"), pluralParam = "count")
+    m["models.default_named"] = UiMessageSpec(R.string.models_default_named, arrayOf("model"))
 }
 
 private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
-    m["models.default_named"] = UiMessageSpec(R.string.models_default_named, arrayOf("model"))
     m["models.fixed_effort"] = UiMessageSpec(R.string.models_fixed_effort, arrayOf("effort"))
     m["models.load_failed_reason"] = UiMessageSpec(R.string.models_load_failed_reason, arrayOf("agent", "reason"))
     m["models.orchestrator_fixed_note"] = UiMessageSpec(R.string.models_orchestrator_fixed_note, arrayOf("executor", "planner"))
@@ -2002,10 +2001,10 @@ private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
     m["session.end_note"] = UiMessageSpec(R.string.session_end_note, arrayOf("agent", "name"))
     m["session.ended_at"] = UiMessageSpec(R.string.session_ended_at, arrayOf("time"))
     m["session.fork_failed"] = UiMessageSpec(R.string.session_fork_failed, arrayOf("reason"))
+    m["session.forked_from"] = UiMessageSpec(R.string.session_forked_from, arrayOf("source", "time"))
 }
 
 private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
-    m["session.forked_from"] = UiMessageSpec(R.string.session_forked_from, arrayOf("source", "time"))
     m["session.history_unavailable"] = UiMessageSpec(R.plurals.session_history_unavailable, arrayOf("count"), pluralParam = "count")
     m["session.interrupt_failed"] = UiMessageSpec(R.string.session_interrupt_failed, arrayOf("reason"))
     m["session.ios_turn_k_tokens"] = UiMessageSpec(R.plurals.session_ios_turn_k_tokens, arrayOf("count"), pluralParam = "count")
@@ -2155,10 +2154,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["usage.backfilling_banner"] = UiMessageSpec(R.string.usage_backfilling_banner, arrayOf("scanned", "total"))
     m["usage.charts_a11y"] = UiMessageSpec(R.plurals.usage_charts_a11y, arrayOf("count", "name", "total"), pluralParam = "count")
     m["usage.custom_range_cross_year"] = UiMessageSpec(R.string.usage_custom_range_cross_year, arrayOf("endDay", "endMonth", "endYear", "startDay", "startMonth", "startYear"))
+    m["usage.custom_range_same_year"] = UiMessageSpec(R.string.usage_custom_range_same_year, arrayOf("endDay", "endMonth", "startDay", "startMonth", "year"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
-    m["usage.custom_range_same_year"] = UiMessageSpec(R.string.usage_custom_range_same_year, arrayOf("endDay", "endMonth", "startDay", "startMonth", "year"))
     m["usage.custom_range_single_day"] = UiMessageSpec(R.string.usage_custom_range_single_day, arrayOf("day", "month", "year"))
     m["usage.entry_cache_pct"] = UiMessageSpec(R.string.usage_entry_cache_pct, arrayOf("pct"))
     m["usage.entry_few_samples"] = UiMessageSpec(R.string.usage_entry_few_samples, arrayOf("count", "detail"))

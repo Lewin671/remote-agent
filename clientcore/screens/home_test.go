@@ -884,6 +884,24 @@ func TestBuildHomeEndedAutoLoadTokenProgressionAndProjectTail(t *testing.T) {
 		t.Fatalf("expected distinct auto_load_token when cursor advances without adding scoped rows, tok2=%q tok2b=%q", tok2, tok2b)
 	}
 
+	// Kept from last time and not read since: a banner above the list says so and reads it again. A filter still tells
+	// what it finds, and only the end of a long list, far from the banner, offers the reading once more.
+	for _, tc := range []struct {
+		held, shown     int
+		query, wantText string
+	}{
+		{10, 30, "", ""},
+		{10, 30, "done", text.KeyHomeMatches},
+		{10, 30, "nope", text.KeyHomeNoMatches},
+		{40, 60, "", text.KeyHomeEarlierFailedRetry},
+	} {
+		st := makeState(tc.held, 50, nil, false)
+		st.World.SessionsListed, st.World.SessionListError = false, "timeout"
+		st.SessionListError, st.HomeFilterQuery = world.Reason{Kind: world.ReasonConnectionTimedOut}, tc.query
+		if tail := BuildHome(st, tc.shown).GetEndedTail(); tail.GetText().GetKey() != tc.wantText || tail.GetSummaryText() != nil || tail.GetAutoLoadToken() != "" {
+			t.Errorf("%d held, %d shown, filter %q: tail = %+v, want %q alone", tc.held, tc.shown, tc.query, tail, tc.wantText)
+		}
+	}
 }
 
 func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {

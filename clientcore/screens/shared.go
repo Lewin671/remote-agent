@@ -466,9 +466,6 @@ func buildTailRow(tail *lists.HomeTailInfo, errText *corev1.Text, canLoadMore bo
 	case lists.TailEarlierOffline:
 		row.Kind = corev1.TailKind_TAIL_KIND_OFFLINE
 		row.Text = text.Msg(text.KeyHomeEarlierOffline)
-	case lists.TailEarlierListFailed:
-		row.Kind = corev1.TailKind_TAIL_KIND_FAILED
-		row.Text = text.Msg(text.KeyHomeListFailedRetry, reasonArg("reason", errText, tail.RawError))
 	case lists.TailEarlierFailed:
 		row.Kind = corev1.TailKind_TAIL_KIND_FAILED
 		row.Text = text.Msg(text.KeyHomeEarlierFailedRetry, reasonArg("reason", errText, tail.RawError))

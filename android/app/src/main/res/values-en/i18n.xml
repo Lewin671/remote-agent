@@ -383,7 +383,6 @@
     <string name="home_lease_ended">"Remote control has ended and your computers stopped updating. Open the managing client (%1$s) once to resume."</string>
     <string name="home_lease_ending">"Remote control ends %2$s. Open the managing client (%1$s) once to renew it."</string>
     <string name="home_list_failed">"Could not load sessions: %1$s"</string>
-    <string name="home_list_failed_retry">"Could not read the session list: %1$s · Tap to retry"</string>
     <string name="home_live" formatted="false">"In progress"</string>
     <string name="home_loading_earlier" formatted="false">"Loading earlier sessions…"</string>
     <plurals name="home_matches">

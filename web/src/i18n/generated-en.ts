@@ -409,7 +409,6 @@ export const messages = {
   "home.lease_ended": "Remote control has ended and your computers stopped updating. Open the managing client ({name}) once to resume.",
   "home.lease_ending": "Remote control ends {time}. Open the managing client ({name}) once to renew it.",
   "home.list_failed": "Could not load sessions: {reason}",
-  "home.list_failed_retry": "Could not read the session list: {reason} · Tap to retry",
   "home.live": "In progress",
   "home.loading_earlier": "Loading earlier sessions…",
   "home.matches": {

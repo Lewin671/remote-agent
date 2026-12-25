@@ -1105,27 +1105,6 @@
     }
   },
   {
-    "key": "home.list_failed_retry",
-    "zh-CN": "没能读取会话列表：{reason} · 点这里重试",
-    "en": "Could not read the session list: {reason} · Tap to retry",
-    "notes": "首页列表读取失败可重试提示；reason 为错误原文。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "home.empty_project_start",
     "zh-CN": "点「新任务」在这里开始一个。",
     "en": "Tap “New task” to start one here.",

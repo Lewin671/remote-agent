@@ -271,6 +271,12 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 	if b := findBanner(vm, "recovery"); b == nil || b.GetAction() != corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || b.GetActionLabel() != nil || b.GetText().GetKey() != text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd {
 		t.Fatalf("stale recovery banner = %+v", b)
 	}
+	// The projects could not be read either: the banner about the lists reads both again.
+	if b := findBanner(vm, "prefs_load_failed"); b != nil || findBanner(vm, "list_error") == nil {
+		t.Fatalf("lists and projects unread: banners = %+v", vm.GetBanners())
+	}
+	st.SessionListError = world.Reason{}
+	vm = BuildHome(st, 30)
 	if b := findBanner(vm, "prefs_load_failed"); b == nil || !b.GetErrorTone() || b.GetShowInSidebar() || !b.GetShowInEmpty() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_LOAD || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("prefs load failed banner = %+v", b)
 	}
