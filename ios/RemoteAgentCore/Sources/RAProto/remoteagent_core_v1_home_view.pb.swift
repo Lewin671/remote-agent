@@ -829,6 +829,13 @@ public struct PBCoreHomeEmptyView: @unchecked Sendable {
   /// Clears the value of `sidebarNote`. Subsequent reads from it will return its default value.
   public mutating func clearSidebarNote() {_uniqueStorage()._sidebarNote = nil}
 
+  /// The line under the page's title (in a wide window the foot of the sidebar)
+  /// or a banner says why there is nothing: a phone's page leaves the rest empty.
+  public var saidAlready: Bool {
+    get {return _storage._saidAlready}
+    set {_uniqueStorage()._saidAlready = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1715,11 +1722,6 @@ public struct PBCoreBannerView: @unchecked Sendable {
     set {_uniqueStorage()._showInEmpty = newValue}
   }
 
-  public var blocksLoadingSkeleton: Bool {
-    get {return _storage._blocksLoadingSkeleton}
-    set {_uniqueStorage()._blocksLoadingSkeleton = newValue}
-  }
-
   public var clockIcon: Bool {
     get {return _storage._clockIcon}
     set {_uniqueStorage()._clockIcon = newValue}
@@ -2238,7 +2240,7 @@ extension PBCoreHomeHeadlineView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeEmptyView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{4}\u{4}can_add_device\0\u{4}\u{2}can_retry\0\u{4}\u{2}sidebar_note\0\u{b}command\0\u{b}ready_machine_id\0\u{b}ready_machine_name\0\u{b}can_start_first\0\u{b}loading\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{4}\u{4}can_add_device\0\u{4}\u{2}can_retry\0\u{4}\u{2}sidebar_note\0\u{3}said_already\0\u{b}command\0\u{b}ready_machine_id\0\u{b}ready_machine_name\0\u{b}can_start_first\0\u{b}loading\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBCoreHomeEmptyKind = .unspecified
@@ -2246,6 +2248,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _canAddDevice: Bool = false
     var _canRetry: Bool = false
     var _sidebarNote: PBCoreText? = nil
+    var _saidAlready: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2261,6 +2264,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _canAddDevice = source._canAddDevice
       _canRetry = source._canRetry
       _sidebarNote = source._sidebarNote
+      _saidAlready = source._saidAlready
     }
   }
 
@@ -2284,6 +2288,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._canAddDevice) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._sidebarNote) }()
+        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._saidAlready) }()
         default: break
         }
       }
@@ -2311,6 +2316,9 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       try { if let v = _storage._sidebarNote {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
       } }()
+      if _storage._saidAlready != false {
+        try visitor.visitSingularBoolField(value: _storage._saidAlready, fieldNumber: 11)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2325,6 +2333,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._canAddDevice != rhs_storage._canAddDevice {return false}
         if _storage._canRetry != rhs_storage._canRetry {return false}
         if _storage._sidebarNote != rhs_storage._sidebarNote {return false}
+        if _storage._saidAlready != rhs_storage._saidAlready {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3779,7 +3788,7 @@ extension PBCoreProjectListingView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".BannerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0\u{1}action\0\u{1}dismissible\0\u{3}show_in_sidebar\0\u{3}show_in_empty\0\u{3}blocks_loading_skeleton\0\u{3}clock_icon\0\u{3}help_text\0\u{3}action_disabled\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}text\0\u{3}action_label\0\u{3}warn_tone\0\u{3}error_tone\0\u{1}syncing\0\u{1}action\0\u{1}dismissible\0\u{3}show_in_sidebar\0\u{3}show_in_empty\0\u{4}\u{2}clock_icon\0\u{3}help_text\0\u{3}action_disabled\0\u{b}blocks_loading_skeleton\0\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: String = String()
@@ -3792,7 +3801,6 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
     var _dismissible: Bool = false
     var _showInSidebar: Bool = false
     var _showInEmpty: Bool = false
-    var _blocksLoadingSkeleton: Bool = false
     var _clockIcon: Bool = false
     var _helpText: PBCoreText? = nil
     var _actionDisabled: Bool = false
@@ -3816,7 +3824,6 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _dismissible = source._dismissible
       _showInSidebar = source._showInSidebar
       _showInEmpty = source._showInEmpty
-      _blocksLoadingSkeleton = source._blocksLoadingSkeleton
       _clockIcon = source._clockIcon
       _helpText = source._helpText
       _actionDisabled = source._actionDisabled
@@ -3848,7 +3855,6 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._dismissible) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._showInSidebar) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._showInEmpty) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._blocksLoadingSkeleton) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._clockIcon) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._helpText) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._actionDisabled) }()
@@ -3894,9 +3900,6 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._showInEmpty != false {
         try visitor.visitSingularBoolField(value: _storage._showInEmpty, fieldNumber: 10)
       }
-      if _storage._blocksLoadingSkeleton != false {
-        try visitor.visitSingularBoolField(value: _storage._blocksLoadingSkeleton, fieldNumber: 11)
-      }
       if _storage._clockIcon != false {
         try visitor.visitSingularBoolField(value: _storage._clockIcon, fieldNumber: 12)
       }
@@ -3925,7 +3928,6 @@ extension PBCoreBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._dismissible != rhs_storage._dismissible {return false}
         if _storage._showInSidebar != rhs_storage._showInSidebar {return false}
         if _storage._showInEmpty != rhs_storage._showInEmpty {return false}
-        if _storage._blocksLoadingSkeleton != rhs_storage._blocksLoadingSkeleton {return false}
         if _storage._clockIcon != rhs_storage._clockIcon {return false}
         if _storage._helpText != rhs_storage._helpText {return false}
         if _storage._actionDisabled != rhs_storage._actionDisabled {return false}

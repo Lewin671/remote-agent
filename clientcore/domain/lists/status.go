@@ -70,6 +70,11 @@ func WorldUnlinked(w *World) bool {
 		(w.Connection == ConnReconnecting && !w.LiveLoaded)
 }
 
+// CutOff reports that this client does not reach the server, and is no longer only about to.
+func CutOff(w *World) bool {
+	return w.Connection == ConnNoNetwork || w.Connection == ConnOffline
+}
+
 // MoreSessions reports whether the server may hold older ended sessions not yet fetched.
 func MoreSessions(w *World) bool {
 	if w == nil {

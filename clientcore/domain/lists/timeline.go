@@ -72,6 +72,7 @@ const (
 	HomeEmptyNoneOnline
 	HomeEmptyReady
 	HomeEmptyScope
+	HomeEmptyListFailed
 )
 
 // HomeEmptyInfo describes the empty state on Home.
@@ -607,6 +608,17 @@ func AccountEmptyInfo(w *World) *HomeEmptyInfo {
 	return &HomeEmptyInfo{Kind: HomeEmptyNoneOnline}
 }
 
+// unreadEmptyInfo is what stands for a list that was never read: that it is being read, or that it could not be.
+func unreadEmptyInfo(w *World) *HomeEmptyInfo {
+	switch {
+	case CutOff(w):
+		return &HomeEmptyInfo{Kind: HomeEmptyUnlinked}
+	case w.SessionListError != "":
+		return &HomeEmptyInfo{Kind: HomeEmptyListFailed}
+	}
+	return &HomeEmptyInfo{Kind: HomeEmptyLoading}
+}
+
 type timelineResult struct {
 	attention  []*Session
 	running    []*Session
@@ -807,6 +819,9 @@ func computeHomeHeadline(
 		}
 	}
 	if !w.LiveLoaded && len(w.Sessions) == 0 {
+		if listErr != "" {
+			return &HomeHeadlineInfo{Kind: HeadlineUnreadable, RawError: listErr}
+		}
 		return nil
 	}
 
@@ -1001,7 +1016,7 @@ func buildHomeWithAgg(
 	wantPage := !filtering && NeedsEndedPage(w, tl.ended, shownEnded, int(tl.endedTotal))
 
 	if !w.LiveLoaded && len(w.Sessions) == 0 {
-		data.Empty = &HomeEmptyInfo{Kind: HomeEmptyLoading}
+		data.Empty = unreadEmptyInfo(w)
 	} else if tl.total == 0 && !filtering {
 		if effScope.AllProjects {
 			data.Empty = AccountEmptyInfo(w)

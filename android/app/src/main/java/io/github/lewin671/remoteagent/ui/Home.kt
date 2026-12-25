@@ -331,6 +331,7 @@ internal fun HomeScreenContent(
             emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED &&
             emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_NONE &&
             emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_LOADING &&
+            !vm.empty.saidAlready &&
             vm.bannersCount == 0
 
         ShellPage(
@@ -411,7 +412,7 @@ internal fun HomeScreenContent(
 
                 if (!hasContentRows && emptyKind == HomeEmptyKind.HOME_EMPTY_KIND_LOADING) {
                     item(key = "loading") { DelayedHomeSkeleton() }
-                } else if (!hasContentRows && !showCenteredEmpty &&
+                } else if (!hasContentRows && !showCenteredEmpty && !vm.empty.saidAlready &&
                     emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED &&
                     emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_NONE
                 ) {

@@ -503,11 +503,12 @@ it("shows a failed first listing and lists again", async () => {
   mount(<Home remote={r} go={() => undefined} />);
   expect(isRemoteListed(r)).toBe(false);
   expect(host.querySelector(".skels")).toBeNull();
-  expect(host.textContent).toContain(message("home.list_failed", { reason: message("errors.connection_timed_out") }, "zh-CN"));
+  expect(host.querySelector(".home-sub")?.textContent).toBe(message("home.sessions_unavailable", {}, "zh-CN"));
+  expect(host.querySelector(".banner")?.textContent).toContain(message("errors.connection_timed_out", {}, "zh-CN"));
   // Retrying clears the list error and populates the home state.
   await click(button(message("common.retry", {}, "zh-CN")));
   expect(isRemoteListed(r)).toBe(true);
-  expect(host.textContent).not.toContain("没能读取会话列表");
+  expect(host.querySelector(".banner")).toBeNull();
 });
 
 it("greys out modes a Claude Code session cannot switch to, and effort for a model without any", async () => {

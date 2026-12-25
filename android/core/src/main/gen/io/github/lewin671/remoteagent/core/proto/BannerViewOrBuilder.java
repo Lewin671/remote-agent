@@ -92,12 +92,6 @@ public interface BannerViewOrBuilder extends
   boolean getShowInEmpty();
 
   /**
-   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-   * @return The blocksLoadingSkeleton.
-   */
-  boolean getBlocksLoadingSkeleton();
-
-  /**
    * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
    * @return The clockIcon.
    */

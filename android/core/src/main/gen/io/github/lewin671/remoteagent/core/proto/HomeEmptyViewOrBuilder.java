@@ -72,4 +72,15 @@ public interface HomeEmptyViewOrBuilder extends
    * @return The sidebarNote.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSidebarNote();
+
+  /**
+   * <pre>
+   * The line under the page's title (in a wide window the foot of the sidebar)
+   * or a banner says why there is nothing: a phone's page leaves the rest empty.
+   * </pre>
+   *
+   * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+   * @return The saidAlready.
+   */
+  boolean getSaidAlready();
 }

@@ -173,7 +173,8 @@ export function remoteConnState(r: Remote): TestConnState {
 
 export function isRemoteListed(r: Remote): boolean {
   if (!globalThis.__remoteAgentCore) return false;
-  return getCoreHost(r).viewHome(1).empty?.kind !== HomeEmptyKind.LOADING;
+  const kind = getCoreHost(r).viewHome(1).empty?.kind;
+  return kind !== HomeEmptyKind.LOADING && kind !== HomeEmptyKind.LIST_FAILED;
 }
 
 export function isPrefsReady(r: Remote): boolean {

@@ -360,32 +360,6 @@ public  final class BannerView extends
     showInEmpty_ = false;
   }
 
-  public static final int BLOCKS_LOADING_SKELETON_FIELD_NUMBER = 11;
-  private boolean blocksLoadingSkeleton_;
-  /**
-   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-   * @return The blocksLoadingSkeleton.
-   */
-  @java.lang.Override
-  public boolean getBlocksLoadingSkeleton() {
-    return blocksLoadingSkeleton_;
-  }
-  /**
-   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-   * @param value The blocksLoadingSkeleton to set.
-   */
-  private void setBlocksLoadingSkeleton(boolean value) {
-    
-    blocksLoadingSkeleton_ = value;
-  }
-  /**
-   * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-   */
-  private void clearBlocksLoadingSkeleton() {
-
-    blocksLoadingSkeleton_ = false;
-  }
-
   public static final int CLOCK_ICON_FIELD_NUMBER = 12;
   private boolean clockIcon_;
   /**
@@ -941,34 +915,6 @@ public  final class BannerView extends
     }
 
     /**
-     * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-     * @return The blocksLoadingSkeleton.
-     */
-    @java.lang.Override
-    public boolean getBlocksLoadingSkeleton() {
-      return instance.getBlocksLoadingSkeleton();
-    }
-    /**
-     * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-     * @param value The blocksLoadingSkeleton to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBlocksLoadingSkeleton(boolean value) {
-      copyOnWrite();
-      instance.setBlocksLoadingSkeleton(value);
-      return this;
-    }
-    /**
-     * <code>bool blocks_loading_skeleton = 11 [json_name = "blocksLoadingSkeleton"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBlocksLoadingSkeleton() {
-      copyOnWrite();
-      instance.clearBlocksLoadingSkeleton();
-      return this;
-    }
-
-    /**
      * <code>bool clock_icon = 12 [json_name = "clockIcon"];</code>
      * @return The clockIcon.
      */
@@ -1098,15 +1044,14 @@ public  final class BannerView extends
             "dismissible_",
             "showInSidebar_",
             "showInEmpty_",
-            "blocksLoadingSkeleton_",
             "clockIcon_",
             "helpText_",
             "actionDisabled_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\f\b\u0007\t\u0007" +
-              "\n\u0007\u000b\u0007\f\u0007\r\u1009\u0002\u000e\u0007";
+              "\u0000\r\u0000\u0001\u0001\u000e\r\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000" +
+              "\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\f\b\u0007\t\u0007\n" +
+              "\u0007\f\u0007\r\u1009\u0002\u000e\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

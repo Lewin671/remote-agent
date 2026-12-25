@@ -252,6 +252,47 @@ public  final class HomeEmptyView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
+  public static final int SAID_ALREADY_FIELD_NUMBER = 11;
+  private boolean saidAlready_;
+  /**
+   * <pre>
+   * The line under the page's title (in a wide window the foot of the sidebar)
+   * or a banner says why there is nothing: a phone's page leaves the rest empty.
+   * </pre>
+   *
+   * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+   * @return The saidAlready.
+   */
+  @java.lang.Override
+  public boolean getSaidAlready() {
+    return saidAlready_;
+  }
+  /**
+   * <pre>
+   * The line under the page's title (in a wide window the foot of the sidebar)
+   * or a banner says why there is nothing: a phone's page leaves the rest empty.
+   * </pre>
+   *
+   * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+   * @param value The saidAlready to set.
+   */
+  private void setSaidAlready(boolean value) {
+    
+    saidAlready_ = value;
+  }
+  /**
+   * <pre>
+   * The line under the page's title (in a wide window the foot of the sidebar)
+   * or a banner says why there is nothing: a phone's page leaves the rest empty.
+   * </pre>
+   *
+   * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+   */
+  private void clearSaidAlready() {
+
+    saidAlready_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeEmptyView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -599,6 +640,49 @@ public  final class HomeEmptyView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * The line under the page's title (in a wide window the foot of the sidebar)
+     * or a banner says why there is nothing: a phone's page leaves the rest empty.
+     * </pre>
+     *
+     * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+     * @return The saidAlready.
+     */
+    @java.lang.Override
+    public boolean getSaidAlready() {
+      return instance.getSaidAlready();
+    }
+    /**
+     * <pre>
+     * The line under the page's title (in a wide window the foot of the sidebar)
+     * or a banner says why there is nothing: a phone's page leaves the rest empty.
+     * </pre>
+     *
+     * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+     * @param value The saidAlready to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSaidAlready(boolean value) {
+      copyOnWrite();
+      instance.setSaidAlready(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * The line under the page's title (in a wide window the foot of the sidebar)
+     * or a banner says why there is nothing: a phone's page leaves the rest empty.
+     * </pre>
+     *
+     * <code>bool said_already = 11 [json_name = "saidAlready"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSaidAlready() {
+      copyOnWrite();
+      instance.clearSaidAlready();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeEmptyView)
   }
   @java.lang.Override
@@ -621,10 +705,11 @@ public  final class HomeEmptyView extends
             "canAddDevice_",
             "canRetry_",
             "sidebarNote_",
+            "saidAlready_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\n\u0005\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000" +
-              "\u0006\u0007\b\u0007\n\u1009\u0001";
+              "\u0000\u0006\u0000\u0001\u0001\u000b\u0006\u0000\u0000\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0006\u0007\b\u0007\n\u1009\u0001\u000b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

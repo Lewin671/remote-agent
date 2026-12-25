@@ -38,6 +38,8 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	sessionListErr := ReasonText(st.SessionListError)
 	headline := buildHomeHeadlineView(homeData.Headline, sessionListErr)
 	subtitle, subDetails, subConnecting := buildHomeStatusSubtitle(homeData.Headline, sessionListErr)
+	// Nothing was read: one banner, beside the list in a wide window, says why and brings the way to read it all again.
+	listFailed := homeData.Empty != nil && homeData.Empty.Kind == lists.HomeEmptyListFailed
 	var banners []*corev1.BannerView
 	if s := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(s) {
 		b := bannerView(bannerClockSkew, true, false, false, s, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
@@ -64,7 +66,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	}
 	if !text.IsEmpty(sessionListErr) {
 		b := bannerView(bannerListError, false, true, false, sessionListErr, text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
-		b.ShowInSidebar, b.ShowInEmpty, b.BlocksLoadingSkeleton = true, true, true
+		b.ShowInSidebar, b.ShowInEmpty = true, !listFailed
 		banners = append(banners, b)
 	}
 	banners = append(banners, unreadContentBanners(dw.Machines)...)
@@ -72,7 +74,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		b := bannerView(bannerPrefsSyncing, false, false, true, text.Msg(text.KeyProjectsSyncing), nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
 		b.ShowInSidebar, b.ShowInEmpty = true, true
 		banners = append(banners, b)
-	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil {
+	} else if (st.World.PrefsLoadFailed || st.PrefsBroken) && st.World.Prefs == nil && !listFailed {
 		b := bannerView(bannerPrefsLoadFailed, false, true, false, text.Msg(text.KeyProjectsLoadFailed), text.Msg(text.KeyCommonRetry), corev1.BannerAction_BANNER_ACTION_RETRY_LOAD)
 		b.ShowInEmpty = true
 		banners = append(banners, b)
@@ -82,6 +84,10 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		effectiveEnded = lists.EndedPage
 	}
 	emptyView := buildHomeEmptyView(homeData.Empty, headline, canStart, st)
+	unreachable := listFailed || homeData.Empty != nil && homeData.Empty.Kind == lists.HomeEmptyUnlinked
+	if text.IsEmpty(subtitle) && emptyView.GetKind() == corev1.HomeEmptyKind_HOME_EMPTY_KIND_LOADING {
+		subtitle = emptyView.GetMessage()
+	}
 	sessDot := corev1.TabDotKind_TAB_DOT_KIND_NONE
 	if homeData.WaitingTotal > 0 {
 		sessDot = corev1.TabDotKind_TAB_DOT_KIND_WAIT
@@ -147,7 +153,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 				endedShown++
 			}
 		case lists.HomeRowTail:
-			if row.Tail != nil {
+			if row.Tail != nil && !unreachable {
 				var summary *corev1.Text
 				if filtering && homeData.WantAll && homeData.MatchedSize > 0 {
 					summary = text.Msg(text.KeyHomeMatchesLoading, text.Int("count", int64(homeData.MatchedSize)), text.Str("query", st.HomeFilterQuery))
@@ -168,7 +174,9 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	if activeWaiting > 0 {
 		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", activeWaiting))
 	}
-	vm.NewTaskPrimary = canStart && homeData.UnfilteredOpenTotal == 0 && !emptyView.GetCanAddDevice() && !emptyView.GetCanRetry()
+	// Until the list is read, that no session is open says nothing.
+	unread := unreachable || emptyView.GetKind() == corev1.HomeEmptyKind_HOME_EMPTY_KIND_LOADING
+	vm.NewTaskPrimary = canStart && homeData.UnfilteredOpenTotal == 0 && !unread && !emptyView.GetCanAddDevice()
 
 	vm.ScopeMenu = make([]*corev1.ScopeRowView, 0, len(projRes.ScopeRows))
 	for _, sr := range projRes.ScopeRows {
@@ -464,6 +472,8 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineVie
 	}
 	v := &corev1.HomeEmptyView{}
 	switch e.Kind {
+	case lists.HomeEmptyListFailed:
+		return &corev1.HomeEmptyView{Kind: corev1.HomeEmptyKind_HOME_EMPTY_KIND_LIST_FAILED, SaidAlready: true}
 	case lists.HomeEmptyLoading:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_LOADING
 		v.Message = text.Msg(text.KeyCommonLoading)
@@ -506,9 +516,13 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineVie
 	default:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NONE
 	}
-	v.SidebarNote = v.Message
-	if title := headline.GetTitle(); !text.IsEmpty(title) && (text.IsEmpty(v.Message) || e.Kind == lists.HomeEmptyReady || !canStart && e.Kind != lists.HomeEmptyLoading) {
+	v.SaidAlready = headline.GetUnlinked() && e.Kind != lists.HomeEmptyLoading
+	switch title := headline.GetTitle(); {
+	case v.SaidAlready:
+	case !text.IsEmpty(title) && (text.IsEmpty(v.Message) || e.Kind == lists.HomeEmptyReady || !canStart && e.Kind != lists.HomeEmptyLoading):
 		v.SidebarNote = title
+	default:
+		v.SidebarNote = v.Message
 	}
 	return v
 }

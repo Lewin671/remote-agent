@@ -107,6 +107,9 @@ message HomeEmptyView {
   // In a wide window's sidebar, instead of rows: what to press, or only what
   // is so while the page beside it says why nothing can start.
   Text sidebar_note = 10;
+  // The line under the page's title (in a wide window the foot of the sidebar)
+  // or a banner says why there is nothing: a phone's page leaves the rest empty.
+  bool said_already = 11;
 }
 
 enum TailKind {
@@ -326,6 +329,8 @@ enum BannerAction {
 }
 
 message BannerView {
+  reserved 11;
+  reserved "blocks_loading_skeleton";
   string kind = 1;
   Text text = 2;
   Text action_label = 3;
@@ -336,7 +341,6 @@ message BannerView {
   bool dismissible = 8;
   bool show_in_sidebar = 9;
   bool show_in_empty = 10;
-  bool blocks_loading_skeleton = 11;
   bool clock_icon = 12;
   Text help_text = 13;
   bool action_disabled = 14;

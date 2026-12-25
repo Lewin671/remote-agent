@@ -446,10 +446,26 @@ func TestBuildHomeEmptyLoadingKind(t *testing.T) {
 	if loadingVM.GetEmpty().GetKind() != corev1.HomeEmptyKind_HOME_EMPTY_KIND_LOADING {
 		t.Fatalf("expected HOME_EMPTY_KIND_LOADING while lists are unloaded, got %v", loadingVM.GetEmpty().GetKind())
 	}
+	if got := loadingVM.GetSubtitle().GetKey(); got != text.KeyCommonLoading {
+		t.Fatalf("the title says %q while lists are unloaded, want %q", got, text.KeyCommonLoading)
+	}
 	st.World.MachinesListed = true
+	st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "dev-box"}}}
+	if BuildHome(st, 0).GetNewTaskPrimary() {
+		t.Fatal("NewTaskPrimary = true before it is known whether a session is open")
+	}
+	// Once the reading has failed, one banner speaks for the page.
+	st.SessionListError, st.World.SessionListError, st.World.PrefsLoadFailed = world.Reason{Kind: world.ReasonConnectionTimedOut}, "timeout", true
+	failedVM := BuildHome(st, 0)
+	if e := failedVM.GetEmpty(); e.GetKind() != corev1.HomeEmptyKind_HOME_EMPTY_KIND_LIST_FAILED || e.GetMessage() != nil || e.GetSidebarNote() != nil || e.GetCanRetry() || !e.GetSaidAlready() {
+		t.Fatalf("empty view after a failed listing = %+v", e)
+	}
+	if failedVM.GetSubtitle().GetKey() != text.KeyHomeSessionsUnavailable || failedVM.GetEndedTail() != nil || failedVM.GetNewTaskPrimary() || len(failedVM.GetBanners()) != 1 || failedVM.GetBanners()[0].GetShowInEmpty() {
+		t.Fatalf("after a failed listing: subtitle = %v, tail = %v, NewTaskPrimary = %v, banners = %v", failedVM.GetSubtitle(), failedVM.GetEndedTail(), failedVM.GetNewTaskPrimary(), failedVM.GetBanners())
+	}
+	st.SessionListError, st.World.SessionListError, st.World.PrefsLoadFailed = world.Reason{}, "", false
 	st.World.SessionsListed = true
 	st.World.LiveLoaded = true
-	st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "dev-box"}}}
 	st.World.Sessions = []*lists.Session{{
 		ID: "s1", MachineID: "m1", UpdatedMs: 1_700_000_000_000,
 		Info: &v1.Session{Id: "s1", Cwd: "/work/app", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
@@ -605,6 +621,7 @@ func TestBuildHomeEmptyMessages(t *testing.T) {
 		wantKind   corev1.HomeEmptyKind
 		wantCanAdd bool
 		// In a wide window the message is beside the list, so the list says only what is so unless there is something to press.
+		// It says nothing where the state of the connection does already.
 		wantMsgKey, wantSidebarKey string
 	}{
 		{"manager", func(st *State) { st.World.IsManager = true }, corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES, true, "home.no_machines_setup", "home.no_sessions"},
@@ -613,10 +630,14 @@ func TestBuildHomeEmptyMessages(t *testing.T) {
 		{"no_network", func(st *State) {
 			st.World.Connection = lists.ConnNoNetwork
 			st.World.Machines = []*lists.Machine{{ID: "m1", Meta: &v1.MachineMeta{Hostname: "MacBook"}}}
-		}, corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_NETWORK, false, "connection.network_required", "connection.no_network"},
+		}, corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_NETWORK, false, "connection.network_required", ""},
+		{"never_read_no_server", func(st *State) {
+			st.World.Connection = lists.ConnOffline
+			st.World.MachinesListed, st.World.SessionsListed, st.World.LiveLoaded = false, false, false
+		}, corev1.HomeEmptyKind_HOME_EMPTY_KIND_LIST_FAILED, false, "", ""},
 		{"project", inProject(lists.ConnConnected, true), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "home.empty_project_start", "home.empty_project_start"},
 		{"project_none_online", inProject(lists.ConnConnected, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "home.no_online_computer", "home.project_no_sessions"},
-		{"project_no_network", inProject(lists.ConnNoNetwork, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "", "connection.no_network"},
+		{"project_no_network", inProject(lists.ConnNoNetwork, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "", ""},
 		{"nothing_to_list", func(st *State) {
 			inProject(lists.ConnConnected, true)(st)
 			st.Scope = &lists.Scope{AllProjects: true}
@@ -635,7 +656,7 @@ func TestBuildHomeEmptyMessages(t *testing.T) {
 			tc.set(st)
 			vm := BuildHome(st, 0)
 			empty := vm.GetEmpty()
-			if empty.GetKind() != tc.wantKind || empty.GetCanAddDevice() != tc.wantCanAdd || empty.GetMessage().GetKey() != tc.wantMsgKey || empty.GetSidebarNote().GetKey() != tc.wantSidebarKey {
+			if empty.GetKind() != tc.wantKind || empty.GetCanAddDevice() != tc.wantCanAdd || empty.GetMessage().GetKey() != tc.wantMsgKey || empty.GetSidebarNote().GetKey() != tc.wantSidebarKey || empty.GetSaidAlready() != (tc.wantSidebarKey == "") {
 				t.Fatalf("empty=%+v, want %+v", empty, tc)
 			}
 			if title := vm.GetHeadline().GetTitle().GetKey(); title == text.KeyHomeNothingWaiting {

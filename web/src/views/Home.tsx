@@ -32,7 +32,7 @@ import {
 import { NoticeKind } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
 import { t } from "../i18n";
-import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, MessageCircle, Plus, Search, Settings, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
+import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, LoaderCircle, MessageCircle, Plus, Search, Settings, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
 import { RenameDialog } from "../sheets";
@@ -89,7 +89,8 @@ function HomeEmpty({
   onRetry: () => void;
 }) {
   const body = renderText(empty?.message);
-  if (!empty || empty.kind === HomeEmptyKind.UNSPECIFIED || empty.kind === HomeEmptyKind.NONE || empty.kind === HomeEmptyKind.LOADING) return null;
+  if (!empty || empty.kind === HomeEmptyKind.UNSPECIFIED || empty.kind === HomeEmptyKind.NONE) return null;
+  if (empty.kind === HomeEmptyKind.LOADING) return <div data-late="1"><Skeleton /></div>;
   return (
     <div className="home-empty">
       {headingText && <b>{headingText}</b>}
@@ -586,7 +587,7 @@ export function HomeView(p: {
   const showDetails = vm.subtitleDetailsAction;
   const isOfflineSub = Boolean(vm.connection && vm.connection.state !== ConnState.CONNECTED && !vm.subtitleIsConnecting);
   const hasTiles = Boolean(vm.tiles.length);
-  const showEmpty = !hasTiles && vm.endedGroups.length === 0;
+  const showEmpty = !hasTiles && vm.endedGroups.length === 0 && !vm.empty?.saidAlready;
 
   const host = remote ? getCoreHost(remote) : undefined;
   const renamingVm = host && renamingSid ? host.viewSession(renamingSid) : undefined;
@@ -625,6 +626,7 @@ export function HomeView(p: {
           {(subVal || showDetails) && (
             <div className="home-sub">
               {isOfflineSub && <CloudOff />}
+              {vm.subtitleIsConnecting && <LoaderCircle className="spin" />}
               {subVal && <span>{subVal}</span>}
               {showDetails && (
                 <button type="button" className="home-sub-act" onClick={p.onOpenDetails}>
@@ -1055,14 +1057,13 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
 
   // With sessions listed there is a project to start in, and the box itself says which computer is out of reach.
   if (!homeVm.canStart && homeVm.empty?.kind !== HomeEmptyKind.NONE) {
-    const blocking = homeVm.banners.filter((b) => b.blocksLoadingSkeleton);
     const loadBanners = homeVm.banners.filter((b) => b.showInEmpty);
     const onEmptyBannerAction = (act: BannerAction) => {
       if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
       else if (act === BannerAction.OPEN_SECURITY) go("settings/security");
     };
     if (homeVm.empty?.kind === HomeEmptyKind.LOADING) {
-      return <div className="page wnew"><div className="wstart">{Boolean(blocking.length) ? <CoreBanners banners={blocking} onAction={onEmptyBannerAction} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
+      return <div className="page wnew"><div className="wstart"><div data-late="1"><Skeleton /></div></div></div>;
     }
     const retryHome = () => { host.homeRetryLoad(); };
     return (

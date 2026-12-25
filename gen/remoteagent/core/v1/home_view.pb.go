@@ -960,7 +960,10 @@ type HomeEmptyView struct {
 	CanRetry     bool  `protobuf:"varint,8,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
 	// In a wide window's sidebar, instead of rows: what to press, or only what
 	// is so while the page beside it says why nothing can start.
-	SidebarNote   *Text `protobuf:"bytes,10,opt,name=sidebar_note,json=sidebarNote,proto3" json:"sidebar_note,omitempty"`
+	SidebarNote *Text `protobuf:"bytes,10,opt,name=sidebar_note,json=sidebarNote,proto3" json:"sidebar_note,omitempty"`
+	// The line under the page's title (in a wide window the foot of the sidebar)
+	// or a banner says why there is nothing: a phone's page leaves the rest empty.
+	SaidAlready   bool `protobuf:"varint,11,opt,name=said_already,json=saidAlready,proto3" json:"said_already,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1028,6 +1031,13 @@ func (x *HomeEmptyView) GetSidebarNote() *Text {
 		return x.SidebarNote
 	}
 	return nil
+}
+
+func (x *HomeEmptyView) GetSaidAlready() bool {
+	if x != nil {
+		return x.SaidAlready
+	}
+	return false
 }
 
 // SessionCommandState captures the sync.SubmitCommand lifecycle for one action slot.
@@ -2416,23 +2426,22 @@ func (x *ProjectListingView) GetLoading() bool {
 }
 
 type BannerView struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Kind                  string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
-	Text                  *Text                  `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	ActionLabel           *Text                  `protobuf:"bytes,3,opt,name=action_label,json=actionLabel,proto3" json:"action_label,omitempty"`
-	WarnTone              bool                   `protobuf:"varint,4,opt,name=warn_tone,json=warnTone,proto3" json:"warn_tone,omitempty"`
-	ErrorTone             bool                   `protobuf:"varint,5,opt,name=error_tone,json=errorTone,proto3" json:"error_tone,omitempty"`
-	Syncing               bool                   `protobuf:"varint,6,opt,name=syncing,proto3" json:"syncing,omitempty"`
-	Action                BannerAction           `protobuf:"varint,7,opt,name=action,proto3,enum=remoteagent.core.v1.BannerAction" json:"action,omitempty"`
-	Dismissible           bool                   `protobuf:"varint,8,opt,name=dismissible,proto3" json:"dismissible,omitempty"`
-	ShowInSidebar         bool                   `protobuf:"varint,9,opt,name=show_in_sidebar,json=showInSidebar,proto3" json:"show_in_sidebar,omitempty"`
-	ShowInEmpty           bool                   `protobuf:"varint,10,opt,name=show_in_empty,json=showInEmpty,proto3" json:"show_in_empty,omitempty"`
-	BlocksLoadingSkeleton bool                   `protobuf:"varint,11,opt,name=blocks_loading_skeleton,json=blocksLoadingSkeleton,proto3" json:"blocks_loading_skeleton,omitempty"`
-	ClockIcon             bool                   `protobuf:"varint,12,opt,name=clock_icon,json=clockIcon,proto3" json:"clock_icon,omitempty"`
-	HelpText              *Text                  `protobuf:"bytes,13,opt,name=help_text,json=helpText,proto3" json:"help_text,omitempty"`
-	ActionDisabled        bool                   `protobuf:"varint,14,opt,name=action_disabled,json=actionDisabled,proto3" json:"action_disabled,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Kind           string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Text           *Text                  `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	ActionLabel    *Text                  `protobuf:"bytes,3,opt,name=action_label,json=actionLabel,proto3" json:"action_label,omitempty"`
+	WarnTone       bool                   `protobuf:"varint,4,opt,name=warn_tone,json=warnTone,proto3" json:"warn_tone,omitempty"`
+	ErrorTone      bool                   `protobuf:"varint,5,opt,name=error_tone,json=errorTone,proto3" json:"error_tone,omitempty"`
+	Syncing        bool                   `protobuf:"varint,6,opt,name=syncing,proto3" json:"syncing,omitempty"`
+	Action         BannerAction           `protobuf:"varint,7,opt,name=action,proto3,enum=remoteagent.core.v1.BannerAction" json:"action,omitempty"`
+	Dismissible    bool                   `protobuf:"varint,8,opt,name=dismissible,proto3" json:"dismissible,omitempty"`
+	ShowInSidebar  bool                   `protobuf:"varint,9,opt,name=show_in_sidebar,json=showInSidebar,proto3" json:"show_in_sidebar,omitempty"`
+	ShowInEmpty    bool                   `protobuf:"varint,10,opt,name=show_in_empty,json=showInEmpty,proto3" json:"show_in_empty,omitempty"`
+	ClockIcon      bool                   `protobuf:"varint,12,opt,name=clock_icon,json=clockIcon,proto3" json:"clock_icon,omitempty"`
+	HelpText       *Text                  `protobuf:"bytes,13,opt,name=help_text,json=helpText,proto3" json:"help_text,omitempty"`
+	ActionDisabled bool                   `protobuf:"varint,14,opt,name=action_disabled,json=actionDisabled,proto3" json:"action_disabled,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *BannerView) Reset() {
@@ -2531,13 +2540,6 @@ func (x *BannerView) GetShowInSidebar() bool {
 func (x *BannerView) GetShowInEmpty() bool {
 	if x != nil {
 		return x.ShowInEmpty
-	}
-	return false
-}
-
-func (x *BannerView) GetBlocksLoadingSkeleton() bool {
-	if x != nil {
-		return x.BlocksLoadingSkeleton
 	}
 	return false
 }
@@ -2873,14 +2875,15 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\bunlinked\x18\b \x01(\bR\bunlinked\x12#\n" +
 	"\rhighlight_arg\x18\t \x01(\tR\fhighlightArg\x12#\n" +
 	"\ris_connecting\x18\n" +
-	" \x01(\bR\fisConnecting\"\xe4\x02\n" +
+	" \x01(\bR\fisConnecting\"\x87\x03\n" +
 	"\rHomeEmptyView\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".remoteagent.core.v1.HomeEmptyKindR\x04kind\x123\n" +
 	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12$\n" +
 	"\x0ecan_add_device\x18\x06 \x01(\bR\fcanAddDevice\x12\x1b\n" +
 	"\tcan_retry\x18\b \x01(\bR\bcanRetry\x12<\n" +
 	"\fsidebar_note\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\vsidebarNoteJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\vsidebarNote\x12!\n" +
+	"\fsaid_already\x18\v \x01(\bR\vsaidAlreadyJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\t\x10\n" +
 	"R\acommandR\x10ready_machine_idR\x12ready_machine_nameR\x0fcan_start_firstR\aloading\"\xec\x04\n" +
 	"\x13SessionCommandState\x12\x19\n" +
 	"\bslot_key\x18\x01 \x01(\tR\aslotKey\x12\x1d\n" +
@@ -3056,7 +3059,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"emptyMatch\x12#\n" +
 	"\rwaiting_total\x18\b \x01(\x05R\fwaitingTotal\x12\x18\n" +
 	"\aloading\x18\t \x01(\bR\aloadingJ\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fR\asyncingR\vload_failed\"\xc4\x04\n" +
+	"\x10\vJ\x04\b\v\x10\fR\asyncingR\vload_failed\"\xab\x04\n" +
 	"\n" +
 	"BannerView\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12-\n" +
@@ -3070,12 +3073,11 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\vdismissible\x18\b \x01(\bR\vdismissible\x12&\n" +
 	"\x0fshow_in_sidebar\x18\t \x01(\bR\rshowInSidebar\x12\"\n" +
 	"\rshow_in_empty\x18\n" +
-	" \x01(\bR\vshowInEmpty\x126\n" +
-	"\x17blocks_loading_skeleton\x18\v \x01(\bR\x15blocksLoadingSkeleton\x12\x1d\n" +
+	" \x01(\bR\vshowInEmpty\x12\x1d\n" +
 	"\n" +
 	"clock_icon\x18\f \x01(\bR\tclockIcon\x126\n" +
 	"\thelp_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\bhelpText\x12'\n" +
-	"\x0faction_disabled\x18\x0e \x01(\bR\x0eactionDisabled\"\xdc\x0f\n" +
+	"\x0faction_disabled\x18\x0e \x01(\bR\x0eactionDisabledJ\x04\b\v\x10\fR\x17blocks_loading_skeleton\"\xdc\x0f\n" +
 	"\rHomeViewModel\x12)\n" +
 	"\x10scope_selectable\x18\x02 \x01(\bR\x0fscopeSelectable\x12\x1b\n" +
 	"\tscope_key\x18\x03 \x01(\tR\bscopeKey\x12:\n" +

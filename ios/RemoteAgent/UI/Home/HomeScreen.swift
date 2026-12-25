@@ -170,7 +170,7 @@ struct HomeContent: View {
         let hasNotices = hasBanners || hasDisk
         let showFilter = home.canFilter || !filterText.isEmpty
         let isPureEmpty = tiles.isEmpty && home.endedGroups.isEmpty && !hasNotices && !showFilter
-            && home.empty.kind != .none && home.empty.kind != .unspecified
+            && home.empty.kind != .none && home.empty.kind != .unspecified && !home.empty.saidAlready
 
         return GeometryReader { viewport in
             ScrollView {
@@ -242,7 +242,7 @@ struct HomeContent: View {
                 .tint(DS.ink2)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 48)
-        } else if empty.kind != .none && empty.kind != .unspecified {
+        } else if empty.kind != .none && empty.kind != .unspecified && !empty.saidAlready {
             let heading = home.headline.title.rendered()
             let msg = empty.message.rendered()
             VStack(spacing: 0) {

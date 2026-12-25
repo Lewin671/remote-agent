@@ -247,7 +247,7 @@ func TestBuildHomeBannersAndPrefs(t *testing.T) {
 	if b := findBanner(vm, "recovery"); b == nil || !b.GetWarnTone() || !b.GetShowInSidebar() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_OPEN_SECURITY || b.GetActionLabel().GetKey() != text.KeyDockHandle {
 		t.Fatalf("manager pending recovery banner = %+v", b)
 	}
-	if b := findBanner(vm, "list_error"); b == nil || !b.GetErrorTone() || !b.GetShowInSidebar() || !b.GetShowInEmpty() || !b.GetBlocksLoadingSkeleton() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_LOAD || b.GetText().GetKey() != text.KeyErrorsConnectionTimedOut || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
+	if b := findBanner(vm, "list_error"); b == nil || !b.GetErrorTone() || !b.GetShowInSidebar() || !b.GetShowInEmpty() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_RETRY_LOAD || b.GetText().GetKey() != text.KeyErrorsConnectionTimedOut || b.GetActionLabel().GetKey() != text.KeyCommonRetry {
 		t.Fatalf("list error banner = %+v", b)
 	}
 	if b := findBanner(vm, "prefs_syncing"); b == nil || !b.GetSyncing() || !b.GetShowInSidebar() || !b.GetShowInEmpty() || b.GetAction() != corev1.BannerAction_BANNER_ACTION_UNSPECIFIED || b.GetText().GetKey() != text.KeyProjectsSyncing {

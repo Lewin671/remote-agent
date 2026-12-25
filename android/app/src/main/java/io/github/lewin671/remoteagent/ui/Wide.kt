@@ -188,7 +188,7 @@ internal fun WideNewSessionLanding(
     // With no project yet there is nothing to write a task for: 新任务 in the sidebar asks for one.
     if (effectiveKey.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (homeVm.hasEmpty() && (homeVm.empty.message.isCoreTextNotEmpty() || homeVm.empty.canAddDevice || homeVm.empty.canRetry)) {
+            if (homeVm.empty.message.isCoreTextNotEmpty() || homeVm.empty.canAddDevice || homeVm.empty.canRetry || homeVm.empty.saidAlready) {
                 EmptyHomeView(
                     heading = uiText(homeVm.headline.title),
                     empty = homeVm.empty,
