@@ -3027,6 +3027,14 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .set .row .row-name b.muted-lbl { color: var(--ink2); }
 .set .row .row-name small { margin-top: 2px; line-height: 1.38; }
 .set .row .v { font-size: 16px; max-width: 58%; gap: 6px; }
+/* Fixed words stay whole. What is said of them takes the room they leave, two lines of it before
+   anything is cut; a control that does not fit there goes under them. */
+.set .row > .row-name:not(:has(*)) { flex: 1 0 auto; max-width: 100%; }
+.set .row > .row-name:not(:has(*)) + .v { flex: 0 1 auto; max-width: none; }
+.set .row > .v:not(:has(*)) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.set .row:has(> .seg) { flex-wrap: wrap; row-gap: 8px; }
+.set .row:has(> .seg) > .row-name { flex-grow: 1000; }
+.set .row > .seg { flex: 1 0 auto; margin-left: 0; }
 .set .row .v .vt { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set .row .v .mark { width: 8px; height: 8px; }
 .set .row .v .mark.run { width: 13px; height: 13px; }
@@ -3036,6 +3044,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .set .row { padding: 8px 16px; min-height: 46px; font-size: 15px; }
 .desk .set .row.has-ic + .row.has-ic::before { left: 46px; }
 .desk .set .row .v { font-size: 15px; }
+.set .row.help { padding: 12px 16px; min-height: 0; }
 
 /* Five-palette picker row under 本机 › 外观:
    phone 28px circle / 44px touch target; wide 22px circle / 34px touch target; selected 2px --ink ring. */
@@ -3255,10 +3264,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .license-state { padding: 24px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--ink2); font-size: 14px; text-align: center; }
 .license-state.err p { margin: 0; color: var(--red); }
 
-/* Accessible 200% text-scale fluidity inside settings */
-@container (max-width: 21rem) {
+/* Text a third larger and up: what is said of a row goes under its words, in full. */
+@container (max-width: 17rem) {
   .set .row:not(.col) { flex-wrap: wrap; row-gap: 4px; }
   .set .row:not(.col) .v { max-width: 100%; white-space: normal; flex-wrap: wrap; justify-content: flex-end; }
+  .set .row:not(.col) .v:has(+ .chev) { max-width: calc(100% - 26px); }
+  .set .row:not(.col) > .v:not(:has(*)) { display: block; }
   .set .row:not(.col) .v .vt { white-space: normal; overflow-wrap: anywhere; }
 }
 /* The rings sit in a card of their own, narrower than a list of rows: three

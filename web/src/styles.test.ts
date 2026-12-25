@@ -64,7 +64,7 @@ it("stacks machine rings and cards when their container cannot fit large text", 
   expect(css).toMatch(/\.set \.grp, \.rings-card\s*\{\s*container-type: inline-size;/);
   const adaptive = css.slice(css.indexOf("@container (max-width: 22rem)"));
   expect(adaptive).toMatch(/\.ms-grid\s*\{[^}]*grid-template-columns: 1fr;/);
-  const settingsAdaptive = css.slice(css.indexOf("@container (max-width: 21rem)"));
+  const settingsAdaptive = css.slice(css.indexOf("@container (max-width: 15rem)"));
   expect(settingsAdaptive).toMatch(/\.rings-row\s*\{[^}]*grid-template-columns: 1fr;/);
   expect(css).toMatch(/\.rg b\s*\{[^}]*font-size: 16px;/);
   expect(css).toMatch(/\.home-flow\s*\{[^}]*container-type: inline-size;/);

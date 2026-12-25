@@ -153,11 +153,11 @@ export function SecurityPage({
             )}
             <div className="grp">
               <div className="row">
-                {l10n.t("security.current_managing_client")}
+                <span className="row-name">{l10n.t("security.current_managing_client")}</span>
                 <span className="v">{fmt(vm.managerDisplay)}</span>
               </div>
               <div className="row">
-                {l10n.t("security.remote_control_expiry")}
+                <span className="row-name">{l10n.t("security.remote_control_expiry")}</span>
                 <span className="v">{fmt(vm.leaseExpiryText)}</span>
               </div>
               {vm.isManager && (
@@ -200,8 +200,12 @@ export function SecurityPage({
             </div>
             {fmt(vm.pqProtectionStatus) && (
               <div className="grp">
-                <div className="row">{l10n.t("security.pq_upgrade_title")}</div>
-                <div className="row help">{fmt(vm.pqProtectionStatus)}</div>
+                <div className="row">
+                  <span className="row-name">
+                    {l10n.t("security.pq_upgrade_title")}
+                    <small>{fmt(vm.pqProtectionStatus)}</small>
+                  </span>
+                </div>
               </div>
             )}
           </>

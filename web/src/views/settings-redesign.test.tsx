@@ -850,7 +850,11 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
     expect(css).toMatch(/\.set\s+\.row\.has-ic\s*\+\s*\.row\.has-ic::before\s*\{[^}]*left:\s*46px/);
     expect(css).toMatch(/\.dx\s*\+\s*\.dx::before\s*\{[^}]*left:\s*34px/);
     expect(css).toContain("calc((100% - 640px) / 2)");
-    expect(css).toMatch(/@container\s*\(max-width:\s*21rem\)/);
+    // Fixed words are never broken by a long value (a client's real name), which takes a second line instead.
+    expect(css).toMatch(/\.set \.row > \.row-name:not\(:has\(\*\)\)\s*\{[^}]*flex:\s*1 0 auto/);
+    expect(css).toMatch(/\.set \.row > \.v:not\(:has\(\*\)\)\s*\{[^}]*line-clamp:\s*2/);
+    // Rows are stacked for larger text only: a list on a 360 px phone is 20.5rem wide.
+    expect(css).toMatch(/@container\s*\(max-width:\s*17rem\)\s*\{\s*\.set \.row:not\(\.col\)\s*\{[^}]*flex-wrap:\s*wrap/);
     expect(css).toMatch(/\.nowrap\s*\{[^}]*white-space:\s*nowrap/);
     expect(css).toMatch(/\.sw:disabled:not\(\[aria-busy\]\)\s*\{[^}]*opacity:\s*\.4/);
   });
