@@ -276,7 +276,7 @@ func TestSecurityReasonTextAndBuildNotifyDisplay(t *testing.T) {
 			tool:        "Write",
 			desc:        "Write config",
 			toolInput:   `{"path":"a.go"}`,
-			wantBigText: "Write config\n{\"path\":\"a.go\"}",
+			wantBigText: "Write config\npath: a.go",
 			wantAllow:   true,
 		},
 		{

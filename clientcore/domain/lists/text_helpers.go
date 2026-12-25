@@ -605,7 +605,7 @@ func ApprovalTool(name string) string {
 	return ApprovalDisplay(name)
 }
 
-// ApprovalBody returns the escaped command or tool_input_json for an approval request.
+// ApprovalBody returns what an approval request asks for, escaped: its command, or its input laid out.
 func ApprovalBody(a *v1.ApprovalRequested) string {
 	if a == nil {
 		return ""
@@ -613,7 +613,7 @@ func ApprovalBody(a *v1.ApprovalRequested) string {
 	if a.Command != "" {
 		return ApprovalDisplay(a.Command)
 	}
-	return ApprovalDisplay(a.ToolInputJson)
+	return ApprovalDisplay(ApprovalInput(a.ToolInputJson))
 }
 
 // ApprovalTruncated reports whether any approval field carries the relay truncation suffix.

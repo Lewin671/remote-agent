@@ -453,7 +453,7 @@ func BuildNotifyDisplay(o security.NotifyOutcome) *corev1.SecurityNotifyDisplay 
 			out.ApprovalId = o.ApprovalID
 			out.DeadlineMs = o.ApprovalDeadlineMs
 			cmdTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalCommand))
-			inputTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalToolInput))
+			inputTrim := strings.TrimSpace(lists.ApprovalDisplay(lists.ApprovalInput(o.ApprovalToolInput)))
 			descTrim := strings.TrimSpace(lists.ApprovalDisplay(o.ApprovalDescription))
 			tool := strings.TrimSpace(lists.ApprovalTool(o.ApprovalToolName))
 			var bodyStr string

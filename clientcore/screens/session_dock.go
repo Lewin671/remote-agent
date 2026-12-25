@@ -698,7 +698,7 @@ const (
 func formatApprovalNotifyBigText(command, toolInput, description, toolName string) string {
 	payload := strings.TrimSpace(lists.ApprovalDisplay(command))
 	if payload == "" {
-		payload = strings.TrimSpace(lists.ApprovalDisplay(toolInput))
+		payload = strings.TrimSpace(lists.ApprovalDisplay(lists.ApprovalInput(toolInput)))
 	}
 	desc := strings.TrimSpace(lists.ApprovalDisplay(description))
 	tool := strings.TrimSpace(lists.ApprovalTool(toolName))
