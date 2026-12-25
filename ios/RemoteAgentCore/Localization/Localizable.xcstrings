@@ -21848,7 +21848,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@时间"
+            "value": "%1$@ 时间"
           }
         }
       }
@@ -24334,7 +24334,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请打开%1$@续期"
+            "value": "请打开 %1$@ 续期"
           }
         }
       }

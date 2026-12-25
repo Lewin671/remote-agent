@@ -3685,7 +3685,7 @@
   },
   {
     "key": "schedule.zone_time",
-    "zh-CN": "{city}时间",
+    "zh-CN": "{city} 时间",
     "en": "{city} time",
     "notes": "非常用预置城市的 IANA 时区城市名后缀；city 为城市名。",
     "params": {

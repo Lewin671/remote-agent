@@ -2695,7 +2695,7 @@
   },
   {
     "key": "security.open_to_renew",
-    "zh-CN": "请打开{value}续期",
+    "zh-CN": "请打开 {value} 续期",
     "en": "Open {value} to renew.",
     "notes": "Security 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：value = authorityName(remote)；名称、日期和诊断原文不翻译。",
     "params": {

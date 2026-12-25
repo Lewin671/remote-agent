@@ -1206,7 +1206,7 @@
     <string name="schedule_what_should_the_agent_do" formatted="false">"要做什么"</string>
     <string name="schedule_when" formatted="false">"什么时候"</string>
     <string name="schedule_workdays_at">"工作日 %1$s"</string>
-    <string name="schedule_zone_time">"%1$s时间"</string>
+    <string name="schedule_zone_time">"%1$s 时间"</string>
     <string name="security_a_security_operation_is_unfinished_continue_it_first" formatted="false">"还有未完成的安全操作，请先继续处理"</string>
     <string name="security_abandon_this_succession_preparation" formatted="false">"放弃此接任准备？"</string>
     <string name="security_abandon_this_succession_preparation_security" formatted="false">"放弃此接任准备"</string>
@@ -1315,7 +1315,7 @@
     <string name="security_on_the_original_computer_run_account_join">"在原来那台电脑上运行 remote-agent account join，输入下面的配对码，就能接着用「%1$s」保留的会话和历史。"</string>
     <string name="security_once_the_successor_device_joins_and_confirms_saving_its" formatted="false">"在接任设备加入账户并确认保存新恢复码后，在这里批准。交接保留可达历史，同时移除本机。"</string>
     <string name="security_one_time_security_setup" formatted="false">"一次性安全设置"</string>
-    <string name="security_open_to_renew">"请打开%1$s续期"</string>
+    <string name="security_open_to_renew">"请打开 %1$s 续期"</string>
     <string name="security_optional" formatted="false">"可留空"</string>
     <string name="security_original_recovery_code" formatted="false">"原恢复码"</string>
     <string name="security_pair_again" formatted="false">"重新配对"</string>

@@ -960,7 +960,7 @@
 "schedule_what_should_the_agent_do" = "要做什么";
 "schedule_when" = "什么时候";
 "schedule_workdays_at" = "工作日 %1$@";
-"schedule_zone_time" = "%1$@时间";
+"schedule_zone_time" = "%1$@ 时间";
 "security_a_security_operation_is_unfinished_continue_it_first" = "还有未完成的安全操作，请先继续处理";
 "security_abandon_this_succession_preparation" = "放弃此接任准备？";
 "security_abandon_this_succession_preparation_security" = "放弃此接任准备";
@@ -1095,7 +1095,7 @@
 "security_on_the_original_computer_run_account_join" = "在原来那台电脑上运行 remote-agent account join，输入下面的配对码，就能接着用「%1$@」保留的会话和历史。";
 "security_once_the_successor_device_joins_and_confirms_saving_its" = "在接任设备加入账户并确认保存新恢复码后，在这里批准。交接保留可达历史，同时移除本机。";
 "security_one_time_security_setup" = "一次性安全设置";
-"security_open_to_renew" = "请打开%1$@续期";
+"security_open_to_renew" = "请打开 %1$@ 续期";
 "security_optional" = "可留空";
 "security_original_recovery_code" = "原恢复码";
 "security_pair_again" = "重新配对";
