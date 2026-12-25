@@ -609,7 +609,7 @@ function PopMenu({ onClose, children }: { onClose: () => void; children: ReactNo
   return (
     <>
       <div className="pop-back" onClick={onClose} />
-      <div className="pop menu menu-pop" role="dialog" aria-modal="true" ref={root}>
+      <div className="pop menu" role="dialog" aria-modal="true" ref={root}>
         {children}
       </div>
     </>

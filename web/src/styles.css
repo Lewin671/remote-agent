@@ -1365,8 +1365,6 @@ button.scp::before { content: ""; position: absolute; inset: -4px 0; }
 .desk .ttool.tstrip, .desk .ttool.tstrip-bar { padding: 8px 12px 6px; }
 .desk .tchip { flex: none; height: 28px; border-radius: 14px; padding: 0 4px 0 12px; font-size: 12px; background: var(--soft); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .desk .tchip button { min-height: 28px; }
-/* The ⋯ menu by its button: what a phone shows as a bottom sheet. */
-.pop.menu-pop { left: auto; right: 12px; top: 44px; width: 276px; }
 
 /* In place of ▸: the design system's › turned down, or up once open. */
 details[open] > summary .exp { transform: rotate(180deg); }
@@ -1577,17 +1575,9 @@ input.field { margin: 0; }
 .virtual-history [data-item-index] { min-height: 1px; }
 .virtual-history .history-boundary { min-height: 24px; }
 
-/* The scope menu on a wide window: a menu by the capsule, holding what
-   the phone's sheet holds. */
+/* The ⋯ menu of a wide window, 8 under its button and even with its right edge: what a phone shows as a bottom sheet. */
 .pop-back { position: fixed; inset: 0; z-index: 20; }
-/* Inside the sidebar, which clips: the popover takes its width, never more. */
-.pop { position: absolute; left: 4px; right: 4px; top: 44px; max-height: calc(100% - 140px); overflow-y: auto; background: var(--pop); border-radius: 26px; box-shadow: var(--drop); padding: 6px; z-index: 21; font-size: 15px; }
-.desk .pop { border-radius: 14px; padding: 6px; }
-.desk .pop .plist .pi { min-height: 36px; border-radius: 8px; padding: 6px 10px; font-size: 13.5px; }
-.desk .pop .plist .pi + .pi::before { display: none; }
-.pop .plist .pi { min-height: 44px; font-size: 15px; }
-.pop .plist .pi b { font-size: 15px; }
-.pop .plist .pi small { font-size: 12px; }
+.pop { position: absolute; right: 16px; top: 54px; width: 276px; max-height: calc(100% - 140px); overflow-y: auto; background: var(--pop); box-shadow: var(--drop); z-index: 21; }
 .plist .pi .ck { width: 20px; flex: none; }
 
 
@@ -2135,7 +2125,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .desk *:hover { scrollbar-color: var(--ink3) transparent; }
 @media (hover: hover) {
-  .desk :is(.sess, .old, .pr, .more-row, .tail, .plist .pi, .list .mi, .pop .pi):hover:not(.sel, :disabled), .desk .side .conn:hover:not(.sel, :disabled) { background: var(--sel); }
+  .desk :is(.sess, .old, .pr, .more-row, .tail, .plist .pi, .list .mi):hover:not(.sel, :disabled), .desk .side .conn:hover:not(.sel, :disabled) { background: var(--sel); }
   .desk :is(button, a).row:hover:not(:disabled, .help), .desk .schedule-run:hover { background: var(--sel); }
   .desk :is(.ib, .gbtn, .fbtn, .back, .more, .dots, .x, .cp, .file-chip button, .side-act.close):hover:not(:disabled) { background: var(--soft); }
   .desk :is(.link, .sec-act, .banner button, .schedule-more, .schedule-expand, .cbmore, .conn button, .tc .lk, .tc .ml button, .sheet-head > .side-act):hover:not(:disabled) { background: var(--sel); }
@@ -2210,7 +2200,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .sheet.anchored > .sheet-head { min-height: 28px; margin: 0; padding: 0 10px; }
 .desk .sheet.anchored > .sheet-head > b { font-size: 12.5px; color: var(--ink2); }
 .desk .sheet.anchored > .sheet-head > .side-act { display: none; }
-.desk .pop.menu-pop { left: auto; right: 12px; top: 44px; width: 276px; }
 .desk :is(.pop, .sheet.anchored) :is(.grp, .list:not(.orch-pair)) { background: none; border-radius: 0; overflow: visible; margin: 0; }
 .desk :is(.pop, .sheet.anchored) :is(.grp, .list) + :is(.grp, .list) { margin-top: 4px; padding-top: 4px; }
 .desk :is(.pop, .sheet.anchored) :is(.grp, .list) + :is(.grp, .list)::before { content: ""; position: absolute; top: 0; left: 6px; right: 6px; border-top: .5px solid var(--hair); }
