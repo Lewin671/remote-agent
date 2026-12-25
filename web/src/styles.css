@@ -1798,7 +1798,8 @@ input.field { margin: 0; }
 .schedule-field .v .red { color: var(--red); }
 .schedule-field .task-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .schedule-field > .chev { margin-left: -4px; }
-.schedule-field .seg { margin-left: auto; flex-wrap: wrap; border-radius: 18px; }
+.schedule-field .seg { flex: 0 1 auto; margin-left: auto; flex-wrap: wrap; border-radius: 18px; }
+@media (max-width: 380px) { .schedule-field .seg button { padding: 0 9px; font-size: 13px; } }
 .foot { margin: 8px 0 0; padding: 0 24px; font-size: 13px; line-height: 1.45; color: var(--ink2); text-align: center; overflow-wrap: anywhere; }
 .schedule-detail-content > .foot { padding: 0 24px; text-align: left; }
 /* On a wide window the page's top is a 58px toolbar of one line, matching .dh. */
@@ -3222,6 +3223,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* CLI sheet header & rows */
 .sheet .row { padding: 8px 16px; min-height: 52px; }
 .sheet .row .v { max-width: 58%; }
+.sheet .row .v:has(> .seg) { max-width: none; }
 .desk .sheet .row { padding: 7px 16px; min-height: 46px; }
 
 /* Attachment storage secondary page */
