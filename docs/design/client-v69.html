@@ -5904,7 +5904,7 @@ go test ./internal/... -count=1 \
   flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--fill2); display: grid; place-items: center; color: var(--ink);
 }
 .sx-usage .u-mark { flex: none; width: 13px; height: 13px; fill: var(--ink2); }
-.sx-usage .u-hero { display: grid; grid-template-columns: 1fr 126px; gap: 10px; margin-top: 2px; align-items: start; }
+.sx-usage .u-hero { display: grid; grid-template-columns: 1fr 132px; gap: 12px; margin-top: 2px; align-items: start; }
 .sx-usage .u-big {
   font-family: var(--u-round); font-size: 40px; font-weight: 700; line-height: 1.08; letter-spacing: -.8px; white-space: nowrap; color: var(--ink); margin-top: 1px;
 }
@@ -5945,12 +5945,13 @@ go test ./internal/... -count=1 \
 
 .sx-usage .u-table { margin: 20px -16px 0; }
 .sx-usage .u-cols { display: grid; grid-template-columns: 1fr 56px 38px 34px 36px; column-gap: 6px; align-items: center; }
-.sx-usage .u-thead { padding: 0 16px 7px; font-size: 11.5px; color: var(--ink2); border-bottom: .5px solid var(--sep); }
+.sx-usage .u-thead { padding: 0 32px 6px; font-size: 11.5px; color: var(--ink2); }
 .sx-usage .u-thead span { text-align: right; white-space: nowrap; }
 .sx-usage .u-thead span:first-child { text-align: left; }
 .sx-usage .u-thead span.on { color: var(--ink); font-weight: 600; }
-.sx-usage .u-trow { padding: 9px 16px 10px; position: relative; }
-.sx-usage .u-trow + .u-trow::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; border-top: .5px solid var(--sep); }
+.sx-usage .u-tbody { margin: 0 16px; padding: 6px; background: var(--card); border-radius: 26px; }
+.sx-usage .u-trow { padding: 9px 10px 10px; border-radius: 20px; position: relative; }
+.sx-usage .u-trow + .u-trow::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; border-top: .5px solid var(--sep); }
 .sx-usage .u-trow.sel { background: var(--fill); }
 .sx-usage .u-trow.sel::before, .sx-usage .u-trow.sel + .u-trow::before { display: none; }
 .sx-usage .u-l1 { display: flex; align-items: center; gap: 6px; height: 18px; }
@@ -5963,7 +5964,7 @@ go test ./internal/... -count=1 \
 .sx-usage .u-sh { height: 3px; border-radius: 1.5px; background: var(--fill); overflow: hidden; }
 .sx-usage .u-sh i { display: block; height: 100%; min-width: 2px; border-radius: 1.5px; background: var(--data); }
 .sx-usage .u-trow.sel .u-sh i { background: var(--ink); }
-.sx-usage .u-foot { padding: 14px 16px 6px; font-size: 11.5px; line-height: 1.5; color: var(--ink2); border-top: .5px solid var(--sep); }
+.sx-usage .u-foot { padding: 8px 24px 6px; font-size: 13px; line-height: 1.5; color: var(--ink2); }
 
 /* 宽屏双栏（左 Hero+4 图吸顶，右 2 行模型表，时间段在顶栏右侧） */
 .sx-usage .u-tool-range { display: flex; align-items: center; gap: 12px; margin-left: auto; }
@@ -5975,11 +5976,10 @@ go test ./internal/... -count=1 \
 .sx-usage .u-wl .u-big { font-size: 46px; }
 .sx-usage .u-wl .u-comp { font-size: 12.5px; line-height: 18px; }
 .sx-usage .u-wr .u-table { margin: 16px 0 0; }
-.sx-usage .u-wr .u-thead { padding: 0 10px 7px; }
-.sx-usage .u-wr .u-trow { padding: 9px 10px 10px; }
-.sx-usage .u-wr .u-trow + .u-trow::before { left: 10px; right: 10px; }
-.sx-usage .u-wr .u-trow.sel { border-radius: 10px; }
-.sx-usage .u-wr .u-foot { padding: 14px 10px 0; }
+.sx-usage .u-wr .u-thead { padding: 0 16px 6px; }
+.sx-usage .u-wr .u-tbody { margin: 0; border-radius: 16px; }
+.sx-usage .u-wr .u-trow { border-radius: 10px; }
+.sx-usage .u-wr .u-foot { padding: 8px 8px 0; }
 
 /* 状态卡与入口汇总 */
 .sx-usage .sp-empty { margin: 12px 16px 0; background: var(--gbg); border-radius: 18px; padding: 22px 18px; text-align: left; }
@@ -6055,12 +6055,14 @@ go test ./internal/... -count=1 \
       </div>
       <div class="u-table">
         <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">3.8亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▼95%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:31.5%"></i></div><span class="tk">1.2亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-carbon-preview-11-05</span><span class="dl">▼35%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:25.4%"></i></div><span class="tk">9,640万</span><span>94%</span><span>71</span><span>1.2s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲18%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:8.3%"></i></div><span class="tk">3,140万</span><span>88%</span><span>92</span><span>0.9s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-thinking-202611</span><span class="dl">▼12%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:4.4%"></i></div><span class="tk">1,680万</span><span>90%</span><span>62</span><span>2.3s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-mini</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.6%"></i></div><span class="tk">200万</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+        <div class="u-tbody">
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">3.8亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▼95%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:31.5%"></i></div><span class="tk">1.2亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-carbon-preview-11-05</span><span class="dl">▼35%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:25.4%"></i></div><span class="tk">9,640万</span><span>94%</span><span>71</span><span>1.2s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲18%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:8.3%"></i></div><span class="tk">3,140万</span><span>88%</span><span>92</span><span>0.9s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-thinking-202611</span><span class="dl">▼12%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:4.4%"></i></div><span class="tk">1,680万</span><span>90%</span><span>62</span><span>2.3s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-mini</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.6%"></i></div><span class="tk">200万</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+        </div>
         <div class="u-foot">只读取这台电脑上 CLI 自己留下的记录，不额外发请求。过短的回复不计入速度和首字延迟。</div>
       </div>
     </div></div>
@@ -6137,8 +6139,10 @@ go test ./internal/... -count=1 \
       </div>
       <div class="u-table">
         <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">3.8亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
-        <div class="u-trow sel"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▼95%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:31.5%"></i></div><span class="tk">1.2亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
+        <div class="u-tbody">
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">3.8亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
+          <div class="u-trow sel"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▼95%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:31.5%"></i></div><span class="tk">1.2亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
+        </div>
       </div>
     </div></div>
     <div class="homebar"></div></div>
@@ -6176,10 +6180,12 @@ go test ./internal/... -count=1 \
       </div>
       <div class="u-table">
         <div class="u-cols u-thead"><span>模型</span><span>消耗</span><span>命中</span><span class="on">速度 ↓</span><span>首字</span></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl">▼12%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">34.2亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲6%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:14.7%"></i></div><span class="tk">5.0亿</span><span>88%</span><span>92</span><span>0.9s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▲34%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:49.1%"></i></div><span class="tk">16.8亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-mini</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.3%"></i></div><span class="tk">1,200万</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+        <div class="u-tbody">
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl">▼12%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">34.2亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲6%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:14.7%"></i></div><span class="tk">5.0亿</span><span>88%</span><span>92</span><span>0.9s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▲34%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:49.1%"></i></div><span class="tk">16.8亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-mini</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.3%"></i></div><span class="tk">1,200万</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+        </div>
       </div>
     </div></div>
     <div class="homebar"></div></div>
@@ -6279,13 +6285,15 @@ go test ./internal/... -count=1 \
         <div class="u-wr">
           <div class="u-table">
             <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…26-11-12</span><span class="dl">▲1,240%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">48.3亿</span><span>97%</span><span>1,420</span><span>0.3s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-think…20261101</span><span class="dl">▲420%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:61.3%"></i></div><span class="tk">29.6亿</span><span>95%</span><span>58</span><span>2.6s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-spec-w…preview-11</span><span class="dl">▲186%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:38.1%"></i></div><span class="tk">18.4亿</span><span>93%</span><span>96</span><span>0.8s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-pre…2026-10-28</span><span class="dl">▼42%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:20.3%"></i></div><span class="tk">9.8亿</span><span>94%</span><span>82</span><span>0.9s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-sonnet-4-6-20261101</span><span class="dl">▲64%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:13.2%"></i></div><span class="tk">6.4亿</span><span>92%</span><span>78</span><span>1.3s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-haiku-4-5-subagent-router</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.5%"></i></div><span class="tk">42.6万</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-smoke-check-tiny</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.5%"></i></div><span class="tk">820</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+            <div class="u-tbody">
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…26-11-12</span><span class="dl">▲1,240%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">48.3亿</span><span>97%</span><span>1,420</span><span>0.3s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-think…20261101</span><span class="dl">▲420%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:61.3%"></i></div><span class="tk">29.6亿</span><span>95%</span><span>58</span><span>2.6s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-spec-w…preview-11</span><span class="dl">▲186%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:38.1%"></i></div><span class="tk">18.4亿</span><span>93%</span><span>96</span><span>0.8s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-pre…2026-10-28</span><span class="dl">▼42%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:20.3%"></i></div><span class="tk">9.8亿</span><span>94%</span><span>82</span><span>0.9s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-sonnet-4-6-20261101</span><span class="dl">▲64%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:13.2%"></i></div><span class="tk">6.4亿</span><span>92%</span><span>78</span><span>1.3s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-haiku-4-5-subagent-router</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.5%"></i></div><span class="tk">42.6万</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-smoke-check-tiny</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:0.5%"></i></div><span class="tk">820</span><span class="na">–</span><span class="na">–</span><span class="na">–</span></div></div>
+            </div>
             <div class="u-foot">只读取这台电脑上 CLI 自己留下的记录，不额外发请求。过短的回复不计入速度和首字延迟。</div>
           </div>
         </div>
@@ -6329,10 +6337,12 @@ go test ./internal/... -count=1 \
         <div class="u-wr">
           <div class="u-table">
             <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl">▼12%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">34.2亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▲34%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:49.1%"></i></div><span class="tk">16.8亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
-            <div class="u-trow sel"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-carbon-preview-11-05</span><span class="dl">▼8%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:22.5%"></i></div><span class="tk">7.7亿</span><span>94%</span><span>71</span><span>1.2s</span></div></div>
-            <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲6%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:14.7%"></i></div><span class="tk">5.0亿</span><span>88%</span><span>92</span><span>0.9s</span></div></div>
+            <div class="u-tbody">
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-flash-workhorse…11-12</span><span class="dl">▼12%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">34.2亿</span><span>96%</span><span>118</span><span>0.4s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-hydra-preview-10-28</span><span class="dl">▲34%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:49.1%"></i></div><span class="tk">16.8亿</span><span>93%</span><span>84</span><span>0.9s</span></div></div>
+              <div class="u-trow sel"><div class="u-l1"><svg class="u-mark"><use href="#mark-agy"/></svg><span class="nm">gemini-4-carbon-preview-11-05</span><span class="dl">▼8%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:22.5%"></i></div><span class="tk">7.7亿</span><span>94%</span><span>71</span><span>1.2s</span></div></div>
+              <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲6%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:14.7%"></i></div><span class="tk">5.0亿</span><span>88%</span><span>92</span><span>0.9s</span></div></div>
+            </div>
           </div>
         </div>
       </div>
@@ -6369,7 +6379,9 @@ go test ./internal/... -count=1 \
       </div>
       <div class="u-table">
         <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-sonnet-4-6-202611</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">86万</span><span>81%</span><span>74</span><span>1.5s</span></div></div>
+        <div class="u-tbody">
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-sonnet-4-6-202611</span><span class="dl"></span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">86万</span><span>81%</span><span>74</span><span>1.5s</span></div></div>
+        </div>
       </div>
     </div></div>
     <div class="homebar"></div></div>
@@ -6402,8 +6414,10 @@ go test ./internal/... -count=1 \
       </div>
       <div class="u-table">
         <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲5%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">340万</span><span>86%</span><span>92</span><span>0.9s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-202611</span><span class="dl">▼3%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:58.8%"></i></div><span class="tk">200万</span><span>81%</span><span>76</span><span>1.2s</span></div></div>
+        <div class="u-tbody">
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">▲5%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">340万</span><span>86%</span><span>92</span><span>0.9s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-202611</span><span class="dl">▼3%</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:58.8%"></i></div><span class="tk">200万</span><span>81%</span><span>76</span><span>1.2s</span></div></div>
+        </div>
       </div>
     </div></div>
     <div class="homebar"></div></div>
@@ -6437,8 +6451,10 @@ go test ./internal/... -count=1 \
       </div>
       <div class="u-table">
         <div class="u-cols u-thead"><span>模型</span><span class="on">消耗 ↓</span><span>命中</span><span>速度</span><span>首字</span></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">补算中</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">8.6亿</span><span>95%</span><span>98</span><span>0.7s</span></div></div>
-        <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-202611</span><span class="dl">补算中</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:65.1%"></i></div><span class="tk">5.6亿</span><span>92%</span><span>64</span><span>1.6s</span></div></div>
+        <div class="u-tbody">
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-codex"/></svg><span class="nm">gpt-5.4-codex-high-2026-10</span><span class="dl">补算中</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:100%"></i></div><span class="tk">8.6亿</span><span>95%</span><span>98</span><span>0.7s</span></div></div>
+          <div class="u-trow"><div class="u-l1"><svg class="u-mark"><use href="#mark-claude"/></svg><span class="nm">claude-opus-4-6-202611</span><span class="dl">补算中</span></div><div class="u-cols u-l2"><div class="u-sh"><i style="width:65.1%"></i></div><span class="tk">5.6亿</span><span>92%</span><span>64</span><span>1.6s</span></div></div>
+        </div>
       </div>
     </div></div>
     <div class="homebar"></div></div>
