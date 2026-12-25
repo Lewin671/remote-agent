@@ -341,8 +341,9 @@ func TestComputeDeltasThresholdsAndBuildUsageProjection(t *testing.T) {
 	if !pSel.Hero.HasSelectedModel || pSel.Hero.SelectedModel != "gpt-5.4" {
 		t.Fatalf("expected gpt-5.4 selected in hero, got %+v", pSel.Hero)
 	}
-	if pSel.Hero.PeriodCompositionRows != 3 { // uncached, cache_read, output (no cache_write, no reasoning)
-		t.Fatalf("expected 3 non-zero composition rows for codex, got %d", pSel.Hero.PeriodCompositionRows)
+	// Codex has three of the five rows; the room kept for them stays the period's, so the charts below do not move.
+	if pSel.Hero.PeriodCompositionRows != pSort.Hero.PeriodCompositionRows {
+		t.Fatalf("composition rows = %d with a model selected, %d without", pSel.Hero.PeriodCompositionRows, pSort.Hero.PeriodCompositionRows)
 	}
 	if pSel.BarChart.YMax != pSort.BarChart.YMax {
 		t.Fatalf("bar chart YMax must remain scaled to all models: got %d vs %d", pSel.BarChart.YMax, pSort.BarChart.YMax)

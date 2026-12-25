@@ -685,11 +685,12 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 	}
 
 	hero := &corev1.UsageHeroView{
-		Scrubbing:             scrubbing,
-		ScrubBucketIndex:      opts.ScrubBucketIndex,
-		TotalModelCount:       int32(len(active)),
-		PreviousBackfilling:   prevBF,
-		PeriodCompositionRows: countCompositionRows(periodComp),
+		Scrubbing:           scrubbing,
+		ScrubBucketIndex:    opts.ScrubBucketIndex,
+		TotalModelCount:     int32(len(active)),
+		PreviousBackfilling: prevBF,
+		// The rows of all models together, whichever one is read: the charts under them stay where they are.
+		PeriodCompositionRows: countCompositionRows(allPeriodComp),
 	}
 	if sel != nil {
 		eff := lists.EffectiveAgent(sel.Agent)
