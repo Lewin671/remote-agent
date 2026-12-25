@@ -385,3 +385,37 @@ func TestSchedulesSayAComputerIsAwayOnlyOnceKnown(t *testing.T) {
 		})
 	}
 }
+
+// That there are no tasks, or not the one asked for, is said only once the computer has told which it has: a list kept
+// from an earlier run says the former, as it would show its tasks, but not that a task made since does not exist.
+func TestSchedulesSayNothingIsThereOnlyOnceRead(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		online        bool
+		connecting    bool
+		snap          ScheduleMachineSnapshot
+		none, missing bool
+	}{
+		{"connecting", false, true, ScheduleMachineSnapshot{CacheRestored: true}, false, false},
+		{"connecting, read by an earlier run", false, true, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, false},
+		{"being read", true, false, ScheduleMachineSnapshot{Loading: true}, false, false},
+		{"being read again", true, false, ScheduleMachineSnapshot{Loading: true, HasFetchedOnce: true, Live: true}, true, false},
+		{"read", true, false, ScheduleMachineSnapshot{HasFetchedOnce: true, Live: true}, true, true},
+		{"computer away", false, false, ScheduleMachineSnapshot{CacheRestored: true}, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st := scheduleListState(t, "")
+			st.World.Connection = lists.ConnConnected
+			st.World.Machines[0].Online, st.ReachabilityUnknown = tc.online, tc.connecting
+			ensureScheduleState(st).Machines["m1"] = &tc.snap
+
+			list, detail := BuildSchedules(st, 0), BuildScheduleDetail(st, "m1", "t1", 0)
+			if list.ShowEmptyHint != tc.none || list.Loading == tc.none {
+				t.Errorf("list: no tasks = %v, reading = %v, want no tasks = %v", list.ShowEmptyHint, list.Loading, tc.none)
+			}
+			if missing := detail.NotFoundText.GetKey() == text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer; missing != tc.missing || detail.Loading == tc.missing {
+				t.Errorf("detail: not found = %v, reading = %v, want not found = %v", missing, detail.Loading, tc.missing)
+			}
+		})
+	}
+}

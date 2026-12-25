@@ -273,10 +273,7 @@ struct WideEmpty: View {
         let machine = nav.newTask?.machine ?? ""
         Group {
             if tab == .schedules {
-                Text(L10n.homeIosChooseTask())
-                    .font(.subheadline)
-                    .foregroundStyle(DS.ink2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                schedulesEmpty(context.core.schedules)
             } else if Self.showsInlineNewSession(tab: tab, resolvedProjectKey: resolvedKey) {
                 NewSessionBox(
                     key: resolvedKey,
@@ -329,6 +326,31 @@ struct WideEmpty: View {
         }
         .kitSheet(isPresented: $picking, size: context.core.home.sidebarProjects.pickerSize(browsing: browsing), onDismiss: { browsing = false }) {
             PickProjectSheet(pickerKey: "wide-new-task", browsing: $browsing, onClose: { picking = false }) { choose($0) }
+        }
+    }
+
+    /// No task is open. With none to choose, the page says how to get one instead, or that they are still being read.
+    @ViewBuilder
+    private func schedulesEmpty(_ vm: PBSchedulesViewModel) -> some View {
+        let none = vm.tiles.isEmpty && vm.endedGroups.isEmpty
+        if none && vm.showEmptyHint {
+            VStack(spacing: 8) {
+                Text(L10n.scheduleNoScheduledTasksYet())
+                    .scaledFont(24, weight: .semibold, relativeTo: .title2)
+                    .foregroundStyle(DS.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Text(vm.emptyHint.rendered())
+                    .scaledFont(16.5, relativeTo: .body)
+                    .lineSpacing(4)
+                    .foregroundStyle(DS.ink2)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 400)
+            .padding(32)
+        } else {
+            Text(none && vm.loading ? vm.subtitle.rendered() : L10n.homeIosChooseTask())
+                .font(.subheadline)
+                .foregroundStyle(DS.ink2)
         }
     }
 

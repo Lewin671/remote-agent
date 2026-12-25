@@ -646,9 +646,16 @@ private fun WideTasksEmpty(vm: SchedulesViewModel, onNewSchedule: () -> Unit) {
         }
         return
     }
+    // While it is not known whether there are any tasks, there is none to choose.
+    val reading = vm.loading && vm.tilesCount == 0 && vm.endedGroupsCount == 0
     Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(copy(UiMessages.homeIosChooseTask()), style = T.s15, color = p.ink2, textAlign = TextAlign.Center)
+            Text(
+                if (reading) uiText(vm.subtitle) else copy(UiMessages.homeIosChooseTask()),
+                style = T.s15,
+                color = p.ink2,
+                textAlign = TextAlign.Center,
+            )
             PillButton(
                 copy(UiMessages.homeNewSchedule()),
                 onNewSchedule,

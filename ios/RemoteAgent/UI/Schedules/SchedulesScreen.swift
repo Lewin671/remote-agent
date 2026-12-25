@@ -481,14 +481,6 @@ struct SchedulesContent<ConnectionView: View>: View {
                     connectionBar()
                     phoneNotices
 
-                    if vm.showEmptyHint && vm.hasEmptyHint {
-                        Text(vm.emptyHint.rendered())
-                            .scaledFont(13.5, relativeTo: .footnote)
-                            .foregroundStyle(DS.ink2)
-                            .padding(.horizontal, 10)
-                            .padding(.top, 12)
-                    }
-
                     if !vm.attention.isEmpty {
                         sidebarGroupHeader(L10n.scheduleIosNeedsAttention(), first: true)
                         ForEach(vm.attention, id: \.listRowID) { item in

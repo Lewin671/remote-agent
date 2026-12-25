@@ -823,6 +823,15 @@ func buildScheduleEndedGroups(st *State, endedShown []schedule.TaskEntry, bounds
 	return groups
 }
 
+// scheduleListToCome reports that m has not said which tasks it has and is still going to: the list is being read, or
+// will be as soon as this client is connected. Until then that a task is not there says nothing.
+func scheduleListToCome(st *State, m *lists.Machine, snap *ScheduleMachineSnapshot) bool {
+	if snap == nil || snap.Loading {
+		return true
+	}
+	return !snap.HasFetchedOnce && (snap.CacheReading || lists.MachineReachable(m) || linkSettling(st, m))
+}
+
 func buildSchedulesStatusSubtitle(
 	dw *lists.World,
 	liveLoaded, loading bool,
@@ -1066,7 +1075,8 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		}
 		anySupported = true
 		snap := ss.Machines[m.ID]
-		if snap == nil || snap.Loading || (snap.CacheReading && !snap.HasFetchedOnce && !snap.Live && len(snap.Tasks) == 0) {
+		// A list read before, in this run of the app or an earlier one, stands while it is read again.
+		if known := snap != nil && (snap.Live || snap.Cached); !known && scheduleListToCome(st, m, snap) {
 			loading = true
 		}
 		if snap != nil {
@@ -1228,9 +1238,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 	}
 
 	if task == nil {
-		stillLoading := (mac == nil && waitingForMachineList(st)) ||
-			(mac != nil && supported && snap == nil) ||
-			(snap != nil && (snap.Loading || (snap.CacheReading && !snap.HasFetchedOnce && !snap.Live)))
+		stillLoading := mac == nil && waitingForMachineList(st) || supported && scheduleListToCome(st, mac, snap)
 		var notFound *corev1.Text
 		switch {
 		case snap != nil && (!text.IsEmpty(snap.ErrorText) || snap.Error != ""):
