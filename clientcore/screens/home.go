@@ -36,8 +36,8 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	}
 
 	sessionListErr := ReasonText(st.SessionListError)
-	headline := buildHomeHeadlineView(homeData.Headline, st.World.LiveLoaded, sessionListErr)
-	subtitle, subDetails, subConnecting := buildHomeStatusSubtitle(homeData.Headline, st.World.LiveLoaded, sessionListErr)
+	headline := buildHomeHeadlineView(homeData.Headline, sessionListErr)
+	subtitle, subDetails, subConnecting := buildHomeStatusSubtitle(homeData.Headline, sessionListErr)
 	var banners []*corev1.BannerView
 	if s := clockSkewNoticeText(st.World.AccountClockSkewed); !text.IsEmpty(s) {
 		b := bannerView(bannerClockSkew, true, false, false, s, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED)
@@ -81,7 +81,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	if effectiveEnded == 0 {
 		effectiveEnded = lists.EndedPage
 	}
-	emptyView := buildHomeEmptyView(homeData.Empty, headline, st)
+	emptyView := buildHomeEmptyView(homeData.Empty, headline, canStart, st)
 	sessDot := corev1.TabDotKind_TAB_DOT_KIND_NONE
 	if homeData.WaitingTotal > 0 {
 		sessDot = corev1.TabDotKind_TAB_DOT_KIND_WAIT
@@ -257,7 +257,7 @@ func homeRunningSub(run, idle int32) *corev1.Text {
 	}
 }
 
-func buildHomeStatusSubtitle(h *lists.HomeHeadlineInfo, liveLoaded bool, errText *corev1.Text) (sub *corev1.Text, details bool, connecting bool) {
+func buildHomeStatusSubtitle(h *lists.HomeHeadlineInfo, errText *corev1.Text) (sub *corev1.Text, details bool, connecting bool) {
 	if h == nil {
 		return nil, false, false
 	}
@@ -273,7 +273,7 @@ func buildHomeStatusSubtitle(h *lists.HomeHeadlineInfo, liveLoaded bool, errText
 		}
 		return text.Msg(text.KeyConnectionConnecting), false, true
 	case lists.HeadlineReconnecting:
-		if h.Kept || liveLoaded {
+		if h.Kept {
 			return text.Msg(text.KeyConnectionReconnectingPrevious), false, true
 		}
 		return text.Msg(text.KeyConnectionReconnecting), false, true
@@ -379,7 +379,7 @@ func buildHomeTileView(item *lists.SessionItem, selected bool, menuItems []*core
 	}
 }
 
-func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, liveLoaded bool, errText *corev1.Text) *corev1.HomeHeadlineView {
+func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, errText *corev1.Text) *corev1.HomeHeadlineView {
 	if h == nil {
 		return &corev1.HomeHeadlineView{
 			Kind: corev1.HeadlineKind_HEADLINE_KIND_EMPTY,
@@ -411,7 +411,7 @@ func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, liveLoaded bool, errText *
 		v.Kind = corev1.HeadlineKind_HEADLINE_KIND_ERROR
 		v.IsConnecting = true
 		v.Title = text.Msg(text.KeyConnectionReconnecting)
-		if h.Kept || liveLoaded {
+		if h.Kept {
 			v.Sub = text.Msg(text.KeyConnectionPreviousBelow)
 		}
 	case lists.HeadlineNoServer:
@@ -458,7 +458,7 @@ func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, liveLoaded bool, errText *
 }
 
 // The message goes under the headline's title, so it does not say the same again.
-func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineView, st *State) *corev1.HomeEmptyView {
+func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineView, canStart bool, st *State) *corev1.HomeEmptyView {
 	if e == nil {
 		return &corev1.HomeEmptyView{Kind: corev1.HomeEmptyKind_HOME_EMPTY_KIND_NONE}
 	}
@@ -497,9 +497,18 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineVie
 		v.Message = text.Msg(text.KeyHomeStartFirst)
 	case lists.HomeEmptyScope:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT
-		v.Message = text.Msg(text.KeyHomeEmptyProjectStart)
+		// Without a connection the title says so, and nothing here helps.
+		if canStart {
+			v.Message = text.Msg(text.KeyHomeEmptyProjectStart)
+		} else if !headline.GetUnlinked() {
+			v.Message = text.Msg(text.KeyHomeNoOnlineComputer, text.Str("command", "remote-agent daemon"))
+		}
 	default:
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NONE
+	}
+	v.SidebarNote = v.Message
+	if title := headline.GetTitle(); !text.IsEmpty(title) && (text.IsEmpty(v.Message) || !canStart && e.Kind != lists.HomeEmptyLoading) {
+		v.SidebarNote = title
 	}
 	return v
 }

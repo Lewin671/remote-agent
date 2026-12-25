@@ -788,32 +788,52 @@ public struct PBCoreHomeHeadlineView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBCoreHomeEmptyView: Sendable {
+public struct PBCoreHomeEmptyView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var kind: PBCoreHomeEmptyKind = .unspecified
+  public var kind: PBCoreHomeEmptyKind {
+    get {return _storage._kind}
+    set {_uniqueStorage()._kind = newValue}
+  }
 
   /// Under the headline's title, which heads the empty page.
   public var message: PBCoreText {
-    get {return _message ?? PBCoreText()}
-    set {_message = newValue}
+    get {return _storage._message ?? PBCoreText()}
+    set {_uniqueStorage()._message = newValue}
   }
   /// Returns true if `message` has been explicitly set.
-  public var hasMessage: Bool {return self._message != nil}
+  public var hasMessage: Bool {return _storage._message != nil}
   /// Clears the value of `message`. Subsequent reads from it will return its default value.
-  public mutating func clearMessage() {self._message = nil}
+  public mutating func clearMessage() {_uniqueStorage()._message = nil}
 
-  public var canAddDevice: Bool = false
+  public var canAddDevice: Bool {
+    get {return _storage._canAddDevice}
+    set {_uniqueStorage()._canAddDevice = newValue}
+  }
 
-  public var canRetry: Bool = false
+  public var canRetry: Bool {
+    get {return _storage._canRetry}
+    set {_uniqueStorage()._canRetry = newValue}
+  }
+
+  /// In a wide window's sidebar, instead of rows: what to press, or only what
+  /// is so while the page beside it says why nothing can start.
+  public var sidebarNote: PBCoreText {
+    get {return _storage._sidebarNote ?? PBCoreText()}
+    set {_uniqueStorage()._sidebarNote = newValue}
+  }
+  /// Returns true if `sidebarNote` has been explicitly set.
+  public var hasSidebarNote: Bool {return _storage._sidebarNote != nil}
+  /// Clears the value of `sidebarNote`. Subsequent reads from it will return its default value.
+  public mutating func clearSidebarNote() {_uniqueStorage()._sidebarNote = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _message: PBCoreText? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// SessionCommandState captures the sync.SubmitCommand lifecycle for one action slot.
@@ -2218,48 +2238,97 @@ extension PBCoreHomeHeadlineView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeEmptyView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{4}\u{4}can_add_device\0\u{4}\u{2}can_retry\0\u{b}command\0\u{b}ready_machine_id\0\u{b}ready_machine_name\0\u{b}can_start_first\0\u{b}loading\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}message\0\u{4}\u{4}can_add_device\0\u{4}\u{2}can_retry\0\u{4}\u{2}sidebar_note\0\u{b}command\0\u{b}ready_machine_id\0\u{b}ready_machine_name\0\u{b}can_start_first\0\u{b}loading\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}")
+
+  fileprivate class _StorageClass {
+    var _kind: PBCoreHomeEmptyKind = .unspecified
+    var _message: PBCoreText? = nil
+    var _canAddDevice: Bool = false
+    var _canRetry: Bool = false
+    var _sidebarNote: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _kind = source._kind
+      _message = source._message
+      _canAddDevice = source._canAddDevice
+      _canRetry = source._canRetry
+      _sidebarNote = source._sidebarNote
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._message) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.canAddDevice) }()
-      case 8: try { try decoder.decodeSingularBoolField(value: &self.canRetry) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._message) }()
+        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._canAddDevice) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._sidebarNote) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.kind != .unspecified {
-      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 1)
-    }
-    try { if let v = self._message {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if self.canAddDevice != false {
-      try visitor.visitSingularBoolField(value: self.canAddDevice, fieldNumber: 6)
-    }
-    if self.canRetry != false {
-      try visitor.visitSingularBoolField(value: self.canRetry, fieldNumber: 8)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._kind != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
+      }
+      try { if let v = _storage._message {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if _storage._canAddDevice != false {
+        try visitor.visitSingularBoolField(value: _storage._canAddDevice, fieldNumber: 6)
+      }
+      if _storage._canRetry != false {
+        try visitor.visitSingularBoolField(value: _storage._canRetry, fieldNumber: 8)
+      }
+      try { if let v = _storage._sidebarNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreHomeEmptyView, rhs: PBCoreHomeEmptyView) -> Bool {
-    if lhs.kind != rhs.kind {return false}
-    if lhs._message != rhs._message {return false}
-    if lhs.canAddDevice != rhs.canAddDevice {return false}
-    if lhs.canRetry != rhs.canRetry {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._kind != rhs_storage._kind {return false}
+        if _storage._message != rhs_storage._message {return false}
+        if _storage._canAddDevice != rhs_storage._canAddDevice {return false}
+        if _storage._canRetry != rhs_storage._canRetry {return false}
+        if _storage._sidebarNote != rhs_storage._sidebarNote {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

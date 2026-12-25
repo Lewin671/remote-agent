@@ -51,4 +51,25 @@ public interface HomeEmptyViewOrBuilder extends
    * @return The canRetry.
    */
   boolean getCanRetry();
+
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   * @return Whether the sidebarNote field is set.
+   */
+  boolean hasSidebarNote();
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   * @return The sidebarNote.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSidebarNote();
 }

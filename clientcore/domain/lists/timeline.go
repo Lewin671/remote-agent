@@ -784,7 +784,7 @@ func computeHomeHeadline(
 	if w == nil {
 		return nil
 	}
-	kept := w.LiveLoaded || len(w.Sessions) > 0
+	kept := len(w.Sessions) > 0
 	switch w.Connection {
 	case ConnNoNetwork:
 		return &HomeHeadlineInfo{Kind: HeadlineNoNetwork, Kept: kept, Unlinked: true}

@@ -279,7 +279,7 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithTag("title-filter").assertDoesNotExist()
     }
 
-    /** The empty sidebar only says why; the heading and the one primary button are in the main column beside it. */
+    /** The empty sidebar has its own line; why it is empty and the one primary button are in the main column beside it. */
     @Test
     fun emptySidebarLeavesTheButtonToTheMainColumn() {
         val vm = HomeViewModel.newBuilder()
@@ -288,6 +288,7 @@ class WideAndThemeRegressionsTest {
                 HomeEmptyView.newBuilder()
                     .setKind(HomeEmptyKind.HOME_EMPTY_KIND_NO_MACHINES)
                     .setMessage(lit("这个账户还没有电脑"))
+                    .setSidebarNote(lit("还没有会话"))
                     .setCanAddDevice(true),
             )
             .build()
@@ -298,8 +299,8 @@ class WideAndThemeRegressionsTest {
                 }
             }
         }
-        ui.onNodeWithText("这个账户还没有电脑").assertIsDisplayed()
-        ui.onNodeWithText("还没有会话").assertDoesNotExist()
+        ui.onNodeWithText("还没有会话").assertIsDisplayed()
+        ui.onNodeWithText("这个账户还没有电脑").assertDoesNotExist()
         ui.onNodeWithText("添加设备").assertDoesNotExist()
     }
 

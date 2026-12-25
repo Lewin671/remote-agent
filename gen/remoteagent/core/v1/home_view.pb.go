@@ -955,9 +955,12 @@ type HomeEmptyView struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Kind  HomeEmptyKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.HomeEmptyKind" json:"kind,omitempty"`
 	// Under the headline's title, which heads the empty page.
-	Message       *Text `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
-	CanAddDevice  bool  `protobuf:"varint,6,opt,name=can_add_device,json=canAddDevice,proto3" json:"can_add_device,omitempty"`
-	CanRetry      bool  `protobuf:"varint,8,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
+	Message      *Text `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	CanAddDevice bool  `protobuf:"varint,6,opt,name=can_add_device,json=canAddDevice,proto3" json:"can_add_device,omitempty"`
+	CanRetry     bool  `protobuf:"varint,8,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
+	// In a wide window's sidebar, instead of rows: what to press, or only what
+	// is so while the page beside it says why nothing can start.
+	SidebarNote   *Text `protobuf:"bytes,10,opt,name=sidebar_note,json=sidebarNote,proto3" json:"sidebar_note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1018,6 +1021,13 @@ func (x *HomeEmptyView) GetCanRetry() bool {
 		return x.CanRetry
 	}
 	return false
+}
+
+func (x *HomeEmptyView) GetSidebarNote() *Text {
+	if x != nil {
+		return x.SidebarNote
+	}
+	return nil
 }
 
 // SessionCommandState captures the sync.SubmitCommand lifecycle for one action slot.
@@ -2863,12 +2873,14 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\bunlinked\x18\b \x01(\bR\bunlinked\x12#\n" +
 	"\rhighlight_arg\x18\t \x01(\tR\fhighlightArg\x12#\n" +
 	"\ris_connecting\x18\n" +
-	" \x01(\bR\fisConnecting\"\xa6\x02\n" +
+	" \x01(\bR\fisConnecting\"\xe4\x02\n" +
 	"\rHomeEmptyView\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".remoteagent.core.v1.HomeEmptyKindR\x04kind\x123\n" +
 	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12$\n" +
 	"\x0ecan_add_device\x18\x06 \x01(\bR\fcanAddDevice\x12\x1b\n" +
-	"\tcan_retry\x18\b \x01(\bR\bcanRetryJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"\tcan_retry\x18\b \x01(\bR\bcanRetry\x12<\n" +
+	"\fsidebar_note\x18\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\vsidebarNoteJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\t\x10\n" +
 	"R\acommandR\x10ready_machine_idR\x12ready_machine_nameR\x0fcan_start_firstR\aloading\"\xec\x04\n" +
 	"\x13SessionCommandState\x12\x19\n" +
 	"\bslot_key\x18\x01 \x01(\tR\aslotKey\x12\x1d\n" +
@@ -3264,81 +3276,82 @@ var file_remoteagent_core_v1_home_view_proto_depIdxs = []int32{
 	29, // 6: remoteagent.core.v1.HomeHeadlineView.sub:type_name -> remoteagent.core.v1.Text
 	6,  // 7: remoteagent.core.v1.HomeEmptyView.kind:type_name -> remoteagent.core.v1.HomeEmptyKind
 	29, // 8: remoteagent.core.v1.HomeEmptyView.message:type_name -> remoteagent.core.v1.Text
-	8,  // 9: remoteagent.core.v1.SessionCommandState.status:type_name -> remoteagent.core.v1.SessionCommandStatus
-	29, // 10: remoteagent.core.v1.SessionCommandState.error_text:type_name -> remoteagent.core.v1.Text
-	29, // 11: remoteagent.core.v1.SessionCommandState.status_text:type_name -> remoteagent.core.v1.Text
-	29, // 12: remoteagent.core.v1.SessionCommandState.submitted_summary:type_name -> remoteagent.core.v1.Text
-	29, // 13: remoteagent.core.v1.SessionCommandState.result_text:type_name -> remoteagent.core.v1.Text
-	10, // 14: remoteagent.core.v1.SessionMenuItemView.kind:type_name -> remoteagent.core.v1.SessionMenuItemKind
-	29, // 15: remoteagent.core.v1.SessionMenuItemView.label:type_name -> remoteagent.core.v1.Text
-	29, // 16: remoteagent.core.v1.SessionMenuItemView.value_text:type_name -> remoteagent.core.v1.Text
-	29, // 17: remoteagent.core.v1.SessionMenuItemView.note_text:type_name -> remoteagent.core.v1.Text
-	29, // 18: remoteagent.core.v1.HomeTileView.title:type_name -> remoteagent.core.v1.Text
-	29, // 19: remoteagent.core.v1.HomeTileView.status_text:type_name -> remoteagent.core.v1.Text
-	30, // 20: remoteagent.core.v1.HomeTileView.cli:type_name -> remoteagent.v1.Agent
-	2,  // 21: remoteagent.core.v1.HomeTileView.state:type_name -> remoteagent.core.v1.HomeTileState
-	4,  // 22: remoteagent.core.v1.HomeTileView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
-	29, // 23: remoteagent.core.v1.HomeTileView.a11y_label:type_name -> remoteagent.core.v1.Text
-	17, // 24: remoteagent.core.v1.HomeTileView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
-	29, // 25: remoteagent.core.v1.AttentionRowView.title:type_name -> remoteagent.core.v1.Text
-	29, // 26: remoteagent.core.v1.AttentionRowView.kind_text:type_name -> remoteagent.core.v1.Text
-	29, // 27: remoteagent.core.v1.AttentionRowView.summary:type_name -> remoteagent.core.v1.Text
-	29, // 28: remoteagent.core.v1.AttentionRowView.detail:type_name -> remoteagent.core.v1.Text
-	30, // 29: remoteagent.core.v1.AttentionRowView.cli:type_name -> remoteagent.v1.Agent
-	29, // 30: remoteagent.core.v1.AttentionRowView.time:type_name -> remoteagent.core.v1.Text
-	29, // 31: remoteagent.core.v1.AttentionRowView.second_line:type_name -> remoteagent.core.v1.Text
-	17, // 32: remoteagent.core.v1.AttentionRowView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
-	4,  // 33: remoteagent.core.v1.AttentionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
-	29, // 34: remoteagent.core.v1.SessionRowView.title:type_name -> remoteagent.core.v1.Text
-	29, // 35: remoteagent.core.v1.SessionRowView.time:type_name -> remoteagent.core.v1.Text
-	4,  // 36: remoteagent.core.v1.SessionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
-	1,  // 37: remoteagent.core.v1.SessionRowView.tone:type_name -> remoteagent.core.v1.SessionTone
-	29, // 38: remoteagent.core.v1.SessionRowView.status_text:type_name -> remoteagent.core.v1.Text
-	29, // 39: remoteagent.core.v1.SessionRowView.preview:type_name -> remoteagent.core.v1.Text
-	29, // 40: remoteagent.core.v1.SessionRowView.second_line:type_name -> remoteagent.core.v1.Text
-	30, // 41: remoteagent.core.v1.SessionRowView.agent:type_name -> remoteagent.v1.Agent
-	29, // 42: remoteagent.core.v1.SessionRowView.meta_line:type_name -> remoteagent.core.v1.Text
-	17, // 43: remoteagent.core.v1.SessionRowView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
-	29, // 44: remoteagent.core.v1.EndedRowView.title:type_name -> remoteagent.core.v1.Text
-	29, // 45: remoteagent.core.v1.EndedRowView.right:type_name -> remoteagent.core.v1.Text
-	29, // 46: remoteagent.core.v1.EndedGroupView.label:type_name -> remoteagent.core.v1.Text
-	21, // 47: remoteagent.core.v1.EndedGroupView.items:type_name -> remoteagent.core.v1.EndedRowView
-	7,  // 48: remoteagent.core.v1.TailRowView.kind:type_name -> remoteagent.core.v1.TailKind
-	29, // 49: remoteagent.core.v1.TailRowView.text:type_name -> remoteagent.core.v1.Text
-	29, // 50: remoteagent.core.v1.TailRowView.summary_text:type_name -> remoteagent.core.v1.Text
-	29, // 51: remoteagent.core.v1.ScopeRowView.name:type_name -> remoteagent.core.v1.Text
-	29, // 52: remoteagent.core.v1.ScopeRowView.subtitle:type_name -> remoteagent.core.v1.Text
-	29, // 53: remoteagent.core.v1.ProjectRowView.name:type_name -> remoteagent.core.v1.Text
-	29, // 54: remoteagent.core.v1.ProjectRowView.subtitle:type_name -> remoteagent.core.v1.Text
-	29, // 55: remoteagent.core.v1.ProjectRowView.save_error:type_name -> remoteagent.core.v1.Text
-	25, // 56: remoteagent.core.v1.ProjectListingView.pinned:type_name -> remoteagent.core.v1.ProjectRowView
-	25, // 57: remoteagent.core.v1.ProjectListingView.others:type_name -> remoteagent.core.v1.ProjectRowView
-	29, // 58: remoteagent.core.v1.ProjectListingView.empty_match:type_name -> remoteagent.core.v1.Text
-	29, // 59: remoteagent.core.v1.BannerView.text:type_name -> remoteagent.core.v1.Text
-	29, // 60: remoteagent.core.v1.BannerView.action_label:type_name -> remoteagent.core.v1.Text
-	11, // 61: remoteagent.core.v1.BannerView.action:type_name -> remoteagent.core.v1.BannerAction
-	29, // 62: remoteagent.core.v1.BannerView.help_text:type_name -> remoteagent.core.v1.Text
-	29, // 63: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
-	12, // 64: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
-	13, // 65: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
-	14, // 66: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
-	19, // 67: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
-	20, // 68: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
-	22, // 69: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
-	23, // 70: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
-	24, // 71: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
-	26, // 72: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
-	27, // 73: remoteagent.core.v1.HomeViewModel.banners:type_name -> remoteagent.core.v1.BannerView
-	18, // 74: remoteagent.core.v1.HomeViewModel.tiles:type_name -> remoteagent.core.v1.HomeTileView
-	29, // 75: remoteagent.core.v1.HomeViewModel.subtitle:type_name -> remoteagent.core.v1.Text
-	3,  // 76: remoteagent.core.v1.HomeViewModel.sessions_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
-	3,  // 77: remoteagent.core.v1.HomeViewModel.schedules_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
-	29, // 78: remoteagent.core.v1.HomeViewModel.waiting_section_title:type_name -> remoteagent.core.v1.Text
-	79, // [79:79] is the sub-list for method output_type
-	79, // [79:79] is the sub-list for method input_type
-	79, // [79:79] is the sub-list for extension type_name
-	79, // [79:79] is the sub-list for extension extendee
-	0,  // [0:79] is the sub-list for field type_name
+	29, // 9: remoteagent.core.v1.HomeEmptyView.sidebar_note:type_name -> remoteagent.core.v1.Text
+	8,  // 10: remoteagent.core.v1.SessionCommandState.status:type_name -> remoteagent.core.v1.SessionCommandStatus
+	29, // 11: remoteagent.core.v1.SessionCommandState.error_text:type_name -> remoteagent.core.v1.Text
+	29, // 12: remoteagent.core.v1.SessionCommandState.status_text:type_name -> remoteagent.core.v1.Text
+	29, // 13: remoteagent.core.v1.SessionCommandState.submitted_summary:type_name -> remoteagent.core.v1.Text
+	29, // 14: remoteagent.core.v1.SessionCommandState.result_text:type_name -> remoteagent.core.v1.Text
+	10, // 15: remoteagent.core.v1.SessionMenuItemView.kind:type_name -> remoteagent.core.v1.SessionMenuItemKind
+	29, // 16: remoteagent.core.v1.SessionMenuItemView.label:type_name -> remoteagent.core.v1.Text
+	29, // 17: remoteagent.core.v1.SessionMenuItemView.value_text:type_name -> remoteagent.core.v1.Text
+	29, // 18: remoteagent.core.v1.SessionMenuItemView.note_text:type_name -> remoteagent.core.v1.Text
+	29, // 19: remoteagent.core.v1.HomeTileView.title:type_name -> remoteagent.core.v1.Text
+	29, // 20: remoteagent.core.v1.HomeTileView.status_text:type_name -> remoteagent.core.v1.Text
+	30, // 21: remoteagent.core.v1.HomeTileView.cli:type_name -> remoteagent.v1.Agent
+	2,  // 22: remoteagent.core.v1.HomeTileView.state:type_name -> remoteagent.core.v1.HomeTileState
+	4,  // 23: remoteagent.core.v1.HomeTileView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	29, // 24: remoteagent.core.v1.HomeTileView.a11y_label:type_name -> remoteagent.core.v1.Text
+	17, // 25: remoteagent.core.v1.HomeTileView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
+	29, // 26: remoteagent.core.v1.AttentionRowView.title:type_name -> remoteagent.core.v1.Text
+	29, // 27: remoteagent.core.v1.AttentionRowView.kind_text:type_name -> remoteagent.core.v1.Text
+	29, // 28: remoteagent.core.v1.AttentionRowView.summary:type_name -> remoteagent.core.v1.Text
+	29, // 29: remoteagent.core.v1.AttentionRowView.detail:type_name -> remoteagent.core.v1.Text
+	30, // 30: remoteagent.core.v1.AttentionRowView.cli:type_name -> remoteagent.v1.Agent
+	29, // 31: remoteagent.core.v1.AttentionRowView.time:type_name -> remoteagent.core.v1.Text
+	29, // 32: remoteagent.core.v1.AttentionRowView.second_line:type_name -> remoteagent.core.v1.Text
+	17, // 33: remoteagent.core.v1.AttentionRowView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
+	4,  // 34: remoteagent.core.v1.AttentionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	29, // 35: remoteagent.core.v1.SessionRowView.title:type_name -> remoteagent.core.v1.Text
+	29, // 36: remoteagent.core.v1.SessionRowView.time:type_name -> remoteagent.core.v1.Text
+	4,  // 37: remoteagent.core.v1.SessionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	1,  // 38: remoteagent.core.v1.SessionRowView.tone:type_name -> remoteagent.core.v1.SessionTone
+	29, // 39: remoteagent.core.v1.SessionRowView.status_text:type_name -> remoteagent.core.v1.Text
+	29, // 40: remoteagent.core.v1.SessionRowView.preview:type_name -> remoteagent.core.v1.Text
+	29, // 41: remoteagent.core.v1.SessionRowView.second_line:type_name -> remoteagent.core.v1.Text
+	30, // 42: remoteagent.core.v1.SessionRowView.agent:type_name -> remoteagent.v1.Agent
+	29, // 43: remoteagent.core.v1.SessionRowView.meta_line:type_name -> remoteagent.core.v1.Text
+	17, // 44: remoteagent.core.v1.SessionRowView.menu_items:type_name -> remoteagent.core.v1.SessionMenuItemView
+	29, // 45: remoteagent.core.v1.EndedRowView.title:type_name -> remoteagent.core.v1.Text
+	29, // 46: remoteagent.core.v1.EndedRowView.right:type_name -> remoteagent.core.v1.Text
+	29, // 47: remoteagent.core.v1.EndedGroupView.label:type_name -> remoteagent.core.v1.Text
+	21, // 48: remoteagent.core.v1.EndedGroupView.items:type_name -> remoteagent.core.v1.EndedRowView
+	7,  // 49: remoteagent.core.v1.TailRowView.kind:type_name -> remoteagent.core.v1.TailKind
+	29, // 50: remoteagent.core.v1.TailRowView.text:type_name -> remoteagent.core.v1.Text
+	29, // 51: remoteagent.core.v1.TailRowView.summary_text:type_name -> remoteagent.core.v1.Text
+	29, // 52: remoteagent.core.v1.ScopeRowView.name:type_name -> remoteagent.core.v1.Text
+	29, // 53: remoteagent.core.v1.ScopeRowView.subtitle:type_name -> remoteagent.core.v1.Text
+	29, // 54: remoteagent.core.v1.ProjectRowView.name:type_name -> remoteagent.core.v1.Text
+	29, // 55: remoteagent.core.v1.ProjectRowView.subtitle:type_name -> remoteagent.core.v1.Text
+	29, // 56: remoteagent.core.v1.ProjectRowView.save_error:type_name -> remoteagent.core.v1.Text
+	25, // 57: remoteagent.core.v1.ProjectListingView.pinned:type_name -> remoteagent.core.v1.ProjectRowView
+	25, // 58: remoteagent.core.v1.ProjectListingView.others:type_name -> remoteagent.core.v1.ProjectRowView
+	29, // 59: remoteagent.core.v1.ProjectListingView.empty_match:type_name -> remoteagent.core.v1.Text
+	29, // 60: remoteagent.core.v1.BannerView.text:type_name -> remoteagent.core.v1.Text
+	29, // 61: remoteagent.core.v1.BannerView.action_label:type_name -> remoteagent.core.v1.Text
+	11, // 62: remoteagent.core.v1.BannerView.action:type_name -> remoteagent.core.v1.BannerAction
+	29, // 63: remoteagent.core.v1.BannerView.help_text:type_name -> remoteagent.core.v1.Text
+	29, // 64: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
+	12, // 65: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
+	13, // 66: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
+	14, // 67: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
+	19, // 68: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
+	20, // 69: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
+	22, // 70: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
+	23, // 71: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
+	24, // 72: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
+	26, // 73: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
+	27, // 74: remoteagent.core.v1.HomeViewModel.banners:type_name -> remoteagent.core.v1.BannerView
+	18, // 75: remoteagent.core.v1.HomeViewModel.tiles:type_name -> remoteagent.core.v1.HomeTileView
+	29, // 76: remoteagent.core.v1.HomeViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	3,  // 77: remoteagent.core.v1.HomeViewModel.sessions_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
+	3,  // 78: remoteagent.core.v1.HomeViewModel.schedules_tab_dot:type_name -> remoteagent.core.v1.TabDotKind
+	29, // 79: remoteagent.core.v1.HomeViewModel.waiting_section_title:type_name -> remoteagent.core.v1.Text
+	80, // [80:80] is the sub-list for method output_type
+	80, // [80:80] is the sub-list for method input_type
+	80, // [80:80] is the sub-list for extension type_name
+	80, // [80:80] is the sub-list for extension extendee
+	0,  // [0:80] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_home_view_proto_init() }

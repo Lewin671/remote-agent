@@ -104,6 +104,9 @@ message HomeEmptyView {
   Text message = 2;
   bool can_add_device = 6;
   bool can_retry = 8;
+  // In a wide window's sidebar, instead of rows: what to press, or only what
+  // is so while the page beside it says why nothing can start.
+  Text sidebar_note = 10;
 }
 
 enum TailKind {

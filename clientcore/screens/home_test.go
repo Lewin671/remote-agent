@@ -589,18 +589,34 @@ func TestConnectionSidebarBadgeText(t *testing.T) {
 	}
 }
 
-func TestBuildHomeNoMachinesCanAddDevice(t *testing.T) {
+func TestBuildHomeEmptyMessages(t *testing.T) {
+	inProject := func(conn lists.ConnectionKind, online bool) func(*State) {
+		return func(st *State) {
+			st.World.Connection = conn
+			st.World.Machines = []*lists.Machine{{ID: "m1", Online: online, Meta: &v1.MachineMeta{Hostname: "MacBook"}}}
+			st.World.Prefs = &v1.ProjectPrefs{Schema: 1, Settings: []*v1.ProjectSettings{{Path: "/work/foo", MachineId: "m1"}}}
+			st.Scope = &lists.Scope{Key: "/work/foo", Name: "foo"}
+		}
+	}
+	member := func(name string) func(*State) { return func(st *State) { st.World.ManagerName = name } }
 	cases := []struct {
 		name       string
-		isMgr      bool
-		mgrName    string
+		set        func(*State)
 		wantKind   corev1.HomeEmptyKind
 		wantCanAdd bool
-		wantMsgKey string
+		// In a wide window the message is beside the list, so the list says only what is so unless there is something to press.
+		wantMsgKey, wantSidebarKey string
 	}{
-		{"manager", true, "", corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES, true, "home.no_machines_setup"},
-		{"member_named", false, "Pixel 9", corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER, false, "home.add_via_manager"},
-		{"member_unnamed", false, "", corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER, false, "home.add_via_manager"},
+		{"manager", func(st *State) { st.World.IsManager = true }, corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES, true, "home.no_machines_setup", "home.no_sessions"},
+		{"member_named", member("Pixel 9"), corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER, false, "home.add_via_manager", "home.no_sessions"},
+		{"member_unnamed", member(""), corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER, false, "home.add_via_manager", "home.no_sessions"},
+		{"no_network", func(st *State) {
+			st.World.Connection = lists.ConnNoNetwork
+			st.World.Machines = []*lists.Machine{{ID: "m1", Meta: &v1.MachineMeta{Hostname: "MacBook"}}}
+		}, corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_NETWORK, false, "connection.network_required", "connection.no_network"},
+		{"project", inProject(lists.ConnConnected, true), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "home.empty_project_start", "home.empty_project_start"},
+		{"project_none_online", inProject(lists.ConnConnected, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "home.no_online_computer", "home.project_no_sessions"},
+		{"project_no_network", inProject(lists.ConnNoNetwork, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "", "connection.no_network"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -609,11 +625,10 @@ func TestBuildHomeNoMachinesCanAddDevice(t *testing.T) {
 			st.World.MachinesListed = true
 			st.World.SessionsListed = true
 			st.World.LiveLoaded = true
-			st.World.IsManager = tc.isMgr
-			st.World.ManagerName = tc.mgrName
-			vm := BuildHome(st, 0)
-			if vm.GetEmpty().GetKind() != tc.wantKind || vm.GetEmpty().GetCanAddDevice() != tc.wantCanAdd || vm.GetEmpty().GetMessage().GetKey() != tc.wantMsgKey {
-				t.Fatalf("empty=%+v, want kind=%v canAdd=%v key=%q", vm.GetEmpty(), tc.wantKind, tc.wantCanAdd, tc.wantMsgKey)
+			tc.set(st)
+			empty := BuildHome(st, 0).GetEmpty()
+			if empty.GetKind() != tc.wantKind || empty.GetCanAddDevice() != tc.wantCanAdd || empty.GetMessage().GetKey() != tc.wantMsgKey || empty.GetSidebarNote().GetKey() != tc.wantSidebarKey {
+				t.Fatalf("empty=%+v, want %+v", empty, tc)
 			}
 		})
 	}

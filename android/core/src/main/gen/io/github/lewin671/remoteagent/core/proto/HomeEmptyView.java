@@ -179,6 +179,79 @@ public  final class HomeEmptyView extends
     canRetry_ = false;
   }
 
+  public static final int SIDEBAR_NOTE_FIELD_NUMBER = 10;
+  private io.github.lewin671.remoteagent.core.proto.Text sidebarNote_;
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSidebarNote() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSidebarNote() {
+    return sidebarNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : sidebarNote_;
+  }
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSidebarNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    sidebarNote_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSidebarNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (sidebarNote_ != null &&
+        sidebarNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      sidebarNote_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(sidebarNote_).mergeFrom(value).buildPartial();
+    } else {
+      sidebarNote_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <pre>
+   * In a wide window's sidebar, instead of rows: what to press, or only what
+   * is so while the page beside it says why nothing can start.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+   */
+  private void clearSidebarNote() {
+    sidebarNote_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeEmptyView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -449,6 +522,83 @@ public  final class HomeEmptyView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * In a wide window's sidebar, instead of rows: what to press, or only what
+     * is so while the page beside it says why nothing can start.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSidebarNote() {
+      return instance.hasSidebarNote();
+    }
+    /**
+     * <pre>
+     * In a wide window's sidebar, instead of rows: what to press, or only what
+     * is so while the page beside it says why nothing can start.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSidebarNote() {
+      return instance.getSidebarNote();
+    }
+    /**
+     * <pre>
+     * In a wide window's sidebar, instead of rows: what to press, or only what
+     * is so while the page beside it says why nothing can start.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+     */
+    public Builder setSidebarNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSidebarNote(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * In a wide window's sidebar, instead of rows: what to press, or only what
+     * is so while the page beside it says why nothing can start.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+     */
+    public Builder setSidebarNote(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSidebarNote(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * In a wide window's sidebar, instead of rows: what to press, or only what
+     * is so while the page beside it says why nothing can start.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+     */
+    public Builder mergeSidebarNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSidebarNote(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * In a wide window's sidebar, instead of rows: what to press, or only what
+     * is so while the page beside it says why nothing can start.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text sidebar_note = 10 [json_name = "sidebarNote"];</code>
+     */
+    public Builder clearSidebarNote() {  copyOnWrite();
+      instance.clearSidebarNote();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeEmptyView)
   }
   @java.lang.Override
@@ -470,10 +620,11 @@ public  final class HomeEmptyView extends
             "message_",
             "canAddDevice_",
             "canRetry_",
+            "sidebarNote_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\b\u0004\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000" +
-              "\u0006\u0007\b\u0007";
+              "\u0000\u0005\u0000\u0001\u0001\n\u0005\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000" +
+              "\u0006\u0007\b\u0007\n\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

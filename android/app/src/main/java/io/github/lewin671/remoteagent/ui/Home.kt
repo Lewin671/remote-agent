@@ -269,8 +269,7 @@ internal fun HomeScreenContent(
                     item(key = "loading") { DelayedHomeSkeleton() }
                 } else if (!hasSidebarRows && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_NONE) {
                     item(key = "empty") {
-                        // The main column has the heading and the button; without a reason the note is what that heading says.
-                        val note = uiText(vm.empty.message).ifEmpty { uiText(vm.headline.title) }
+                        val note = uiText(vm.empty.sidebarNote)
                         if (note.isNotEmpty()) ListMore(note, onClick = null)
                     }
                 }

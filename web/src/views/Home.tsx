@@ -782,8 +782,7 @@ export function SidebarView(p: {
   banners?: ReactNode;
 }) {
   const { vm, remote, selected, tasks = false } = p;
-  // No heading over it here, so without a reason the note is what the heading would say.
-  const emptyNote = renderText(vm.empty?.message) || (vm.empty?.kind === HomeEmptyKind.LIST_FAILED ? renderText(vm.headline?.title) : "");
+  const emptyNote = renderText(vm.empty?.sidebarNote);
   const [scopeOpen, setScopeOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [rowMenu, setRowMenu] = useState<ActiveSessionListMenu | undefined>(undefined);

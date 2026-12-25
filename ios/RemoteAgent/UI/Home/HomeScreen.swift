@@ -410,11 +410,9 @@ struct HomeContent: View {
                 .padding(.vertical, 32)
         } else if empty.kind != .none && empty.kind != .unspecified,
                   home.attention.isEmpty && home.running.isEmpty && home.endedGroups.isEmpty {
-            // No heading over it here, so without a reason the note is what the heading would say.
-            let note = empty.message.rendered()
-            let msg = note.isEmpty ? home.headline.title.rendered() : note
-            if !msg.isEmpty {
-                Text(msg)
+            let note = empty.sidebarNote.rendered()
+            if !note.isEmpty {
+                Text(note)
                     .scaledFont(13.5, relativeTo: .footnote)
                     .foregroundStyle(DS.ink2)
                     .padding(.horizontal, 10)
