@@ -93,6 +93,9 @@ const val FOLD_SHOWN = 12
 
 private const val CODE = "code"
 
+/** How far the ground of inline code reaches past its letters. */
+private const val CODE_PAD = 5
+
 /** Inline code in the chat's 17 text (design-system §7): 15. */
 val CHAT_CODE = 15.sp
 
@@ -141,7 +144,7 @@ private fun fileHeader(l: String, sign: Char): Boolean =
     l.length >= 3 && l[0] == sign && l[1] == sign && l[2] == sign && (l.length == 3 || l[3].isDocSpace())
 
 fun richText(spans: List<MarkdownSpan>, p: PaletteTokens, codeSize: TextUnit = 13.sp): AnnotatedString =
-    buildAnnotatedString { appendSpans(spans, p, codeSize) }
+    buildAnnotatedString { appendSpans(spans, p, codeSize) }.withRoomForCode()
 
 private fun AnnotatedString.Builder.appendSpans(spans: List<MarkdownSpan>, p: PaletteTokens, codeSize: TextUnit) {
     for (s in spans) when (s.kindCase) {
@@ -183,6 +186,21 @@ internal fun richLines(lines: List<MarkdownLine>, p: PaletteTokens, codeSize: Te
     lines.forEachIndexed { i, line ->
         if (i > 0) append('\n')
         appendSpans(line.spansList, p, codeSize)
+    }
+}.withRoomForCode()
+
+/**
+ * The characters on either side of inline code are set wider by what its ground takes of them. A letter's
+ * extra width opens on both its sides, so a letter gets less than a space and the ground keeps closer to it.
+ */
+private fun AnnotatedString.withRoomForCode(): AnnotatedString {
+    val text = this
+    val codes = getStringAnnotations(CODE, 0, length)
+    if (codes.isEmpty()) return text
+    val beside = codes.flatMap { listOf(it.start - 1, it.end) }.filter { it in text.indices && text[it] != '\n' }.groupingBy { it }.eachCount()
+    return buildAnnotatedString {
+        append(text)
+        for ((at, codesBeside) in beside) addStyle(SpanStyle(letterSpacing = (if (text[at] == ' ') CODE_PAD * codesBeside else 3).sp), at, at + 1)
     }
 }
 
@@ -386,18 +404,20 @@ fun RichText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modif
         text, style = style, maxLines = maxLines, onTextLayout = { layout = it },
         modifier = if (codes.isEmpty()) modifier else modifier.drawBehind {
             val l = layout ?: return@drawBehind
-            val padX = 5.dp.toPx()
             val half = codeSize.toPx() * 0.72f
+            fun pad(beside: Char?) = (if (beside == null || beside.isWhitespace()) CODE_PAD.dp else CODE_PAD.dp / 2).toPx()
             for (a in codes) {
                 if (a.end <= a.start || a.end > l.layoutInput.text.length) continue
                 for (line in l.getLineForOffset(a.start)..l.getLineForOffset(a.end - 1)) {
-                    val s = maxOf(a.start, l.getLineStart(line))
-                    val e = minOf(a.end, l.getLineEnd(line, visibleEnd = true))
+                    val from = l.getLineStart(line)
+                    val to = l.getLineEnd(line, visibleEnd = true)
+                    val s = maxOf(a.start, from)
+                    val e = minOf(a.end, to)
                     if (e <= s) continue
-                    val x0 = l.getBoundingBox(s).left
-                    val x1 = l.getBoundingBox(e - 1).right
+                    val x0 = l.getBoundingBox(s).left - pad(if (s > from) text[s - 1] else null)
+                    val x1 = l.getBoundingBox(e - 1).right + pad(if (e < to) text[e] else null)
                     val mid = (l.getLineTop(line) + l.getLineBottom(line)) / 2
-                    drawRoundRect(bg, Offset(x0 - padX, mid - half), Size(x1 - x0 + padX * 2, half * 2), CornerRadius(6.dp.toPx()))
+                    drawRoundRect(bg, Offset(x0, mid - half), Size(x1 - x0, half * 2), CornerRadius(6.dp.toPx()))
                 }
             }
         },

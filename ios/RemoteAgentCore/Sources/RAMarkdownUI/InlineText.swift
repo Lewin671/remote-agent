@@ -14,7 +14,11 @@ struct TextSpec: Equatable {
 }
 
 struct CodeChip: TextAttribute {
+    /// How far the ground reaches past the letters.
+    static let pad: CGFloat = 5
     let id: Int
+    /// On the last letter, which is wider by `pad` already.
+    var ends = false
 }
 
 /// The round ground of inline code, taken from where its text was set. Not drawn by a `TextRenderer`: one that asks for
@@ -24,10 +28,10 @@ struct CodeChip: TextAttribute {
 private func chipPath(_ layout: Text.Layout, at origin: CGPoint, half: CGFloat) -> Path {
     var path = Path()
     for line in layout {
-        var open: (id: Int, rect: CGRect)?
+        var open: (id: Int, rect: CGRect, ends: Bool)?
         func close() {
-            guard let r = open?.rect else { return }
-            let chip = CGRect(x: origin.x + r.minX - 4, y: origin.y + r.midY - half, width: r.width + 8, height: half * 2)
+            guard let (_, r, ends) = open else { return }
+            let chip = CGRect(x: origin.x + r.minX - CodeChip.pad, y: origin.y + r.midY - half, width: r.width + CodeChip.pad * (ends ? 1 : 2), height: half * 2)
             path.addRoundedRect(in: chip, cornerSize: CGSize(width: 6, height: 6), style: .continuous)
             open = nil
         }
@@ -38,10 +42,10 @@ private func chipPath(_ layout: Text.Layout, at origin: CGPoint, half: CGFloat) 
             }
             let rect = run.typographicBounds.rect
             if let o = open, o.id == chip.id {
-                open = (chip.id, o.rect.union(rect))
+                open = (chip.id, o.rect.union(rect), chip.ends)
             } else {
                 close()
-                open = (chip.id, rect)
+                open = (chip.id, rect, chip.ends)
             }
         }
         close()
@@ -145,8 +149,15 @@ struct RichBuilder {
         var out = Text(verbatim: "")
         for (i, p) in pieces.enumerated() {
             switch p {
-            case .plain(let a): out = out + Text(a)
-            case .code(let a): out = out + Text(a).customAttribute(CodeChip(id: i))
+            // What stands before the ground of inline code and what it ends with are set wider, so that it lies on no other letter.
+            case .plain(var a):
+                if i + 1 < pieces.count, let last = a.characters.indices.last { a[last..<a.endIndex].swiftUI.kern = CodeChip.pad }
+                out = out + Text(a)
+            case .code(var a):
+                guard let last = a.characters.indices.last else { continue }
+                a[last..<a.endIndex].swiftUI.kern = CodeChip.pad
+                out = out + Text(AttributedString(a[..<last])).customAttribute(CodeChip(id: i))
+                    + Text(AttributedString(a[last...])).customAttribute(CodeChip(id: i, ends: true))
             }
         }
         return out
