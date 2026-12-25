@@ -12,13 +12,23 @@ Usage:
 
 import argparse
 import pathlib
+import sys
 from xml.sax.saxutils import escape as esc
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+import palette  # noqa: E402
+
 W, H = 1280, 740
 T = 25.0
 
-# Official monochrome vector paths from docs/design/client-v68.html
+# The phone shows the app in its default palette, dark. Its screens are drawn in
+# the app's own points (390 wide) and scaled into the bezel, so the measures here
+# are the ones of docs/design-components.md.
+C = palette.resolved_data()["blue"]["dark"]
+SCREEN_W, SCREEN_H = 390, 754
+
+# Official monochrome vector paths from docs/design/client-v69.html
 MARK_CLAUDE = (
     "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971"
     "-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578"
@@ -65,6 +75,32 @@ MARK_AGY = (
     " 89.6992 93.695Z"
 )
 
+# Lucide v1.52.0 (ISC), the icons the app uses
+ICONS = {
+    "back": '<path d="m15 18-6-6 6-6"/>',
+    "more": '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',
+    "down": '<path d="m6 9 6 6 6-6"/>',
+    "check": '<path d="M20 6 9 17l-5-5"/>',
+    "plus": '<path d="M5 12h14M12 5v14"/>',
+    "send": '<path d="m5 12 7-7 7 7M12 19V5"/>',
+    "save": '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+    "gear": '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831'
+            ' 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915'
+            ' 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+    "chat": '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
+    "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    "pen": '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>'
+           '<path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+    "repeat": '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    "file": '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>'
+            '<path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8M16 13H8M16 17H8"/>',
+    "video": '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+    "keyboard": '<path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+}
+
+# The stage around the devices
+STAGE, CARD, MUTED, FAINT = "#060c1c", "#0c1832", "#93a4c4", "#6f80a2"
+
 COPY = {
     "en": dict(
         s1_eye="01 · SAME SESSION, ANYWHERE",
@@ -84,7 +120,7 @@ COPY = {
         relay_t="Zero-Knowledge Relay",
         relay_s="Ciphertext only · No open ports",
         ip_title="Refactor API layer",
-        st_wait="Needs approval · Ask",
+        st_wait="Awaiting approval · Ask",
         st_run="Running · Ask",
         st_idle="Idle · Ask",
         seg_chat="Chat",
@@ -93,21 +129,31 @@ COPY = {
         me_l2="internal/handler",
         me_src="MacBook terminal",
         edited="Edited 5 files   +84 −61",
-        ai_l1="Split done. Running the test suite",
-        ai_l2="to verify nothing broke.",
+        ai=("Split done. Running the test suite to verify", "nothing broke."),
         allowed="Allowed",
-        done_l1="All 42 tests pass. Handlers now",
-        done_l2="live cleanly in internal/handler.",
-        dock_k="Run command",
+        done=("All 42 tests pass. Handlers now live cleanly", "in internal/handler."),
+        dock_k="Approval",
         dock_left="8 min left",
         dock_col="Collapse",
         dock_desc="Run all tests after package split",
         deny="Deny",
         allow="Allow",
         msg="Message",
-        fit="Fitted to screen · 40×26",
+        msg_wait="Seen after you answer",
+        fit="Fitted to this screen · 40×26",
         restore="Restore",
-        kbd="⌨ Keyboard",
+        home="All projects",
+        home_run="3 running",
+        home_wait="1 waiting, 2 running",
+        ask="Request to run",
+        idle="Idle",
+        tiles=(("Refactor API", "layer"), ("Fix login", "timeout"), ("Draft release", "notes"),
+               ("Upgrade", "dependencies"), ("Reconcile", "the ledger"), ("Compare push", "options")),
+        today="Today",
+        ended=(("Rate-limit the login API", "13:40"), ("Clean up old logs", "11:02")),
+        tab_s="Sessions",
+        tab_t="Schedules",
+        new="New task",
         tty_done="• All 42 tests pass in internal/handler.",
         tty_cmd="Commit and open a PR",
         c3_pill="Live tmux Sync",
@@ -124,6 +170,8 @@ COPY = {
         b1_n1_t="Auth benchmark · Turn finished",
         b1_n1_s="p99 latency dropped from 180ms to 34ms.",
         b1_n2_t="Refactor API layer · Needs approval",
+        b1_date="Thursday, December 24",
+        b1_ago="2m ago",
         b1_now="now",
         b1_open="Open",
         b2_tag="IMAGES & 100 MIB FILES",
@@ -131,21 +179,20 @@ COPY = {
         b2_p1="Attach screenshots or files from your phone, and",
         b2_p2="receive agent reports or videos as file cards.",
         b2_me="Fix overflow & export report",
-        b2_f1_s="PDF · 1.8 MB · E2E encrypted",
-        b2_f2_s="Video · 24.3 MB · From MacBook",
-        b2_open="Open",
-        b2_save="Save",
+        b2_ai="Fixed. The report and a recording:",
+        b2_f1_s="PDF · 1.8 MB",
+        b2_f2_s="Video · 24.3 MB",
         b3_tag="SCHEDULED RUNS & MCP",
         b3_h="Recurring tasks on autopilot",
         b3_p1="Run prompts on a calendar or interval — or ask",
         b3_p2="the agent in chat to schedule a job for you.",
+        b3_new="New result",
         b3_t="Daily build & dependency check",
-        b3_b1="Build and unit tests passed. 2 patch updates",
-        b3_b2="ready; 1 major update needs manual review.",
-        b3_f="Every day 08:00 · Claude Code",
-        b3_more="Read full ›",
+        b3_b1="Build and unit tests passed. 2 patch",
+        b3_b2="updates ready; 1 major update to review.",
         b3_r2_l="Watch PR #482 comments",
-        b3_r2_r="Hourly · Running",
+        b3_r2_r="Started 09:30",
+        b3_next=(("Fri 18:00", "Turn the week", "into release notes"), ("Tomorrow 09:00", "Check certificate", "expiry dates")),
         a5_n1_t="Your Mac or Linux",
         a5_n1_s="Single Go binary · Native tmux",
         a5_n2_t="End-to-End Encrypted",
@@ -185,21 +232,30 @@ COPY = {
         me_l2="internal/handler 包里",
         me_src="MacBook 终端",
         edited="编辑了 5 个文件   +84 −61",
-        ai_l1="拆分完成，跑一遍测试确认没有破坏",
-        ai_l2="现有行为。",
+        ai=("拆分完成，跑一遍测试确认没有破坏现有行为。",),
         allowed="已允许",
-        done_l1="42 项测试全部通过，handler 已迁移",
-        done_l2="至 internal/handler。",
-        dock_k="请求执行",
+        done=("42 项测试全部通过，handler 已迁移至", "internal/handler。"),
+        dock_k="审批",
         dock_left="剩 8 分钟",
         dock_col="收起",
         dock_desc="运行全部测试，确认拆包没有回归",
         deny="拒绝",
         allow="允许",
         msg="消息",
+        msg_wait="回答后它才会看到",
         fit="已适配这块屏幕 · 40×26",
         restore="还原",
-        kbd="⌨ 键盘",
+        home="全部项目",
+        home_run="3 个在跑",
+        home_wait="1 件等你，2 个在跑",
+        ask="请求执行",
+        idle="空闲",
+        tiles=(("重构 API 层",), ("修复登录超时",), ("整理发布说明",), ("升级依赖",), ("对账脚本",), ("调研推送方案",)),
+        today="今天",
+        ended=(("给登录接口加限流并补测试", "13:40"), ("清理旧日志", "11:02")),
+        tab_s="会话",
+        tab_t="定时",
+        new="新任务",
         tty_done="• 42 项测试全部通过，已迁至 internal/handler。",
         tty_cmd="提交改动并创建 PR",
         c3_pill="实时同步电脑 tmux",
@@ -216,6 +272,8 @@ COPY = {
         b1_n1_t="登录压测 · 本轮已完成",
         b1_n1_s="连接池复用已生效，p99 从 180ms 降至 34ms。",
         b1_n2_t="重构 API 层 · 等待审批",
+        b1_date="12月24日 星期四",
+        b1_ago="2 分钟前",
         b1_now="刚刚",
         b1_open="查看",
         b2_tag="图片与 100 MIB 文件互传",
@@ -223,21 +281,20 @@ COPY = {
         b2_p1="手机拍张截图就能发给 CLI；Agent 也能调用",
         b2_p2="send_file 把报告、视频或压缩包发回手机下载。",
         b2_me="修掉溢出并导出压测报告",
-        b2_f1_s="PDF · 1.8 MB · 端到端加密",
-        b2_f2_s="视频 · 24.3 MB · 来自 MacBook",
-        b2_open="打开",
-        b2_save="保存",
+        b2_ai="修好了，报告和录屏在这里：",
+        b2_f1_s="PDF · 1.8 MB",
+        b2_f2_s="视频 · 24.3 MB",
         b3_tag="定时运行与结果收件箱",
         b3_h="定时巡检，跑完收摘要",
         b3_p1="按日历或固定间隔自动唤醒 CLI 执行任务，也可",
         b3_p2="在聊天里一句话让 Agent 替你建好定时计划。",
+        b3_new="有新结果",
         b3_t="每日构建与依赖巡检",
-        b3_b1="构建与单元测试均已通过；整理出 2 项补丁更新、",
-        b3_b2="1 项需手动确认的大版本升级。",
-        b3_f="每天 08:00 · Claude Code",
-        b3_more="看全文 ›",
+        b3_b1="构建和单元测试都通过；有 2 项补丁更新，",
+        b3_b2="1 项大版本升级要你确认。",
         b3_r2_l="盯 PR #482 的评审回复",
-        b3_r2_r="每小时 · 正在运行",
+        b3_r2_r="09:30 开始",
+        b3_next=(("周五 18:00", "汇总本周变更", "写成发版说明"), ("明天 09:00", "核对线上证书", "到期时间")),
         a5_n1_t="你的 Mac / Linux 电脑",
         a5_n1_s="Go 单二进制 · 原生 tmux 会话",
         a5_n2_t="全程端到端加密",
@@ -288,6 +345,68 @@ class Keyframes:
         return "\n".join(self.rules)
 
 
+def paint(color: str, attr: str = "fill") -> str:
+    """A palette color as SVG attributes: #rrggbbaa becomes a color and an opacity."""
+    if len(color) == 9:
+        return f'{attr}="{color[:7]}" {attr}-opacity="{int(color[7:], 16) / 255:.3g}"'
+    return f'{attr}="{color}"'
+
+
+def wall_defs(name: str, wall: dict) -> str:
+    """One of the app's walls: the vertical gradient, and the light falling in from the top."""
+    stops = "".join(f'<stop offset="{pos:g}%" stop-color="{col}"/>' for pos, col in wall["stops"])
+    light = wall["light"]
+    (rx, ry), (cx, cy) = light["size"], light["at"]
+    glow = "".join(f'<stop offset="{p:g}" stop-color="{light["color"]}" stop-opacity="{a:g}"/>'
+                   for p, a in zip(light["pos"], light["alpha"]))
+    return (f'<linearGradient id="{name}" x1="0" y1="0" x2="0" y2="1">{stops}</linearGradient>'
+            f'<radialGradient id="{name}-l" cx="0" cy="0" r="1" '
+            f'gradientTransform="translate({cx / 100:g} {cy / 100:g}) scale({rx / 100:g} {ry / 100:g})">{glow}</radialGradient>')
+
+
+def wall(name: str, x: float, y: float, w: float, h: float, rx: float = 0) -> str:
+    box = f'x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{rx:g}"'
+    return f'<rect {box} fill="url(#{name})"/><rect {box} fill="url(#{name}-l)"/>'
+
+
+def icon(name: str, cx: float, cy: float, size: float, color: str, width: float = 1.9) -> str:
+    return (f'<use href="#i-{name}" x="{cx - size / 2:g}" y="{cy - size / 2:g}" width="{size:g}" height="{size:g}" '
+            f'fill="none" {paint(color, "stroke")} stroke-width="{width:g}" stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def round_button(cx: float, cy: float, name: str, size: float = 21) -> str:
+    return (f'<circle cx="{cx:g}" cy="{cy:g}" r="22" {paint(C["glass"])} stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8"/>'
+            + icon(name, cx, cy, size, C["ink"]))
+
+
+def tile(kind: str, x: float, y: float, w: float, h: float, mark: str, status: str, title, meta: str = "",
+         body=(), dot: bool = False, repeat: bool = False) -> str:
+    """A tile of the app. on: running, white; wait: waiting for the user, orange mark; quiet: the rest."""
+    on = kind == "on"
+    ink, ink2 = (C["on_ink"], C["on_ink2"]) if on else (C["ink"], C["ink2"])
+    disc = {"on": 'fill="url(#g-go)"', "wait": 'fill="url(#g-wait)"', "quiet": paint(C["soft"])}[kind]
+    p = [f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="26" {paint(C["tile_on"] if on else C["tile"])}'
+         + (' filter="url(#sh-tile)"/>' if on else ' stroke="#ffffff" stroke-opacity="0.1" stroke-width="0.8"/>'),
+         f'<circle cx="{x + 29:g}" cy="{y + 28:g}" r="15" {disc}/>',
+         f'<use href="#m-{mark}" x="{x + 20.5:g}" y="{y + 19.5:g}" width="17" height="17" fill="#ffffff"/>']
+    sx = x + 52
+    if dot:
+        p.append(f'<circle cx="{sx + 3.5:g}" cy="{y + 28:g}" r="3.5" {paint(C["link"])}/>')
+        sx += 14
+    p.append(f'<text x="{sx:g}" y="{y + 33:g}" font-size="14" {paint(ink2)}>{esc(status)}</text>')
+    if meta:
+        p.append(f'<text x="{x + w - 16:g}" y="{y + 32.5:g}" text-anchor="end" font-size="13" {paint(ink2)}>{esc(meta)}</text>')
+    ty = y + (64 if body else h - 20 - 21 * (len(title) - 1))
+    for line in title:
+        p.append(f'<text x="{x + 14:g}" y="{ty:g}" font-size="16" font-weight="600" {paint(ink)}>{esc(line)}</text>')
+        ty += 21
+    if repeat:
+        p.append(icon("repeat", x + w - 23, y + (59 if body else h - 25.5), 14, ink2, 2))
+    for i, line in enumerate(body):
+        p.append(f'<text x="{x + 14:g}" y="{y + 87 + i * 19:g}" font-size="13.5" {paint(ink2)}>{esc(line)}</text>')
+    return "".join(p)
+
+
 def build_svg(lang: str, frozen_at: float | None = None) -> str:
     s = COPY[lang]
     kf = Keyframes()
@@ -298,52 +417,54 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         cls = "an post" if post else "an"
         return f'class="{cls}" style="animation-name:{kname}"'
 
-    # ---------------- TIMELINE (25.0s seamless loop, opens directly on Act 1 Mac + Relay + Phone Hero!) ----------------
-    # Scene 1 (0.0 -> 7.3s, wraps 24.6 -> 25.0s): Desk tmux -> Encrypted Relay -> iPhone Approval
-    #   t=0.5..1.4s : Orange request pulse Mac -> Phone
-    #   t=2.85s     : Tap Allow on iPhone
-    #   t=3.15s     : Dock dismisses; Green approval pulse Phone -> Mac (3.15..3.85s)
-    #   t=3.95s     : Mac runs go test -> ok 0.42s; Phone shows Allowed row
-    #   t=4.75s     : Final reply appears on Mac & Phone
-    # Scene 2 (7.3 -> 12.8s): Mac & Relay glide away, iPhone glides left (-170px), Left Callout enters,
-    #   t=8.0s      : Tap Terminal segment -> Dark Live tmux Terminal on iPhone
-    #   t=9.3..11.1s: Command typed live in terminal
-    # Scene 3 (12.8 -> 17.8s): 3-Card Apple Bento (Notifications, 100 MiB Files, Scheduled Runs)
-    # Scene 4 (17.8 -> 21.8s): Zero-Knowledge Architecture + 1-line curl install
-    # Scene 5 (21.8 -> 24.6s): Brand Keynote Lockup (Claude Code · Codex · Antigravity) -> loops to 0.0s
+    # ---------------- TIMELINE (25.0 s, seamless) ----------------
+    # Scene 1 (0.0 -> 7.3, wraps 24.6 -> 25.0): desk -> encrypted relay -> phone
+    #   0.35        the permission prompt appears on the desk
+    #   0.5 .. 1.4  it travels to the phone, whose white tile turns to one that waits
+    #   2.3         the tile is tapped, the chat with its approval slides in
+    #   3.6         Allow is tapped; 3.9 .. 4.6 the answer travels back
+    #   4.7         the desk runs the tests; 5.4 the final reply, on both
+    # Scene 2 (7.3 -> 12.8): the desk glides away, the phone glides left
+    #   8.0         Terminal is tapped, the live tmux screen comes up; 9.3 a command is typed
+    # Scene 3 (12.8 -> 17.8): notifications, files, schedules
+    # Scene 4 (17.8 -> 21.8): how it is encrypted, and the one-line install
+    # Scene 5 (21.8 -> 24.6): the lockup, which loops to 0.0
 
     delay_css = f"animation-delay:-{frozen_at:.3f}s;animation-play-state:paused;" if frozen_at is not None else ""
 
     w(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img">')
     w("<defs>")
-    # Studio lighting gradients
-    w('<radialGradient id="g-top" cx="50%" cy="-8%" r="68%">'
-      '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.085"/>'
-      '<stop offset="52%" stop-color="#ffffff" stop-opacity="0.018"/>'
-      '<stop offset="100%" stop-color="#09090c" stop-opacity="0"/></radialGradient>')
-    w('<radialGradient id="g-warm" cx="78%" cy="60%" r="48%">'
-      '<stop offset="0%" stop-color="#ff9f2e" stop-opacity="0.045"/>'
-      '<stop offset="100%" stop-color="#09090c" stop-opacity="0"/></radialGradient>')
+    # The stage is the night side of the app's own blue
+    w(f'<radialGradient id="g-top" cx="50%" cy="-8%" r="72%">'
+      f'<stop offset="0%" stop-color="{C["top_home"]}" stop-opacity="0.26"/>'
+      f'<stop offset="50%" stop-color="{C["top_home"]}" stop-opacity="0.07"/>'
+      f'<stop offset="100%" stop-color="{STAGE}" stop-opacity="0"/></radialGradient>')
+    w(f'<radialGradient id="g-low" cx="50%" cy="116%" r="68%">'
+      f'<stop offset="0%" stop-color="{C["go_b"]}" stop-opacity="0.22"/>'
+      f'<stop offset="100%" stop-color="{STAGE}" stop-opacity="0"/></radialGradient>')
     w('<linearGradient id="g-icon" x1="0" y1="0" x2="0" y2="1">'
       '<stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e9e9ef"/></linearGradient>')
     w('<linearGradient id="g-ti" x1="0" y1="0" x2="1" y2="1">'
-      '<stop offset="0%" stop-color="#424248"/><stop offset="48%" stop-color="#1d1d21"/><stop offset="100%" stop-color="#323238"/></linearGradient>')
+      '<stop offset="0%" stop-color="#454a58"/><stop offset="48%" stop-color="#1b1f2a"/><stop offset="100%" stop-color="#343947"/></linearGradient>')
     w('<linearGradient id="g-rail" x1="0" y1="0" x2="1" y2="0">'
       '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.06"/>'
       '<stop offset="50%" stop-color="#ffffff" stop-opacity="0.24"/>'
       '<stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/></linearGradient>')
-    w('<linearGradient id="g-pdf" x1="0" y1="0" x2="0" y2="1">'
-      '<stop offset="0%" stop-color="#ff6259"/><stop offset="100%" stop-color="#d70015"/></linearGradient>')
-    w('<linearGradient id="g-mp4" x1="0" y1="0" x2="0" y2="1">'
-      '<stop offset="0%" stop-color="#5e9eff"/><stop offset="100%" stop-color="#0066cc"/></linearGradient>')
+    for name in ("go", "wait"):
+        w(f'<linearGradient id="g-{name}" x1="0" y1="0" x2="0" y2="1">'
+          f'<stop offset="0%" stop-color="{C[name + "_a"]}"/><stop offset="100%" stop-color="{C[name + "_b"]}"/></linearGradient>')
+    w(wall_defs("w-home", C["wall_home"]))
+    w(wall_defs("w-read", C["wall_read"]))
 
     # Crisp drop shadows
     w('<filter id="sh-lg" x="-12%" y="-10%" width="124%" height="128%">'
       '<feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000000" flood-opacity="0.65"/></filter>')
     w('<filter id="sh-sm" x="-15%" y="-15%" width="130%" height="140%">'
       '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.24"/></filter>')
-    w('<filter id="sh-glass" x="-15%" y="-15%" width="130%" height="140%">'
-      '<feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.09"/></filter>')
+    w('<filter id="sh-icon" x="-70%" y="-50%" width="240%" height="260%">'
+      '<feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.5"/></filter>')
+    w('<filter id="sh-tile" x="-12%" y="-10%" width="124%" height="136%">'
+      '<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#020a1e" flood-opacity="0.32"/></filter>')
     w('<filter id="glow-o" x="-150%" y="-150%" width="400%" height="400%">'
       '<feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
 
@@ -351,6 +472,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<clipPath id="cp-stage"><rect width="{W}" height="{H}" rx="26"/></clipPath>')
     w('<clipPath id="cp-mac"><rect x="52" y="138" width="604" height="518" rx="15"/></clipPath>')
     w('<clipPath id="cp-ip"><rect x="9" y="9" width="296" height="572" rx="37"/></clipPath>')
+    w(f'<clipPath id="cp-term"><path d="M0 184a26 26 0 0 1 26-26h338a26 26 0 0 1 26 26v{SCREEN_H - 184}H0z"/></clipPath>')
     for i in range(5):
         w(f'<clipPath id="cp-p{i}"><rect x="0" y="0" width="38" height="3.5" rx="1.75"/></clipPath>')
 
@@ -363,13 +485,16 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
       '<rect x="0.5" y="0.5" width="63" height="63" rx="14.5" fill="none" stroke="#ffffff" stroke-opacity="0.6"/>'
       '<path d="M18 17L33 31.5L18 46" fill="none" stroke="#18181B" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>'
       '<rect x="36" y="40" width="15" height="7.5" rx="3.75" fill="#E67700"/></symbol>')
+    # Lucide icons, as in the app
+    for name, body in ICONS.items():
+        w(f'<symbol id="i-{name}" viewBox="0 0 24 24">{body}</symbol>')
     w("</defs>")
 
     # Stage backdrop
     w('<g clip-path="url(#cp-stage)">')
-    w(f'<rect width="{W}" height="{H}" fill="#09090c"/>')
+    w(f'<rect width="{W}" height="{H}" fill="{STAGE}"/>')
     w(f'<rect width="{W}" height="{H}" fill="url(#g-top)"/>')
-    w(f'<rect width="{W}" height="{H}" fill="url(#g-warm)"/>')
+    w(f'<rect width="{W}" height="{H}" fill="url(#g-low)"/>')
 
     # =========================================================================
     # SCENE 1 & SCENE 2 CONTAINER (0.0 -> 12.8s, plus 24.6 -> 25.0s loop join)
@@ -381,18 +506,18 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     k_h1 = kf.span((0.0, 7.05), (24.65, T), fade=0.3)
     w(f'<g {anim_style(k_h1, post=False)}>')
     w(f'<text x="{W/2}" y="44" text-anchor="middle" class="eye">'
-      f'<tspan fill="#ff9f2e">● </tspan>{esc(s["s1_eye"])}</text>')
+      f'<tspan fill="{C["wait_a"]}">● </tspan>{esc(s["s1_eye"])}</text>')
     w(f'<text x="{W/2}" y="82" text-anchor="middle" class="h2">'
-      f'{esc(s["s1_h1"])}<tspan fill="#8e8e98" font-weight="500">{esc(s["s1_h2"])}</tspan></text>')
+      f'{esc(s["s1_h1"])}<tspan fill="{MUTED}" font-weight="500">{esc(s["s1_h2"])}</tspan></text>')
     w("</g>")
 
     # --- Header 2 (7.25 -> 12.6s) ---
     k_h2 = kf.span((7.25, 12.55), fade=0.3)
     w(f'<g {anim_style(k_h2)}>')
     w(f'<text x="{W/2}" y="44" text-anchor="middle" class="eye">'
-      f'<tspan fill="#ff9f2e">● </tspan>{esc(s["s2_eye"])}</text>')
+      f'<tspan fill="{C["wait_a"]}">● </tspan>{esc(s["s2_eye"])}</text>')
     w(f'<text x="{W/2}" y="82" text-anchor="middle" class="h2">'
-      f'{esc(s["s2_h1"])}<tspan fill="#8e8e98" font-weight="500">{esc(s["s2_h2"])}</tspan></text>')
+      f'{esc(s["s2_h1"])}<tspan fill="{MUTED}" font-weight="500">{esc(s["s2_h2"])}</tspan></text>')
     w("</g>")
 
     # --- MacBook tmux Window & Relay Bridge (0.0 -> 7.15s, 24.65 -> 25.0s) ---
@@ -408,60 +533,60 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
 
     # Mac Window shadow & frame (x=52, y=138, w=604, h=518)
     mx, my, mw, mh = 52, 138, 604, 518
-    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" rx="15" fill="#0f1014" filter="url(#sh-lg)"/>')
+    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" rx="15" {paint(C["term"])} filter="url(#sh-lg)"/>')
     w('<g clip-path="url(#cp-mac)">')
-    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" fill="#0f1014"/>')
+    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="{mh}" {paint(C["term"])}/>')
     # Titlebar
-    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="36" fill="#181920"/>')
+    w(f'<rect x="{mx}" y="{my}" width="{mw}" height="36" fill="#111c36"/>')
     w(f'<line x1="{mx}" y1="{my+36}" x2="{mx+mw}" y2="{my+36}" stroke="#ffffff" stroke-opacity="0.08"/>')
     for idx, col in enumerate(("#ff5f57", "#febc2e", "#28c840")):
         w(f'<circle cx="{mx + 18 + idx * 18}" cy="{my + 18}" r="5.2" fill="{col}"/>')
-    w(f'<text x="{mx + mw/2}" y="{my + 22.5}" text-anchor="middle" class="mono" font-size="11.5" fill="#9a9ca6">'
+    w(f'<text x="{mx + mw/2}" y="{my + 22.5}" text-anchor="middle" class="mono" font-size="11.5" fill="{MUTED}">'
       f'~/api — remote-agent claude — tmux</text>')
 
     # Terminal transcript rows
     tx = mx + 20
     w(f'<rect x="{mx+14}" y="{my+50}" width="{mw-28}" height="28" rx="6" fill="#ffffff" fill-opacity="0.065"/>')
     w(f'<text x="{tx}" y="{my+69}" class="mono" font-size="12.5" fill="#f5f5f7">'
-      f'<tspan fill="#8e929f">❯ </tspan>{esc(s["mac_prompt"])}</text>')
+      f'<tspan fill="#8793ad">❯ </tspan>{esc(s["mac_prompt"])}</text>')
 
-    w(f'<circle cx="{tx+4}" cy="{my+100}" r="3.6" fill="#e5e7eb"/>')
-    w(f'<text x="{tx+16}" y="{my+104}" class="mono" font-size="12.3" fill="#e5e7eb">{esc(s["mac_plan"])}</text>')
+    w(f'<circle cx="{tx+4}" cy="{my+100}" r="3.6" fill="#dfe6f3"/>')
+    w(f'<text x="{tx+16}" y="{my+104}" class="mono" font-size="12.3" fill="#dfe6f3">{esc(s["mac_plan"])}</text>')
 
-    w(f'<circle cx="{tx+4}" cy="{my+132}" r="3.6" fill="#32d15d"/>')
+    w(f'<circle cx="{tx+4}" cy="{my+132}" r="3.6" fill="{C["green"]}"/>')
     w(f'<text x="{tx+16}" y="{my+136}" class="mono" font-size="12.3" fill="#f5f5f7">'
       f'<tspan font-weight="600">Update</tspan>(internal/handler/routes.go)</text>')
-    w(f'<text x="{tx+18}" y="{my+156}" class="mono" font-size="11.8" fill="#8f95a3" xml:space="preserve">'
-      f'└ Updated 5 files (<tspan fill="#32d15d">+84</tspan> <tspan fill="#ff6961">−61</tspan>)</text>')
+    w(f'<text x="{tx+18}" y="{my+156}" class="mono" font-size="11.8" fill="#8793ad" xml:space="preserve">'
+      f'└ Updated 5 files (<tspan fill="{C["green"]}">+84</tspan> <tspan fill="{C["red"]}">−61</tspan>)</text>')
 
-    w(f'<circle cx="{tx+4}" cy="{my+186}" r="3.6" fill="#e5e7eb"/>')
-    w(f'<text x="{tx+16}" y="{my+190}" class="mono" font-size="12.3" fill="#e5e7eb">{esc(s["mac_split"])}</text>')
+    w(f'<circle cx="{tx+4}" cy="{my+186}" r="3.6" fill="#dfe6f3"/>')
+    w(f'<text x="{tx+16}" y="{my+190}" class="mono" font-size="12.3" fill="#dfe6f3">{esc(s["mac_split"])}</text>')
 
-    # Pending Permission Prompt inside Mac tmux (0.0 -> 3.9s, 24.6 -> 25.0s)
-    k_mac_ask = kf.span((0.0, 3.85), (24.6, T), fade=0.22)
+    # Pending permission prompt inside the desk's tmux
+    k_mac_ask = kf.span((0.35, 4.6), fade=0.22)
     w(f'<g {anim_style(k_mac_ask, post=False)}>')
-    w(f'<line x1="{tx}" y1="{my+212}" x2="{mx+mw-20}" y2="{my+212}" stroke="#ff9f2e" stroke-opacity="0.45"/>')
-    w(f'<text x="{tx}" y="{my+236}" class="mono" font-size="12.5" font-weight="600" fill="#ff9f2e">Bash command</text>')
+    w(f'<line x1="{tx}" y1="{my+212}" x2="{mx+mw-20}" y2="{my+212}" stroke="{C["wait_a"]}" stroke-opacity="0.45"/>')
+    w(f'<text x="{tx}" y="{my+236}" class="mono" font-size="12.5" font-weight="600" fill="{C["wait_a"]}">Bash command</text>')
     w(f'<text x="{tx+14}" y="{my+260}" class="mono" font-size="12.8" font-weight="500" fill="#ffffff">go test ./... -count=1</text>')
-    w(f'<text x="{tx+14}" y="{my+280}" class="mono" font-size="11.8" fill="#8f95a3">{esc(s["mac_desc"])}</text>')
-    w(f'<text x="{tx}" y="{my+310}" class="mono" font-size="12.3" fill="#e5e7eb">Do you want to proceed?</text>')
-    w(f'<text x="{tx}" y="{my+331}" class="mono" font-size="12.3" font-weight="600" fill="#58a6ff">❯ 1. Yes</text>')
-    w(f'<text x="{tx}" y="{my+351}" class="mono" font-size="12.3" fill="#8f95a3" xml:space="preserve">  2. No, and tell Claude what to do differently</text>')
+    w(f'<text x="{tx+14}" y="{my+280}" class="mono" font-size="11.8" fill="#8793ad">{esc(s["mac_desc"])}</text>')
+    w(f'<text x="{tx}" y="{my+310}" class="mono" font-size="12.3" fill="#dfe6f3">Do you want to proceed?</text>')
+    w(f'<text x="{tx}" y="{my+331}" class="mono" font-size="12.3" font-weight="600" fill="{C["data"]}">❯ 1. Yes</text>')
+    w(f'<text x="{tx}" y="{my+351}" class="mono" font-size="12.3" fill="#8793ad" xml:space="preserve">  2. No, and tell Claude what to do differently</text>')
     w("</g>")
 
-    # Executed command & pass output inside Mac tmux (3.95 -> 7.4s)
-    k_mac_ran = kf.span((3.95, 7.4), fade=0.25)
+    # The command that ran, and its output
+    k_mac_ran = kf.span((4.7, 7.4), fade=0.25)
     w(f'<g {anim_style(k_mac_ran)}>')
-    w(f'<circle cx="{tx+4}" cy="{my+226}" r="3.6" fill="#32d15d"/>')
+    w(f'<circle cx="{tx+4}" cy="{my+226}" r="3.6" fill="{C["green"]}"/>')
     w(f'<text x="{tx+16}" y="{my+230}" class="mono" font-size="12.3" fill="#f5f5f7">'
       f'<tspan font-weight="600">Bash</tspan>(go test ./... -count=1)</text>')
-    w(f'<text x="{tx+18}" y="{my+250}" class="mono" font-size="11.8" fill="#8f95a3">'
-      f'└ <tspan fill="#32d15d">ok</tspan>  api/internal/handler  0.42s (42 tests)</text>')
+    w(f'<text x="{tx+18}" y="{my+250}" class="mono" font-size="11.8" fill="#8793ad">'
+      f'└ <tspan fill="{C["green"]}">ok</tspan>  api/internal/handler  0.42s (42 tests)</text>')
     w("</g>")
 
-    k_mac_done = kf.span((4.75, 7.4), fade=0.25)
+    k_mac_done = kf.span((5.4, 7.4), fade=0.25)
     w(f'<g {anim_style(k_mac_done)}>')
-    w(f'<circle cx="{tx+4}" cy="{my+282}" r="3.6" fill="#e5e7eb"/>')
+    w(f'<circle cx="{tx+4}" cy="{my+282}" r="3.6" fill="#dfe6f3"/>')
     w(f'<text x="{tx+16}" y="{my+286}" class="mono" font-size="12.3" fill="#f5f5f7">{esc(s["mac_done"])}</text>')
     w("</g>")
 
@@ -474,15 +599,15 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
 
     # --- Center Zero-Knowledge Encrypted Relay Conduit (x=668..902, center=785) ---
     bx, by, bw, bh = 682, 344, 206, 78
-    w(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="14" fill="#16161b" stroke="#ffffff" stroke-opacity="0.12" filter="url(#sh-sm)"/>')
+    w(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="16" fill="{CARD}" {paint(C["hair"], "stroke")} filter="url(#sh-sm)"/>')
     # Green lock icon + title
     lock_x = bx + (43 if lang == "zh" else 23)
     w(f'<g transform="translate({lock_x} {by+15})">'
-      f'<rect x="2" y="7" width="11" height="8" rx="1.6" fill="none" stroke="#32d15d" stroke-width="1.8"/>'
-      f'<path d="M4.5 7V4.8a3 3 0 0 1 6 0V7" fill="none" stroke="#32d15d" stroke-width="1.8" stroke-linecap="round"/></g>')
+      f'<rect x="2" y="7" width="11" height="8" rx="1.6" fill="none" stroke="{C["green"]}" stroke-width="1.8"/>'
+      f'<path d="M4.5 7V4.8a3 3 0 0 1 6 0V7" fill="none" stroke="{C["green"]}" stroke-width="1.8" stroke-linecap="round"/></g>')
     w(f'<text x="{bx + bw/2 + 8}" y="{by + 27}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#f5f5f7">{esc(s["relay_t"])}</text>')
-    w(f'<text x="{bx + bw/2}" y="{by + 46}" text-anchor="middle" font-size="10.8" fill="#8e8e98">{esc(s["relay_s"])}</text>')
-    w(f'<text x="{bx + bw/2}" y="{by + 64}" text-anchor="middle" class="mono" font-size="10.2" fill="#686c78">e15d 9a07 · 3fc8 b62e</text>')
+    w(f'<text x="{bx + bw/2}" y="{by + 46}" text-anchor="middle" font-size="10.8" fill="{MUTED}">{esc(s["relay_s"])}</text>')
+    w(f'<text x="{bx + bw/2}" y="{by + 64}" text-anchor="middle" class="mono" font-size="10.2" fill="{FAINT}">e15d 9a07 · 3fc8 b62e</text>')
 
     # Encrypted rail line (x=668..902)
     w('<rect x="668" y="438" width="234" height="2" rx="1" fill="url(#g-rail)"/>')
@@ -495,18 +620,18 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         (pct(1.38), "opacity:0;transform:translateX(230px)"),
         ("100%", "opacity:0;transform:translateX(230px)"),
     ])
-    w(f'<g transform="translate(670 439)"><circle r="5" fill="#ff9f2e" filter="url(#glow-o)" {anim_style(k_preq)}/></g>')
+    w(f'<g transform="translate(670 439)"><circle r="5" fill="{C["wait_a"]}" filter="url(#glow-o)" {anim_style(k_preq)}/></g>')
 
-    # Approval pulse Phone -> Mac (3.15 -> 3.9s)
+    # The answer travels back, phone -> desk (3.9 -> 4.65)
     k_pack = kf.add([
         ("0%", "opacity:0;transform:translateX(230px)"),
-        (pct(3.15), "opacity:0;transform:translateX(230px)"),
-        (pct(3.3), "opacity:1;transform:translateX(190px)"),
-        (pct(3.75), "opacity:1;transform:translateX(35px)"),
-        (pct(3.92), "opacity:0;transform:translateX(0)"),
+        (pct(3.9), "opacity:0;transform:translateX(230px)"),
+        (pct(4.05), "opacity:1;transform:translateX(190px)"),
+        (pct(4.5), "opacity:1;transform:translateX(35px)"),
+        (pct(4.67), "opacity:0;transform:translateX(0)"),
         ("100%", "opacity:0;transform:translateX(0)"),
     ])
-    w(f'<g transform="translate(670 439)"><circle r="5" fill="#32d15d" filter="url(#glow-o)" {anim_style(k_pack)}/></g>')
+    w(f'<g transform="translate(670 439)"><circle r="5" {paint(C["green"])} filter="url(#glow-o)" {anim_style(k_pack)}/></g>')
     w("</g>")  # end Mac + Relay group
 
     # --- Scene 2 Left Editorial Callout (7.35 -> 12.55s) ---
@@ -514,23 +639,23 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<g {anim_style(k_c3)}>')
     cx0 = 132
     w(f'<rect x="{cx0}" y="222" width="146" height="30" rx="15" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.13"/>')
-    w(f'<circle cx="{cx0+16}" cy="237" r="4" fill="#32d15d"/>')
-    w(f'<text x="{cx0+28}" y="241.5" font-size="12" font-weight="600" fill="#ebebf0">{esc(s["c3_pill"])}</text>')
+    w(f'<circle cx="{cx0+16}" cy="237" r="4" fill="{C["green"]}"/>')
+    w(f'<text x="{cx0+28}" y="241.5" font-size="12" font-weight="600" fill="#eaf0fb">{esc(s["c3_pill"])}</text>')
 
     w(f'<text x="{cx0}" y="294" font-size="34" font-weight="700" letter-spacing="-0.025em" fill="#f5f5f7">{esc(s["c3_h1"])}</text>')
     w(f'<text x="{cx0}" y="334" font-size="34" font-weight="700" letter-spacing="-0.025em" fill="#f5f5f7">{esc(s["c3_h2"])}</text>')
 
-    w(f'<text x="{cx0}" y="378" font-size="16" fill="#9898a2">{esc(s["c3_p1"])}</text>')
-    w(f'<text x="{cx0}" y="402" font-size="16" fill="#9898a2">{esc(s["c3_p2"])}</text>')
+    w(f'<text x="{cx0}" y="378" font-size="16" fill="{MUTED}">{esc(s["c3_p1"])}</text>')
+    w(f'<text x="{cx0}" y="402" font-size="16" fill="{MUTED}">{esc(s["c3_p2"])}</text>')
 
     for idx, btxt in enumerate((s["c3_b1"], s["c3_b2"])):
         by0 = 446 + idx * 36
         w(f'<circle cx="{cx0+12}" cy="{by0-4}" r="11" fill="#ffffff" fill-opacity="0.09"/>')
         w(f'<path d="m{cx0+7.5} {by0-4} 3 3 6-6.5" fill="none" stroke="#f5f5f7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
-        w(f'<text x="{cx0+32}" y="{by0+1}" font-size="14.5" fill="#e5e5ea">{esc(btxt)}</text>')
+        w(f'<text x="{cx0+32}" y="{by0+1}" font-size="14.5" fill="#e2eaf8">{esc(btxt)}</text>')
     w("</g>")
 
-    # --- Titanium iPhone Hardware + client-v68 UI (x=914 in Scene 1, glides -164px to x=750 in Scene 2) ---
+    # --- The phone (x=914 in scene 1, glides 164 to the left in scene 2) ---
     k_ip_glide = kf.add([
         ("0%", "transform:translateX(0)"),
         (pct(7.0), "transform:translateX(0)"),
@@ -542,338 +667,345 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     w(f'<g {anim_style(k_ip_glide, post=False)}>')
     px, py, pw, ph = 914, 114, 314, 590
     w(f'<g transform="translate({px} {py})">')
-    # Outer Titanium bezel
     w(f'<rect width="{pw}" height="{ph}" rx="45" fill="url(#g-ti)" filter="url(#sh-lg)"/>')
-    w(f'<rect x="0.5" y="0.5" width="{pw-1}" height="{ph-1}" rx="44.5" fill="none" stroke="#ffffff" stroke-opacity="0.24"/>')
-
-    # Clipped Screen (x=9, y=9, w=296, h=572, rx=37)
+    w(f'<rect x="0.5" y="0.5" width="{pw-1}" height="{ph-1}" rx="44.5" fill="none" stroke="#ffffff" stroke-opacity="0.26"/>')
     w('<g clip-path="url(#cp-ip)">')
+    w(f'<g transform="translate(9 9) scale({296 / SCREEN_W:.5f})">')
+    ink, ink2 = paint(C["ink"]), paint(C["ink2"])
 
-    # ================== LAYER A: LIGHT CONVERSATION VIEW ==================
-    w('<rect x="9" y="9" width="296" height="572" fill="#ffffff"/>')
+    w(f'<rect width="{SCREEN_W}" height="{SCREEN_H}" fill="{C["wall_read"]["stops"][-1][1]}"/>')
 
-    # Status bar (Light)
-    w('<text x="33" y="31" font-size="11.8" font-weight="600" fill="#1d1d1f">9:41</text>')
-    w('<text x="255" y="30.5" font-size="9.5" font-weight="600" fill="#1d1d1f">5G</text>')
-    w('<rect x="271" y="22" width="18" height="9" rx="2.5" fill="none" stroke="#1d1d1f" stroke-opacity="0.7" stroke-width="1"/>')
-    w('<rect x="272.5" y="23.5" width="12" height="6" rx="1.2" fill="#1d1d1f"/>')
+    # ================== THE HOME PAGE (until the tile is tapped) ==================
+    k_home = kf.add([
+        ("0%", "opacity:1;transform:translateX(0)"),
+        (pct(2.55), "opacity:1;transform:translateX(0)"),
+        (pct(3.0), "opacity:0.4;transform:translateX(-110px)"),
+        (pct(12.7), "opacity:0;transform:translateX(-110px)"),
+        (pct(24.5), "opacity:1;transform:translateX(0)"),
+        ("100%", "opacity:1;transform:translateX(0)"),
+    ])
+    w(f'<g {anim_style(k_home, post=False)}>')
+    w(wall("w-home", 0, 0, SCREEN_W, SCREEN_H))
+    w(f'<text x="24" y="95" font-size="33" font-weight="700" letter-spacing="-0.01em" {ink}>{esc(s["home"])}</text>')
+    w(icon("down", 172 if lang == "zh" else 210, 85, 19, C["ink"], 2.2))
+    w(round_button(352, 83, "gear"))
+    k_run = kf.span((0.0, 1.4), (24.5, T), fade=0.25)
+    k_ask = kf.span((1.4, 24.4), fade=0.25)
+    w(f'<text x="24" y="121" font-size="16" {ink2} {anim_style(k_run)}>{esc(s["home_run"])}</text>')
+    w(f'<text x="24" y="121" font-size="16" {ink2} {anim_style(k_ask, post=False)}>{esc(s["home_wait"])}</text>')
 
-    # Top bar circles & title (Light)
-    w('<circle cx="37" cy="63" r="16.5" fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.08" filter="url(#sh-glass)"/>')
-    w('<path d="m39.5 57.5-5.5 5.5 5.5 5.5" fill="none" stroke="#1d1d1f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>')
-    w(f'<text x="157" y="60" text-anchor="middle" font-size="13.2" font-weight="600" fill="#1d1d1f">{esc(s["ip_title"])}</text>')
+    # The first tile: running until the request arrives, then it waits, then it is tapped
+    k_tap_tile = kf.add([
+        ("0%", "transform:scale(1)"),
+        (pct(2.25), "transform:scale(1)"),
+        (pct(2.4), "transform:scale(0.95)"),
+        (pct(2.6), "transform:scale(1)"),
+        ("100%", "transform:scale(1)"),
+    ])
+    names = s["tiles"]
+    w(f'<g transform="translate(103 200)"><g {anim_style(k_tap_tile, post=False)}>')
+    w(f'<g {anim_style(k_ask, post=False)}>{tile("wait", -87, -53, 174, 106, "claude", s["ask"], names[0])}</g>')
+    w(f'<g {anim_style(k_run)}>{tile("on", -87, -53, 174, 106, "claude", "go vet ./...", names[0])}</g>')
+    w("</g></g>")
+    w(tile("on", 200, 147, 174, 106, "codex", "go test ./auth/…", names[1]))
+    w(tile("on", 16, 263, 174, 106, "codex", "README.md", names[2]))
+    for (x, y, mark), name in zip(((200, 263, "claude"), (16, 379, "agy"), (200, 379, "codex")), names[3:]):
+        w(tile("quiet", x, y, 174, 106, mark, s["idle"], name))
+    w(f'<text x="24" y="520" font-size="14" font-weight="600" {ink2}>{esc(s["today"])}</text>')
+    for i, (name, at) in enumerate(s["ended"]):
+        w(f'<text x="24" y="{559 + i * 45}" font-size="16" {ink}>{esc(name)}</text>')
+        w(f'<text x="366" y="{558 + i * 45}" text-anchor="end" font-size="14" {ink2}>{at}</text>')
 
-    # Status subtitle switches Waiting -> Running -> Idle
-    k_st_w = kf.span((0.0, 3.1), (24.6, T), fade=0.15)
-    k_st_r = kf.span((3.15, 4.7), fade=0.15)
-    k_st_i = kf.span((4.75, 8.25), fade=0.15)
-    w(f'<text x="157" y="74" text-anchor="middle" font-size="10" fill="#6e6e73" {anim_style(k_st_w, post=False)}>{esc(s["st_wait"])}</text>')
-    w(f'<text x="157" y="74" text-anchor="middle" font-size="10" fill="#6e6e73" {anim_style(k_st_r)}>{esc(s["st_run"])}</text>')
-    w(f'<text x="157" y="74" text-anchor="middle" font-size="10" fill="#6e6e73" {anim_style(k_st_i)}>{esc(s["st_idle"])}</text>')
+    # The two tabs and the button beside them
+    by = SCREEN_H - 82
+    bar = f'{paint(C["dock"])} stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8" filter="url(#sh-tile)"'
+    w(f'<rect x="16" y="{by}" width="163" height="58" rx="29" {bar}/>')
+    w(f'<rect x="21" y="{by + 5}" width="77" height="48" rx="24" {paint(C["sel"])}/>')
+    for cx, name, label in ((59.5, "chat", s["tab_s"]), (136, "clock", s["tab_t"])):
+        w(icon(name, cx, by + 23, 21, C["ink"]))
+        w(f'<text x="{cx}" y="{by + 47}" text-anchor="middle" font-size="11" font-weight="600" {ink}>{esc(label)}</text>')
+    nw_pill = 123 if lang == "zh" else 138
+    w(f'<rect x="{374 - nw_pill}" y="{by}" width="{nw_pill}" height="58" rx="29" {bar}/>')
+    w(icon("pen", 374 - nw_pill + 31, by + 29, 20, C["ink"]))
+    w(f'<text x="{374 - nw_pill + 49}" y="{by + 35}" font-size="17" font-weight="600" {ink}>{esc(s["new"])}</text>')
+    w("</g>")
 
-    w('<circle cx="277" cy="63" r="16.5" fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.08" filter="url(#sh-glass)"/>')
-    for dx in (-4.5, 0, 4.5):
-        w(f'<circle cx="{277+dx}" cy="63" r="1.15" fill="#1d1d1f"/>')
+    # ================== THE SESSION: chat, then its terminal ==================
+    k_chat = kf.add([
+        ("0%", "opacity:1;transform:translateX(396px)"),
+        (pct(2.55), "opacity:1;transform:translateX(396px)"),
+        (pct(3.0), "opacity:1;transform:translateX(0)"),
+        (pct(12.7), "opacity:1;transform:translateX(0)"),
+        (pct(12.75), "opacity:0;transform:translateX(396px)"),
+        ("100%", "opacity:0;transform:translateX(396px)"),
+    ])
+    w(f'<g {anim_style(k_chat)}>')
+    w(wall("w-read", 0, 0, SCREEN_W, SCREEN_H))
 
-    # Segmented control: Chat | Terminal (Light)
-    w('<rect x="83" y="86" width="148" height="29" rx="14.5" fill="#f2f2f5" stroke="#000000" stroke-opacity="0.07"/>')
-    w('<rect x="85.5" y="88.5" width="71" height="24" rx="12" fill="#ffffff" filter="url(#sh-glass)"/>')
-    w(f'<text x="121" y="104.5" text-anchor="middle" font-size="10.8" font-weight="600" fill="#1d1d1f">{esc(s["seg_chat"])}</text>')
-    w(f'<text x="193" y="104.5" text-anchor="middle" font-size="10.8" font-weight="500" fill="#6e6e73">{esc(s["seg_term"])}</text>')
+    k_body = kf.span((0.0, 8.15), (24.0, T), fade=0.25)
+    w(f'<g {anim_style(k_body, post=False)}>')
+    # What the user asked for, typed at the desk
+    me_w = 246 if lang == "zh" else 250
+    w(f'<rect x="{374 - me_w}" y="164" width="{me_w}" height="68" rx="22" {paint(C["soft"])}/>')
+    w(f'<text x="{390 - me_w}" y="192" font-size="16" {ink}>{esc(s["me_l1"])}</text>')
+    w(f'<text x="{390 - me_w}" y="215" font-size="16" {ink}>{esc(s["me_l2"])}</text>')
+    w(f'<text x="370" y="251" text-anchor="end" font-size="13" {ink2}>{esc(s["me_src"])}</text>')
+    w(icon("check", 28, 283, 16, C["ink2"], 2))
+    w(f'<text x="44" y="288" font-size="14" {ink2} xml:space="preserve">{esc(s["edited"])}</text>')
+    y = 324
+    for line in s["ai"]:
+        w(f'<text x="20" y="{y}" font-size="16" {ink}>{esc(line)}</text>')
+        y += 25
 
-    # User message bubble
-    w('<rect x="76" y="128" width="214" height="46" rx="14" fill="#f0f0f3"/>')
-    w(f'<text x="88" y="147" font-size="11.8" fill="#1d1d1f">{esc(s["me_l1"])}</text>')
-    w(f'<text x="88" y="164" font-size="11.8" fill="#1d1d1f">{esc(s["me_l2"])}</text>')
-    w(f'<text x="287" y="187" text-anchor="end" font-size="9.5" fill="#6e6e73">{esc(s["me_src"])}</text>')
-
-    # Edited 5 files tool line
-    w('<path d="m26 205 3 3 6.5-6.5" fill="none" stroke="#6e6e73" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')
-    w(f'<text x="41" y="208" font-size="10.8" fill="#6e6e73" xml:space="preserve">{esc(s["edited"])}</text>')
-
-    # AI split done text
-    w(f'<text x="25" y="232" font-size="12" fill="#1d1d1f">{esc(s["ai_l1"])}</text>')
-    w(f'<text x="25" y="249" font-size="12" fill="#1d1d1f">{esc(s["ai_l2"])}</text>')
-
-    # Approved command row & completion text (appear after t=3.95s / 4.75s)
-    k_c_app = kf.span((3.95, 12.6), fade=0.25)
+    # The command that was allowed, and the reply after it
+    k_c_app = kf.span((4.7, 12.6), fade=0.25)
     w(f'<g {anim_style(k_c_app)}>')
-    w('<path d="m26 272 3 3 6.5-6.5" fill="none" stroke="#6e6e73" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')
-    w('<rect x="40" y="261" width="138" height="18" rx="5" fill="#000000" fill-opacity="0.05"/>')
-    w('<text x="46" y="274" class="mono" font-size="10.2" fill="#1d1d1f">go test ./... -count=1</text>')
-    w(f'<text x="289" y="274" text-anchor="end" font-size="10" fill="#6e6e73">{esc(s["allowed"])}</text>')
+    y += 16
+    w(icon("check", 28, y - 5, 16, C["ink2"], 2))
+    w(f'<text x="44" y="{y}" class="mono" font-size="13.5" {ink}>go test ./... -count=1</text>')
+    w(f'<text x="370" y="{y}" text-anchor="end" font-size="13.5" {ink2}>{esc(s["allowed"])}</text>')
     w("</g>")
-
-    k_c_done = kf.span((4.75, 12.6), fade=0.25)
+    k_c_done = kf.span((5.4, 12.6), fade=0.25)
     w(f'<g {anim_style(k_c_done)}>')
-    w(f'<text x="25" y="300" font-size="12" fill="#1d1d1f">{esc(s["done_l1"])}</text>')
-    w(f'<text x="25" y="317" font-size="12" fill="#1d1d1f">{esc(s["done_l2"])}</text>')
+    for i, line in enumerate(s["done"]):
+        w(f'<text x="20" y="{y + 36 + i * 25}" font-size="16" {ink}>{esc(line)}</text>')
     w("</g>")
 
-    # Authentic client-v68 Dark Concentric Approval Dock (R_outer=20, pad=10, R_inner=10)
+    # The card that waits for an answer (corner 26, padding 14, well 14, buttons round)
     k_dock = kf.add([
         ("0%", "opacity:1;transform:translateY(0)"),
-        (pct(3.1), "opacity:1;transform:translateY(0)"),
-        (pct(3.42), "opacity:0;transform:translateY(18px)"),
-        (pct(24.6), "opacity:0;transform:translateY(14px)"),
-        (pct(24.95), "opacity:1;transform:translateY(0)"),
+        (pct(3.85), "opacity:1;transform:translateY(0)"),
+        (pct(4.2), "opacity:0;transform:translateY(24px)"),
+        (pct(24.0), "opacity:0;transform:translateY(24px)"),
+        (pct(24.2), "opacity:1;transform:translateY(0)"),
         ("100%", "opacity:1;transform:translateY(0)"),
     ])
     w(f'<g {anim_style(k_dock, post=False)}>')
-    dx, dy, dw, dh = 19, 372, 276, 144
-    w(f'<rect x="{dx}" y="{dy}" width="{dw}" height="{dh}" rx="20" fill="#18181b" filter="url(#sh-sm)"/>')
-    w(f'<circle cx="{dx+15}" cy="{dy+19}" r="3.5" fill="#ff9f2e"/>')
-    w(f'<text x="{dx+24}" y="{dy+23}" font-size="10.8" font-weight="600" fill="#ff9f2e">{esc(s["dock_k"])}</text>')
-    w(f'<text x="{dx+dw-58}" y="{dy+23}" text-anchor="end" font-size="10.2" fill="#9a9aa2">{esc(s["dock_left"])}</text>')
-    w(f'<text x="{dx+dw-13}" y="{dy+23}" text-anchor="end" font-size="10.2" fill="#6cb4ff">{esc(s["dock_col"])}</text>')
-
-    # Pure black sunken command well
-    w(f'<rect x="{dx+10}" y="{dy+33}" width="{dw-20}" height="34" rx="10" fill="#000000" stroke="#ffffff" stroke-opacity="0.09" stroke-width="0.6"/>')
-    w(f'<text x="{dx+19}" y="{dy+54}" class="mono" font-size="11" fill="#f0f0f4"><tspan fill="#ff9f2e">❯ </tspan>go test ./... -count=1</text>')
-    w(f'<text x="{dx+13}" y="{dy+84}" font-size="10.8" fill="#b4b4bc">{esc(s["dock_desc"])}</text>')
-
-    # Deny / Allow buttons
-    bw_btn = (dw - 26) / 2  # 125
-    w(f'<rect x="{dx+10}" y="{dy+96}" width="{bw_btn:g}" height="36" rx="10" fill="#ffffff" fill-opacity="0.12"/>')
-    w(f'<text x="{dx+10+bw_btn/2:g}" y="{dy+118.5}" text-anchor="middle" font-size="12.2" font-weight="600" fill="#f5f5f7">{esc(s["deny"])}</text>')
-
-    ax_center = dx + 16 + bw_btn + bw_btn / 2
-    ay_center = dy + 114
+    dy = 452
+    w(f'<rect x="12" y="{dy}" width="366" height="214" rx="26" {paint(C["dock"])} stroke="#ffffff" stroke-opacity="0.14" stroke-width="0.8" filter="url(#sh-tile)"/>')
+    w(f'<circle cx="41" cy="{dy + 28}" r="13" fill="url(#g-wait)"/>')
+    w(f'<use href="#m-claude" x="33.5" y="{dy + 20.5}" width="15" height="15" fill="#ffffff"/>')
+    w(f'<text x="64" y="{dy + 33.5}" font-size="16" font-weight="600" {ink}>{esc(s["dock_k"])}</text>')
+    w(f'<text x="{318 if lang == "zh" else 292}" y="{dy + 33}" text-anchor="end" font-size="13" {ink2}>{esc(s["dock_left"])}</text>')
+    w(f'<text x="362" y="{dy + 33}" text-anchor="end" font-size="14" font-weight="500" {paint(C["link"])}>{esc(s["dock_col"])}</text>')
+    w(f'<rect x="26" y="{dy + 54}" width="338" height="48" rx="14" {paint(C["code"])}/>')
+    w(f'<text x="40" y="{dy + 83}" class="mono" font-size="14" {ink}>go test ./... -count=1</text>')
+    w(f'<text x="28" y="{dy + 129}" font-size="15" {ink2}>{esc(s["dock_desc"])}</text>')
+    w(f'<rect x="26" y="{dy + 150}" width="164" height="50" rx="25" {paint(C["soft"])}/>')
+    w(f'<text x="108" y="{dy + 181}" text-anchor="middle" font-size="17" font-weight="600" {ink}>{esc(s["deny"])}</text>')
     k_btn_press = kf.add([
         ("0%", "transform:scale(1)"),
-        (pct(2.75), "transform:scale(1)"),
-        (pct(2.92), "transform:scale(0.94)"),
-        (pct(3.12), "transform:scale(1)"),
+        (pct(3.55), "transform:scale(1)"),
+        (pct(3.7), "transform:scale(0.95)"),
+        (pct(3.88), "transform:scale(1)"),
         ("100%", "transform:scale(1)"),
     ])
-    w(f'<g transform="translate({ax_center:g} {ay_center:g})"><g {anim_style(k_btn_press, post=False)}>')
-    w(f'<rect x="{-bw_btn/2:g}" y="-18" width="{bw_btn:g}" height="36" rx="10" fill="#f5f5f7"/>')
-    w(f'<text x="0" y="4.5" text-anchor="middle" font-size="12.2" font-weight="600" fill="#0c0c0e">{esc(s["allow"])}</text>')
+    w(f'<g transform="translate(282 {dy + 175})"><g {anim_style(k_btn_press, post=False)}>')
+    w(f'<rect x="-82" y="-25" width="164" height="50" rx="25" {paint(C["pri"])}/>')
+    w(f'<text x="0" y="6" text-anchor="middle" font-size="17" font-weight="600" {paint(C["pri_ink"])}>{esc(s["allow"])}</text>')
     w("</g></g>")
-    w("</g>")  # end dock
-
-    # Bottom Composer Bar (Light)
-    w('<rect x="19" y="526" width="276" height="37" rx="18.5" fill="#f7f7f9" stroke="#000000" stroke-opacity="0.08" filter="url(#sh-glass)"/>')
-    w('<circle cx="37" cy="544.5" r="11.5" fill="#000000" fill-opacity="0.05"/>')
-    w('<path d="M37 539.5v10M32 544.5h10" stroke="#1d1d1f" stroke-width="1.6" stroke-linecap="round"/>')
-    w(f'<text x="56" y="548.5" font-size="11.8" fill="#a1a1a6">{esc(s["msg"])}</text>')
-    w('<circle cx="276" cy="544.5" r="12.5" fill="#000000" fill-opacity="0.08"/>')
-    w('<rect x="272.2" y="540.7" width="7.6" height="7.6" rx="1.6" fill="#1d1d1f"/>')
-
-    # Home indicator (Light)
-    w('<rect x="108" y="571" width="98" height="4" rx="2" fill="#1d1d1f" fill-opacity="0.26"/>')
-
-    # ================== LAYER B: DARK LIVE TMUX TERMINAL VIEW (8.2 -> 12.65s) ==================
-    k_term_on = kf.span((8.2, 12.6), fade=0.32)
-    w(f'<g {anim_style(k_term_on)}>')
-    w('<rect x="9" y="9" width="296" height="572" fill="#0c0c0f"/>')
-
-    # Status bar (Dark)
-    w('<text x="33" y="31" font-size="11.8" font-weight="600" fill="#f5f5f7">9:41</text>')
-    w('<text x="255" y="30.5" font-size="9.5" font-weight="600" fill="#f5f5f7">5G</text>')
-    w('<rect x="271" y="22" width="18" height="9" rx="2.5" fill="none" stroke="#f5f5f7" stroke-opacity="0.7" stroke-width="1"/>')
-    w('<rect x="272.5" y="23.5" width="12" height="6" rx="1.2" fill="#f5f5f7"/>')
-
-    # Top bar (Dark)
-    w('<circle cx="37" cy="63" r="16.5" fill="#26262b" stroke="#ffffff" stroke-opacity="0.13"/>')
-    w('<path d="m39.5 57.5-5.5 5.5 5.5 5.5" fill="none" stroke="#f5f5f7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>')
-    w(f'<text x="157" y="60" text-anchor="middle" font-size="13.2" font-weight="600" fill="#f5f5f7">{esc(s["ip_title"])}</text>')
-    w(f'<text x="157" y="74" text-anchor="middle" font-size="10" fill="#a1a1a8">{esc(s["st_idle"])}</text>')
-    w('<circle cx="277" cy="63" r="16.5" fill="#26262b" stroke="#ffffff" stroke-opacity="0.13"/>')
-    for dx2 in (-4.5, 0, 4.5):
-        w(f'<circle cx="{277+dx2}" cy="63" r="1.15" fill="#f5f5f7"/>')
-
-    # Segmented control (Dark — Terminal selected)
-    w('<rect x="83" y="86" width="148" height="29" rx="14.5" fill="#222227" stroke="#ffffff" stroke-opacity="0.12"/>')
-    w('<rect x="157.5" y="88.5" width="71" height="24" rx="12" fill="#3a3a42"/>')
-    w(f'<text x="121" y="104.5" text-anchor="middle" font-size="10.8" font-weight="500" fill="#a1a1a8">{esc(s["seg_chat"])}</text>')
-    w(f'<text x="193" y="104.5" text-anchor="middle" font-size="10.8" font-weight="600" fill="#f5f5f7">{esc(s["seg_term"])}</text>')
-
-    # Fitted screen status strip + A- 14 A+
-    w('<rect x="20" y="123" width="204" height="26" rx="13" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.11"/>')
-    w(f'<text x="31" y="139.5" font-size="9.8" fill="#a1a1a8">{esc(s["fit"])}</text>')
-    w(f'<text x="213" y="139.5" text-anchor="end" font-size="9.8" font-weight="500" fill="#6cb4ff">{esc(s["restore"])}</text>')
-    w('<rect x="230" y="123" width="64" height="26" rx="13" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.11"/>')
-    w('<text x="262" y="139.5" text-anchor="middle" font-size="9.8" fill="#e5e5ea">A−  <tspan font-weight="700">14</tspan>  A+</text>')
-
-    # Terminal ANSI screen lines
-    ty0 = 172
-    w(f'<text x="22" y="{ty0}" class="mono" font-size="10.3" fill="#8f95a3">• Edited internal/handler/routes.go</text>')
-    w(f'<text x="22" y="{ty0+18}" class="mono" font-size="10.1" fill="#ff6961">  - mux.HandleFunc("/v1/users", fn)</text>')
-    w(f'<text x="22" y="{ty0+35}" class="mono" font-size="10.1" fill="#32d15d">  + handler.RegisterUsers(mux, svc)</text>')
-    w(f'<text x="22" y="{ty0+52}" class="mono" font-size="10.1" fill="#32d15d">  + handler.RegisterAuth(mux, auth)</text>')
-
-    w(f'<text x="22" y="{ty0+80}" class="mono" font-size="10.3" fill="#8f95a3">• Bash(go test ./... -count=1)</text>')
-    w(f'<text x="22" y="{ty0+98}" class="mono" font-size="10.3" fill="#e5e7eb">  <tspan fill="#32d15d">ok</tspan>  api/internal/handler  0.42s</text>')
-    w(f'<text x="22" y="{ty0+126}" class="mono" font-size="10.3" fill="#f5f5f7">{esc(s["tty_done"])}</text>')
-
-    # Prompt + smooth reveal of typed follow-up command (9.2 -> 10.9s)
-    w(f'<text x="22" y="{ty0+156}" class="mono" font-size="10.6" fill="#58a6ff">❯</text>')
-    k_typed = kf.span((9.3, 12.6), fade=0.35)
-    w(f'<g {anim_style(k_typed)}>')
-    w(f'<text x="35" y="{ty0+156}" class="mono" font-size="10.6" fill="#f5f5f7">{esc(s["tty_cmd"])}</text>')
     w("</g>")
-    # Subtle cursor block before typing
+
+    # The composer
+    cy = SCREEN_H - 50
+    w(f'<rect x="12" y="{cy - 27}" width="366" height="54" rx="27" {paint(C["glass"])} stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8"/>')
+    w(icon("plus", 40, cy, 20, C["ink"]))
+    k_wait_msg = kf.span((0.0, 3.85), (24.0, T), fade=0.2)
+    k_msg = kf.span((3.95, 12.6), fade=0.2)
+    w(f'<text x="70" y="{cy + 6}" font-size="17" {ink2} {anim_style(k_wait_msg, post=False)}>{esc(s["msg_wait"])}</text>')
+    w(f'<text x="70" y="{cy + 6}" font-size="17" {ink2} {anim_style(k_msg)}>{esc(s["msg"])}</text>')
+    w(f'<circle cx="351" cy="{cy}" r="20" {paint(C["soft"])}/>')
+    k_stop = kf.span((0.0, 5.4), (24.0, T), fade=0.2)
+    k_send = kf.span((5.45, 12.6), fade=0.2)
+    w(f'<rect x="345.5" y="{cy - 5.5}" width="11" height="11" rx="2.4" {ink} {anim_style(k_stop, post=False)}/>')
+    w(f'<g {anim_style(k_send)}>{icon("send", 351, cy, 19, C["ink2"])}</g>')
+    w("</g>")  # end chat body
+
+    # The live tmux screen, coming up under the same head
+    k_term_on = kf.add([
+        ("0%", "opacity:0;transform:translateY(36px)"),
+        (pct(8.15), "opacity:0;transform:translateY(36px)"),
+        (pct(8.5), "opacity:1;transform:translateY(0)"),
+        (pct(12.6), "opacity:1;transform:translateY(0)"),
+        (pct(12.7), "opacity:0;transform:translateY(0)"),
+        ("100%", "opacity:0;transform:translateY(0)"),
+    ])
+    w(f'<g {anim_style(k_term_on)}><g clip-path="url(#cp-term)">')
+    w(f'<rect x="0" y="158" width="{SCREEN_W}" height="{SCREEN_H - 158}" {paint(C["term"])}/>')
+    w(f'<text x="16" y="182" font-size="13" {ink2}>{esc(s["fit"])}</text>')
+    w(f'<text x="374" y="182" text-anchor="end" font-size="13" font-weight="500" {paint(C["link"])}>{esc(s["restore"])}</text>')
+    w(f'<rect x="0" y="194" width="{SCREEN_W}" height="0.8" {paint(C["hair"])}/>')
+    red, green, grey = paint(C["red"]), paint(C["green"]), 'fill="#8793ad"'
+    lines = (
+        (0, f'<tspan {grey}>• Edited</tspan> internal/handler/routes.go'),
+        (1, f'<tspan {red}>  - mux.HandleFunc("/v1/users", fn)</tspan>'),
+        (2, f'<tspan {green}>  + handler.RegisterUsers(mux, svc)</tspan>'),
+        (3, f'<tspan {green}>  + handler.RegisterAuth(mux, auth)</tspan>'),
+        (5, f'<tspan {grey}>• Bash</tspan>(go test ./... -count=1)'),
+        (6, f'  <tspan {green}>ok</tspan>  api/internal/handler  <tspan {grey}>0.42s</tspan>'),
+        (8, esc(s["tty_done"])),
+    )
+    for row, line in lines:
+        w(f'<text x="16" y="{222 + row * 21}" class="mono" font-size="13" fill="#e6ebf5" xml:space="preserve">{line}</text>')
+    prompt_y = 222 + 10 * 21
+    w(f'<text x="16" y="{prompt_y}" class="mono" font-size="13" {paint(C["data"])}>❯</text>')
+    k_typed = kf.span((9.3, 12.6), fade=0.35)
+    w(f'<g {anim_style(k_typed)}><text x="34" y="{prompt_y}" class="mono" font-size="13" {ink}>{esc(s["tty_cmd"])}</text></g>')
     k_cur0 = kf.span((8.2, 9.3), fade=0.1)
-    w(f'<rect x="35" y="{ty0+145}" width="6.5" height="13" fill="#ff9f2e" {anim_style(k_cur0)}/>')
+    w(f'<rect x="34" y="{prompt_y - 12}" width="8" height="16" {paint(C["data"])} {anim_style(k_cur0)}/>')
+    # The keys a phone's keyboard lacks
+    ky = SCREEN_H - 118
+    w(f'<rect x="12" y="{ky}" width="366" height="96" rx="26" {paint(C["dock"])} stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8"/>')
+    for i, key in enumerate(("Esc", "←", "↑", "↓", "→", "↵")):
+        w(f'<text x="{45 + i * 60}" y="{ky + 32}" text-anchor="middle" font-size="{14 if i == 0 else 17}" font-weight="600" {ink}>{key}</text>')
+    w(f'<text x="91" y="{ky + 75}" text-anchor="middle" font-size="14" font-weight="600" {ink}>Tab</text>')
+    w(f'<text x="242" y="{ky + 75}" text-anchor="middle" font-size="14" font-weight="600" {ink}>Ctrl+C</text>')
+    w(f'<rect x="320" y="{ky + 50}" width="52" height="40" rx="20" {paint(C["sel"])}/>')
+    w(icon("keyboard", 346, ky + 70, 20, C["ink"]))
+    w("</g></g>")  # end terminal
 
-    # 2-Row Tactile Special Key Bar at bottom (y=492..564)
-    w('<rect x="18" y="490" width="278" height="73" rx="16" fill="#232328" stroke="#ffffff" stroke-opacity="0.13"/>')
-    keys_r1 = ["Esc", "←", "↑", "↓", "→", "↵"]
-    kw1 = (278 - 10 - 5 * 4) / 6  # 41.33
-    for i, kl in enumerate(keys_r1):
-        kx = 23 + i * (kw1 + 4)
-        w(f'<rect x="{kx:.1f}" y="495" width="{kw1:.1f}" height="29" rx="8.5" fill="#ffffff" fill-opacity="0.09"/>')
-        w(f'<text x="{kx + kw1/2:.1f}" y="513.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#f5f5f7">{kl}</text>')
-    # Row 2: Tab (68), Ctrl+C (68), Keyboard (124)
-    r2_specs = [(23, 66, "Tab"), (93, 66, "Ctrl+C"), (163, 128, s["kbd"])]
-    for kx, kw2, kl in r2_specs:
-        w(f'<rect x="{kx}" y="529" width="{kw2}" height="29" rx="8.5" fill="#ffffff" fill-opacity="0.09"/>')
-        w(f'<text x="{kx + kw2/2}" y="547.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#f5f5f7">{esc(kl)}</text>')
+    # The head both views share
+    w(round_button(38, 83, "back"))
+    w(round_button(352, 83, "more"))
+    w(f'<text x="195" y="80" text-anchor="middle" font-size="17" font-weight="600" {ink}>{esc(s["ip_title"])}</text>')
+    states = (("st_wait", kf.span((0.0, 3.85), (24.0, T), fade=0.15), False),
+              ("st_run", kf.span((3.95, 5.35), fade=0.15), True),
+              ("st_idle", kf.span((5.45, 12.6), fade=0.15), True))
+    for key, k_state, later in states:
+        w(f'<text x="195" y="100" text-anchor="middle" font-size="13" {ink2} {anim_style(k_state, post=later)}>{esc(s[key])}</text>')
+    w(f'<rect x="106" y="112" width="178" height="36" rx="18" {paint(C["soft"])}/>')
+    k_thumb = kf.add([
+        ("0%", "transform:translateX(0)"),
+        (pct(8.05), "transform:translateX(0)"),
+        (pct(8.35), "transform:translateX(87px)"),
+        (pct(12.7), "transform:translateX(87px)"),
+        (pct(24.0), "transform:translateX(0)"),
+        ("100%", "transform:translateX(0)"),
+    ])
+    w(f'<rect x="108.5" y="114.5" width="86" height="31" rx="15.5" {paint(C["seg_on"])} {anim_style(k_thumb, post=False)}/>')
+    w(f'<text x="151.5" y="135" text-anchor="middle" font-size="14" font-weight="600" {ink}>{esc(s["seg_chat"])}</text>')
+    w(f'<text x="238.5" y="135" text-anchor="middle" font-size="14" font-weight="600" {ink}>{esc(s["seg_term"])}</text>')
+    w("</g>")  # end session
 
-    w('<rect x="108" y="571" width="98" height="4" rx="2" fill="#f5f5f7" fill-opacity="0.28"/>')
-    w("</g>")  # end dark terminal layer
+    # Status bar, above whichever page is up
+    w(f'<text x="50" y="35" text-anchor="middle" font-size="16" font-weight="600" {ink}>9:41</text>')
+    w(f'<text x="325" y="34.5" text-anchor="end" font-size="13" font-weight="600" {ink}>5G</text>')
+    w('<rect x="333" y="23.5" width="25" height="12.5" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.5"/>')
+    w('<rect x="335" y="25.5" width="18" height="8.5" rx="2.4" fill="#ffffff"/>')
+    w('<path d="M359.7 27.6v4.4" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round"/>')
+    w('<rect x="128" y="744" width="134" height="4.5" rx="2.25" fill="#ffffff" fill-opacity="0.5"/>')
 
-    # Dynamic Island (always on top of screen layers)
-    w('<rect x="114" y="16" width="86" height="23" rx="11.5" fill="#000000"/>')
-
-    # Tactile Orange Touch Ripples inside iPhone screen
-    for tx_c, ty_c, t_tap in ((222, 486, 2.82), (193, 100, 7.98)):
+    # Where the finger lands: the tile, Allow, Terminal
+    for tx_c, ty_c, t_tap in ((103, 200, 2.3), (282, 627, 3.6), (238.5, 130, 7.98)):
         k_tap = kf.add([
             ("0%", "opacity:0;transform:scale(0.5)"),
             (pct(t_tap), "opacity:0;transform:scale(0.5)"),
-            (pct(t_tap + 0.08), "opacity:0.85;transform:scale(0.75)"),
-            (pct(t_tap + 0.48), "opacity:0;transform:scale(1.45)"),
-            ("100%", "opacity:0;transform:scale(1.45)"),
+            (pct(t_tap + 0.08), "opacity:0.9;transform:scale(0.75)"),
+            (pct(t_tap + 0.48), "opacity:0;transform:scale(1.4)"),
+            ("100%", "opacity:0;transform:scale(1.4)"),
         ])
         w(f'<g transform="translate({tx_c} {ty_c})">'
-          f'<circle r="20" fill="#ff9f2e" fill-opacity="0.32" stroke="#ff9f2e" stroke-width="2" {anim_style(k_tap)}/></g>')
+          f'<circle r="26" {paint(C["data"])} fill-opacity="0.42" stroke="#ffffff" stroke-opacity="0.9" stroke-width="2" {anim_style(k_tap)}/></g>')
+    w("</g>")  # end the screen's own scale
 
+    w('<rect x="114" y="16" width="86" height="23" rx="11.5" fill="#000000"/>')
     w("</g>")  # end clipped screen
-    w("</g></g>")  # end iphone-wrap & glide
+    w("</g></g>")  # end phone and glide
 
     w("</g>")  # end Scene 1 & 2 container
 
     # =========================================================================
-    # SCENE 3: 3-CARD APPLE BENTO SHOWCASE (12.65 -> 17.85s)
+    # SCENE 3: NOTIFICATIONS, FILES, SCHEDULES (12.65 -> 17.85s)
     # =========================================================================
     k_s3 = kf.span((12.65, 17.75), fade=0.35)
     w(f'<g {anim_style(k_s3)}>')
-    w(f'<text x="{W/2}" y="44" text-anchor="middle" class="eye"><tspan fill="#ff9f2e">● </tspan>{esc(s["s3_eye"])}</text>')
+    w(f'<text x="{W/2}" y="44" text-anchor="middle" class="eye"><tspan fill="{C["wait_a"]}">● </tspan>{esc(s["s3_eye"])}</text>')
     w(f'<text x="{W/2}" y="82" text-anchor="middle" class="h2">'
-      f'{esc(s["s3_h1"])}<tspan fill="#8e8e98" font-weight="500">{esc(s["s3_h2"])}</tspan></text>')
+      f'{esc(s["s3_h1"])}<tspan fill="{MUTED}" font-weight="500">{esc(s["s3_h2"])}</tspan></text>')
 
     cw, ch, cy_b = 374, 514, 134
-    xs_b = [52, 453, 854]
+    ink, ink2 = paint(C["ink"]), paint(C["ink2"])
 
-    # --- Bento Card 1: Notifications ---
-    k_b1 = kf.span((12.70, 17.75), fade=0.38, dy=18)
-    x0 = xs_b[0]
-    w(f'<g {anim_style(k_b1)}>')
-    w(f'<rect x="{x0}" y="{cy_b}" width="{cw}" height="{ch}" rx="22" fill="#131317" stroke="#ffffff" stroke-opacity="0.10" filter="url(#sh-sm)"/>')
-    w(f'<text x="{x0+24}" y="{cy_b+36}" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#8f8f99">{esc(s["b1_tag"])}</text>')
-    w(f'<text x="{x0+24}" y="{cy_b+64}" font-size="20.5" font-weight="700" letter-spacing="-0.015em" fill="#f5f5f7">{esc(s["b1_h"])}</text>')
-    w(f'<text x="{x0+24}" y="{cy_b+90}" font-size="12.8" fill="#94949e">{esc(s["b1_p1"])}</text>')
-    w(f'<text x="{x0+24}" y="{cy_b+109}" font-size="12.8" fill="#94949e">{esc(s["b1_p2"])}</text>')
+    def card(i: int, tag: str, head: str, p1: str, p2: str, wall_name: str) -> None:
+        """A card of this scene, left open inside the piece of app it holds."""
+        x = (52, 453, 854)[i]
+        w(f'<g {anim_style(kf.span((12.70 + 0.12 * i, 17.75), fade=0.38, dy=18))}>')
+        w(f'<rect x="{x}" y="{cy_b}" width="{cw}" height="{ch}" rx="44" fill="{CARD}" {paint(C["hair"], "stroke")} filter="url(#sh-sm)"/>')
+        w(f'<text x="{x + 28}" y="{cy_b + 38}" font-size="11" font-weight="600" letter-spacing="0.06em" fill="{MUTED}">{esc(tag)}</text>')
+        w(f'<text x="{x + 28}" y="{cy_b + 66}" font-size="20.5" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">{esc(head)}</text>')
+        w(f'<text x="{x + 28}" y="{cy_b + 91}" font-size="12.8" fill="{MUTED}">{esc(p1)}</text>')
+        w(f'<text x="{x + 28}" y="{cy_b + 110}" font-size="12.8" fill="{MUTED}">{esc(p2)}</text>')
+        w(wall(wall_name, x + 14, cy_b + 128, cw - 28, 372, 30))
+        # the app's own points again: 390 across the well
+        w(f'<g transform="translate({x + 14} {cy_b + 128}) scale({(cw - 28) / SCREEN_W:.5f})">')
 
-    # Inner dark well
-    wx, wy, ww, wh = x0 + 18, cy_b + 130, cw - 36, 364
-    w(f'<rect x="{wx}" y="{wy}" width="{ww}" height="{wh}" rx="16" fill="#0b0b0e" stroke="#ffffff" stroke-opacity="0.07"/>')
-    # Muted finished turn push
-    w(f'<g opacity="0.72">')
-    w(f'<rect x="{wx+14}" y="{wy+38}" width="{ww-28}" height="82" rx="14" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.11"/>')
-    w(f'<rect x="{wx+26}" y="{wy+50}" width="16" height="16" rx="4" fill="#f5f5f7"/>')
-    w(f'<text x="{wx+34}" y="{wy+61.5}" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="#1d1d1f">&gt;_</text>')
-    w(f'<text x="{wx+48}" y="{wy+62}" font-size="10.5" fill="#a1a1a8">remote-agent · iMac</text>')
-    w(f'<text x="{wx+ww-26}" y="{wy+62}" text-anchor="end" font-size="10.5" fill="#a1a1a8">2m</text>')
-    w(f'<text x="{wx+26}" y="{wy+84}" font-size="12.5" font-weight="600" fill="#f5f5f7">{esc(s["b1_n1_t"])}</text>')
-    w(f'<text x="{wx+26}" y="{wy+103}" font-size="11.2" fill="#a1a1a8">{esc(s["b1_n1_s"])}</text>')
+    # --- Notifications, on a lock screen ---
+    card(0, s["b1_tag"], s["b1_h"], s["b1_p1"], s["b1_p2"], "w-home")
+
+    def note(y: float, h: float, where: str, at: str, title: str, line: str = "") -> None:
+        w(f'<rect x="14" y="{y}" width="362" height="{h}" rx="24" fill="#071a44" fill-opacity="0.62" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.8"/>')
+        w(f'<use href="#app-sq" x="28" y="{y + 13}" width="20" height="20"/>')
+        w(f'<text x="56" y="{y + 28}" font-size="13" {ink2}>remote-agent · {where}</text>')
+        w(f'<text x="361" y="{y + 28}" text-anchor="end" font-size="13" {ink2}>{esc(at)}</text>')
+        w(f'<text x="28" y="{y + 55}" font-size="15" font-weight="600" {ink}>{esc(title)}</text>')
+        if line:
+            w(f'<text x="28" y="{y + 76}" font-size="13.5" {ink2}>{esc(line)}</text>')
+
+    w(f'<text x="195" y="32" text-anchor="middle" font-size="14.5" font-weight="500" {ink2}>{esc(s["b1_date"])}</text>')
+    w(f'<text x="195" y="92" text-anchor="middle" font-size="66" font-weight="600" letter-spacing="-0.02em" {ink}>9:41</text>')
+    w('<g opacity="0.8">')
+    note(114, 91, "iMac", s["b1_ago"], s["b1_n1_t"], s["b1_n1_s"])
     w("</g>")
-    # Actionable approval notification
-    ny = wy + 136
-    w(f'<rect x="{wx+14}" y="{ny}" width="{ww-28}" height="154" rx="14" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.14" filter="url(#sh-sm)"/>')
-    w(f'<rect x="{wx+26}" y="{ny+14}" width="16" height="16" rx="4" fill="#f5f5f7"/>')
-    w(f'<text x="{wx+34}" y="{ny+25.5}" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="#1d1d1f">&gt;_</text>')
-    w(f'<text x="{wx+48}" y="{ny+26}" font-size="10.5" fill="#a1a1a8">remote-agent · MacBook</text>')
-    w(f'<text x="{wx+ww-26}" y="{ny+26}" text-anchor="end" font-size="10.5" fill="#a1a1a8">{esc(s["b1_now"])}</text>')
-    w(f'<text x="{wx+26}" y="{ny+49}" font-size="12.8" font-weight="600" fill="#f5f5f7">{esc(s["b1_n2_t"])}</text>')
-    w(f'<rect x="{wx+26}" y="{ny+60}" width="{ww-52}" height="32" rx="8" fill="#000000"/>')
-    w(f'<text x="{wx+36}" y="{ny+80}" class="mono" font-size="11.2" fill="#f0f0f4"><tspan fill="#ff9f2e">❯ </tspan>go test ./... -count=1</text>')
-    nbw = (ww - 60) / 2
-    w(f'<rect x="{wx+26}" y="{ny+104}" width="{nbw:g}" height="34" rx="8.5" fill="#ffffff" fill-opacity="0.10"/>')
-    w(f'<text x="{wx+26+nbw/2:g}" y="{ny+125}" text-anchor="middle" font-size="12" font-weight="600" fill="#f5f5f7">{esc(s["b1_open"])}</text>')
-    w(f'<rect x="{wx+34+nbw:g}" y="{ny+104}" width="{nbw:g}" height="34" rx="8.5" fill="#f5f5f7"/>')
-    w(f'<text x="{wx+34+nbw*1.5:g}" y="{ny+125}" text-anchor="middle" font-size="12" font-weight="600" fill="#0c0c0e">{esc(s["allow"])}</text>')
-    w("</g>")
+    ny = 215
+    note(ny, 190, "MacBook", s["b1_now"], s["b1_n2_t"])
+    w(f'<rect x="28" y="{ny + 70}" width="334" height="44" rx="13" {paint(C["code"])}/>')
+    w(f'<text x="41" y="{ny + 97}" class="mono" font-size="14" {ink}>go test ./... -count=1</text>')
+    w(f'<rect x="28" y="{ny + 128}" width="162" height="48" rx="24" {paint(C["soft"])}/>')
+    w(f'<text x="109" y="{ny + 158}" text-anchor="middle" font-size="16" font-weight="600" {ink}>{esc(s["b1_open"])}</text>')
+    w(f'<rect x="200" y="{ny + 128}" width="162" height="48" rx="24" {paint(C["pri"])}/>')
+    w(f'<text x="281" y="{ny + 158}" text-anchor="middle" font-size="16" font-weight="600" {paint(C["pri_ink"])}>{esc(s["allow"])}</text>')
+    w("</g></g>")
 
-    # --- Bento Card 2: Bidirectional 100 MiB Files ---
-    k_b2 = kf.span((12.82, 17.75), fade=0.38, dy=18)
-    x1 = xs_b[1]
-    w(f'<g {anim_style(k_b2)}>')
-    w(f'<rect x="{x1}" y="{cy_b}" width="{cw}" height="{ch}" rx="22" fill="#131317" stroke="#ffffff" stroke-opacity="0.10" filter="url(#sh-sm)"/>')
-    w(f'<text x="{x1+24}" y="{cy_b+36}" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#8f8f99">{esc(s["b2_tag"])}</text>')
-    w(f'<text x="{x1+24}" y="{cy_b+64}" font-size="20.5" font-weight="700" letter-spacing="-0.015em" fill="#f5f5f7">{esc(s["b2_h"])}</text>')
-    w(f'<text x="{x1+24}" y="{cy_b+90}" font-size="12.8" fill="#94949e">{esc(s["b2_p1"])}</text>')
-    w(f'<text x="{x1+24}" y="{cy_b+109}" font-size="12.8" fill="#94949e">{esc(s["b2_p2"])}</text>')
+    # --- A screenshot out, a report and a recording back ---
+    card(1, s["b2_tag"], s["b2_h"], s["b2_p1"], s["b2_p2"], "w-read")
+    # the screenshot: a page whose price runs out of its card
+    w('<g transform="translate(246 20)">'
+      '<rect width="128" height="96" rx="16" fill="#eef4fd"/>'
+      '<rect x="12" y="13" width="46" height="7" rx="3.5" fill="#8fa3c4"/>'
+      '<rect x="12" y="30" width="86" height="52" rx="8" fill="#ffffff" stroke="#c9d6ea"/>'
+      '<rect x="20" y="39" width="40" height="6" rx="3" fill="#b4c3da"/>'
+      '<rect x="20" y="51" width="98" height="13" rx="4" fill="#1369cb"/>'
+      f'<rect x="95" y="46" width="28" height="23" rx="5" fill="none" stroke="{C["wait_b"]}" stroke-width="2.4"/></g>')
+    me2_w = 200 if lang == "zh" else 236
+    w(f'<rect x="{374 - me2_w}" y="126" width="{me2_w}" height="42" rx="21" {paint(C["soft"])}/>')
+    w(f'<text x="{374 - me2_w / 2:g}" y="153" text-anchor="middle" font-size="15.5" {ink}>{esc(s["b2_me"])}</text>')
+    w(f'<text x="20" y="218" font-size="16" {ink}>{esc(s["b2_ai"])}</text>')
+    for i, (name, fname, fsub) in enumerate((("file", "api-benchmark.pdf", s["b2_f1_s"]), ("video", "checkout-flow.mp4", s["b2_f2_s"]))):
+        fy = 242 + i * 80
+        w(f'<rect x="16" y="{fy}" width="300" height="68" rx="22" {paint(C["soft"])}/>')
+        w(f'<rect x="27" y="{fy + 11}" width="46" height="46" rx="13" {paint(C["soft"])}/>')
+        w(icon(name, 50, fy + 34, 22, C["ink"]))
+        w(f'<text x="86" y="{fy + 30}" font-size="16" font-weight="600" {ink}>{fname}</text>')
+        w(f'<text x="86" y="{fy + 51}" font-size="13.5" {ink2}>{esc(fsub)}</text>')
+        w(f'<circle cx="286" cy="{fy + 34}" r="16" {paint(C["soft"])}/>')
+        w(icon("save", 286, fy + 34, 17, C["link"], 2.1))
+    w("</g></g>")
 
-    wx1 = x1 + 18
-    w(f'<rect x="{wx1}" y="{wy}" width="{ww}" height="{wh}" rx="16" fill="#0b0b0e" stroke="#ffffff" stroke-opacity="0.07"/>')
-    # User sent screenshot bubble
-    w(f'<rect x="{wx1+48}" y="{wy+56}" width="{ww-62}" height="36" rx="13" fill="#26262b"/>')
-    w(f'<rect x="{wx1+56}" y="{wy+64}" width="84" height="20" rx="5" fill="#ffffff" fill-opacity="0.12"/>')
-    w(f'<text x="{wx1+98}" y="{wy+77.5}" text-anchor="middle" class="mono" font-size="9.8" fill="#ebebf0">IMG_4082.png</text>')
-    w(f'<text x="{wx1+148}" y="{wy+78}" font-size="11.2" fill="#ebebf0">{esc(s["b2_me"])}</text>')
-
-    # File card 1: PDF
-    for idx_f, (grad, lbl, fname, fsub, act_lbl) in enumerate((
-        ("url(#g-pdf)", "PDF", "api-benchmark-report.pdf", s["b2_f1_s"], s["b2_open"]),
-        ("url(#g-mp4)", "MP4", "checkout-flow-capture.mp4", s["b2_f2_s"], s["b2_save"]),
-    )):
-        fy = wy + 114 + idx_f * 84
-        w(f'<rect x="{wx1+14}" y="{fy}" width="{ww-28}" height="68" rx="14" fill="#1e1e23" stroke="#ffffff" stroke-opacity="0.11"/>')
-        w(f'<rect x="{wx1+26}" y="{fy+13}" width="42" height="42" rx="9.5" fill="{grad}"/>')
-        w(f'<text x="{wx1+47}" y="{fy+38}" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">{lbl}</text>')
-        w(f'<text x="{wx1+80}" y="{fy+31}" font-size="12.8" font-weight="600" fill="#f5f5f7">{fname}</text>')
-        w(f'<text x="{wx1+80}" y="{fy+49}" font-size="10.8" fill="#a1a1a8">{esc(fsub)}</text>')
-        w(f'<rect x="{wx1+ww-76}" y="{fy+20}" width="50" height="28" rx="14" fill="#ffffff" fill-opacity="0.13"/>')
-        w(f'<text x="{wx1+ww-51}" y="{fy+38}" text-anchor="middle" font-size="11.2" font-weight="600" fill="#f5f5f7">{esc(act_lbl)}</text>')
-    w("</g>")
-
-    # --- Bento Card 3: Scheduled Runs ---
-    k_b3 = kf.span((12.94, 17.75), fade=0.38, dy=18)
-    x2 = xs_b[2]
-    w(f'<g {anim_style(k_b3)}>')
-    w(f'<rect x="{x2}" y="{cy_b}" width="{cw}" height="{ch}" rx="22" fill="#131317" stroke="#ffffff" stroke-opacity="0.10" filter="url(#sh-sm)"/>')
-    w(f'<text x="{x2+24}" y="{cy_b+36}" font-size="11" font-weight="600" letter-spacing="0.06em" fill="#8f8f99">{esc(s["b3_tag"])}</text>')
-    w(f'<text x="{x2+24}" y="{cy_b+64}" font-size="20.5" font-weight="700" letter-spacing="-0.015em" fill="#f5f5f7">{esc(s["b3_h"])}</text>')
-    w(f'<text x="{x2+24}" y="{cy_b+90}" font-size="12.8" fill="#94949e">{esc(s["b3_p1"])}</text>')
-    w(f'<text x="{x2+24}" y="{cy_b+109}" font-size="12.8" fill="#94949e">{esc(s["b3_p2"])}</text>')
-
-    wx2 = x2 + 18
-    w(f'<rect x="{wx2}" y="{wy}" width="{ww}" height="{wh}" rx="16" fill="#0b0b0e" stroke="#ffffff" stroke-opacity="0.07"/>')
-    sy = wy + 66
-    w(f'<rect x="{wx2+14}" y="{sy}" width="{ww-28}" height="140" rx="15" fill="#1c1c21" stroke="#ffffff" stroke-opacity="0.12"/>')
-    w(f'<circle cx="{wx2+30}" cy="{sy+25}" r="4" fill="#4da3ff"/>')
-    w(f'<text x="{wx2+42}" y="{sy+29}" font-size="13.2" font-weight="600" fill="#f5f5f7">{esc(s["b3_t"])}</text>')
-    w(f'<text x="{wx2+ww-28}" y="{sy+29}" text-anchor="end" font-size="11" fill="#a1a1a8">08:02</text>')
-    w(f'<text x="{wx2+28}" y="{sy+58}" font-size="11.8" fill="#c8c8d0">{esc(s["b3_b1"])}</text>')
-    w(f'<text x="{wx2+28}" y="{sy+77}" font-size="11.8" fill="#c8c8d0">{esc(s["b3_b2"])}</text>')
-    w(f'<text x="{wx2+28}" y="{sy+116}" font-size="11" fill="#8e8e96">{esc(s["b3_f"])}</text>')
-    w(f'<text x="{wx2+ww-28}" y="{sy+116}" text-anchor="end" font-size="11" font-weight="500" fill="#4da3ff">{esc(s["b3_more"])}</text>')
-
-    sy2 = sy + 156
-    w(f'<rect x="{wx2+14}" y="{sy2}" width="{ww-28}" height="44" rx="12" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.08"/>')
-    w(f'<text x="{wx2+28}" y="{sy2+26.5}" font-size="11.8" font-weight="500" fill="#e5e5ea">{esc(s["b3_r2_l"])}</text>')
-    w(f'<text x="{wx2+ww-28}" y="{sy2+26.5}" text-anchor="end" font-size="11" fill="#a1a1a8">{esc(s["b3_r2_r"])}</text>')
-    w("</g>")
+    # --- Schedules: a result, a run under way, and what comes next ---
+    card(2, s["b3_tag"], s["b3_h"], s["b3_p1"], s["b3_p2"], "w-home")
+    w(tile("quiet", 14, 14, 362, 126, "claude", s["b3_new"], (s["b3_t"],), "08:02", (s["b3_b1"], s["b3_b2"]), dot=True, repeat=True))
+    w(tile("on", 14, 150, 362, 110, "codex", "gh pr view 482", (s["b3_r2_l"],), s["b3_r2_r"], repeat=True))
+    for i, (mark, (at, l1, l2)) in enumerate(zip(("agy", "claude"), s["b3_next"])):
+        w(tile("quiet", 14 + i * 186, 270, 176, 135, mark, at, (l1, l2)))
+    w("</g></g>")
     w("</g>")  # end Scene 3
 
     # =========================================================================
-    # SCENE 4: ZERO-KNOWLEDGE ARCHITECTURE & 1-LINE INSTALL (17.75 -> 21.85s)
+    # SCENE 4: ZERO-KNOWLEDGE ARCHITECTURE & 1-LINE INSTALL (17.95 -> 21.7s)
     # =========================================================================
-    k_s4 = kf.span((17.75, 21.75), fade=0.35, dy=14)
+    k_s4 = kf.span((17.95, 21.7), fade=0.35, dy=14)
     w(f'<g {anim_style(k_s4)}>')
-    w(f'<use href="#app-sq" x="{W/2 - 26}" y="116" width="52" height="52" filter="url(#sh-sm)"/>')
+    w(f'<use href="#app-sq" x="{W/2 - 26}" y="116" width="52" height="52" filter="url(#sh-icon)"/>')
 
     # 3 Architecture nodes centered around x=640
     nw, nh, ny_a = 266, 68, 202
@@ -886,41 +1018,41 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     for nx, is_mid, nt, ns in nodes:
         bg_op = "0.08" if is_mid else "0.05"
         bd_op = "0.22" if is_mid else "0.12"
-        w(f'<rect x="{nx}" y="{ny_a}" width="{nw}" height="{nh}" rx="15" fill="#ffffff" fill-opacity="{bg_op}" stroke="#ffffff" stroke-opacity="{bd_op}"/>')
+        w(f'<rect x="{nx}" y="{ny_a}" width="{nw}" height="{nh}" rx="20" fill="{C["link"]}" fill-opacity="{bg_op}" stroke="{C["link"]}" stroke-opacity="{bd_op}"/>')
         tx_n = nx + 20
         if is_mid:
             w(f'<g transform="translate({tx_n} {ny_a+15})">'
-              f'<rect x="1.5" y="6.5" width="11" height="8" rx="1.6" fill="none" stroke="#32d15d" stroke-width="1.8"/>'
-              f'<path d="M4 6.5V4.5a3 3 0 0 1 6 0v2" fill="none" stroke="#32d15d" stroke-width="1.8" stroke-linecap="round"/></g>')
+              f'<rect x="1.5" y="6.5" width="11" height="8" rx="1.6" fill="none" stroke="{C["green"]}" stroke-width="1.8"/>'
+              f'<path d="M4 6.5V4.5a3 3 0 0 1 6 0v2" fill="none" stroke="{C["green"]}" stroke-width="1.8" stroke-linecap="round"/></g>')
             w(f'<text x="{tx_n+19}" y="{ny_a+28}" font-size="14.5" font-weight="600" fill="#f5f5f7">{esc(nt)}</text>')
         else:
             w(f'<text x="{tx_n}" y="{ny_a+28}" font-size="14.5" font-weight="600" fill="#f5f5f7">{esc(nt)}</text>')
-        w(f'<text x="{tx_n}" y="{ny_a+49}" font-size="11.5" fill="#9696a0">{esc(ns)}</text>')
+        w(f'<text x="{tx_n}" y="{ny_a+49}" font-size="11.5" fill="{MUTED}">{esc(ns)}</text>')
 
     for ax in (454, 785):
-        w(f'<text x="{ax+19}" y="{ny_a+39}" text-anchor="middle" class="mono" font-size="14" fill="#6e6e78">──▶</text>')
+        w(f'<text x="{ax+19}" y="{ny_a+39}" text-anchor="middle" class="mono" font-size="14" fill="{FAINT}">──▶</text>')
 
     w(f'<text x="{W/2}" y="352" text-anchor="middle" font-size="44" font-weight="700" letter-spacing="-0.03em" fill="#f5f5f7">{esc(s["a5_h"])}</text>')
-    w(f'<text x="{W/2}" y="392" text-anchor="middle" font-size="18" fill="#9898a2">{esc(s["a5_sub"])}</text>')
+    w(f'<text x="{W/2}" y="392" text-anchor="middle" font-size="18" fill="{MUTED}">{esc(s["a5_sub"])}</text>')
 
     # Command pill
     pw_cmd = 824
-    w(f'<rect x="{(W-pw_cmd)/2}" y="434" width="{pw_cmd}" height="54" rx="14" fill="#131317" stroke="#ffffff" stroke-opacity="0.16" filter="url(#sh-sm)"/>')
+    w(f'<rect x="{(W-pw_cmd)/2}" y="434" width="{pw_cmd}" height="54" rx="18" fill="{CARD}" stroke="#ffffff" stroke-opacity="0.16" filter="url(#sh-sm)"/>')
     w(f'<text x="{W/2}" y="466.5" text-anchor="middle" class="mono" font-size="14.2" fill="#f5f5f7">'
-      f'<tspan fill="#ff9f2e">$ </tspan>curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh</text>')
+      f'<tspan fill="{C["wait_a"]}">$ </tspan>curl -fsSL https://raw.githubusercontent.com/Lewin671/remote-agent/main/install.sh | sh</text>')
 
-    w(f'<text x="{W/2}" y="532" text-anchor="middle" font-size="12.8" fill="#7c7c86">{esc(s["a5_foot"])}</text>')
+    w(f'<text x="{W/2}" y="532" text-anchor="middle" font-size="12.8" fill="{FAINT}">{esc(s["a5_foot"])}</text>')
     w("</g>")
 
     # =========================================================================
-    # SCENE 5: BRAND KEYNOTE LOCKUP (21.75 -> 24.65s -> loops into 0.0s)
+    # SCENE 5: BRAND KEYNOTE LOCKUP (21.95 -> 24.4s, then loops into 0.0s)
     # =========================================================================
-    k_s5 = kf.span((21.75, 24.65), fade=0.35, dy=14)
+    k_s5 = kf.span((21.95, 24.4), fade=0.35, dy=14)
     w(f'<g {anim_style(k_s5)}>')
-    w(f'<use href="#app-sq" x="{W/2 - 44}" y="156" width="88" height="88" filter="url(#sh-lg)"/>')
-    w(f'<text x="{W/2}" y="280" text-anchor="middle" font-size="16" font-weight="600" fill="#9e9ea8">remote-agent</text>')
+    w(f'<use href="#app-sq" x="{W/2 - 44}" y="156" width="88" height="88" filter="url(#sh-icon)"/>')
+    w(f'<text x="{W/2}" y="280" text-anchor="middle" font-size="16" font-weight="600" fill="{MUTED}">remote-agent</text>')
     w(f'<text x="{W/2}" y="346" text-anchor="middle" font-size="54" font-weight="700" letter-spacing="-0.032em" fill="#f5f5f7">{esc(s["a0_h"])}</text>')
-    w(f'<text x="{W/2}" y="392" text-anchor="middle" font-size="19" fill="#94949e">{esc(s["a0_sub"])}</text>')
+    w(f'<text x="{W/2}" y="392" text-anchor="middle" font-size="19" fill="{MUTED}">{esc(s["a0_sub"])}</text>')
 
     # 3 Official CLI monochrome mark pills centered at x=640 (total width = 174+14+134+14+172 = 508 -> x0 = 386)
     pills = [
@@ -929,9 +1061,9 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
         (722, 172, "#m-agy", "Antigravity"),
     ]
     for px_p, pw_p, sym, lbl in pills:
-        w(f'<rect x="{px_p}" y="438" width="{pw_p}" height="42" rx="21" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>')
+        w(f'<rect x="{px_p}" y="438" width="{pw_p}" height="42" rx="21" {paint(C["soft"])} stroke="#ffffff" stroke-opacity="0.12"/>')
         w(f'<use href="{sym}" x="{px_p+20}" y="450" width="17" height="17" fill="#f5f5f7"/>')
-        w(f'<text x="{px_p+46}" y="464" font-size="14.5" font-weight="500" fill="#ebebf0">{lbl}</text>')
+        w(f'<text x="{px_p+46}" y="464" font-size="14.5" font-weight="500" fill="#eaf0fb">{lbl}</text>')
     w("</g>")
 
     # =========================================================================
@@ -966,7 +1098,7 @@ def build_svg(lang: str, frozen_at: float | None = None) -> str:
     text-rendering: geometricPrecision;
   }}
   .mono {{ font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }}
-  .eye {{ font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; fill: #a1a1aa; }}
+  .eye {{ font-size: 11.5px; font-weight: 600; letter-spacing: 0.09em; fill: #a9b8d4; }}
   .h2 {{ font-size: 32px; font-weight: 700; letter-spacing: -0.026em; fill: #f5f5f7; }}
   .post {{ opacity: 0; }}
   .an {{
