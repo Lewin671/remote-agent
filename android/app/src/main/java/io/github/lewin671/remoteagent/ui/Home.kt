@@ -79,10 +79,8 @@ import io.github.lewin671.remoteagent.core.HomeScopeStore
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.BannerAction
 import io.github.lewin671.remoteagent.core.proto.BannerView
-import io.github.lewin671.remoteagent.core.proto.ConnBannerKind
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.ConnectionStatusView
-import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.proto.DirPickerView
 import io.github.lewin671.remoteagent.core.proto.HomeEmptyKind
 import io.github.lewin671.remoteagent.core.proto.HomeEmptyView
@@ -233,7 +231,6 @@ internal fun HomeScreenContent(
             bottom = {
                 SidebarBottomBar(
                     active = ShellTab.SESSIONS,
-                    connView = connView,
                     home = vm,
                     schedules = schedulesVm,
                     line = false,
@@ -1207,19 +1204,18 @@ internal fun SidebarNewTaskButton(text: String, icon: ImageVector, enabled: Bool
 
 /**
  * The wide sidebar's fixed bottom bar:
- * - While disconnected: single-line `soft` status strip (`连不上服务器 · 正在重试` + `详情`).
+ * - While not connected: single-line `soft` status strip (`连不上服务器` + `详情`), worded as on the other clients.
  * - Bottom row: `会话` / `定时` `34dp` segmented control (`7dp` unselected dot) + `34dp` compact gear button.
  */
 @Composable
 internal fun SidebarBottomBar(
     active: ShellTab,
-    connView: ConnectionViewModel,
     home: HomeViewModel,
     schedules: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel,
     line: Boolean = false,
     onSelect: (ShellTab) -> Unit,
     onSettings: () -> Unit,
-    onDetails: (() -> Unit)? = null,
+    onDetails: () -> Unit = {},
 ) {
     val p = pal
     val copy = uiText()
@@ -1236,24 +1232,17 @@ internal fun SidebarBottomBar(
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (connView.hasBanner() && connView.banner.visible) {
-            val b = connView.banner
-            val icon = when (b.kind) {
-                ConnBannerKind.CONN_BANNER_KIND_NO_NETWORK -> Lucide.WifiOff
-                ConnBannerKind.CONN_BANNER_KIND_CLOCK_SKEW -> Lucide.Clock
-                ConnBannerKind.CONN_BANNER_KIND_WAITING -> Lucide.LoaderCircle
-                else -> Lucide.CloudOff
+        val connText = uiText(home.connection.sidebarBadgeText)
+        if (connText.isNotEmpty()) {
+            val icon = when (home.connection.state) {
+                CoreConnState.CONN_STATE_NO_NETWORK -> Lucide.WifiOff
+                CoreConnState.CONN_STATE_OFFLINE -> Lucide.CloudOff
+                else -> Lucide.LoaderCircle
             }
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (b.showDetails && onDetails != null) {
-                            Modifier.rowClickable(minHeight = 48.dp, onClick = onDetails)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .rowClickable(minHeight = 48.dp, onClick = onDetails),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(
@@ -1265,18 +1254,16 @@ internal fun SidebarBottomBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    Mark(icon, if (b.errorTone) p.red else p.ink2, 14.dp)
+                    Mark(icon, p.ink2, 14.dp)
                     Text(
-                        uiText(b.text),
+                        connText,
                         style = ts(12.5.sp, lineHeight = 1.35f),
-                        color = if (b.errorTone) p.red else p.ink2,
+                        color = p.ink2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (b.showDetails && onDetails != null) {
-                        Text(copy(UiMessages.commonDetails()), style = T.s12b, color = p.link, maxLines = 1)
-                    }
+                    Text(copy(UiMessages.commonDetails()), style = T.s12b, color = p.link, maxLines = 1)
                 }
             }
         }

@@ -109,7 +109,6 @@ import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
 import io.github.lewin671.remoteagent.core.proto.Text
 import io.github.lewin671.remoteagent.core.proto.UsageModelRowView
 import io.github.lewin671.remoteagent.core.proto.UsageViewModel
-import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.showForTest
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.proto.Agent
@@ -1282,7 +1281,6 @@ class ModalInsetsAndLayoutRegressionsTest {
                     Box(Modifier.width(292.dp)) {
                         SidebarBottomBar(
                             active = ShellTab.SESSIONS,
-                            connView = ConnectionViewModel.getDefaultInstance(),
                             home = HomeViewModel.getDefaultInstance(),
                             schedules = SchedulesViewModel.getDefaultInstance(),
                             onSelect = {},

@@ -156,7 +156,6 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
         SchedulesWideLayout(
             vm = vm,
             homeVm = homeVm,
-            connView = connView,
             onEvent = dispatchEvent,
             onDetails = { serverDetailsOpen = true },
             onScheduleRoute = onScheduleRoute,
@@ -196,7 +195,6 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
 internal fun SchedulesWideLayout(
     vm: SchedulesViewModel,
     homeVm: HomeViewModel = HomeViewModel.getDefaultInstance(),
-    connView: ConnectionViewModel = ConnectionViewModel.getDefaultInstance(),
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onDetails: () -> Unit = {},
     onScheduleRoute: (((String?) -> Unit)?) -> Unit = {},
@@ -310,7 +308,6 @@ internal fun SchedulesWideLayout(
                         bottom = {
                             SidebarBottomBar(
                                 active = ShellTab.SCHEDULES,
-                                connView = connView,
                                 home = homeVm,
                                 schedules = vm,
                                 line = false,
