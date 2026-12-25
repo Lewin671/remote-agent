@@ -455,7 +455,8 @@ fun Segmented(
                             enabled = ok,
                             role = Role.Tab,
                         ) { onSelect(i) }
-                        .padding(horizontal = if (dense) 0.dp else if (compact) 12.dp else 13.dp),
+                        // Segments of equal width hold their words in the middle: the room at the sides is only so that two words never touch.
+                        .padding(horizontal = if (dense) 0.dp else if (equalWidth) 4.dp else if (compact) 12.dp else 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
