@@ -1843,7 +1843,7 @@ input.field { margin: 0; }
 .input-row input { -webkit-appearance: none; appearance: none; flex: none; max-width: 70%; height: 34px; border: 0; border-radius: 17px; padding: 0 12px; background: var(--soft); color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; text-align: center; outline: none; }
 .input-row input::-webkit-date-and-time-value { text-align: center; }
 .input-row input[type="number"] { width: 72px; }
-.input-row input.zone { width: 176px; }
+.input-row input.zone { width: 200px; }
 .input-row input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--link); }
 .input-row :is(input, select):disabled { opacity: .4; }
 .pick-value { position: relative; flex: none; display: flex; align-items: center; max-width: 70%; color: var(--ink2); }
@@ -1852,7 +1852,7 @@ input.field { margin: 0; }
 .pick-value > .ic { position: absolute; right: 0; color: var(--ink3); font-size: 15px; pointer-events: none; }
 .weekdays { display: flex; padding: 3px; border-radius: 25px; background: var(--soft); }
 .weekdays + .grp { margin-top: 12px; }
-.weekdays button { flex: 1; min-width: 0; min-height: 44px; border-radius: 22px; font-size: 15px; font-weight: var(--w6); color: var(--ink2); }
+.weekdays button { flex: 1; min-width: 0; min-height: 44px; border-radius: 22px; text-align: center; font-size: 15px; font-weight: var(--w6); color: var(--ink2); }
 .weekdays .on { color: var(--ink); background: var(--seg-on); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 /* In a session: a --soft strip under the header, 「定时 · 每小时，下次 …」 and 管理. */
 .schedule-strip { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 16px 8px; min-height: 40px; border-radius: 20px; padding: 0 10px 0 14px; background: var(--soft); font-size: 13.5px; color: var(--ink); text-align: left; }
