@@ -1045,14 +1045,15 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
     if (draftKey && (scopedProject || (!newVm.drafting && !removed))) setDraftKey("");
   }, [draftKey, scopedProject, newVm.drafting, removed]);
 
-  if (!homeVm.canStart) {
+  // With sessions listed there is a project to start in, and the box itself says which computer is out of reach.
+  if (!homeVm.canStart && homeVm.empty?.kind !== HomeEmptyKind.NONE) {
     const blocking = homeVm.banners.filter((b) => b.blocksLoadingSkeleton);
     const loadBanners = homeVm.banners.filter((b) => b.showInEmpty);
     const onEmptyBannerAction = (act: BannerAction) => {
       if (act === BannerAction.RETRY_LOAD) host.homeRetryLoad();
       else if (act === BannerAction.OPEN_SECURITY) go("settings/security");
     };
-    if (homeVm.empty?.kind === HomeEmptyKind.LOADING || homeVm.empty?.kind === HomeEmptyKind.NONE) {
+    if (homeVm.empty?.kind === HomeEmptyKind.LOADING) {
       return <div className="page wnew"><div className="wstart">{Boolean(blocking.length) ? <CoreBanners banners={blocking} onAction={onEmptyBannerAction} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
     }
     const openDevices = () => { go("devices"); };

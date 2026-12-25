@@ -1554,6 +1554,15 @@ it("keeps the wide home default project across background uploads before a draft
   expect(startProject()).toBe(before);
 });
 
+it("keeps the start box on the wide home with no computer in reach, and names the link", async () => {
+  const r = createDemo(new URLSearchParams("conn=nonetwork"));
+  r.start();
+  mount(<WideHome remote={r} go={() => undefined} />);
+  await waitForDom(() => expect(host.querySelector(".wstart .banner")?.textContent).toBe(message("connection.no_network", {}, "zh-CN")));
+  expect(host.querySelector(".wstart .sent")).not.toBeNull();
+  expect(host.querySelector(".skel")).toBeNull();
+});
+
 describe("the client-v7 conversation", () => {
   it("docks a waiting item open, keeps it to one line after 收起, and opens the next one", async () => {
     const r = demo();
