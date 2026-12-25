@@ -1317,6 +1317,8 @@ func (t *continueStateOpTask) step(e *Engine, ev *secEvent) error {
 		if rhh, _ := respHead.Hash(); rhh != t.targetHash {
 			return devicesec.ErrStale
 		}
+		// With a new head the relay turns down the recovery that was waiting: the warning goes with it.
+		e.recoveryPending, e.recoveryReadyMs = false, 0
 		t.stage = contStateInstallState
 		e.installRecordCAS([]devicesec.State{t.targetState}, [][]byte{t.targetBytes}, [][]byte{nil}, t.curReqLease, e.lastNowMs, nil, parentTarget(t, 0))
 	case contStatePutLease:

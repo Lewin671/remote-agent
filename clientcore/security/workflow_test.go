@@ -1414,8 +1414,13 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	if !dSub.Ok || dSub.Recovery == nil || dSub.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING {
 		t.Fatalf("expected SUBMITTED_WAITING recovery on D via ResumeRecovery, got %+v", dSub)
 	}
+	if seen := b.runAction(WorkflowRequest{Kind: WorkflowSyncNow}); !seen.Status.RecoveryPending || seen.Status.RecoveryReadyMs == 0 {
+		t.Fatalf("expected B to be told of the waiting recovery, got %+v", seen.Status)
+	}
 	bVetoRot := b.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})
-	_ = b.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation})
+	if veto := b.runAction(WorkflowRequest{Kind: WorkflowConfirmRecoveryRotation}); veto.Status.RecoveryPending || veto.Status.RecoveryReadyMs != 0 {
+		t.Fatalf("expected the warning to go with the new recovery code, got %+v", veto.Status)
+	}
 	currentCode = bVetoRot.RecoveryCode
 	dRes := d.runAction(WorkflowRequest{Kind: WorkflowResumeRecovery})
 	if !dRes.Ok || dRes.Recovery.RecoveryPhase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED {
