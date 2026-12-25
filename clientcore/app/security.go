@@ -250,6 +250,15 @@ func (c *Core) runPanelOp(
 	})
 }
 
+// opErrText is what is said of a failed operation. One that only reads changes nothing, so losing the connection leaves
+// no doubt about whether it went through.
+func opErrText(res *security.WorkflowResult, errTxt *corev1.Text, isWrite bool) *corev1.Text {
+	if res.Uncertain && !isWrite {
+		return text.Msg(text.KeyConnectionNoServer)
+	}
+	return errTxt
+}
+
 func (c *Core) runAccountOp(ctx *sync.StepContext, req security.WorkflowRequest, isWrite bool, onOK func(ctx *sync.StepContext, res *security.WorkflowResult)) {
 	sc := c.m.ensureSec()
 	if isWrite || sc.secWriteOpID == 0 {
@@ -272,7 +281,7 @@ func (c *Core) runAccountOp(ctx *sync.StepContext, req security.WorkflowRequest,
 		syncSecBusy(sc)
 		if !res.Ok {
 			if isWrite || sc.secWriteOpID == 0 {
-				sc.ui.SecErrorBanner = errBanner(errTxt)
+				sc.ui.SecErrorBanner = errBanner(opErrText(res, errTxt, isWrite))
 			}
 			return nil
 		}
@@ -311,7 +320,7 @@ func (c *Core) runHandoffOp(ctx *sync.StepContext, req security.WorkflowRequest,
 		syncHandoffBusy(sc)
 		if !res.Ok {
 			if isWrite || sc.handoffWriteOpID == 0 {
-				sc.ui.HandoffErrorBanner = errBanner(errTxt)
+				sc.ui.HandoffErrorBanner = errBanner(opErrText(res, errTxt, isWrite))
 			}
 			return nil
 		}
@@ -1563,7 +1572,8 @@ func (c *Core) handleAccountSecurityOpen(ctx *sync.StepContext, act *corev1.Acco
 		c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowSyncNow},
 			func(_ *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 				sc.dirty.AccountSecurity = true
-				if !res.Ok && sc.secWriteOpID == 0 {
+				// Nobody asked for this read. Without a connection the page already says its state may be out of date.
+				if !res.Ok && !res.Uncertain && sc.secWriteOpID == 0 {
 					ui.SecErrorBanner = errBanner(errTxt)
 				}
 				return nil

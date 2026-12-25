@@ -9,6 +9,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
+	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/outcome"
@@ -398,6 +399,47 @@ func TestSecurityAppControllerFixes(t *testing.T) {
 		})
 		if !sc.ui.HandoffBusy {
 			t.Fatal("expected HandoffBusy to remain true after REFRESH_CANDIDATES finishes while PREPARE_CODE persist is pending")
+		}
+	})
+
+	t.Run("a_lost_connection_leaves_doubt_only_about_writes", func(t *testing.T) {
+		action := func(kind corev1.AccountSecurityActionKind) func(*Core, *sync.StepContext) {
+			return func(c *Core, ctx *sync.StepContext) {
+				c.handleAccountSecurityAction(ctx, &corev1.AccountSecurityAction{Kind: kind})
+			}
+		}
+		for _, tc := range []struct {
+			name string
+			run  func(*Core, *sync.StepContext)
+			want string
+		}{
+			{"opening the page", func(c *Core, ctx *sync.StepContext) {
+				c.handleAccountSecurityOpen(ctx, &corev1.AccountSecurityOpenAction{})
+			}, ""},
+			{"refreshing", action(corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_REFRESH), text.KeyConnectionNoServer},
+			{"renewing", action(corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE), text.KeySecuritySuccessIsUncertainConnectionLost},
+		} {
+			c := New()
+			sc := c.m.ensureSec()
+			sc.ui.Initialized = true
+			sc.ui.Status = &corev1.SecurityWorkflowStatus{
+				Bootstrap:   corev1.SecurityBootstrapKind_SECURITY_BOOTSTRAP_KIND_READY,
+				IsAuthority: true,
+			}
+			var effs []*corev1.Effect
+			c.runSyncStep(&effs, nil, func(ctx *sync.StepContext) { tc.run(c, ctx) })
+			if len(sc.pendingActions) != 1 {
+				t.Fatalf("%s: %d operations started, want 1", tc.name, len(sc.pendingActions))
+			}
+			c.runSyncStep(&effs, nil, func(ctx *sync.StepContext) {
+				for id, done := range sc.pendingActions {
+					done(ctx, &security.WorkflowResult{ID: id, Uncertain: true}, text.Msg(text.KeySecuritySuccessIsUncertainConnectionLost))
+				}
+			})
+			if got := sc.ui.SecErrorBanner.Text.GetKey(); got != tc.want || sc.ui.SecErrorBanner.Visible != (tc.want != "") {
+				t.Errorf("%s: says %q (visible %v), want %q", tc.name, got, sc.ui.SecErrorBanner.Visible, tc.want)
+			}
+			c.Close()
 		}
 	})
 
