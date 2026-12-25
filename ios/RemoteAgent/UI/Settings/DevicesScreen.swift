@@ -151,8 +151,12 @@ struct DevicesScreen: View {
             GroupNote(vm.unfinishedGroupHint.rendered())
         }
 
-        if !vm.clients.isEmpty || vm.canAddDevice {
-            GroupLabel(vm.clientsGroupLabel.rendered(), trailing: vm.clientCountText.rendered())
+        let count = vm.clientCountText.rendered()
+        let hasRows = !vm.clients.isEmpty || vm.canAddDevice
+        if hasRows || !count.isEmpty {
+            GroupLabel(vm.clientsGroupLabel.rendered(), trailing: count)
+        }
+        if hasRows {
             GroupCard(icons: true) {
                 ForEach(vm.clients, id: \.deviceID) { c in
                     ClientRow(

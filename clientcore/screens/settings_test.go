@@ -1818,6 +1818,12 @@ func TestClientDetailEmptyAndLoadingState(t *testing.T) {
 			if vm.Found != tc.wantFound || vm.Loading != tc.wantLoading || vm.GetEmptyText().GetKey() != tc.wantEmptyKey {
 				t.Fatalf("got (found=%v, loading=%v, empty=%q), want (%v, %v, %q)", vm.Found, vm.Loading, vm.GetEmptyText().GetKey(), tc.wantFound, tc.wantLoading, tc.wantEmptyKey)
 			}
+			// The page of all clients says as much, having no rows to show.
+			list := BuildDevices(st, sv, nil)
+			loading, unavailable := list.GetClientCountText().GetKey() == text.KeyCommonLoading, list.GetErrorText() != nil
+			if loading != tc.wantLoading || unavailable != (tc.wantEmptyKey == text.KeySettingsDeviceListTemporarilyUnavailable) {
+				t.Fatalf("client list: loading=%v unavailable=%v", loading, unavailable)
+			}
 		})
 	}
 }

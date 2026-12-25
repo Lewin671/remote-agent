@@ -1933,8 +1933,13 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	if syncView.LeaseEndMs > 0 {
 		vm.LeaseEndText = text.Time(syncView.LeaseEndMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME)
 	}
-	if len(clients) > 0 {
+	if waitingForDeviceList(st, syncView) {
+		vm.ClientCountText = text.Msg(text.KeyCommonLoading)
+	} else if len(clients) > 0 {
 		vm.ClientCountText = text.Msg(text.KeySettingsClientsCount, text.Int("count", int64(len(clients))))
+	}
+	if text.IsEmpty(vm.ErrorText) && !syncView.DevicesListed && !waitingForDeviceList(st, syncView) {
+		vm.ErrorText = text.Msg(text.KeySettingsDeviceListTemporarilyUnavailable)
 	}
 	if len(vm.Computers) == 0 {
 		if waitingForMachineList(st) {
