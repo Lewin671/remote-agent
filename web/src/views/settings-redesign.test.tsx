@@ -593,7 +593,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
     const primarySpan = quotaRow.querySelector(".v .warn-txt")!;
     const windowSpan = quotaRow.querySelector(".v .qt-win")!;
     expect(primarySpan.textContent).toBe("剩 18%");
-    expect(windowSpan.textContent).toBe(" · 5 小时");
+    expect(windowSpan.textContent).toBe("5 小时");
     expect(windowSpan.classList.contains("warn-txt")).toBe(false);
     expect(host.textContent).toContain("近 30 天 3.4亿");
 

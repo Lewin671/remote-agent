@@ -1548,9 +1548,6 @@ input.field { margin: 0; }
 .pair-wait-actions .gf { margin-top: 10px; }
 
 
-/* Quota value rows and wide 640px settings column. */
-.row.quota-line .v { flex: 0 1 auto; min-width: 0; justify-content: flex-end; text-align: right; white-space: normal; }
-/* One setting's values: the segmented control, at the row's end. */
 /* Settings-type pages (设置, 设备, 电脑, 客户端, 额度, 项目管理): on a wide
    window their content keeps to one middle column of about 640. */
 .desk .body.set, .desk .page.set > .body { padding-inline: max(0px, calc((100% - 640px) / 2)); }
@@ -3067,11 +3064,13 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .act-txt { color: var(--link) !important; font-weight: var(--w5); }
 .nowrap { white-space: nowrap; flex: none; }
 .qt-win { color: var(--ink2); min-width: 0; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.quota-line .v > :first-child:not(:only-child) { flex: none; white-space: nowrap; }
-.cli-sep { color: var(--ink3); flex: none; }
-/* The CLI's name is never broken and its mode never cut: a long model name gives way. */
+/* A CLI's name is never broken. Two things are said of it with a dot between them, or one under
+   the other when both do not fit: the dot is then past the edge. */
 .set .row:is(.cli-row, .quota-line) .row-name { flex: 1 0 auto; max-width: 60%; }
 .set .row:is(.cli-row, .quota-line) .v { flex: 0 1 auto; max-width: none; }
+.set .row .v.duo { flex-wrap: wrap; justify-content: flex-end; gap: 0; }
+.duo-dot { flex: 0 0 1em; margin-right: -1em; text-align: center; color: var(--ink3); }
+.duo-dot + * { margin-left: 1em; }
 
 .set-nav-sub { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .set-nav-sub .mark { width: 7px; height: 7px; }

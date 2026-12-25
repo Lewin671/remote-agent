@@ -679,9 +679,14 @@ export function MachineSettingsScreenView({
                   >
                     <span className="lead"><AgentMark agent={sec.agent} named /></span>
                     <span className="row-name"><b>{sec.agentName}</b></span>
-                    <span className="v">
-                      <span className={sec.summaryPrimaryWarn ? "warn-txt" : undefined}>{primary}</span>
-                      {win && <span className="qt-win">{` · ${win}`}</span>}
+                    <span className="v duo">
+                      <span className={"nowrap" + (sec.summaryPrimaryWarn ? " warn-txt" : "")}>{primary}</span>
+                      {win && (
+                        <>
+                          <span className="duo-dot">·</span>
+                          <span className="qt-win">{win}</span>
+                        </>
+                      )}
                     </span>
                     <ChevronRight className="chev" />
                   </button>
@@ -735,11 +740,11 @@ export function MachineSettingsScreenView({
                       )}
                     </span>
                     {v.enabled ? (
-                      <span className="v">
+                      <span className="v duo">
                         <span className="vt">{modelLbl}</span>
                         {modeLbl && (
                           <>
-                            <span className="cli-sep">·</span>
+                            <span className="duo-dot">·</span>
                             <span className={(v.defaultModeDanger ? "red-txt " : "") + "nowrap"}>{modeLbl}</span>
                           </>
                         )}
