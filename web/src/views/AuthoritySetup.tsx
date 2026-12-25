@@ -236,22 +236,15 @@ export function AccountEntry({ host }: { host: CoreHost }) {
                 </label>
               )}
               {recVm.hasPersistenceResult && <PersistenceResult persisted={recVm.storagePersisted} />}
-              <p className="txt">{l10n.t("security.if_this_browser_is_already_a_member_recovery_will")}</p>
+              {recVm.phase === SecurityRecoveryPhase.FORM && (
+                <p className="txt">{l10n.t("security.if_this_browser_is_already_a_member_recovery_will")}</p>
+              )}
               {recVm.newRecoveryCode && (
                 <CodeBackup
                   code={recVm.newRecoveryCode}
                   saved={recVm.codeSavedChecked}
-                  onSaved={(checked) => host.onboardingRecoveryEdit({ codeSavedChecked: checked })}
+                  onSaved={recVm.needsCodeConfirm ? (checked) => host.onboardingRecoveryEdit({ codeSavedChecked: checked }) : undefined}
                 />
-              )}
-              {recVm.canConfirmCodeSaved && (
-                <button
-                  className="btn"
-                  disabled={recVm.busy}
-                  onClick={() => host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED)}
-                >
-                  {l10n.t("security.i_saved_the_new_recovery_code_offline")}
-                </button>
               )}
               {backupStatus && <p className="txt">{backupStatus}</p>}
               {statusHint && (

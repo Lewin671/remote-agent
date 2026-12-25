@@ -81,12 +81,6 @@ public interface EmergencyRecoveryViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getStatusHintText();
 
   /**
-   * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-   * @return The canConfirmCodeSaved.
-   */
-  boolean getCanConfirmCodeSaved();
-
-  /**
    * <code>bool busy = 18 [json_name = "busy"];</code>
    * @return The busy.
    */
@@ -192,4 +186,14 @@ public interface EmergencyRecoveryViewOrBuilder extends
    * @return The canSecondaryAction.
    */
   boolean getCanSecondaryAction();
+
+  /**
+   * <pre>
+   * The new code is shown for the first time: the request goes out once the user has said it is kept.
+   * </pre>
+   *
+   * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+   * @return The needsCodeConfirm.
+   */
+  boolean getNeedsCodeConfirm();
 }

@@ -16,7 +16,8 @@ export function CodeBackup({
   title?: string;
   code: string;
   saved: boolean;
-  onSaved: (v: boolean) => void;
+  /** Left out once the code is known to be kept: there is nothing more to tick. */
+  onSaved?: (v: boolean) => void;
 }) {
   return (
     <>
@@ -25,11 +26,13 @@ export function CodeBackup({
         {code}
       </pre>
       <p className="gf">{l10n.t("security.save_the_recovery_code_offline_anyone_with_it_can")}</p>
-      <div className="grp">
-        <label className="row backup-check">
-          <RoundCheck checked={saved} onChange={onSaved} />
-          {l10n.t("security.i_saved_the_new_recovery_code_offline")}</label>
-      </div>
+      {onSaved && (
+        <div className="grp">
+          <label className="row backup-check">
+            <RoundCheck checked={saved} onChange={onSaved} />
+            {l10n.t("security.i_saved_the_new_recovery_code_offline")}</label>
+        </div>
+      )}
     </>
   );
 }

@@ -273,15 +273,6 @@ fun RecoverScreen(
             if (rec.newRecoveryCode.isNotEmpty()) {
                 RecoveryCodeFigure(rec.newRecoveryCode)
             }
-            if (rec.canConfirmCodeSaved) {
-                PillButton(
-                    copy(UiMessages.securityAndroidISavedTheNewRecoveryCodeOffline()),
-                    { coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED) },
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                    ButtonKind.SECONDARY,
-                    enabled = !rec.busy,
-                )
-            }
             if (backupStatus.isNotEmpty()) Hint(backupStatus, Modifier)
             if (statusHint.isNotEmpty()) {
                 if (rec.statusTone == SecurityBannerTone.SECURITY_BANNER_TONE_WARN ||
@@ -305,12 +296,17 @@ fun RecoverScreen(
                 SecurityField(copy(UiMessages.securityOriginalRecoveryCode()), oldCode, { oldCode = it }, "XXXX-XXXX-…", lines = 3)
             }
             if (rec.primaryAction != OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED) {
+                // As when an account is created: pressing the button is what says that the new code is kept.
+                val keeps = rec.needsCodeConfirm && rec.primaryAction == OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT
                 PillButton(
-                    uiText(rec.primaryActionLabel),
-                    { runAction(rec.primaryAction) },
+                    if (keeps && !rec.busy) copy(UiMessages.securityAndroidSavedSubmitRecoveryRequest()) else uiText(rec.primaryActionLabel),
+                    {
+                        if (keeps) coreHost.onboardingRecoveryEdit(codeSavedChecked = true)
+                        runAction(rec.primaryAction)
+                    },
                     Modifier.fillMaxWidth().padding(top = 10.dp),
                     if (rec.phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_REJECTED) ButtonKind.SECONDARY else ButtonKind.INK,
-                    enabled = rec.canPrimaryAction && (!rec.needsOldCodeInput || oldCode.isNotBlank()),
+                    enabled = if (keeps) !rec.busy else rec.canPrimaryAction && (!rec.needsOldCodeInput || oldCode.isNotBlank()),
                 )
             }
             if (rec.secondaryAction != OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED) {

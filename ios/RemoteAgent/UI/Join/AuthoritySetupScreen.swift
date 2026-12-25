@@ -133,20 +133,14 @@ struct EmergencyRecoveryScreen: View {
                     if !rec.newRecoveryCode.isEmpty {
                         RecoveryCodeFigure(
                             code: rec.newRecoveryCode,
-                            saved: Binding(
+                            saved: rec.needsCodeConfirm ? Binding(
                                 get: { rec.codeSavedChecked },
                                 set: { checked in
                                     Task { await app.coreHost.onboardingRecoveryEdit(codeSavedChecked: checked) }
                                 }
-                            )
+                            ) : nil
                         )
                         .privacySensitive()
-                        if rec.canConfirmCodeSaved {
-                            Btn(L10n.securityISavedTheNewRecoveryCodeOffline(), kind: .secondary, enabled: !rec.busy) {
-                                Task { await app.coreHost.onboardingRecoveryAction(.confirmCodeSaved) }
-                            }
-                            .padding(.horizontal, 16).padding(.bottom, 12)
-                        }
                     }
                     if !backupStatus.isEmpty {
                         Prose(backupStatus)

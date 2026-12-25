@@ -171,8 +171,8 @@ enum SecurityRecoveryPhase {
 }
 
 message EmergencyRecoveryView {
-  reserved 12, 13, 14, 15, 16;
-  reserved "can_prepare", "can_continue_signing", "can_submit_or_refresh", "can_complete", "can_discard";
+  reserved 11, 12, 13, 14, 15, 16;
+  reserved "can_confirm_code_saved", "can_prepare", "can_continue_signing", "can_submit_or_refresh", "can_complete", "can_discard";
   SecurityRecoveryPhase phase = 1;
   string server_input = 2;
   string new_recovery_code = 3;
@@ -181,7 +181,6 @@ message EmergencyRecoveryView {
   bool storage_persisted = 6;
   int64 ready_ms = 7;
   Text status_hint_text = 9;
-  bool can_confirm_code_saved = 11;
   bool busy = 18;
   SecurityBannerView banner = 19;
   bool show_setup_reset = 20;
@@ -194,6 +193,8 @@ message EmergencyRecoveryView {
   OnboardingRecoveryActionKind secondary_action = 27;
   Text secondary_action_label = 28;
   bool can_secondary_action = 29;
+  // The new code is shown for the first time: the request goes out once the user has said it is kept.
+  bool needs_code_confirm = 30;
 }
 
 message OnboardingViewModel {
@@ -486,10 +487,11 @@ message OnboardingRecoveryEditAction {
 }
 
 enum OnboardingRecoveryActionKind {
+  reserved 3;
+  reserved "ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED";
   ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED = 0;
   ONBOARDING_RECOVERY_ACTION_KIND_PREPARE = 1;
   ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING = 2;
-  ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED = 3;
   ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT = 4;
   ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE = 5;
   ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED = 6;

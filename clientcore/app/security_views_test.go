@@ -3680,8 +3680,10 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 		wantPrimary    corev1.OnboardingRecoveryActionKind
 		wantCanPrimary bool
 		wantSecondary  corev1.OnboardingRecoveryActionKind
+		wantLabelKey   string
 		wantBackupKey  string
 		wantStatusKey  string
+		wantTone       corev1.SecurityBannerTone
 		wantNewCode    string
 		wantNeedsOld   bool
 	}{
@@ -3694,10 +3696,55 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			},
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_PREPARE,
 			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecurityPrepareRecovery,
+			wantStatusKey:  text.KeySecurityAfterSubmissionWait48HoursTheCurrentManagingClient,
 			wantNeedsOld:   true,
 		},
 		{
-			name: "android_no_checkbox_can_confirm_code_saved_and_blocks_complete",
+			name: "new_code_must_be_kept_before_the_request_goes_out",
+			ui: screens.SecurityUIState{
+				Mode:       corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:   corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING,
+				RecNewCode: "NEW-CODE-1234",
+				Status:     pendingUnsaved,
+			},
+			wantConfirm:    true,
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantCanPrimary: false,
+			wantLabelKey:   text.KeySecuritySubmitRecoveryRequest,
+			wantBackupKey:  text.KeySecurityRecoveryNewCodeSaveAndVetoNotice,
+			wantNewCode:    "NEW-CODE-1234",
+		},
+		{
+			name: "kept_and_not_with_the_relay_yet",
+			ui: screens.SecurityUIState{
+				Mode:     corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase: corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING,
+				Status:   pendingSaved,
+			},
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecuritySubmitRecoveryRequest,
+			wantBackupKey:  text.KeySecurityAndroidNewRecoveryCodeConfirmedSavedOffline,
+			wantStatusKey:  text.KeySecurityRecoveryRequestNotSubmittedYet,
+			wantTone:       corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN,
+		},
+		{
+			name: "submitted_names_the_time_and_checks_progress",
+			ui: screens.SecurityUIState{
+				Mode:       corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:   corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING,
+				RecReadyMs: 200_000_000,
+				Status:     pendingSaved,
+			},
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecurityCheckRecoveryProgress,
+			wantBackupKey:  text.KeySecurityAndroidNewRecoveryCodeConfirmedSavedOffline,
+			wantStatusKey:  text.KeySecurityRecoveryRequestPendingEligibleAt,
+		},
+		{
+			name: "new_code_not_said_to_be_kept_blocks_complete",
 			ui: screens.SecurityUIState{
 				Mode:         corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
 				RecPhase:     corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE,
@@ -3708,12 +3755,14 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantConfirm:    true,
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
 			wantCanPrimary: false,
+			wantLabelKey:   text.KeySecurityCompleteRecovery,
 			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantStatusKey:  text.KeySecurityAndroidRecoveryCanNowBeCompleted,
 			wantBackupKey:  text.KeySecurityRecoveryNewCodeSaveAndVetoNotice,
 			wantNewCode:    "NEW-CODE-1234",
 		},
 		{
-			name: "web_checked_in_memory_enables_complete_and_keeps_confirm_available",
+			name: "checked_in_memory_enables_complete",
 			ui: screens.SecurityUIState{
 				Mode:         corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
 				RecPhase:     corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE,
@@ -3724,7 +3773,9 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantConfirm:    true,
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
 			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecurityCompleteRecovery,
 			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantStatusKey:  text.KeySecurityAndroidRecoveryCanNowBeCompleted,
 			wantBackupKey:  text.KeySecurityRecoveryNewCodeSaveAndVetoNotice,
 			wantNewCode:    "NEW-CODE-1234",
 		},
@@ -3739,7 +3790,9 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantConfirm:    false,
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
 			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecurityCompleteRecovery,
 			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantStatusKey:  text.KeySecurityAndroidRecoveryCanNowBeCompleted,
 			wantBackupKey:  text.KeySecurityAndroidNewRecoveryCodeConfirmedSavedOffline,
 			wantNewCode:    "NEW-CODE-1234",
 		},
@@ -3753,7 +3806,9 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantConfirm:    false,
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
 			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecurityCompleteRecovery,
 			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantStatusKey:  text.KeySecurityAndroidRecoveryCanNowBeCompleted,
 			wantBackupKey:  text.KeySecurityTheOriginalRecoveryDraftIsPreservedTheNewRecovery,
 		},
 		{
@@ -3767,18 +3822,23 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			wantConfirm:    false,
 			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED,
 			wantCanPrimary: true,
+			wantLabelKey:   text.KeySecurityApplyAgain,
 			wantStatusKey:  text.KeySecurityRecoveryRejectedNewCodeInvalid,
+			wantTone:       corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR,
 			wantNewCode:    "",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := screens.BuildOnboarding(&tc.ui).GetRecovery()
-			if rec.CanConfirmCodeSaved != tc.wantConfirm {
-				t.Fatalf("CanConfirmCodeSaved = %v, want %v", rec.CanConfirmCodeSaved, tc.wantConfirm)
+			if rec.NeedsCodeConfirm != tc.wantConfirm {
+				t.Fatalf("NeedsCodeConfirm = %v, want %v", rec.NeedsCodeConfirm, tc.wantConfirm)
 			}
 			if rec.PrimaryAction != tc.wantPrimary || rec.CanPrimaryAction != tc.wantCanPrimary {
 				t.Fatalf("primary = (%v, %v), want (%v, %v)", rec.PrimaryAction, rec.CanPrimaryAction, tc.wantPrimary, tc.wantCanPrimary)
+			}
+			if rec.GetPrimaryActionLabel().GetKey() != tc.wantLabelKey {
+				t.Fatalf("primary_action_label = %+v, want %q", rec.GetPrimaryActionLabel(), tc.wantLabelKey)
 			}
 			if rec.SecondaryAction != tc.wantSecondary {
 				t.Fatalf("secondary = %v, want %v", rec.SecondaryAction, tc.wantSecondary)
@@ -3786,8 +3846,11 @@ func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
 			if rec.GetBackupStatusText().GetKey() != tc.wantBackupKey {
 				t.Fatalf("backup_status_text = %+v, want %q", rec.GetBackupStatusText(), tc.wantBackupKey)
 			}
-			if tc.wantStatusKey != "" && rec.GetStatusHintText().GetKey() != tc.wantStatusKey {
+			if rec.GetStatusHintText().GetKey() != tc.wantStatusKey {
 				t.Fatalf("status_hint_text = %+v, want %q", rec.GetStatusHintText(), tc.wantStatusKey)
+			}
+			if want := max(tc.wantTone, corev1.SecurityBannerTone_SECURITY_BANNER_TONE_INFO); rec.StatusTone != want {
+				t.Fatalf("status_tone = %v, want %v", rec.StatusTone, want)
 			}
 			if rec.NewRecoveryCode != tc.wantNewCode {
 				t.Fatalf("new_recovery_code = %q, want %q", rec.NewRecoveryCode, tc.wantNewCode)

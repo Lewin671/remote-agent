@@ -1115,6 +1115,7 @@ public enum L10n {
     public static func securityAutomaticallyRenewsWhenYouReturnToTheManagingClient(locale: String = MessageLocale.current) -> String { f("security_automatically_renews_when_you_return_to_the_managing_client", locale) }
     public static func securityBeforeSuccessionPairAgainAfterwardEnterTheNewRecovery(locale: String = MessageLocale.current) -> String { f("security_before_succession_pair_again_afterward_enter_the_new_recovery", locale) }
     public static func securityBrowser(locale: String = MessageLocale.current) -> String { f("security_browser", locale) }
+    public static func securityCheckRecoveryProgress(locale: String = MessageLocale.current) -> String { f("security_check_recovery_progress", locale) }
     public static func securityClient(locale: String = MessageLocale.current) -> String { f("security_client", locale) }
     public static func securityComparePatterns(locale: String = MessageLocale.current) -> String { f("security_compare_patterns", locale) }
     public static func securityCompareThe4PatternsOnTheNewDeviceConfirm(locale: String = MessageLocale.current) -> String { f("security_compare_the_4_patterns_on_the_new_device_confirm", locale) }
@@ -1254,6 +1255,7 @@ public enum L10n {
     public static func securityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery(locale: String = MessageLocale.current) -> String { f("security_recovery_code_updated_the_previous_code_and_pending_recovery", locale) }
     public static func securityRecoveryNewCodeSaveAndVetoNotice(locale: String = MessageLocale.current) -> String { f("security_recovery_new_code_save_and_veto_notice", locale) }
     public static func securityRecoveryRejectedNewCodeInvalid(locale: String = MessageLocale.current) -> String { f("security_recovery_rejected_new_code_invalid", locale) }
+    public static func securityRecoveryRequestNotSubmittedYet(locale: String = MessageLocale.current) -> String { f("security_recovery_request_not_submitted_yet", locale) }
     public static func securityRecoveryRequestPending(locale: String = MessageLocale.current) -> String { f("security_recovery_request_pending", locale) }
     public static func securityRecoveryRequestPendingEligibleAt(value: String, locale: String = MessageLocale.current) -> String { f("security_recovery_request_pending_eligible_at", locale, [value]) }
     public static func securityRecoveryWasRejectedYouCanApplyAgain(locale: String = MessageLocale.current) -> String { f("security_recovery_was_rejected_you_can_apply_again", locale) }
@@ -1288,7 +1290,7 @@ public enum L10n {
     public static func securitySomeoneIsRequestingManagementTakeoverWithARecoveryCode(value: String, locale: String = MessageLocale.current) -> String { f("security_someone_is_requesting_management_takeover_with_a_recovery_code", locale, [value]) }
     public static func securityStartOver(locale: String = MessageLocale.current) -> String { f("security_start_over", locale) }
     public static func securityStoppedWaitingRejectTheOldRequestOnTheManaging(locale: String = MessageLocale.current) -> String { f("security_stopped_waiting_reject_the_old_request_on_the_managing", locale) }
-    public static func securitySubmitOrCheckOriginalRecovery(locale: String = MessageLocale.current) -> String { f("security_submit_or_check_original_recovery", locale) }
+    public static func securitySubmitRecoveryRequest(locale: String = MessageLocale.current) -> String { f("security_submit_recovery_request", locale) }
     public static func securitySuccessIsUncertainConnectionLost(locale: String = MessageLocale.current) -> String { f("security_success_is_uncertain_connection_lost", locale) }
     public static func securityTakeOverManagement(locale: String = MessageLocale.current) -> String { f("security_take_over_management", locale) }
     public static func securityTheAccountKeysAndCacheInThisBrowserWill(locale: String = MessageLocale.current) -> String { f("security_the_account_keys_and_cache_in_this_browser_will", locale) }
@@ -3164,6 +3166,7 @@ public enum L10nMessage {
     public static func securityAutomaticallyRenewsWhenYouReturnToTheManagingClient() -> LocalizedMessage { .init(key: "security_automatically_renews_when_you_return_to_the_managing_client") }
     public static func securityBeforeSuccessionPairAgainAfterwardEnterTheNewRecovery() -> LocalizedMessage { .init(key: "security_before_succession_pair_again_afterward_enter_the_new_recovery") }
     public static func securityBrowser() -> LocalizedMessage { .init(key: "security_browser") }
+    public static func securityCheckRecoveryProgress() -> LocalizedMessage { .init(key: "security_check_recovery_progress") }
     public static func securityClient() -> LocalizedMessage { .init(key: "security_client") }
     public static func securityComparePatterns() -> LocalizedMessage { .init(key: "security_compare_patterns") }
     public static func securityCompareThe4PatternsOnTheNewDeviceConfirm() -> LocalizedMessage { .init(key: "security_compare_the_4_patterns_on_the_new_device_confirm") }
@@ -3303,6 +3306,7 @@ public enum L10nMessage {
     public static func securityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery() -> LocalizedMessage { .init(key: "security_recovery_code_updated_the_previous_code_and_pending_recovery") }
     public static func securityRecoveryNewCodeSaveAndVetoNotice() -> LocalizedMessage { .init(key: "security_recovery_new_code_save_and_veto_notice") }
     public static func securityRecoveryRejectedNewCodeInvalid() -> LocalizedMessage { .init(key: "security_recovery_rejected_new_code_invalid") }
+    public static func securityRecoveryRequestNotSubmittedYet() -> LocalizedMessage { .init(key: "security_recovery_request_not_submitted_yet") }
     public static func securityRecoveryRequestPending() -> LocalizedMessage { .init(key: "security_recovery_request_pending") }
     public static func securityRecoveryRequestPendingEligibleAt(value: String) -> LocalizedMessage { .init(key: "security_recovery_request_pending_eligible_at", arguments: [.string(value)]) }
     public static func securityRecoveryWasRejectedYouCanApplyAgain() -> LocalizedMessage { .init(key: "security_recovery_was_rejected_you_can_apply_again") }
@@ -3337,7 +3341,7 @@ public enum L10nMessage {
     public static func securitySomeoneIsRequestingManagementTakeoverWithARecoveryCode(value: String) -> LocalizedMessage { .init(key: "security_someone_is_requesting_management_takeover_with_a_recovery_code", arguments: [.string(value)]) }
     public static func securityStartOver() -> LocalizedMessage { .init(key: "security_start_over") }
     public static func securityStoppedWaitingRejectTheOldRequestOnTheManaging() -> LocalizedMessage { .init(key: "security_stopped_waiting_reject_the_old_request_on_the_managing") }
-    public static func securitySubmitOrCheckOriginalRecovery() -> LocalizedMessage { .init(key: "security_submit_or_check_original_recovery") }
+    public static func securitySubmitRecoveryRequest() -> LocalizedMessage { .init(key: "security_submit_recovery_request") }
     public static func securitySuccessIsUncertainConnectionLost() -> LocalizedMessage { .init(key: "security_success_is_uncertain_connection_lost") }
     public static func securityTakeOverManagement() -> LocalizedMessage { .init(key: "security_take_over_management") }
     public static func securityTheAccountKeysAndCacheInThisBrowserWill() -> LocalizedMessage { .init(key: "security_the_account_keys_and_cache_in_this_browser_will") }
@@ -4489,8 +4493,8 @@ security.android_new_recovery_code_confirmed_saved_offline,security.android_reco
 security.android_this_is_not_a_remote_agent_pairing_qr_code,security.apply_again
 security.approved_confirm_the_patterns_on_the_new_device,security.approved_waiting_for_the_new_device_to_finish_binding
 security.asked_the_browser_to_retain_data,security.automatically_renews_when_you_return_to_the_managing_client
-security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.client
-security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
+security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.check_recovery_progress
+security.client,security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
 security.compare_the_managing_client_s_4_patterns_if_they,security.complete_recovery
 security.completing_takeover_keep_this_page_in_the_foreground_and,security.computer_records_deleted
 security.computer_run_remote_agent_account_join_and_enter_the,security.computers_can_only_run_clis_and_cannot_take_over
@@ -4549,8 +4553,8 @@ security.recovery_code_for_restoring_public_information
 security.recovery_code_saved_and_confirmed_waiting_for_the_current
 security.recovery_code_saved_finish_creating_the_account,security.recovery_code_shown_only_once
 security.recovery_code_updated_the_previous_code_and_pending_recovery,security.recovery_new_code_save_and_veto_notice
-security.recovery_rejected_new_code_invalid,security.recovery_request_pending
-security.recovery_was_rejected_you_can_apply_again,security.refresh_successor_devices
+security.recovery_rejected_new_code_invalid,security.recovery_request_not_submitted_yet
+security.recovery_request_pending,security.recovery_was_rejected_you_can_apply_again,security.refresh_successor_devices
 security.registration_proof_of_work_expired_retry_the_original_draft
 security.registration_proof_of_work_is_invalid_or_expired,security.reject,security.rejoin
 security.rejoin_and_resume_sessions,security.rejoin_with_a_pairing_code,security.remote_control_expiry
@@ -4563,7 +4567,7 @@ security.returning_stops_this_wait_reject_the_old_request_on,security.save_the_n
 security.save_the_recovery_code_offline_anyone_with_it_can,security.saved_notify_managing_client
 security.saved_publish_replacement,security.scan_qr_code,security.security_state_may_be_out_of_date_connect_and
 security.server,security.setup_token_if_required_by_the_server,security.start_over
-security.stopped_waiting_reject_the_old_request_on_the_managing,security.submit_or_check_original_recovery
+security.stopped_waiting_reject_the_old_request_on_the_managing,security.submit_recovery_request
 security.success_is_uncertain_connection_lost,security.take_over_management
 security.the_account_keys_and_cache_in_this_browser_will,security.the_account_s_state_chain_is_too_long_to
 security.the_browser_did_not_promise_to_retain_data,security.the_computer_s_archive_was_deleted_join_as_a

@@ -309,32 +309,6 @@ public  final class EmergencyRecoveryView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int CAN_CONFIRM_CODE_SAVED_FIELD_NUMBER = 11;
-  private boolean canConfirmCodeSaved_;
-  /**
-   * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-   * @return The canConfirmCodeSaved.
-   */
-  @java.lang.Override
-  public boolean getCanConfirmCodeSaved() {
-    return canConfirmCodeSaved_;
-  }
-  /**
-   * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-   * @param value The canConfirmCodeSaved to set.
-   */
-  private void setCanConfirmCodeSaved(boolean value) {
-    
-    canConfirmCodeSaved_ = value;
-  }
-  /**
-   * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-   */
-  private void clearCanConfirmCodeSaved() {
-
-    canConfirmCodeSaved_ = false;
-  }
-
   public static final int BUSY_FIELD_NUMBER = 18;
   private boolean busy_;
   /**
@@ -783,6 +757,44 @@ public  final class EmergencyRecoveryView extends
     canSecondaryAction_ = false;
   }
 
+  public static final int NEEDS_CODE_CONFIRM_FIELD_NUMBER = 30;
+  private boolean needsCodeConfirm_;
+  /**
+   * <pre>
+   * The new code is shown for the first time: the request goes out once the user has said it is kept.
+   * </pre>
+   *
+   * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+   * @return The needsCodeConfirm.
+   */
+  @java.lang.Override
+  public boolean getNeedsCodeConfirm() {
+    return needsCodeConfirm_;
+  }
+  /**
+   * <pre>
+   * The new code is shown for the first time: the request goes out once the user has said it is kept.
+   * </pre>
+   *
+   * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+   * @param value The needsCodeConfirm to set.
+   */
+  private void setNeedsCodeConfirm(boolean value) {
+    
+    needsCodeConfirm_ = value;
+  }
+  /**
+   * <pre>
+   * The new code is shown for the first time: the request goes out once the user has said it is kept.
+   * </pre>
+   *
+   * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+   */
+  private void clearNeedsCodeConfirm() {
+
+    needsCodeConfirm_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1180,34 +1192,6 @@ public  final class EmergencyRecoveryView extends
      */
     public Builder clearStatusHintText() {  copyOnWrite();
       instance.clearStatusHintText();
-      return this;
-    }
-
-    /**
-     * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-     * @return The canConfirmCodeSaved.
-     */
-    @java.lang.Override
-    public boolean getCanConfirmCodeSaved() {
-      return instance.getCanConfirmCodeSaved();
-    }
-    /**
-     * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-     * @param value The canConfirmCodeSaved to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanConfirmCodeSaved(boolean value) {
-      copyOnWrite();
-      instance.setCanConfirmCodeSaved(value);
-      return this;
-    }
-    /**
-     * <code>bool can_confirm_code_saved = 11 [json_name = "canConfirmCodeSaved"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanConfirmCodeSaved() {
-      copyOnWrite();
-      instance.clearCanConfirmCodeSaved();
       return this;
     }
 
@@ -1677,6 +1661,46 @@ public  final class EmergencyRecoveryView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * The new code is shown for the first time: the request goes out once the user has said it is kept.
+     * </pre>
+     *
+     * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+     * @return The needsCodeConfirm.
+     */
+    @java.lang.Override
+    public boolean getNeedsCodeConfirm() {
+      return instance.getNeedsCodeConfirm();
+    }
+    /**
+     * <pre>
+     * The new code is shown for the first time: the request goes out once the user has said it is kept.
+     * </pre>
+     *
+     * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+     * @param value The needsCodeConfirm to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNeedsCodeConfirm(boolean value) {
+      copyOnWrite();
+      instance.setNeedsCodeConfirm(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * The new code is shown for the first time: the request goes out once the user has said it is kept.
+     * </pre>
+     *
+     * <code>bool needs_code_confirm = 30 [json_name = "needsCodeConfirm"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNeedsCodeConfirm() {
+      copyOnWrite();
+      instance.clearNeedsCodeConfirm();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.EmergencyRecoveryView)
   }
   @java.lang.Override
@@ -1702,7 +1726,6 @@ public  final class EmergencyRecoveryView extends
             "storagePersisted_",
             "readyMs_",
             "statusHintText_",
-            "canConfirmCodeSaved_",
             "busy_",
             "banner_",
             "showSetupReset_",
@@ -1715,12 +1738,13 @@ public  final class EmergencyRecoveryView extends
             "secondaryAction_",
             "secondaryActionLabel_",
             "canSecondaryAction_",
+            "needsCodeConfirm_",
           };
           java.lang.String info =
-              "\u0000\u0015\u0000\u0001\u0001\u001d\u0015\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0002\t\u1009\u0000\u000b" +
-              "\u0007\u0012\u0007\u0013\u1009\u0001\u0014\u0007\u0015\f\u0016\u1009\u0002\u0017" +
-              "\u0007\u0018\f\u0019\u1009\u0003\u001a\u0007\u001b\f\u001c\u1009\u0004\u001d\u0007" +
+              "\u0000\u0015\u0000\u0001\u0001\u001e\u0015\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0002\t\u1009\u0000\u0012" +
+              "\u0007\u0013\u1009\u0001\u0014\u0007\u0015\f\u0016\u1009\u0002\u0017\u0007\u0018" +
+              "\f\u0019\u1009\u0003\u001a\u0007\u001b\f\u001c\u1009\u0004\u001d\u0007\u001e\u0007" +
               "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

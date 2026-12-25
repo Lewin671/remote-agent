@@ -1043,6 +1043,7 @@ export interface MessageArgs {
   "security.automatically_renews_when_you_return_to_the_managing_client": { [name: string]: never };
   "security.before_succession_pair_again_afterward_enter_the_new_recovery": { [name: string]: never };
   "security.browser": { [name: string]: never };
+  "security.check_recovery_progress": { [name: string]: never };
   "security.client": { [name: string]: never };
   "security.compare_patterns": { [name: string]: never };
   "security.compare_the_4_patterns_on_the_new_device_confirm": { [name: string]: never };
@@ -1138,6 +1139,7 @@ export interface MessageArgs {
   "security.recovery_code_updated_the_previous_code_and_pending_recovery": { [name: string]: never };
   "security.recovery_new_code_save_and_veto_notice": { [name: string]: never };
   "security.recovery_rejected_new_code_invalid": { [name: string]: never };
+  "security.recovery_request_not_submitted_yet": { [name: string]: never };
   "security.recovery_request_pending": { [name: string]: never };
   "security.recovery_request_pending_eligible_at": { value: string };
   "security.recovery_was_rejected_you_can_apply_again": { [name: string]: never };
@@ -1171,7 +1173,7 @@ export interface MessageArgs {
   "security.someone_is_requesting_management_takeover_with_a_recovery_code": { value: string };
   "security.start_over": { [name: string]: never };
   "security.stopped_waiting_reject_the_old_request_on_the_managing": { [name: string]: never };
-  "security.submit_or_check_original_recovery": { [name: string]: never };
+  "security.submit_recovery_request": { [name: string]: never };
   "security.success_is_uncertain_connection_lost": { [name: string]: never };
   "security.take_over_management": { [name: string]: never };
   "security.the_account_keys_and_cache_in_this_browser_will": { [name: string]: never };
@@ -3316,6 +3318,7 @@ export const defaultMessages = {
   "security.automatically_renews_when_you_return_to_the_managing_client": "回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。网页关闭或冻结时无法续期。",
   "security.before_succession_pair_again_afterward_enter_the_new_recovery": "接任前可重新配对，或在接任后输入新恢复码补齐公开资料。查询公开资料不会发起紧急恢复。",
   "security.browser": "浏览器",
+  "security.check_recovery_progress": "查询进度",
   "security.client": "客户端",
   "security.compare_patterns": "核对图案",
   "security.compare_the_4_patterns_on_the_new_device_confirm": "核对两边的图案，先在新设备上确认，再在这里允许。",
@@ -3414,10 +3417,11 @@ export const defaultMessages = {
   "security.recovery_code_saved_finish_creating_the_account": "恢复码已经保存过了，接着完成创建即可，不会生成新的恢复码。",
   "security.recovery_code_shown_only_once": "恢复码 · 只显示这一次",
   "security.recovery_code_updated_the_previous_code_and_pending_recovery": "恢复码已更新，原恢复码和待处理恢复申请已作废。",
-  "security.recovery_new_code_save_and_veto_notice": "新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。",
+  "security.recovery_new_code_save_and_veto_notice": "现在就抄下来或拍照，离线保存。提交满 48 小时后生效；这期间原管理端可以否决，否决后这个新恢复码也会作废。",
   "security.recovery_rejected_new_code_invalid": "这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。",
+  "security.recovery_request_not_submitted_yet": "恢复申请还没有提交成功。",
   "security.recovery_request_pending": "恢复申请待处理",
-  "security.recovery_request_pending_eligible_at": "恢复申请待处理 · 可生效时间：{value}",
+  "security.recovery_request_pending_eligible_at": "恢复申请已提交，{value} 后可以完成恢复。",
   "security.recovery_was_rejected_you_can_apply_again": "恢复已被否决，可以重新申请。",
   "security.refresh_successor_devices": "刷新接任设备",
   "security.registration_proof_of_work_expired_retry_the_original_draft": "注册工作量证明已过期，请重试原草稿",
@@ -3449,7 +3453,7 @@ export const defaultMessages = {
   "security.someone_is_requesting_management_takeover_with_a_recovery_code": "有人正在用恢复码申请接管管理权，{value} 后生效。不是你本人就现在否决。",
   "security.start_over": "重新开始",
   "security.stopped_waiting_reject_the_old_request_on_the_managing": "已停止这次等待。请在管理端拒绝旧请求，再生成新的配对码。",
-  "security.submit_or_check_original_recovery": "提交或查询原恢复",
+  "security.submit_recovery_request": "提交恢复申请",
   "security.success_is_uncertain_connection_lost": "不确定是否成功：网络断了",
   "security.take_over_management": "接管管理权",
   "security.the_account_keys_and_cache_in_this_browser_will": "会先删除这个浏览器里的账户密钥和缓存，再用配对码加入。",

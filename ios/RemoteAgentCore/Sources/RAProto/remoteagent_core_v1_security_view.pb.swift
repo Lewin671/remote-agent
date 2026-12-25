@@ -669,7 +669,6 @@ public enum PBOnboardingRecoveryActionKind: SwiftProtobuf.Enum, Swift.CaseIterab
   case unspecified // = 0
   case prepare // = 1
   case continueSigning // = 2
-  case confirmCodeSaved // = 3
   case refreshOrSubmit // = 4
   case complete // = 5
   case discardUnsigned // = 6
@@ -685,7 +684,6 @@ public enum PBOnboardingRecoveryActionKind: SwiftProtobuf.Enum, Swift.CaseIterab
     case 0: self = .unspecified
     case 1: self = .prepare
     case 2: self = .continueSigning
-    case 3: self = .confirmCodeSaved
     case 4: self = .refreshOrSubmit
     case 5: self = .complete
     case 6: self = .discardUnsigned
@@ -699,7 +697,6 @@ public enum PBOnboardingRecoveryActionKind: SwiftProtobuf.Enum, Swift.CaseIterab
     case .unspecified: return 0
     case .prepare: return 1
     case .continueSigning: return 2
-    case .confirmCodeSaved: return 3
     case .refreshOrSubmit: return 4
     case .complete: return 5
     case .discardUnsigned: return 6
@@ -713,7 +710,6 @@ public enum PBOnboardingRecoveryActionKind: SwiftProtobuf.Enum, Swift.CaseIterab
     .unspecified,
     .prepare,
     .continueSigning,
-    .confirmCodeSaved,
     .refreshOrSubmit,
     .complete,
     .discardUnsigned,
@@ -1412,11 +1408,6 @@ public struct PBEmergencyRecoveryView: @unchecked Sendable {
   /// Clears the value of `statusHintText`. Subsequent reads from it will return its default value.
   public mutating func clearStatusHintText() {_uniqueStorage()._statusHintText = nil}
 
-  public var canConfirmCodeSaved: Bool {
-    get {return _storage._canConfirmCodeSaved}
-    set {_uniqueStorage()._canConfirmCodeSaved = newValue}
-  }
-
   public var busy: Bool {
     get {return _storage._busy}
     set {_uniqueStorage()._busy = newValue}
@@ -1491,6 +1482,12 @@ public struct PBEmergencyRecoveryView: @unchecked Sendable {
   public var canSecondaryAction: Bool {
     get {return _storage._canSecondaryAction}
     set {_uniqueStorage()._canSecondaryAction = newValue}
+  }
+
+  /// The new code is shown for the first time: the request goes out once the user has said it is kept.
+  public var needsCodeConfirm: Bool {
+    get {return _storage._needsCodeConfirm}
+    set {_uniqueStorage()._needsCodeConfirm = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2776,7 +2773,7 @@ extension PBExitPushUnregisterMode: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBOnboardingRecoveryActionKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_PREPARE\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_PREPARE\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING\0\u{2}\u{2}ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED\0\u{1}ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED\0")
 }
 
 extension PBAddDeviceActionKind: SwiftProtobuf._ProtoNameProviding {
@@ -3633,7 +3630,7 @@ extension PBJoinPairingView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EmergencyRecoveryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{3}server_input\0\u{3}new_recovery_code\0\u{3}code_saved_checked\0\u{3}has_persistence_result\0\u{3}storage_persisted\0\u{3}ready_ms\0\u{4}\u{2}status_hint_text\0\u{4}\u{2}can_confirm_code_saved\0\u{2}\u{7}busy\0\u{1}banner\0\u{3}show_setup_reset\0\u{3}status_tone\0\u{3}backup_status_text\0\u{3}needs_old_code_input\0\u{3}primary_action\0\u{3}primary_action_label\0\u{3}can_primary_action\0\u{3}secondary_action\0\u{3}secondary_action_label\0\u{3}can_secondary_action\0\u{b}can_prepare\0\u{b}can_continue_signing\0\u{b}can_submit_or_refresh\0\u{b}can_complete\0\u{b}can_discard\0\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{3}server_input\0\u{3}new_recovery_code\0\u{3}code_saved_checked\0\u{3}has_persistence_result\0\u{3}storage_persisted\0\u{3}ready_ms\0\u{4}\u{2}status_hint_text\0\u{2}\u{9}busy\0\u{1}banner\0\u{3}show_setup_reset\0\u{3}status_tone\0\u{3}backup_status_text\0\u{3}needs_old_code_input\0\u{3}primary_action\0\u{3}primary_action_label\0\u{3}can_primary_action\0\u{3}secondary_action\0\u{3}secondary_action_label\0\u{3}can_secondary_action\0\u{3}needs_code_confirm\0\u{b}can_confirm_code_saved\0\u{b}can_prepare\0\u{b}can_continue_signing\0\u{b}can_submit_or_refresh\0\u{b}can_complete\0\u{b}can_discard\0\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}")
 
   fileprivate class _StorageClass {
     var _phase: PBSecurityRecoveryPhase = .unspecified
@@ -3644,7 +3641,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _storagePersisted: Bool = false
     var _readyMs: Int64 = 0
     var _statusHintText: PBCoreText? = nil
-    var _canConfirmCodeSaved: Bool = false
     var _busy: Bool = false
     var _banner: PBSecurityBannerView? = nil
     var _showSetupReset: Bool = false
@@ -3657,6 +3653,7 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _secondaryAction: PBOnboardingRecoveryActionKind = .unspecified
     var _secondaryActionLabel: PBCoreText? = nil
     var _canSecondaryAction: Bool = false
+    var _needsCodeConfirm: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3675,7 +3672,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _storagePersisted = source._storagePersisted
       _readyMs = source._readyMs
       _statusHintText = source._statusHintText
-      _canConfirmCodeSaved = source._canConfirmCodeSaved
       _busy = source._busy
       _banner = source._banner
       _showSetupReset = source._showSetupReset
@@ -3688,6 +3684,7 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _secondaryAction = source._secondaryAction
       _secondaryActionLabel = source._secondaryActionLabel
       _canSecondaryAction = source._canSecondaryAction
+      _needsCodeConfirm = source._needsCodeConfirm
     }
   }
 
@@ -3714,7 +3711,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._storagePersisted) }()
         case 7: try { try decoder.decodeSingularInt64Field(value: &_storage._readyMs) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._statusHintText) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._canConfirmCodeSaved) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._banner) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._showSetupReset) }()
@@ -3727,6 +3723,7 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 27: try { try decoder.decodeSingularEnumField(value: &_storage._secondaryAction) }()
         case 28: try { try decoder.decodeSingularMessageField(value: &_storage._secondaryActionLabel) }()
         case 29: try { try decoder.decodeSingularBoolField(value: &_storage._canSecondaryAction) }()
+        case 30: try { try decoder.decodeSingularBoolField(value: &_storage._needsCodeConfirm) }()
         default: break
         }
       }
@@ -3763,9 +3760,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._statusHintText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
-      if _storage._canConfirmCodeSaved != false {
-        try visitor.visitSingularBoolField(value: _storage._canConfirmCodeSaved, fieldNumber: 11)
-      }
       if _storage._busy != false {
         try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 18)
       }
@@ -3802,6 +3796,9 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._canSecondaryAction != false {
         try visitor.visitSingularBoolField(value: _storage._canSecondaryAction, fieldNumber: 29)
       }
+      if _storage._needsCodeConfirm != false {
+        try visitor.visitSingularBoolField(value: _storage._needsCodeConfirm, fieldNumber: 30)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3819,7 +3816,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._storagePersisted != rhs_storage._storagePersisted {return false}
         if _storage._readyMs != rhs_storage._readyMs {return false}
         if _storage._statusHintText != rhs_storage._statusHintText {return false}
-        if _storage._canConfirmCodeSaved != rhs_storage._canConfirmCodeSaved {return false}
         if _storage._busy != rhs_storage._busy {return false}
         if _storage._banner != rhs_storage._banner {return false}
         if _storage._showSetupReset != rhs_storage._showSetupReset {return false}
@@ -3832,6 +3828,7 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._secondaryAction != rhs_storage._secondaryAction {return false}
         if _storage._secondaryActionLabel != rhs_storage._secondaryActionLabel {return false}
         if _storage._canSecondaryAction != rhs_storage._canSecondaryAction {return false}
+        if _storage._needsCodeConfirm != rhs_storage._needsCodeConfirm {return false}
         return true
       }
       if !storagesAreEqual {return false}

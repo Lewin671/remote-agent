@@ -115,10 +115,10 @@
     }
   },
   {
-    "key": "security.android_i_saved_the_new_recovery_code_offline",
-    "zh-CN": "我已离线保存新的恢复码",
-    "en": "I saved the new recovery code offline",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
+    "key": "security.android_saved_submit_recovery_request",
+    "zh-CN": "我已保存，提交恢复申请",
+    "en": "Saved, submit recovery request",
+    "notes": "Android 找回管理权、新恢复码第一次显示时的主按钮：按下它就是说「已经保存」，并提交申请。无变量。",
     "params": {},
     "platforms": [
       "android"
@@ -1784,9 +1784,9 @@
   },
   {
     "key": "security.recovery_new_code_save_and_veto_notice",
-    "zh-CN": "新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。",
-    "en": "The new recovery code is still shown on this page. Write it down or photograph it offline now. It takes effect after 48 hours; if the original managing client rejects this recovery, this new code also becomes invalid.",
-    "notes": "紧急恢复进行中且新恢复码仍在当前页显示时的保存与生效说明（三端共用）。明确保留「现在抄下、48 小时后生效、原管理端否决会使其作废」三点安全事实。无变量。",
+    "zh-CN": "现在就抄下来或拍照，离线保存。提交满 48 小时后生效；这期间原管理端可以否决，否决后这个新恢复码也会作废。",
+    "en": "Write it down or photograph it now and keep it offline. It takes effect 48 hours after you submit. Until then the original managing client can reject the request, which also makes this new code invalid.",
+    "notes": "紧急恢复：新恢复码第一次显示、还没提交时的保存与生效说明（三端共用）。明确保留「现在抄下、48 小时后生效、原管理端否决会使其作废」三点安全事实。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -1816,9 +1816,9 @@
   },
   {
     "key": "security.recovery_request_pending_eligible_at",
-    "zh-CN": "恢复申请待处理 · 可生效时间：{value}",
-    "en": "Recovery request pending. Eligible at: {value}",
-    "notes": "AuthoritySetup 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：value = futureTime(status.readyMs)；名称、日期和诊断原文不翻译。",
+    "zh-CN": "恢复申请已提交，{value} 后可以完成恢复。",
+    "en": "Recovery request submitted. You can complete it after {value}.",
+    "notes": "找回管理权：申请已提交、等待 48 小时期间的状态。value 是可以完成恢复的日期和时间。",
     "params": {
       "value": {
         "type": "string",
@@ -1884,10 +1884,42 @@
     }
   },
   {
-    "key": "security.submit_or_check_original_recovery",
-    "zh-CN": "提交或查询原恢复",
-    "en": "Submit or check original recovery",
-    "notes": "AuthoritySetup 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
+    "key": "security.submit_recovery_request",
+    "zh-CN": "提交恢复申请",
+    "en": "Submit recovery request",
+    "notes": "找回管理权：申请已在本机准备好、服务器还没有收到时的主按钮。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.check_recovery_progress",
+    "zh-CN": "查询进度",
+    "en": "Check progress",
+    "notes": "找回管理权：申请已提交、等待 48 小时期间的主按钮；可以完成之后是次要按钮。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "security.recovery_request_not_submitted_yet",
+    "zh-CN": "恢复申请还没有提交成功。",
+    "en": "The recovery request has not gone through yet.",
+    "notes": "找回管理权：新恢复码已保存、服务器还没有收到申请（断网或重新打开之后）时的提示。无变量。",
     "params": {},
     "platforms": [
       "web",

@@ -291,7 +291,7 @@ class I18nBatchCTest(private val locale: String) {
             .setPrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.complete_recovery"))
             .setCanPrimaryAction(true)
             .setSecondaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT)
-            .setSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.submit_or_check_original_recovery"))
+            .setSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.check_recovery_progress"))
             .setCanSecondaryAction(true)
             .build()
         remote.coreHost.showViewsForTest(

@@ -130,18 +130,15 @@ it("renders create-account backup step and passes setup token on submit without 
 });
 
 it("renders recovery waiting/ready phases from Core EmergencyRecoveryView and dispatches single action", async () => {
-  const { host } = makeFakeHost(
+  const { host, setVm } = makeFakeHost(
     create(OnboardingViewModelSchema, {
       mode: OnboardingMode.RECOVERY,
       recovery: create(EmergencyRecoveryViewSchema, {
-        phase: SecurityRecoveryPhase.READY_TO_COMPLETE,
+        phase: SecurityRecoveryPhase.SUBMITTED_WAITING,
         newRecoveryCode: "NEW-CODE",
-        codeSavedChecked: true,
-        canConfirmCodeSaved: true,
-        primaryAction: OnboardingRecoveryActionKind.COMPLETE,
-        primaryActionLabel: create(TextSchema, { key: "security.complete_recovery" }),
-        canPrimaryAction: true,
-        statusHintText: create(TextSchema, { key: "security.recovery_request_pending" }),
+        needsCodeConfirm: true,
+        primaryAction: OnboardingRecoveryActionKind.REFRESH_OR_SUBMIT,
+        primaryActionLabel: create(TextSchema, { key: "security.submit_recovery_request" }),
       }),
     }),
   );
@@ -150,6 +147,30 @@ it("renders recovery waiting/ready phases from Core EmergencyRecoveryView and di
   root = createRoot(container);
   await act(async () => root.render(<AccountEntry host={host} />));
 
+  // One place to say that the new code is kept, and one button after it.
+  expect(container.querySelectorAll(".btn")).toHaveLength(1);
+  expect(button(message("security.submit_recovery_request")).disabled).toBe(true);
+  await act(async () => container.querySelector<HTMLInputElement>(".backup-check input")!.click());
+  expect(host.onboardingRecoveryEdit).toHaveBeenCalledWith({ codeSavedChecked: true });
+
+  await act(async () =>
+    setVm(
+      create(OnboardingViewModelSchema, {
+        mode: OnboardingMode.RECOVERY,
+        recovery: create(EmergencyRecoveryViewSchema, {
+          phase: SecurityRecoveryPhase.READY_TO_COMPLETE,
+          newRecoveryCode: "NEW-CODE",
+          codeSavedChecked: true,
+          primaryAction: OnboardingRecoveryActionKind.COMPLETE,
+          primaryActionLabel: create(TextSchema, { key: "security.complete_recovery" }),
+          canPrimaryAction: true,
+          statusHintText: create(TextSchema, { key: "security.android_recovery_can_now_be_completed" }),
+        }),
+      }),
+    ),
+  );
+  expect(container.textContent).toContain("NEW-CODE");
+  expect(container.querySelector(".backup-check")).toBeNull();
   await act(async () => button(message("security.complete_recovery")).click());
   expect(host.onboardingRecoveryAction).toHaveBeenCalledTimes(1);
   expect(host.onboardingRecoveryAction).toHaveBeenCalledWith(OnboardingRecoveryActionKind.COMPLETE);

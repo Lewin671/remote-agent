@@ -29,13 +29,16 @@ import kotlinx.coroutines.Dispatchers
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
+import io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmStep
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmView
 import io.github.lewin671.remoteagent.core.proto.JoinPairingStep
 import io.github.lewin671.remoteagent.core.proto.JoinPairingView
 import io.github.lewin671.remoteagent.core.proto.OnboardingMode
+import io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind
 import io.github.lewin671.remoteagent.core.proto.OnboardingViewModel
 import io.github.lewin671.remoteagent.core.proto.RemovedDeviceView
+import io.github.lewin671.remoteagent.core.proto.SecurityRecoveryPhase
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
 import org.junit.After
@@ -116,6 +119,28 @@ class UnauthenticatedScreensTest {
     fun recoveryHeaderRespectsActivityInsets() {
         val host = newHost()
         assertSetupHeaderBelowSystemBar("用恢复码找回管理权") { RecoverScreen(host) {} }
+    }
+
+    @Test
+    fun oneButtonKeepsTheNewRecoveryCodeAndSubmitsTheRequest() {
+        val host = newHost()
+        val recovery = EmergencyRecoveryView.newBuilder()
+            .setPhase(SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING)
+            .setNewRecoveryCode("EXAMPLE RECOVERY CODE")
+            .setPrimaryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT)
+            .setPrimaryActionLabel(CoreText.newBuilder().setKey("security.submit_recovery_request"))
+        fun view(kept: Boolean) = OnboardingViewModel.newBuilder()
+            .setMode(OnboardingMode.ONBOARDING_MODE_RECOVERY)
+            .setRecovery(recovery.setNeedsCodeConfirm(!kept).setCanPrimaryAction(kept))
+            .build()
+        host.showViewsForTest(onboarding = view(kept = false))
+        show { RecoverScreen(host) }
+        ui.onNodeWithText("我已保存，提交恢复申请").performScrollTo().assertIsEnabled()
+        ui.onAllNodesWithText("提交恢复申请").assertCountEquals(0)
+
+        host.showViewsForTest(onboarding = view(kept = true))
+        ui.onNodeWithText("提交恢复申请").performScrollTo().assertIsEnabled()
+        ui.onAllNodesWithText("我已保存，提交恢复申请").assertCountEquals(0)
     }
 
     @Test

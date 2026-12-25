@@ -1308,12 +1308,12 @@
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_phone" formatted="false">"First delete the account keys and cache on this phone, then join with a pairing code."</string>
     <string name="security_android_generating" formatted="false">"Generating…"</string>
     <string name="security_android_i_saved_it_start_using_the_app" formatted="false">"I saved it. Start using the app"</string>
-    <string name="security_android_i_saved_the_new_recovery_code_offline" formatted="false">"I saved the new recovery code offline"</string>
     <string name="security_android_new_recovery_code_confirmed_saved_offline" formatted="false">"New recovery code confirmed saved offline"</string>
     <string name="security_android_publishing" formatted="false">"Publishing…"</string>
     <string name="security_android_recovery_can_now_be_completed" formatted="false">"Recovery can now be completed."</string>
     <string name="security_android_renew_on_authority" formatted="false">"Renew on the current managing client"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"Renews automatically when you return to the managing client. After expiry, remote control pauses, while chat and history remain viewable."</string>
+    <string name="security_android_saved_submit_recovery_request" formatted="false">"Saved, submit recovery request"</string>
     <string name="security_android_saving" formatted="false">"Saving…"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"This is not a remote-agent pairing QR code"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"This phone will become the managing client. The account root key and device identity are stored only on the phone. The recovery code appears once; prepare paper or a camera."</string>
@@ -1325,6 +1325,7 @@
     <string name="security_automatically_renews_when_you_return_to_the_managing_client" formatted="false">"Automatically renews when you return to the managing client. Remote control pauses after expiry; chat and history remain available. Cannot renew while the page is closed or frozen."</string>
     <string name="security_before_succession_pair_again_afterward_enter_the_new_recovery" formatted="false">"Before succession, pair again; afterward, enter the new recovery code to restore public information. Looking up public information does not start emergency recovery."</string>
     <string name="security_browser" formatted="false">"Browser"</string>
+    <string name="security_check_recovery_progress" formatted="false">"Check progress"</string>
     <string name="security_client" formatted="false">"Client"</string>
     <string name="security_compare_patterns" formatted="false">"Compare patterns"</string>
     <string name="security_compare_the_4_patterns_on_the_new_device_confirm" formatted="false">"Compare the patterns on both devices. Confirm on the new device first, then allow here."</string>
@@ -1423,10 +1424,11 @@
     <string name="security_recovery_code_saved_finish_creating_the_account" formatted="false">"You have saved the recovery code. Finish creating the account; no new code is generated."</string>
     <string name="security_recovery_code_shown_only_once" formatted="false">"Recovery code · Shown only once"</string>
     <string name="security_recovery_code_updated_the_previous_code_and_pending_recovery" formatted="false">"Recovery code updated. The previous code and pending recovery requests are invalidated."</string>
-    <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"The new recovery code is still shown on this page. Write it down or photograph it offline now. It takes effect after 48 hours; if the original managing client rejects this recovery, this new code also becomes invalid."</string>
+    <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"Write it down or photograph it now and keep it offline. It takes effect 48 hours after you submit. Until then the original managing client can reject the request, which also makes this new code invalid."</string>
     <string name="security_recovery_rejected_new_code_invalid" formatted="false">"This recovery was rejected, and the new recovery code generated for it is also invalid. Apply again using the replacement recovery code from the original managing client."</string>
+    <string name="security_recovery_request_not_submitted_yet" formatted="false">"The recovery request has not gone through yet."</string>
     <string name="security_recovery_request_pending" formatted="false">"Recovery request pending"</string>
-    <string name="security_recovery_request_pending_eligible_at">"Recovery request pending. Eligible at: %1$s"</string>
+    <string name="security_recovery_request_pending_eligible_at">"Recovery request submitted. You can complete it after %1$s."</string>
     <string name="security_recovery_was_rejected_you_can_apply_again" formatted="false">"Recovery was rejected. You can apply again."</string>
     <string name="security_refresh_successor_devices" formatted="false">"Refresh successor devices"</string>
     <string name="security_registration_proof_of_work_expired_retry_the_original_draft" formatted="false">"Registration proof of work expired. Retry the original draft."</string>
@@ -1459,7 +1461,7 @@
     <string name="security_someone_is_requesting_management_takeover_with_a_recovery_code">"Someone is requesting management takeover with a recovery code. It takes effect after %1$s. Reject it now if this was not you."</string>
     <string name="security_start_over" formatted="false">"Start over"</string>
     <string name="security_stopped_waiting_reject_the_old_request_on_the_managing" formatted="false">"Stopped waiting. Reject the old request on the managing client, then generate a new pairing code."</string>
-    <string name="security_submit_or_check_original_recovery" formatted="false">"Submit or check original recovery"</string>
+    <string name="security_submit_recovery_request" formatted="false">"Submit recovery request"</string>
     <string name="security_success_is_uncertain_connection_lost" formatted="false">"Success is uncertain: connection lost"</string>
     <string name="security_take_over_management" formatted="false">"Take over management"</string>
     <string name="security_the_account_keys_and_cache_in_this_browser_will" formatted="false">"The account keys and cache in this browser will be deleted before joining with a pairing code."</string>

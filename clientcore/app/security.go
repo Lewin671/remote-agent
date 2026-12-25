@@ -1256,13 +1256,6 @@ func (c *Core) handleOnboardingRecoveryAction(ctx *sync.StepContext, act *corev1
 				c.syncRecoveryPhase(ctx, res)
 				return nil
 			})
-	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED:
-		ui.RecCodeSaved = true
-		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmRecoveryCodeSaved},
-			func(*sync.StepContext, *security.WorkflowResult) []*corev1.Effect {
-				ui.RecCodeSaved = true
-				return nil
-			})
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
 		corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE:
 		needsConfirm := screens.RecoveryNeedsCodeConfirm(ui)

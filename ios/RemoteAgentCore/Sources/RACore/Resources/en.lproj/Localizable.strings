@@ -988,6 +988,7 @@
 "security_automatically_renews_when_you_return_to_the_managing_client" = "Automatically renews when you return to the managing client. Remote control pauses after expiry; chat and history remain available. Cannot renew while the page is closed or frozen.";
 "security_before_succession_pair_again_afterward_enter_the_new_recovery" = "Before succession, pair again; afterward, enter the new recovery code to restore public information. Looking up public information does not start emergency recovery.";
 "security_browser" = "Browser";
+"security_check_recovery_progress" = "Check progress";
 "security_client" = "Client";
 "security_compare_patterns" = "Compare patterns";
 "security_compare_the_4_patterns_on_the_new_device_confirm" = "Compare the patterns on both devices. Confirm on the new device first, then allow here.";
@@ -1124,10 +1125,11 @@
 "security_recovery_code_saved_finish_creating_the_account" = "You have saved the recovery code. Finish creating the account; no new code is generated.";
 "security_recovery_code_shown_only_once" = "Recovery code · Shown only once";
 "security_recovery_code_updated_the_previous_code_and_pending_recovery" = "Recovery code updated. The previous code and pending recovery requests are invalidated.";
-"security_recovery_new_code_save_and_veto_notice" = "The new recovery code is still shown on this page. Write it down or photograph it offline now. It takes effect after 48 hours; if the original managing client rejects this recovery, this new code also becomes invalid.";
+"security_recovery_new_code_save_and_veto_notice" = "Write it down or photograph it now and keep it offline. It takes effect 48 hours after you submit. Until then the original managing client can reject the request, which also makes this new code invalid.";
 "security_recovery_rejected_new_code_invalid" = "This recovery was rejected, and the new recovery code generated for it is also invalid. Apply again using the replacement recovery code from the original managing client.";
+"security_recovery_request_not_submitted_yet" = "The recovery request has not gone through yet.";
 "security_recovery_request_pending" = "Recovery request pending";
-"security_recovery_request_pending_eligible_at" = "Recovery request pending. Eligible at: %1$@";
+"security_recovery_request_pending_eligible_at" = "Recovery request submitted. You can complete it after %1$@.";
 "security_recovery_was_rejected_you_can_apply_again" = "Recovery was rejected. You can apply again.";
 "security_refresh_successor_devices" = "Refresh successor devices";
 "security_registration_proof_of_work_expired_retry_the_original_draft" = "Registration proof of work expired. Retry the original draft.";
@@ -1160,7 +1162,7 @@
 "security_someone_is_requesting_management_takeover_with_a_recovery_code" = "Someone is requesting management takeover with a recovery code. It takes effect after %1$@. Reject it now if this was not you.";
 "security_start_over" = "Start over";
 "security_stopped_waiting_reject_the_old_request_on_the_managing" = "Stopped waiting. Reject the old request on the managing client, then generate a new pairing code.";
-"security_submit_or_check_original_recovery" = "Submit or check original recovery";
+"security_submit_recovery_request" = "Submit recovery request";
 "security_success_is_uncertain_connection_lost" = "Success is uncertain: connection lost";
 "security_take_over_management" = "Take over management";
 "security_the_account_keys_and_cache_in_this_browser_will" = "The account keys and cache in this browser will be deleted before joining with a pairing code.";

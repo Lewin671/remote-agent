@@ -568,23 +568,22 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 		statusHint = text.Msg(text.KeySecurityAfterSubmissionWait48HoursTheCurrentManagingClient)
 		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_PREPARE, text.Msg(text.KeySecurityPrepareRecovery), strings.TrimSpace(server) != "" && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT:
-		statusHint = text.Msg(text.KeySecurityTheOriginalRecoveryDraftIsPreservedTheNewRecovery)
 		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING, text.Msg(text.KeySecurityContinueOriginalDraft), !ui.RecBusy
 		secondaryAct, secondaryLabel, canSecondary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED, text.Msg(text.KeySecurityAbandonUnsignedDraft), !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING:
-		statusTone = corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN
-		statusHint = text.Msg(text.KeySecurityRecoveryRequestPending)
+		// The relay names the time once it has the request; until then there is one to submit.
+		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecuritySubmitRecoveryRequest), codeReady && !ui.RecBusy
 		if readyMs > 0 {
+			primaryLabel = text.Msg(text.KeySecurityCheckRecoveryProgress)
 			statusHint = text.Msg(text.KeySecurityRecoveryRequestPendingEligibleAt, text.ArgTimestamp("value", readyMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
+		} else if !needsConfirm {
+			statusTone = corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN
+			statusHint = text.Msg(text.KeySecurityRecoveryRequestNotSubmittedYet)
 		}
-		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecuritySubmitOrCheckOriginalRecovery), codeReady && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE:
 		statusHint = text.Msg(text.KeySecurityAndroidRecoveryCanNowBeCompleted)
-		if readyMs > 0 {
-			statusHint = text.Msg(text.KeySecurityRecoveryRequestPendingEligibleAt, text.ArgTimestamp("value", readyMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
-		}
 		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE, text.Msg(text.KeySecurityCompleteRecovery), codeReady && !ui.RecBusy
-		secondaryAct, secondaryLabel, canSecondary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecuritySubmitOrCheckOriginalRecovery), codeReady && !ui.RecBusy
+		secondaryAct, secondaryLabel, canSecondary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecurityCheckRecoveryProgress), codeReady && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED:
 		statusTone = corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR
 		statusHint = text.Msg(text.KeySecurityRecoveryRejectedNewCodeInvalid)
@@ -598,9 +597,9 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 		Phase: phase, ServerInput: server, NewRecoveryCode: newCode, CodeSavedChecked: ui.RecCodeSaved || codeSavedPersisted,
 		HasPersistenceResult: ui.RecHasPersist, StoragePersisted: ui.RecStoragePersisted, ReadyMs: readyMs,
 		StatusHintText: statusHint, StatusTone: statusTone, BackupStatusText: backupStatus,
-		CanConfirmCodeSaved: needsConfirm && !ui.RecBusy,
-		NeedsOldCodeInput:   phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT,
-		PrimaryAction:       primaryAct, PrimaryActionLabel: primaryLabel, CanPrimaryAction: canPrimary,
+		NeedsCodeConfirm:  needsConfirm,
+		NeedsOldCodeInput: phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT,
+		PrimaryAction:     primaryAct, PrimaryActionLabel: primaryLabel, CanPrimaryAction: canPrimary,
 		SecondaryAction: secondaryAct, SecondaryActionLabel: secondaryLabel, CanSecondaryAction: canSecondary,
 		Busy: ui.RecBusy, Banner: buildSecurityBanner(ui.RecBanner), ShowSetupReset: hasPendingRec,
 	}

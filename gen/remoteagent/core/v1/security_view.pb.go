@@ -796,14 +796,13 @@ func (ExitPushUnregisterMode) EnumDescriptor() ([]byte, []int) {
 type OnboardingRecoveryActionKind int32
 
 const (
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED        OnboardingRecoveryActionKind = 0
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_PREPARE            OnboardingRecoveryActionKind = 1
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING   OnboardingRecoveryActionKind = 2
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED OnboardingRecoveryActionKind = 3
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT  OnboardingRecoveryActionKind = 4
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE           OnboardingRecoveryActionKind = 5
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED   OnboardingRecoveryActionKind = 6
-	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED   OnboardingRecoveryActionKind = 7
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED       OnboardingRecoveryActionKind = 0
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_PREPARE           OnboardingRecoveryActionKind = 1
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING  OnboardingRecoveryActionKind = 2
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT OnboardingRecoveryActionKind = 4
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE          OnboardingRecoveryActionKind = 5
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED  OnboardingRecoveryActionKind = 6
+	OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED  OnboardingRecoveryActionKind = 7
 )
 
 // Enum value maps for OnboardingRecoveryActionKind.
@@ -812,21 +811,19 @@ var (
 		0: "ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED",
 		1: "ONBOARDING_RECOVERY_ACTION_KIND_PREPARE",
 		2: "ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING",
-		3: "ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED",
 		4: "ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT",
 		5: "ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE",
 		6: "ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED",
 		7: "ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED",
 	}
 	OnboardingRecoveryActionKind_value = map[string]int32{
-		"ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED":        0,
-		"ONBOARDING_RECOVERY_ACTION_KIND_PREPARE":            1,
-		"ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING":   2,
-		"ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED": 3,
-		"ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT":  4,
-		"ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE":           5,
-		"ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED":   6,
-		"ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED":   7,
+		"ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED":       0,
+		"ONBOARDING_RECOVERY_ACTION_KIND_PREPARE":           1,
+		"ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING":  2,
+		"ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT": 4,
+		"ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE":          5,
+		"ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED":  6,
+		"ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED":  7,
 	}
 )
 
@@ -2039,7 +2036,6 @@ type EmergencyRecoveryView struct {
 	StoragePersisted     bool                         `protobuf:"varint,6,opt,name=storage_persisted,json=storagePersisted,proto3" json:"storage_persisted,omitempty"`
 	ReadyMs              int64                        `protobuf:"varint,7,opt,name=ready_ms,json=readyMs,proto3" json:"ready_ms,omitempty"`
 	StatusHintText       *Text                        `protobuf:"bytes,9,opt,name=status_hint_text,json=statusHintText,proto3" json:"status_hint_text,omitempty"`
-	CanConfirmCodeSaved  bool                         `protobuf:"varint,11,opt,name=can_confirm_code_saved,json=canConfirmCodeSaved,proto3" json:"can_confirm_code_saved,omitempty"`
 	Busy                 bool                         `protobuf:"varint,18,opt,name=busy,proto3" json:"busy,omitempty"`
 	Banner               *SecurityBannerView          `protobuf:"bytes,19,opt,name=banner,proto3" json:"banner,omitempty"`
 	ShowSetupReset       bool                         `protobuf:"varint,20,opt,name=show_setup_reset,json=showSetupReset,proto3" json:"show_setup_reset,omitempty"`
@@ -2052,8 +2048,10 @@ type EmergencyRecoveryView struct {
 	SecondaryAction      OnboardingRecoveryActionKind `protobuf:"varint,27,opt,name=secondary_action,json=secondaryAction,proto3,enum=remoteagent.core.v1.OnboardingRecoveryActionKind" json:"secondary_action,omitempty"`
 	SecondaryActionLabel *Text                        `protobuf:"bytes,28,opt,name=secondary_action_label,json=secondaryActionLabel,proto3" json:"secondary_action_label,omitempty"`
 	CanSecondaryAction   bool                         `protobuf:"varint,29,opt,name=can_secondary_action,json=canSecondaryAction,proto3" json:"can_secondary_action,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The new code is shown for the first time: the request goes out once the user has said it is kept.
+	NeedsCodeConfirm bool `protobuf:"varint,30,opt,name=needs_code_confirm,json=needsCodeConfirm,proto3" json:"needs_code_confirm,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *EmergencyRecoveryView) Reset() {
@@ -2142,13 +2140,6 @@ func (x *EmergencyRecoveryView) GetStatusHintText() *Text {
 	return nil
 }
 
-func (x *EmergencyRecoveryView) GetCanConfirmCodeSaved() bool {
-	if x != nil {
-		return x.CanConfirmCodeSaved
-	}
-	return false
-}
-
 func (x *EmergencyRecoveryView) GetBusy() bool {
 	if x != nil {
 		return x.Busy
@@ -2229,6 +2220,13 @@ func (x *EmergencyRecoveryView) GetSecondaryActionLabel() *Text {
 func (x *EmergencyRecoveryView) GetCanSecondaryAction() bool {
 	if x != nil {
 		return x.CanSecondaryAction
+	}
+	return false
+}
+
+func (x *EmergencyRecoveryView) GetNeedsCodeConfirm() bool {
+	if x != nil {
+		return x.NeedsCodeConfirm
 	}
 	return false
 }
@@ -5238,7 +5236,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x04busy\x18\x0f \x01(\bR\x04busy\x12?\n" +
 	"\x06banner\x18\x10 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
 	"\x10show_setup_reset\x18\x11 \x01(\bR\x0eshowSetupReset\x12K\n" +
-	"\x14primary_action_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\"\xba\n" +
+	"\x14primary_action_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\"\xd1\n" +
 	"\n" +
 	"\x15EmergencyRecoveryView\x12@\n" +
 	"\x05phase\x18\x01 \x01(\x0e2*.remoteagent.core.v1.SecurityRecoveryPhaseR\x05phase\x12!\n" +
@@ -5248,8 +5246,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x16has_persistence_result\x18\x05 \x01(\bR\x14hasPersistenceResult\x12+\n" +
 	"\x11storage_persisted\x18\x06 \x01(\bR\x10storagePersisted\x12\x19\n" +
 	"\bready_ms\x18\a \x01(\x03R\areadyMs\x12C\n" +
-	"\x10status_hint_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x0estatusHintText\x123\n" +
-	"\x16can_confirm_code_saved\x18\v \x01(\bR\x13canConfirmCodeSaved\x12\x12\n" +
+	"\x10status_hint_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x0estatusHintText\x12\x12\n" +
 	"\x04busy\x18\x12 \x01(\bR\x04busy\x12?\n" +
 	"\x06banner\x18\x13 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
 	"\x10show_setup_reset\x18\x14 \x01(\bR\x0eshowSetupReset\x12H\n" +
@@ -5262,7 +5259,8 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x12can_primary_action\x18\x1a \x01(\bR\x10canPrimaryAction\x12\\\n" +
 	"\x10secondary_action\x18\x1b \x01(\x0e21.remoteagent.core.v1.OnboardingRecoveryActionKindR\x0fsecondaryAction\x12O\n" +
 	"\x16secondary_action_label\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\x14secondaryActionLabel\x120\n" +
-	"\x14can_secondary_action\x18\x1d \x01(\bR\x12canSecondaryActionJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11R\vcan_prepareR\x14can_continue_signingR\x15can_submit_or_refreshR\fcan_completeR\vcan_discard\"\xe6\x02\n" +
+	"\x14can_secondary_action\x18\x1d \x01(\bR\x12canSecondaryAction\x12,\n" +
+	"\x12needs_code_confirm\x18\x1e \x01(\bR\x10needsCodeConfirmJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11R\x16can_confirm_code_savedR\vcan_prepareR\x14can_continue_signingR\x15can_submit_or_refreshR\fcan_completeR\vcan_discard\"\xe6\x02\n" +
 	"\x13OnboardingViewModel\x127\n" +
 	"\x04mode\x18\x01 \x01(\x0e2#.remoteagent.core.v1.OnboardingModeR\x04mode\x12\x19\n" +
 	"\bcan_back\x18\x02 \x01(\bR\acanBack\x129\n" +
@@ -5592,16 +5590,15 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"%EXIT_PUSH_UNREGISTER_MODE_UNSPECIFIED\x10\x00\x12&\n" +
 	"\"EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH\x10\x01\x12!\n" +
 	"\x1dEXIT_PUSH_UNREGISTER_MODE_FCM\x10\x02\x12(\n" +
-	"$EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY\x10\x03*\xbb\x03\n" +
+	"$EXIT_PUSH_UNREGISTER_MODE_LOCAL_ONLY\x10\x03*\xbd\x03\n" +
 	"\x1cOnboardingRecoveryActionKind\x12/\n" +
 	"+ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED\x10\x00\x12+\n" +
 	"'ONBOARDING_RECOVERY_ACTION_KIND_PREPARE\x10\x01\x124\n" +
-	"0ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING\x10\x02\x126\n" +
-	"2ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED\x10\x03\x125\n" +
+	"0ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING\x10\x02\x125\n" +
 	"1ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT\x10\x04\x12,\n" +
 	"(ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE\x10\x05\x124\n" +
 	"0ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED\x10\x06\x124\n" +
-	"0ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED\x10\a*\xad\x02\n" +
+	"0ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED\x10\a\"\x04\b\x03\x10\x03*2ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED*\xad\x02\n" +
 	"\x13AddDeviceActionKind\x12&\n" +
 	"\"ADD_DEVICE_ACTION_KIND_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fADD_DEVICE_ACTION_KIND_GENERATE\x10\x01\x12,\n" +

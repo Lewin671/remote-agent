@@ -191,7 +191,8 @@ struct AccountSecurityScreen: View {
 struct RecoveryCodeFigure: View {
     var title = L10n.securityNewRecoveryCodeShownOnlyOnce()
     let code: String
-    @Binding var saved: Bool
+    /// Nil once the code is known to be kept: there is nothing more to tick.
+    let saved: Binding<Bool>?
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             GroupLabel(title)
@@ -200,8 +201,10 @@ struct RecoveryCodeFigure: View {
                 .background { PageCardGround() }
                 .padding(.horizontal, DS.Space.card)
             Prose(L10n.securitySaveTheRecoveryCodeOfflineAnyoneWithItCan()).padding(.top, 8)
-            CheckRow(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: $saved)
-                .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
+            if let saved {
+                CheckRow(L10n.securityISavedTheNewRecoveryCodeOffline(), isOn: saved)
+                    .padding(.horizontal, DS.Space.page).padding(.bottom, 12)
+            }
         }
     }
 }

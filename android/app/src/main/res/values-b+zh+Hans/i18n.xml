@@ -1230,12 +1230,12 @@
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_phone" formatted="false">"会先删除这台手机上的账户密钥和缓存，再用配对码加入。"</string>
     <string name="security_android_generating" formatted="false">"正在生成…"</string>
     <string name="security_android_i_saved_it_start_using_the_app" formatted="false">"我已保存，开始使用"</string>
-    <string name="security_android_i_saved_the_new_recovery_code_offline" formatted="false">"我已离线保存新的恢复码"</string>
     <string name="security_android_new_recovery_code_confirmed_saved_offline" formatted="false">"已确认离线保存新恢复码"</string>
     <string name="security_android_publishing" formatted="false">"正在发布…"</string>
     <string name="security_android_recovery_can_now_be_completed" formatted="false">"已经可以完成恢复。"</string>
     <string name="security_android_renew_on_authority" formatted="false">"请在当前管理端续期"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
+    <string name="security_android_saved_submit_recovery_request" formatted="false">"我已保存，提交恢复申请"</string>
     <string name="security_android_saving" formatted="false">"正在保存…"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"这不是 remote-agent 的配对二维码"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"这台手机会成为管理端。账户根密钥和设备身份只保存在手机上；恢复码只显示一次，请准备好纸笔或相机。"</string>
@@ -1247,6 +1247,7 @@
     <string name="security_automatically_renews_when_you_return_to_the_managing_client" formatted="false">"回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。网页关闭或冻结时无法续期。"</string>
     <string name="security_before_succession_pair_again_afterward_enter_the_new_recovery" formatted="false">"接任前可重新配对，或在接任后输入新恢复码补齐公开资料。查询公开资料不会发起紧急恢复。"</string>
     <string name="security_browser" formatted="false">"浏览器"</string>
+    <string name="security_check_recovery_progress" formatted="false">"查询进度"</string>
     <string name="security_client" formatted="false">"客户端"</string>
     <string name="security_compare_patterns" formatted="false">"核对图案"</string>
     <string name="security_compare_the_4_patterns_on_the_new_device_confirm" formatted="false">"核对两边的图案，先在新设备上确认，再在这里允许。"</string>
@@ -1344,10 +1345,11 @@
     <string name="security_recovery_code_saved_finish_creating_the_account" formatted="false">"恢复码已经保存过了，接着完成创建即可，不会生成新的恢复码。"</string>
     <string name="security_recovery_code_shown_only_once" formatted="false">"恢复码 · 只显示这一次"</string>
     <string name="security_recovery_code_updated_the_previous_code_and_pending_recovery" formatted="false">"恢复码已更新，原恢复码和待处理恢复申请已作废。"</string>
-    <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"新恢复码仍显示在本页，请现在抄下来或拍照离线保存。48 小时后生效；如果原管理端否决了这次恢复，该新恢复码也会作废。"</string>
+    <string name="security_recovery_new_code_save_and_veto_notice" formatted="false">"现在就抄下来或拍照，离线保存。提交满 48 小时后生效；这期间原管理端可以否决，否决后这个新恢复码也会作废。"</string>
     <string name="security_recovery_rejected_new_code_invalid" formatted="false">"这次恢复已被否决，为此次恢复生成的新恢复码也已作废。请使用原管理端上的替换恢复码重新申请。"</string>
+    <string name="security_recovery_request_not_submitted_yet" formatted="false">"恢复申请还没有提交成功。"</string>
     <string name="security_recovery_request_pending" formatted="false">"恢复申请待处理"</string>
-    <string name="security_recovery_request_pending_eligible_at">"恢复申请待处理 · 可生效时间：%1$s"</string>
+    <string name="security_recovery_request_pending_eligible_at">"恢复申请已提交，%1$s 后可以完成恢复。"</string>
     <string name="security_recovery_was_rejected_you_can_apply_again" formatted="false">"恢复已被否决，可以重新申请。"</string>
     <string name="security_refresh_successor_devices" formatted="false">"刷新接任设备"</string>
     <string name="security_registration_proof_of_work_expired_retry_the_original_draft" formatted="false">"注册工作量证明已过期，请重试原草稿"</string>
@@ -1380,7 +1382,7 @@
     <string name="security_someone_is_requesting_management_takeover_with_a_recovery_code">"有人正在用恢复码申请接管管理权，%1$s 后生效。不是你本人就现在否决。"</string>
     <string name="security_start_over" formatted="false">"重新开始"</string>
     <string name="security_stopped_waiting_reject_the_old_request_on_the_managing" formatted="false">"已停止这次等待。请在管理端拒绝旧请求，再生成新的配对码。"</string>
-    <string name="security_submit_or_check_original_recovery" formatted="false">"提交或查询原恢复"</string>
+    <string name="security_submit_recovery_request" formatted="false">"提交恢复申请"</string>
     <string name="security_success_is_uncertain_connection_lost" formatted="false">"不确定是否成功：网络断了"</string>
     <string name="security_take_over_management" formatted="false">"接管管理权"</string>
     <string name="security_the_account_keys_and_cache_in_this_browser_will" formatted="false">"会先删除这个浏览器里的账户密钥和缓存，再用配对码加入。"</string>
