@@ -7,7 +7,7 @@ import { DemoRemote } from "../dev/demo";
 import { getCoreHost, TerminalStateReason } from "../core/host";
 import { TimerKind } from "../gen/remoteagent/core/v1/app_pb";
 import { TermConfirmKind, TerminalOpenError, type Remote } from "../remote";
-import { fitTerminalCols, measureCanvasCharWidth, measureTerminalCellWidth, scaleTerminalFontSize, TerminalView } from "./Terminal";
+import { fitTerminalCols, terminalCellWidth, terminalFontSize, TerminalView } from "./Terminal";
 
 const terminal = vi.hoisted(() => ({ writes: vi.fn(), resize: vi.fn(), appCursor: false, dataHandler: undefined as ((s: string) => void) | undefined }));
 vi.mock("@xterm/xterm", () => ({ Terminal: class {
@@ -691,9 +691,9 @@ it("measures fit columns from .tpan visible width so cols * charWidth never exce
     for (const charWidth of [6.8, 7.2, 7.23, 8.4]) {
       const cols = fitTerminalCols(paneWidth, charWidth);
       expect(cols * charWidth).toBeLessThanOrEqual(paneWidth);
-      const ratio = charWidth / 12;
-      const fs = scaleTerminalFontSize(paneWidth, cols, ratio, true);
-      expect(cols * fs * ratio).toBeLessThanOrEqual(paneWidth + 1e-9);
+      // Nothing is left unused either: one more column would not fit.
+      expect((cols + 1) * charWidth).toBeGreaterThan(paneWidth);
+      expect(terminalFontSize(paneWidth, cols, true, (font) => parseFloat(font) * (charWidth / 12))).toBe(12);
     }
   }
 
@@ -760,38 +760,17 @@ it("prevents pointerdown/mousedown focus loss on the key bar so Android Chrome k
   expect(kbBtn.getAttribute("aria-pressed")).toBe("false");
 });
 
-it("measures character width at actual 12px font size and honors live .xterm-screen width so 76-col split view never clips", () => {
-  // Reproduce macOS SF Mono optical tracking: 100px advance is 0.6025em (7.23px at 12px),
-  // whereas 12px advance is 7.43px/char (594.4px over 80 chars).
-  const sfMonoOpticalMeasure = (fontCss: string, sample: string) => {
-    const px = parseFloat(fontCss);
-    const perChar = px >= 50 ? px * 0.6025 : px * (7.43 / 12);
-    return perChar * sample.length;
-  };
-  const paneWidth = 550; // 1440x900 wide split-pane .tpan visible width
-  const cellAt12 = measureCanvasCharWidth(12, sfMonoOpticalMeasure, 2);
-  expect(cellAt12).toBe(7.5); // DPR=2 ceil(7.43 * 2) / 2 = 7.5px
-  const cols = fitTerminalCols(paneWidth, cellAt12);
-  expect(cols).toBe(73);
-  // Actual rendered width at 7.43px/char (and 7.5px DPR cell) stays strictly inside 550px .tpan!
-  // (Old 100px code picked 76 cols -> 76 * 7.43 = 564.68px > 550px, clipping 1.5 columns!)
-  expect(cols * 7.43).toBeLessThanOrEqual(paneWidth);
-  expect(cols * cellAt12).toBeLessThanOrEqual(paneWidth);
-
-  // Also honors live xterm .xterm-screen rendered cell width when wider than canvas estimate.
-  const wrap = document.createElement("div");
-  const screen = document.createElement("div");
-  screen.className = "xterm-screen";
-  vi.spyOn(screen, "getBoundingClientRect").mockReturnValue({ width: 570, height: 600 } as DOMRect);
-  wrap.appendChild(screen);
-  const liveCell = measureTerminalCellWidth(
-    12,
-    { element: wrap, cols: 76, options: { fontSize: 12 } },
-    () => 7.2 * 80,
-    2,
-  );
-  expect(liveCell).toBeCloseTo(570 / 76, 5);
-  expect(fitTerminalCols(paneWidth, liveCell) * (570 / 76)).toBeLessThanOrEqual(paneWidth);
+it("measures the cell at the size it is drawn, whatever the display density", () => {
+  // SF Mono tracks wider at small sizes: 7.43px a cell at 12px, where 100px scaled down says 7.23.
+  const sfMono = (font: string) => parseFloat(font) * (0.6025 + 0.2 / parseFloat(font));
+  vi.stubGlobal("devicePixelRatio", 1);
+  const cell = terminalCellWidth(12, sfMono);
+  expect(cell).toBeCloseTo(7.43, 5);
+  expect(fitTerminalCols(550, cell)).toBe(74);
+  // A window somebody else sized is drawn as large as the pane allows, and no larger.
+  const size = terminalFontSize(366, 80, false, sfMono);
+  expect(80 * terminalCellWidth(size, sfMono)).toBeLessThanOrEqual(366);
+  expect(80 * terminalCellWidth(size + 0.1, sfMono)).toBeGreaterThan(366);
 });
 
 it("detects Android hardware-back keyboard dismissal via visualViewport and blurs before refocusing on first keyboard tap", async () => {

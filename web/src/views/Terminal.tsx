@@ -37,55 +37,18 @@ let nextTerminalStreamId = 0;
 
 const enc = new TextEncoder();
 
-const CHAR_MEASURE_SAMPLE = "W".repeat(80);
-
-/** Character cell width (in CSS px) measured at the actual target fontSize over
- *  an 80-char sample and snapped up to device-pixel precision so macOS SF Mono
- *  12px optical tracking never overflows .tpan across 70–160 columns. */
-export function measureCanvasCharWidth(
-  fontSize: number,
-  measure?: (fontCss: string, sample: string) => number,
-  dpr = typeof window !== "undefined" && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1,
-): number {
-  const targetFs = fontSize > 0 ? fontSize : 12;
-  const fontSpec = `${targetFs}px ${TERM_FONT}`;
-  const fn =
-    measure ??
-    ((fontCss: string, sample: string) => {
-      const ctx = document.createElement("canvas").getContext("2d");
-      if (!ctx) return 0;
-      ctx.font = fontCss;
-      return ctx.measureText(sample).width;
-    });
-  const total = fn(fontSpec, CHAR_MEASURE_SAMPLE);
-  if (!(total > 0)) return targetFs * 0.6;
-  const raw = total / CHAR_MEASURE_SAMPLE.length;
-  return dpr > 0 ? Math.ceil(raw * dpr) / dpr : raw;
+/** Width of a W in `font`, or 0 where there is no canvas. */
+function measureW(font: string): number {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return 0;
+  ctx.font = font;
+  return ctx.measureText("W").width;
 }
 
-/** Effective character cell width at `fontSize`, taking the conservative maximum
- *  of xterm's live `.xterm-screen` rendered cell width and actual-size canvas measurement. */
-export function measureTerminalCellWidth(
-  fontSize: number,
-  t?: Pick<XTerm, "element" | "cols" | "options"> | null,
-  measure?: (fontCss: string, sample: string) => number,
-  dpr?: number,
-): number {
-  const targetFs = fontSize > 0 ? fontSize : 12;
-  const canvasWidth = measureCanvasCharWidth(targetFs, measure, dpr);
-  const screen = t?.element?.querySelector<HTMLElement>(".xterm-screen");
-  const screenW = screen ? screen.getBoundingClientRect().width || screen.offsetWidth || screen.clientWidth : 0;
-  const curFs = t?.options.fontSize ?? targetFs;
-  if (screenW > 0 && t && t.cols > 0 && curFs > 0) {
-    const liveCell = (screenW / t.cols) * (targetFs / curFs);
-    return Math.max(canvasWidth, liveCell);
-  }
-  return canvasWidth;
-}
-
-function effectiveCharRatio(fontSize: number, t?: Pick<XTerm, "element" | "cols" | "options"> | null): number {
-  const targetFs = fontSize > 0 ? fontSize : 12;
-  return measureTerminalCellWidth(targetFs, t) / targetFs;
+/** Width of one terminal cell at `fontSize`, measured as xterm measures it. SF Mono is relatively
+ *  wider at small sizes, so the width is taken at the size asked about, never scaled from another. */
+export function terminalCellWidth(fontSize: number, measure = measureW): number {
+  return measure(`${fontSize}px ${TERM_FONT}`) || fontSize * 0.6;
 }
 
 /** The height of one terminal row, as the live terminal lays it out. */
@@ -96,15 +59,19 @@ function cellHeight(t: XTerm): number {
 }
 
 /** Columns that fit inside the inner terminal pane (.tpan) without clipping at the right edge. */
-export function fitTerminalCols(paneWidth: number, charWidth: number): number {
-  if (paneWidth <= 0 || charWidth <= 0) return 0;
-  return Math.floor(paneWidth / charWidth);
+export function fitTerminalCols(paneWidth: number, cellWidth: number): number {
+  if (paneWidth <= 0 || cellWidth <= 0) return 0;
+  return Math.floor(paneWidth / cellWidth);
 }
 
-/** Font size (in 0.1px steps) that fits `cols` columns inside `paneWidth`. */
-export function scaleTerminalFontSize(paneWidth: number, cols: number, ratio: number, fitted: boolean): number {
-  if (paneWidth <= 0 || cols <= 0 || ratio <= 0) return 12;
-  return Math.max(6, Math.min(fitted ? 12 : 14, Math.floor((10 * paneWidth) / (cols * ratio)) / 10));
+/** Font size (in 0.1px steps) at which `cols` columns fill `paneWidth`. */
+export function terminalFontSize(paneWidth: number, cols: number, fitted: boolean, measure = measureW): number {
+  if (paneWidth <= 0 || cols <= 0) return 12;
+  const max = fitted ? 12 : 14;
+  const filling = (at: number) =>
+    Math.max(6, Math.min(max, Math.floor((10 * paneWidth * at) / (cols * terminalCellWidth(at, measure)) + 1e-6) / 10));
+  // The first answer assumes the proportions of the largest size; measured at its own size it settles.
+  return filling(filling(max));
 }
 
 // Special keys for touch screens, in two rows: Esc, arrows and Enter first,
@@ -219,8 +186,7 @@ export function TerminalView({
     const paneEl = pan.current;
     if (!t || !paneEl) return;
     const width = paneEl.clientWidth || viewport.current?.width || 0;
-    const curFs = t.options.fontSize ?? 12;
-    let fs = scaleTerminalFontSize(width, size.current.cols, effectiveCharRatio(curFs, t), !!historyRef.current.ui?.fitted);
+    let fs = terminalFontSize(width, size.current.cols, !!historyRef.current.ui?.fitted);
     if (t.options.fontSize !== fs) t.options.fontSize = fs;
     const screen = t.element?.querySelector<HTMLElement>(".xterm-screen");
     const screenW = screen ? screen.getBoundingClientRect().width || screen.offsetWidth : 0;
@@ -657,11 +623,10 @@ export function TerminalView({
     // the live xterm cell height so fitted rows never exceed the pane.
     const fs = 12;
     const t = term.current;
-    const measured = t ? cellHeight(t) * (fs / (t.options.fontSize ?? fs)) : fs * 1.2;
-    const rowH = Math.max(fs * 1.2, measured);
+    const rowH = t ? cellHeight(t) * (fs / (t.options.fontSize ?? fs)) : fs * 1.2;
     const w = paneEl.clientWidth || viewport.current?.width || 0;
     const h = el.clientHeight || viewport.current?.height || 0;
-    const cols = fitTerminalCols(w, measureTerminalCellWidth(fs, t));
+    const cols = fitTerminalCols(w, terminalCellWidth(fs));
     const rows = Math.floor((h - 12) / rowH);
     if (cols < 20 || rows < 5) return;
     if (cols === size.current.cols && rows === size.current.rows && historyRef.current.ui?.fitted) return;
