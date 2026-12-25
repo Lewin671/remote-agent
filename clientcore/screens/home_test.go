@@ -1724,17 +1724,16 @@ func TestBuildHomeTileAndSidebarMenuItemsAndDisconnectedWaiting(t *testing.T) {
 
 	vm := BuildHome(st, 0)
 
-	// Two attention rows exist (one online, one on an offline machine):
-	// - WaitingSectionTitle counts only active waiting sessions (1, matching subtitle ActiveWaitingCount),
-	// - offline attention row marks Disconnected=true (Status=UNLINKED/OFFLINE) so wide sidebar omits orange.
-	if len(vm.GetAttention()) != 2 {
-		t.Fatalf("attention len = %d, want 2", len(vm.GetAttention()))
+	// Two sessions wait for the user. The one on a computer that is away cannot be answered: it leads the other open
+	// sessions, and neither the group of those that wait nor its title counts it.
+	if got := vm.GetAttention(); len(got) != 1 || got[0].GetSessionId() != "s-wait" {
+		t.Fatalf("attention = %+v, want only s-wait", got)
 	}
-	if vm.GetAttention()[0].GetDisconnected() == vm.GetAttention()[1].GetDisconnected() {
-		t.Fatalf("expected exactly one disconnected attention row, got %+v", vm.GetAttention())
+	if got := vm.GetRunning()[0]; got.GetSessionId() != "s-wait-off" || got.GetStatus() != corev1.SessionDisplayStatus_SESSION_DISPLAY_STATUS_OFFLINE || got.GetSecondLine().GetKey() != text.KeyListStateUnlinked {
+		t.Fatalf("first open session = %+v, want s-wait-off, not connected", got)
 	}
 	if got := vm.GetWaitingSectionTitle().GetArgs(); len(got) != 1 || got[0].GetIntValue() != 1 {
-		t.Fatalf("WaitingSectionTitle should report count=1 (ActiveWaitingCount), got %+v", vm.GetWaitingSectionTitle())
+		t.Fatalf("WaitingSectionTitle should count 1, got %+v", vm.GetWaitingSectionTitle())
 	}
 
 	summarizeMenu := func(items []*corev1.SessionMenuItemView) []string {

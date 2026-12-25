@@ -595,32 +595,6 @@ public  final class AttentionRowView extends
     menuItems_.remove(index);
   }
 
-  public static final int DISCONNECTED_FIELD_NUMBER = 14;
-  private boolean disconnected_;
-  /**
-   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-   * @return The disconnected.
-   */
-  @java.lang.Override
-  public boolean getDisconnected() {
-    return disconnected_;
-  }
-  /**
-   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-   * @param value The disconnected to set.
-   */
-  private void setDisconnected(boolean value) {
-    
-    disconnected_ = value;
-  }
-  /**
-   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-   */
-  private void clearDisconnected() {
-
-    disconnected_ = false;
-  }
-
   public static final int STATUS_FIELD_NUMBER = 15;
   private int status_;
   /**
@@ -1345,34 +1319,6 @@ public  final class AttentionRowView extends
     }
 
     /**
-     * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-     * @return The disconnected.
-     */
-    @java.lang.Override
-    public boolean getDisconnected() {
-      return instance.getDisconnected();
-    }
-    /**
-     * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-     * @param value The disconnected to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDisconnected(boolean value) {
-      copyOnWrite();
-      instance.setDisconnected(value);
-      return this;
-    }
-    /**
-     * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDisconnected() {
-      copyOnWrite();
-      instance.clearDisconnected();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
      * @return The enum numeric value on the wire for status.
      */
@@ -1448,13 +1394,12 @@ public  final class AttentionRowView extends
             "secondLine_",
             "menuItems_",
             io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
-            "disconnected_",
             "status_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000f\u000e\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003" +
-              "\t\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005\r\u001b\u000e\u0007\u000f\f";
+              "\u0000\r\u0000\u0001\u0001\u000f\r\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\t" +
+              "\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005\r\u001b\u000f\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

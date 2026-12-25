@@ -138,12 +138,6 @@ public interface AttentionRowViewOrBuilder extends
   int getMenuItemsCount();
 
   /**
-   * <code>bool disconnected = 14 [json_name = "disconnected"];</code>
-   * @return The disconnected.
-   */
-  boolean getDisconnected();
-
-  /**
    * <code>.remoteagent.core.v1.SessionDisplayStatus status = 15 [json_name = "status"];</code>
    * @return The enum numeric value on the wire for status.
    */

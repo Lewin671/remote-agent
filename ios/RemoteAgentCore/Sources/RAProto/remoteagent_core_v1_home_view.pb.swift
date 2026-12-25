@@ -1225,11 +1225,6 @@ public struct PBCoreAttentionRowView: @unchecked Sendable {
     set {_uniqueStorage()._menuItems = newValue}
   }
 
-  public var disconnected: Bool {
-    get {return _storage._disconnected}
-    set {_uniqueStorage()._disconnected = newValue}
-  }
-
   public var status: PBCoreSessionDisplayStatus {
     get {return _storage._status}
     set {_uniqueStorage()._status = newValue}
@@ -2865,7 +2860,7 @@ extension PBCoreHomeTileView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttentionRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}kind_text\0\u{1}summary\0\u{3}outside_scope\0\u{1}detail\0\u{2}\u{2}cli\0\u{1}selected\0\u{1}time\0\u{3}second_line\0\u{3}menu_items\0\u{1}disconnected\0\u{1}status\0\u{b}promoted_to_top\0\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}kind_text\0\u{1}summary\0\u{3}outside_scope\0\u{1}detail\0\u{2}\u{2}cli\0\u{1}selected\0\u{1}time\0\u{3}second_line\0\u{3}menu_items\0\u{2}\u{2}status\0\u{b}promoted_to_top\0\u{b}disconnected\0\u{c}\u{8}\u{1}\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _sessionID: String = String()
@@ -2880,7 +2875,6 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _time: PBCoreText? = nil
     var _secondLine: PBCoreText? = nil
     var _menuItems: [PBCoreSessionMenuItemView] = []
-    var _disconnected: Bool = false
     var _status: PBCoreSessionDisplayStatus = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
@@ -2904,7 +2898,6 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _time = source._time
       _secondLine = source._secondLine
       _menuItems = source._menuItems
-      _disconnected = source._disconnected
       _status = source._status
     }
   }
@@ -2936,7 +2929,6 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._time) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._secondLine) }()
         case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._menuItems) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._disconnected) }()
         case 15: try { try decoder.decodeSingularEnumField(value: &_storage._status) }()
         default: break
         }
@@ -2986,9 +2978,6 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if !_storage._menuItems.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._menuItems, fieldNumber: 13)
       }
-      if _storage._disconnected != false {
-        try visitor.visitSingularBoolField(value: _storage._disconnected, fieldNumber: 14)
-      }
       if _storage._status != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._status, fieldNumber: 15)
       }
@@ -3013,7 +3002,6 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._time != rhs_storage._time {return false}
         if _storage._secondLine != rhs_storage._secondLine {return false}
         if _storage._menuItems != rhs_storage._menuItems {return false}
-        if _storage._disconnected != rhs_storage._disconnected {return false}
         if _storage._status != rhs_storage._status {return false}
         return true
       }

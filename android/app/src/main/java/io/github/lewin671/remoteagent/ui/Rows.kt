@@ -257,8 +257,7 @@ fun PendingRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        val badgeTone = if (r.disconnected) CliBadgeTone.IDLE else CliBadgeTone.WAITING
-        CliCircleBadge(r.cli, badgeTone, size = 28.dp, iconSize = 15.dp, muted = r.disconnected)
+        CliCircleBadge(r.cli, CliBadgeTone.WAITING, size = 28.dp, iconSize = 15.dp)
         Column(Modifier.weight(1f)) {
             Text(title, style = T.s15b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (second.isNotEmpty()) {

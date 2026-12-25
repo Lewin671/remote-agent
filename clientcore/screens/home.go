@@ -121,15 +121,15 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 	filtering := st.HomeFilterQuery != ""
 	var curGroup *corev1.EndedGroupView
 	var endedShown int
-	var activeWaiting int64
 	for _, row := range homeData.Items {
 		switch row.Kind {
 		case lists.HomeRowAttention:
 			menus := buildListSessionMenuItems(st, row.Item)
-			attRow := buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID, menus)
-			vm.Attention = append(vm.Attention, attRow)
-			if attRow != nil && !attRow.Disconnected {
-				activeWaiting++
+			if row.Item.Tone == lists.ToneWait {
+				vm.Attention = append(vm.Attention, buildAttentionRowView(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID, menus))
+			} else {
+				// Out of reach, there is nothing to answer: it stands with the other open sessions.
+				vm.Running = append(vm.Running, buildSessionRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID, menus))
 			}
 			if tile := buildHomeTileView(row.Item, st.HomeSelectedSessionID == row.Item.ID, menus); tile != nil {
 				vm.Tiles = append(vm.Tiles, tile)
@@ -172,8 +172,8 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			}
 		}
 	}
-	if activeWaiting > 0 {
-		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", activeWaiting))
+	if n := len(vm.Attention); n > 0 {
+		vm.WaitingSectionTitle = text.Msg(text.KeyHomeStatusWaiting, text.Int("count", int64(n)))
 	}
 	// Until the list is read, that no session is open says nothing.
 	unread := unreachable || emptyView.GetKind() == corev1.HomeEmptyKind_HOME_EMPTY_KIND_LOADING
@@ -582,10 +582,6 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal list
 		kindText = text.Msg(text.KeyListStatePopup)
 		summary = kindText
 		sidebarLead = text.Msg(text.KeyListStatePopupShort)
-	default:
-		kindText = statusText(item.ShownStatus)
-		summary = kindText
-		sidebarLead = text.Msg(text.KeyListStateUnlinked)
 	}
 
 	showProj := (meta.ShowProject || item.OutsideScope) && item.ProjectName != ""
@@ -625,7 +621,6 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal list
 		Time:         timeText,
 		SecondLine:   secondLine,
 		MenuItems:    menuItems,
-		Disconnected: item.Tone != lists.ToneWait,
 		Status:       mapStatus(item.ShownStatus),
 	}
 }

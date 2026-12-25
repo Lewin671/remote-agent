@@ -215,8 +215,8 @@ message HomeTileView {
 }
 
 message AttentionRowView {
-  reserved 8;
-  reserved "promoted_to_top";
+  reserved 8, 14;
+  reserved "promoted_to_top", "disconnected";
   string session_id = 1;
   string machine_id = 2;
   Text title = 3;
@@ -229,7 +229,6 @@ message AttentionRowView {
   Text time = 11;
   Text second_line = 12;
   repeated SessionMenuItemView menu_items = 13;
-  bool disconnected = 14;
   SessionDisplayStatus status = 15;
 }
 

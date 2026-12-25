@@ -351,7 +351,7 @@ struct HomeContent: View {
                             SidebarSessionRow(
                                 sessionID: row.sessionID,
                                 agent: row.cli,
-                                tone: row.disconnected ? .idle : .waiting,
+                                tone: .waiting,
                                 title: row.title.rendered(),
                                 secondLine: row.secondLine.rendered(),
                                 time: row.time.rendered(),

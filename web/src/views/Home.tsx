@@ -172,9 +172,7 @@ function AttentionSidebarRow({
   onOpenMenu?: (sessionId: string, el: HTMLElement) => void;
   menuOpen?: boolean;
 }) {
-  const waitingTone = !row.disconnected;
-  const cls = "sess" + (waitingTone ? " is-wt" : " is-disc") + (selected ? " sel" : "") + (menuOpen ? " menu-open" : "");
-  const icCls = "sr-ic" + (waitingTone ? " is-wt" : " is-disc");
+  const cls = "sess is-wt" + (selected ? " sel" : "") + (menuOpen ? " menu-open" : "");
   const timeVal = renderText(row.time);
   const second = renderText(row.secondLine) || renderText(row.summary);
   return (
@@ -191,8 +189,8 @@ function AttentionSidebarRow({
           : undefined
       }
     >
-      <div className={icCls}>
-        {row.cli !== Agent.UNSPECIFIED ? <AgentMark agent={row.cli} named /> : <StateMark kind={waitingTone ? "wait" : "off"} />}
+      <div className="sr-ic is-wt">
+        {row.cli !== Agent.UNSPECIFIED ? <AgentMark agent={row.cli} named /> : <StateMark kind="wait" />}
       </div>
       <div className="sm">
         <div className="row1"><b>{renderText(row.title)}</b>{timeVal && <span>{timeVal}</span>}</div>

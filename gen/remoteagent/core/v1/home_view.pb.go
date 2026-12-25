@@ -1567,7 +1567,6 @@ type AttentionRowView struct {
 	Time          *Text                  `protobuf:"bytes,11,opt,name=time,proto3" json:"time,omitempty"`
 	SecondLine    *Text                  `protobuf:"bytes,12,opt,name=second_line,json=secondLine,proto3" json:"second_line,omitempty"`
 	MenuItems     []*SessionMenuItemView `protobuf:"bytes,13,rep,name=menu_items,json=menuItems,proto3" json:"menu_items,omitempty"`
-	Disconnected  bool                   `protobuf:"varint,14,opt,name=disconnected,proto3" json:"disconnected,omitempty"`
 	Status        SessionDisplayStatus   `protobuf:"varint,15,opt,name=status,proto3,enum=remoteagent.core.v1.SessionDisplayStatus" json:"status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1685,13 +1684,6 @@ func (x *AttentionRowView) GetMenuItems() []*SessionMenuItemView {
 		return x.MenuItems
 	}
 	return nil
-}
-
-func (x *AttentionRowView) GetDisconnected() bool {
-	if x != nil {
-		return x.Disconnected
-	}
-	return false
 }
 
 func (x *AttentionRowView) GetStatus() SessionDisplayStatus {
@@ -2953,7 +2945,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"a11y_label\x18\n" +
 	" \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\x12G\n" +
 	"\n" +
-	"menu_items\x18\v \x03(\v2(.remoteagent.core.v1.SessionMenuItemViewR\tmenuItems\"\xbd\x05\n" +
+	"menu_items\x18\v \x03(\v2(.remoteagent.core.v1.SessionMenuItemViewR\tmenuItems\"\xad\x05\n" +
 	"\x10AttentionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -2971,9 +2963,8 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\vsecond_line\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"secondLine\x12G\n" +
 	"\n" +
-	"menu_items\x18\r \x03(\v2(.remoteagent.core.v1.SessionMenuItemViewR\tmenuItems\x12\"\n" +
-	"\fdisconnected\x18\x0e \x01(\bR\fdisconnected\x12A\n" +
-	"\x06status\x18\x0f \x01(\x0e2).remoteagent.core.v1.SessionDisplayStatusR\x06statusJ\x04\b\b\x10\tR\x0fpromoted_to_top\"\xee\x05\n" +
+	"menu_items\x18\r \x03(\v2(.remoteagent.core.v1.SessionMenuItemViewR\tmenuItems\x12A\n" +
+	"\x06status\x18\x0f \x01(\x0e2).remoteagent.core.v1.SessionDisplayStatusR\x06statusJ\x04\b\b\x10\tJ\x04\b\x0e\x10\x0fR\x0fpromoted_to_topR\fdisconnected\"\xee\x05\n" +
 	"\x0eSessionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
