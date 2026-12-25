@@ -2731,10 +2731,11 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   color: var(--ink);
 }
 /* Six characters or more beside the five numbers: smaller on a narrow phone, on the same line. */
-.u-big.long { font-size: clamp(30px, 27vw - 60px, 44px); }
+.u-big.long { font-size: clamp(30px, 25vw - 56px, 44px); }
 .u-two .u-big { height: 56px; font-size: 52px; line-height: 56px; }
 .u-big.zero { color: var(--ink3); }
 .u-big small {
+  display: inline-block;
   font-family: var(--sans);
   font-size: 13px;
   font-weight: var(--w5);
@@ -2872,8 +2873,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 
 .u-table {
   margin: 22px calc(-16px / var(--u-table-zoom, 1)) 0;
-  -webkit-text-size-adjust: 130%;
-  text-size-adjust: 130%;
   zoom: var(--u-table-zoom, 1);
 }
 .u-two .u-table { margin: 20px 0 0; }
