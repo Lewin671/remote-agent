@@ -1,35 +1,36 @@
 // Development only: a Remote with made-up machines and sessions in every
-// state docs/design/client-v8.html draws, and no server. Opened with ?demo
-// on the dev server; builds leave this file out. Options:
-//   ?demo&role=authority|member|machine&recovery=pending&pair=compare  management screens
-//   ?demo&archive=1 | public=missing  archive and public-profile screens
+// state, and no server. Opened with ?demo on the dev server; builds leave
+// this file out. Options, which can be combined:
+//   ?demo&role=authority|member|machine&recovery=pending  management screens
+//   ?demo&archive=1                          a computer that was removed
 //   ?demo&conn=connecting|reconnecting|nonetwork|noserver|fail|removed   the server link's states
 //   ?demo&term=history                       paged terminal history
-//   ?demo&term=closed                        terminals that drop at once
+//   ?demo&term=closed|rebuild                terminals that drop at once, or are being set up again
 //   ?demo&empty=1 | empty=offline | empty=none  accounts with no sessions
 //   ?demo&list=fail                          the first listing fails
 //   ?demo&prefs=fail                         saving project preferences fails
-//   ?demo&one-machine=1                     an account with one computer only
 //   ?demo&long=1                            long project, machine and session names
-//   ?demo&many=1&pick=1                     many sessions/projects, picker search
+//   ?demo&many=1                            many sessions and projects
+//   ?demo&scene=day                         a few sessions, as on an ordinary day
 //   ?demo&project-settings=1#/p/<encoded path>   project settings sheet
-//   &history-prefix                        restore an incomplete cached prefix before the complete history
-//   ?demo&backfill=800&history-delay=500#/s/s-run  cold long history: empty, latest page, then full history
-//   ?demo&backfill=60#/s/s-run              60 turns of tools and replies, of which the last 10 show first and the rest load above 1.5 s later
 //   ?demo&files=0#/s/s-run             a machine without file-upload capability
-//   ?demo&draft=1&sendmenu=1#/s/s-run       running draft and long-press menu
-//   ?demo&queue-all=1#/s/s-multi           queue, held, paused, other device
-//   ?demo&cancel=failed&queue-all=1#/s/s-multi  cancel retry
+//   ?demo&shared-files=1#/s/s-sf-states     files a session sent, in every state (and #/s/s-sf-chat)
+//   ?demo&scheduled-final=1#/tasks          schedules (add &scheduled-disc=1 for a computer that drops)
+//   ?demo&draft=1#/s/s-run                  a draft while the session runs
+//   ?demo&question=1 | question=only        a question to answer in the session of the approval
 //   ?demo&quota=fresh|old|unsupported|failed|warning#/q/mac  quota states
-//   ?demo&deny=1                          inline optional denial reason
+//   ?demo&usage=old|empty|single|few|crowd|extreme|backfilling#/u/mac  usage
+//   ?demo&ms=low|tight|both|none|stale#/machine-status/mac  the computer's load and disk (add &ms-full=1 for two minutes of it)
+//   ?demo&cliswitches=oneleft|offline|conflict|lease#/m/mac  turning the CLIs of a computer off
+//   ?demo&planb=main|one|edges|empty#/settings  the cards of the computers
 //   ?demo&longcmd=1#/s/s-appr               an approval of a 40-line command with a long description
 //   ?demo&direct=direct|file|read|measuring|relay|relay-faster|trying|none|peer_unsupported|no_response|no_traversal|failed|off|unsupported|mix&speeds=both|direct|relay|none#/m/mac
 //                                         the direct path of the computers: 「连接」 on the computer's page, the connection check's lines (direct-demo.ts)
 //   ?demo&diag=ipv6|all|nolocal|nostun|noremote|dtls|channel|refused|noreply|limited|budget|connected|trying#/m/mac
 //                                         the 「诊断信息」 row of the 「连接」 group (open it to see the sheet): one failure class each (direct-demo.ts);
 //                                         add &diagsheet=1 to open the sheet at once
-//   ?demo&conncheck=1#/settings            opens the connection check sheet at once
-//   ?demo&notify=1#/s/s-notify              scheduled pushes' receipts: the computer's copy, the agent's own, a stopped run's
+//   ?demo&ping=slow|fail                    the server's answer time
+//   ?demo&lang=en                           the English copy
 
 import { localeStore, t, type Locale } from "../i18n";
 import { MemoryAttachmentStore, type AttachmentStore } from "../attachment-store";
@@ -1948,7 +1949,6 @@ export class DemoRemote extends Remote {
     }
     r.opts = q;
     r.pause = pause;
-    // ?lang=en shows the English copy, for looking at layouts.
     const lang = q.get("lang");
     if (lang) localeStore.overrideForTesting(lang as Locale);
     r.prepareImageOverride = async (blob, opts) => {
