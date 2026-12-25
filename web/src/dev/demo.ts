@@ -2857,7 +2857,8 @@ export class DemoRemote extends Remote {
 
   /** Fills in the demo pictures' previews, where there is a canvas. */
   private async drawPreviews() {
-    for (const events of this.evs.values())
+    const drawn = new Set<string>();
+    for (const [sid, events] of this.evs)
       for (const e of events) {
         const k = e.kind;
         const refs =
@@ -2870,9 +2871,16 @@ export class DemoRemote extends Remote {
           const l = looks.get(r.imageId);
           if (!l || r.sync === ImageSync.NAME_ONLY) continue;
           const bytes = await draw(l.look, r.previewWidth, r.previewHeight);
-          if (bytes) r.preview = bytes;
+          if (!bytes) continue;
+          r.preview = bytes;
+          drawn.add(sid);
         }
       }
+    // The core took the events before there was a picture in them.
+    if (drawn.size && globalThis.__remoteAgentCore && !this.demoDisposed) {
+      const sessionEvents = [...drawn].map((sid) => this.demoSessionEventsProto(sid, this.evs.get(sid) ?? [], true));
+      getCoreHost(this).dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { sessionEvents }) } } } }));
+    }
     this.changed();
   }
 
