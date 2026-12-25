@@ -824,7 +824,7 @@ func computeHomeHeadline(
 		return nil
 	}
 
-	var onlineMachines, totalMachines int32
+	var onlineMachines, unheardMachines, totalMachines int32
 	for _, m := range w.Machines {
 		if m == nil || m.Archived {
 			continue
@@ -832,7 +832,13 @@ func computeHomeHeadline(
 		totalMachines++
 		if MachineReachable(m) {
 			onlineMachines++
+		} else if MachineUnlinked(m, w) {
+			unheardMachines++
 		}
+	}
+	// Connected, and yet none of the computers has been heard of: what is listed is from last time.
+	if kept && totalMachines > 0 && unheardMachines == totalMachines {
+		return &HomeHeadlineInfo{Kind: HeadlineUnreadable, RawError: listErr, Kept: true}
 	}
 
 	var activeWaitingCount int32

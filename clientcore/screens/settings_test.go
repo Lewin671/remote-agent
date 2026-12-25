@@ -143,6 +143,7 @@ func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {
 		name            string
 		conn            lists.ConnectionKind
 		listed          bool
+		listFailed      bool
 		unlinked        bool
 		wantLoading     bool
 		wantEmptyKey    string
@@ -185,6 +186,18 @@ func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {
 			wantStatusTitle: text.KeyMachineStatusUnavailable,
 		},
 		{
+			name:            "connected but the lists could not be read says why",
+			conn:            lists.ConnConnected,
+			listed:          false,
+			listFailed:      true,
+			wantLoading:     false,
+			wantEmptyKey:    text.KeyErrorsConnectionTimedOut,
+			wantMissingKey:  text.KeyErrorsConnectionTimedOut,
+			wantQuotaKey:    text.KeyErrorsConnectionTimedOut,
+			wantPollState:   corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE,
+			wantStatusTitle: text.KeyMachineStatusUnavailable,
+		},
+		{
 			name:            "listed with zero machines shows real empty and not-found",
 			conn:            lists.ConnConnected,
 			listed:          true,
@@ -213,7 +226,10 @@ func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			st := NewState(nil)
 			st.World.Connection = tc.conn
-			st.World.MachinesListed = tc.listed
+			st.World.MachinesListed, st.World.IsManager = tc.listed, true
+			if tc.listFailed {
+				st.World.SessionListError, st.SessionListError = "timeout", world.Reason{Kind: world.ReasonConnectionTimedOut}
+			}
 			unlinkedFlag := tc.unlinked
 			st.World.Unlinked = &unlinkedFlag
 			sv := &world.SyncState{Unlinked: tc.unlinked}
@@ -224,6 +240,9 @@ func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {
 			}
 			if svm.GetEmptyMachinesText().GetKey() != tc.wantEmptyKey {
 				t.Fatalf("Settings EmptyMachinesText=%q want %q", svm.GetEmptyMachinesText().GetKey(), tc.wantEmptyKey)
+			}
+			if want := tc.listed || tc.wantLoading; svm.GetCanAddDevice() != want {
+				t.Fatalf("Settings offers to add a computer = %v, want %v", svm.GetCanAddDevice(), want)
 			}
 
 			wantDevicesEmpty := tc.wantEmptyKey

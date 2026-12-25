@@ -295,6 +295,9 @@ func buildHomeStatusSubtitle(h *lists.HomeHeadlineInfo, errText *corev1.Text) (s
 		}
 		return text.Msg(text.KeyConnectionNoServer), h.Details, false
 	case lists.HeadlineUnreadable:
+		if h.Kept {
+			return text.Msg(text.KeyHomeSessionsUnavailablePrevious), false, false
+		}
 		return text.Msg(text.KeyHomeSessionsUnavailable), false, false
 	}
 	w, r, idle := h.ActiveWaitingCount, h.RunningCount, h.IdleCount

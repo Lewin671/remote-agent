@@ -1062,7 +1062,16 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			controlLost:  true,
 			wantVisible:  true,
 			wantTitle:    text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused,
-			wantBodyKeys: []string{text.KeyProjectsComputerOffline},
+			wantBodyKeys: []string{text.KeySessionCutOffNote},
+		},
+		{
+			name:         "live_connected_but_the_computers_could_not_be_listed",
+			online:       false,
+			unlinked:     true,
+			conn:         lists.ConnConnected,
+			wantVisible:  true,
+			wantTitle:    text.KeyComposerIosConnectSend,
+			wantBodyKeys: []string{text.KeySessionCutOffNote},
 		},
 		{
 			name:         "live_unlinked_says_nothing_of_the_computer",

@@ -468,6 +468,7 @@ export const messages = {
   "home.sessions_or_schedules": "Sessions or schedules",
   "home.sessions_tab": "Sessions",
   "home.sessions_unavailable": "Sessions are unavailable",
+  "home.sessions_unavailable_previous": "Sessions are unavailable, showing previous content",
   "home.start_first": "Tap “New task” to start your first session.",
   "home.status_computers_online": {
     "forms": {

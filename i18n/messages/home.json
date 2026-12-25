@@ -940,6 +940,22 @@
     }
   },
   {
+    "key": "home.sessions_unavailable_previous",
+    "zh-CN": "暂时读不到会话，下面是上次的内容",
+    "en": "Sessions are unavailable, showing previous content",
+    "notes": "连着服务器但会话列表读不到、列表里是上次缓存内容时，首页的一句话副标题。原因和「重试」写在横幅里。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "home.start_first",
     "zh-CN": "点「新任务」开始第一个会话。",
     "en": "Tap “New task” to start your first session.",

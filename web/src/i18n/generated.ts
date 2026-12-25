@@ -385,6 +385,7 @@ export interface MessageArgs {
   "home.sessions_or_schedules": { [name: string]: never };
   "home.sessions_tab": { [name: string]: never };
   "home.sessions_unavailable": { [name: string]: never };
+  "home.sessions_unavailable_previous": { [name: string]: never };
   "home.start_first": { [name: string]: never };
   "home.status_computers_online": { count: number };
   "home.status_idle": { count: number };
@@ -2374,6 +2375,7 @@ export const defaultMessages = {
   "home.sessions_or_schedules": "会话或定时",
   "home.sessions_tab": "会话",
   "home.sessions_unavailable": "暂时读不到会话",
+  "home.sessions_unavailable_previous": "暂时读不到会话，下面是上次的内容",
   "home.start_first": "点「新任务」开始第一个会话。",
   "home.status_computers_online": {
     "forms": {

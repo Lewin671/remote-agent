@@ -424,6 +424,7 @@
     <string name="home_sessions_or_schedules" formatted="false">"Sessions or schedules"</string>
     <string name="home_sessions_tab" formatted="false">"Sessions"</string>
     <string name="home_sessions_unavailable" formatted="false">"Sessions are unavailable"</string>
+    <string name="home_sessions_unavailable_previous" formatted="false">"Sessions are unavailable, showing previous content"</string>
     <string name="home_start_first" formatted="false">"Tap “New task” to start your first session."</string>
     <plurals name="home_status_computers_online">
         <item quantity="one">"%1$d computer online"</item>

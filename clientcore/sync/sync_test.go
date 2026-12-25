@@ -1915,11 +1915,12 @@ func TestColdStartHoldsUnknownReachabilityUntilListsOrFailure(t *testing.T) {
 		}
 		return e, legID
 	}
-	requireComputerOffline := func(t *testing.T, e *Engine) {
+	// Nothing was heard of the computer: it is out of reach, but not known to be away.
+	requireComputerUnheard := func(t *testing.T, e *Engine) {
 		t.Helper()
 		ms, sv := e.World().World.Machines, e.BuildSyncState(SyncStateOpts{})
-		if sv.ReachabilityUnknown || len(ms) != 1 || ms[0].ReachabilityUnknown || ms[0].Online || e.SessionSnapshot("").ReachabilityUnknown || !sv.RecoveryStatusStale {
-			t.Fatalf("expected an offline computer, and a warning about the account's state, got %+v stale=%v", ms, sv.RecoveryStatusStale)
+		if sv.ReachabilityUnknown || len(ms) != 1 || ms[0].ReachabilityUnknown || *ms[0].Reachable || !*ms[0].Unlinked || e.SessionSnapshot("").ReachabilityUnknown || !sv.RecoveryStatusStale {
+			t.Fatalf("expected a computer out of reach, and a warning about the account's state, got %+v stale=%v", ms, sv.RecoveryStatusStale)
 		}
 	}
 
@@ -2028,7 +2029,7 @@ func TestColdStartHoldsUnknownReachabilityUntilListsOrFailure(t *testing.T) {
 						StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_UNRESOLVED_HOST},
 					}}},
 				})
-				requireComputerOffline(t, e)
+				requireComputerUnheard(t, e)
 			},
 		},
 		{
@@ -2055,7 +2056,7 @@ func TestColdStartHoldsUnknownReachabilityUntilListsOrFailure(t *testing.T) {
 						},
 					}}},
 				})
-				requireComputerOffline(t, e)
+				requireComputerUnheard(t, e)
 			},
 		},
 		{

@@ -341,6 +341,7 @@
 "home_sessions_or_schedules" = "Sessions or schedules";
 "home_sessions_tab" = "Sessions";
 "home_sessions_unavailable" = "Sessions are unavailable";
+"home_sessions_unavailable_previous" = "Sessions are unavailable, showing previous content";
 "home_sidebar" = "Sidebar";
 "home_start_first" = "Tap “New task” to start your first session.";
 "home_status_no_computers_online" = "No computers online";

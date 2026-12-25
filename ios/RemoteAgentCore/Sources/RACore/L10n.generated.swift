@@ -408,6 +408,7 @@ public enum L10n {
     public static func homeSessionsOrSchedules(locale: String = MessageLocale.current) -> String { f("home_sessions_or_schedules", locale) }
     public static func homeSessionsTab(locale: String = MessageLocale.current) -> String { f("home_sessions_tab", locale) }
     public static func homeSessionsUnavailable(locale: String = MessageLocale.current) -> String { f("home_sessions_unavailable", locale) }
+    public static func homeSessionsUnavailablePrevious(locale: String = MessageLocale.current) -> String { f("home_sessions_unavailable_previous", locale) }
     public static func homeSidebar(locale: String = MessageLocale.current) -> String { f("home_sidebar", locale) }
     public static func homeStartFirst(locale: String = MessageLocale.current) -> String { f("home_start_first", locale) }
     public static func homeStatusComputersOnline(count: Int, locale: String = MessageLocale.current) -> String { f("home_status_computers_online", locale, [Int64(count)]) }
@@ -2458,6 +2459,7 @@ public enum L10nMessage {
     public static func homeSessionsOrSchedules() -> LocalizedMessage { .init(key: "home_sessions_or_schedules") }
     public static func homeSessionsTab() -> LocalizedMessage { .init(key: "home_sessions_tab") }
     public static func homeSessionsUnavailable() -> LocalizedMessage { .init(key: "home_sessions_unavailable") }
+    public static func homeSessionsUnavailablePrevious() -> LocalizedMessage { .init(key: "home_sessions_unavailable_previous") }
     public static func homeSidebar() -> LocalizedMessage { .init(key: "home_sidebar") }
     public static func homeStartFirst() -> LocalizedMessage { .init(key: "home_start_first") }
     public static func homeStatusComputersOnline(count: Int) -> LocalizedMessage { .init(key: "home_status_computers_online", arguments: [.integer(Int64(count))]) }
@@ -4346,15 +4348,15 @@ home.all_projects,home.choose_scope,home.clear_filter,home.connection_check,home
 home.empty_project_start,home.filter_title,home.forked,home.ios_change_scope,home.ios_choose_session
 home.ios_choose_task,home.live,home.loading_earlier,home.new_results,home.new_schedule,home.new_task
 home.no_machines_setup,home.no_sessions,home.nothing_waiting,home.project_no_sessions,home.schedules_tab
-home.sessions_or_schedules,home.sessions_tab,home.sessions_unavailable,home.sidebar,home.start_first
-home.status_no_computers_online,home.update_ready,image.add,image.back_message,image.cannot_read_this_image
-image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large,image.convert_failed,image.draft
-image.generated,image.image_dimensions_are_too_large,image.image_dimensions_are_too_large_resize_it_and_retry
-image.image_dimensions_are_too_large_send_a_compressed_version,image.image_exceeds_20_mb
-image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint,image.ios_cannot_decode_image
-image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again,image.ios_clear_viewing_cache
-image.ios_clear_viewing_cache_200,image.ios_clearing,image.ios_could_not_encode_this_image,image.ios_downloading
-image.ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages
+home.sessions_or_schedules,home.sessions_tab,home.sessions_unavailable,home.sessions_unavailable_previous,home.sidebar
+home.start_first,home.status_no_computers_online,home.update_ready,image.add,image.back_message
+image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large
+image.convert_failed,image.draft,image.generated,image.image_dimensions_are_too_large
+image.image_dimensions_are_too_large_resize_it_and_retry,image.image_dimensions_are_too_large_send_a_compressed_version
+image.image_exceeds_20_mb,image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint
+image.ios_cannot_decode_image,image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again
+image.ios_clear_viewing_cache,image.ios_clear_viewing_cache_200,image.ios_clearing,image.ios_could_not_encode_this_image
+image.ios_downloading,image.ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages
 image.ios_full_size_images_viewed_on_will_be_cleared_and,image.ios_gif_contains_an_unrecognized_block
 image.ios_gif_is_truncated,image.ios_image_has_no_dimensions,image.ios_no_preview,image.ios_not_a_readable_gif
 image.ios_not_a_readable_jpeg,image.ios_not_a_readable_png,image.ios_not_a_readable_webp,image.ios_only_message

@@ -53,16 +53,23 @@ func linkSettling(st *State, m *lists.Machine) bool {
 }
 
 // waitingForMachineList reports whether the machine directory has not yet listed
-// while connectivity is not definitively offline, without network, or unlinked.
+// while the server can still be expected to deliver it.
 func waitingForMachineList(st *State) bool {
 	return !st.World.MachinesListed && len(st.World.Machines) == 0 &&
-		!(st.World.Unlinked != nil && *st.World.Unlinked) && !lists.CutOff(&st.World)
+		!(st.World.Unlinked != nil && *st.World.Unlinked) && !listsOutOfReach(st)
 }
 
-// neverReadMachines reports that this client is cut off from the server and holds no list of machines from before, so
-// that a machine is not there says nothing.
+// neverReadMachines reports that the server's lists are out of reach and that this client holds no list of machines
+// from before, so that a machine is not there says nothing.
 func neverReadMachines(st *State) bool {
-	return !st.World.MachinesListed && len(st.World.Machines) == 0 && lists.CutOff(&st.World) && !st.Removed
+	return !st.World.MachinesListed && len(st.World.Machines) == 0 && listsOutOfReach(st) && !st.Removed
+}
+
+// listsOutOfReach reports that this client is cut off from the server, or that it is connected and the lists it has not
+// read since the app started could not be.
+func listsOutOfReach(st *State) bool {
+	w := &st.World
+	return lists.CutOff(w) || w.Connection == lists.ConnConnected && !w.MachinesListed && w.SessionListError != ""
 }
 
 // noMachineText stands where a machine, or any at all, is looked for in vain; absent is the key of what to say when
@@ -72,15 +79,18 @@ func noMachineText(st *State, reading bool, absent string) *corev1.Text {
 	case reading:
 		return text.Msg(text.KeyCommonLoading)
 	case neverReadMachines(st):
-		return cutOffText(st)
+		return outOfReachText(st)
 	}
 	return text.Msg(absent)
 }
 
-// cutOffText says what keeps this client from the server, once it is cut off.
-func cutOffText(st *State) *corev1.Text {
-	if st.World.Connection == lists.ConnNoNetwork {
+// outOfReachText says why listsOutOfReach.
+func outOfReachText(st *State) *corev1.Text {
+	switch st.World.Connection {
+	case lists.ConnNoNetwork:
 		return text.Msg(text.KeyConnectionNoNetwork)
+	case lists.ConnConnected:
+		return firstText(ReasonText(st.SessionListError), text.Msg(text.KeyHomeSessionsUnavailable))
 	}
 	return text.Msg(text.KeyConnectionNoServer)
 }

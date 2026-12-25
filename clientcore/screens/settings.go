@@ -1230,6 +1230,8 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	if len(vm.Machines) == 0 {
 		vm.MachinesLoading = waitingForMachineList(st)
 		vm.EmptyMachinesText = noMachineText(st, vm.MachinesLoading, text.KeySettingsEmptyComputersTitle)
+		// Nor is one offered to be added as the first.
+		vm.CanAddDevice = vm.CanAddDevice && !neverReadMachines(st)
 		if vm.EmptyMachinesText.GetKey() == text.KeySettingsEmptyComputersTitle {
 			if isMgr {
 				vm.EmptyMachinesBody = text.Msg(text.KeySettingsEmptyComputersAuthorityBody)

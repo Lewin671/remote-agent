@@ -403,6 +403,7 @@
     <string name="home_sessions_or_schedules" formatted="false">"会话或定时"</string>
     <string name="home_sessions_tab" formatted="false">"会话"</string>
     <string name="home_sessions_unavailable" formatted="false">"暂时读不到会话"</string>
+    <string name="home_sessions_unavailable_previous" formatted="false">"暂时读不到会话，下面是上次的内容"</string>
     <string name="home_start_first" formatted="false">"点「新任务」开始第一个会话。"</string>
     <plurals name="home_status_computers_online">
         <item quantity="other">"%1$d 台电脑在线"</item>

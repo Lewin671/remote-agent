@@ -246,13 +246,16 @@ func (e *Engine) refreshWorld() {
 	}
 
 	unlinked := e.worldUnlinked()
+	// The list of computers could not be read since the app started. One kept from last time that has not spoken up
+	// itself is not known to be away.
+	unheard := e.w.World.Connection == lists.ConnConnected && !e.w.World.MachinesListed && !e.coldStartGraceActive()
 	for _, m := range e.machines {
 		if m == nil {
 			continue
 		}
 		reachable := e.machineReachable(m)
 		m.reachable = reachable
-		m.unlinked = unlinked && !e.directReady[m.ID]
+		m.unlinked = (unlinked || unheard && !m.Online) && !e.directReady[m.ID]
 		m.Reachable = &m.reachable
 		m.Unlinked = &m.unlinked
 		m.Archived = e.security.Loaded && !e.security.TrustedMachines[m.ID] && e.security.ArchiveMachines[m.ID]

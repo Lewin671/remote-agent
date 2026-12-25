@@ -8,6 +8,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -395,35 +396,43 @@ func TestSchedulesSayNothingIsThereOnlyOnceRead(t *testing.T) {
 		connecting    bool
 		snap          ScheduleMachineSnapshot
 		none, missing bool
-		cutOff        bool
+		outOfReach    string // why no list can be read, which the page says, and the page of a task while none was
 	}{
-		{"connecting", false, true, ScheduleMachineSnapshot{CacheRestored: true}, false, false, false},
-		{"connecting, read by an earlier run", false, true, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, false, false},
-		{"being read", true, false, ScheduleMachineSnapshot{Loading: true}, false, false, false},
-		{"being read again", true, false, ScheduleMachineSnapshot{Loading: true, HasFetchedOnce: true, Live: true}, true, false, false},
-		{"read", true, false, ScheduleMachineSnapshot{HasFetchedOnce: true, Live: true}, true, true, false},
-		{"computer away", false, false, ScheduleMachineSnapshot{CacheRestored: true}, true, true, false},
-		{"cut off, never read", false, false, ScheduleMachineSnapshot{CacheRestored: true}, false, false, true},
-		{"cut off, read by an earlier run", false, false, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, true, true},
+		{"connecting", false, true, ScheduleMachineSnapshot{CacheRestored: true}, false, false, ""},
+		{"connecting, read by an earlier run", false, true, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, false, ""},
+		{"being read", true, false, ScheduleMachineSnapshot{Loading: true}, false, false, ""},
+		{"being read again", true, false, ScheduleMachineSnapshot{Loading: true, HasFetchedOnce: true, Live: true}, true, false, ""},
+		{"read", true, false, ScheduleMachineSnapshot{HasFetchedOnce: true, Live: true}, true, true, ""},
+		{"computer away", false, false, ScheduleMachineSnapshot{CacheRestored: true}, true, true, ""},
+		{"cut off, never read", false, false, ScheduleMachineSnapshot{CacheRestored: true}, false, false, text.KeyConnectionNoServer},
+		{"cut off, read by an earlier run", false, false, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, true, text.KeyConnectionNoServer},
+		{"connected but nothing listed, never read", false, false, ScheduleMachineSnapshot{CacheRestored: true}, false, false, text.KeyErrorsConnectionTimedOut},
+		{"connected but nothing listed, read by an earlier run", false, false, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, true, text.KeyErrorsConnectionTimedOut},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			st := scheduleListState(t, "")
 			st.World.Connection = lists.ConnConnected
-			if tc.cutOff {
+			switch tc.outOfReach {
+			case text.KeyConnectionNoServer:
 				st.World.Connection = lists.ConnOffline
+			case text.KeyErrorsConnectionTimedOut:
+				listingTimedOut(st)
 			}
 			st.World.Machines[0].Online, st.ReachabilityUnknown = tc.online, tc.connecting
 			ensureScheduleState(st).Machines["m1"] = &tc.snap
 
 			list, detail := BuildSchedules(st, 0), BuildScheduleDetail(st, "m1", "t1", 0)
-			if reading := !tc.none && !tc.cutOff; list.ShowEmptyHint != tc.none || list.Loading != reading {
+			if reading := !tc.none && tc.outOfReach == ""; list.ShowEmptyHint != tc.none || list.Loading != reading {
 				t.Errorf("list: no tasks = %v, reading = %v, want %v, %v", list.ShowEmptyHint, list.Loading, tc.none, reading)
 			}
 			want := text.KeyScheduleReadingTasks
 			if tc.missing {
 				want = text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer
-			} else if tc.cutOff {
-				want = text.KeyConnectionNoServer
+			} else if tc.outOfReach != "" {
+				want = tc.outOfReach
+			}
+			if got := list.Subtitle.GetKey() + list.OfflineNotice.GetKey(); tc.outOfReach != "" && got != tc.outOfReach {
+				t.Errorf("list: says %q, want %q", got, tc.outOfReach)
 			}
 			if got := detail.NotFoundText.GetKey(); got != want || detail.Loading != (want == text.KeyScheduleReadingTasks) {
 				t.Errorf("detail: %s, reading = %v, want %s", got, detail.Loading, want)
@@ -431,9 +440,26 @@ func TestSchedulesSayNothingIsThereOnlyOnceRead(t *testing.T) {
 		})
 	}
 	// Nor does a client that was never told of a computer.
-	st := NewState(nil)
-	st.World.Connection = lists.ConnOffline
-	if list, detail := BuildSchedules(st, 0), BuildScheduleDetail(st, "m1", "t1", 0); list.ShowEmptyHint || detail.NotFoundText.GetKey() != text.KeyConnectionNoServer {
-		t.Errorf("no computer listed: no tasks = %v, detail = %v", list.ShowEmptyHint, detail.NotFoundText)
+	for want, set := range map[string]func(*State){
+		text.KeyConnectionNoServer:       func(st *State) { st.World.Connection = lists.ConnOffline },
+		text.KeyErrorsConnectionTimedOut: listingTimedOut,
+	} {
+		st := NewState(nil)
+		st.World.Connection = lists.ConnConnected
+		set(st)
+		if list, detail := BuildSchedules(st, 0), BuildScheduleDetail(st, "m1", "t1", 0); list.ShowEmptyHint || list.Loading || list.Subtitle.GetKey()+list.OfflineNotice.GetKey() != want || detail.NotFoundText.GetKey() != want {
+			t.Errorf("no computer listed: no tasks = %v, reading = %v, says %v %v, detail = %v, want %s", list.ShowEmptyHint, list.Loading, list.Subtitle, list.OfflineNotice, detail.NotFoundText, want)
+		}
+	}
+}
+
+// listingTimedOut leaves a client that is connected without the lists it asked for since it started, and without word
+// from the computers it knows from before.
+func listingTimedOut(st *State) {
+	st.World.MachinesListed, st.World.SessionListError = false, "timeout"
+	st.SessionListError = world.Reason{Kind: world.ReasonConnectionTimedOut}
+	unlinked := true
+	for _, m := range st.World.Machines {
+		m.Unlinked = &unlinked
 	}
 }

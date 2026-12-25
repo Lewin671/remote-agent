@@ -1063,8 +1063,8 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	}
 
 	loading := waitingForMachineList(st)
-	// Whether some list of tasks is missing because this client is cut off: the title says that it is, and that there
-	// is no task is not known.
+	// Whether some list of tasks is missing because the server's lists are out of reach: that there is no task is not
+	// known then. The title says why, or a notice while this client is connected.
 	unread := neverReadMachines(st)
 	var machineErrors []*corev1.ScheduleMachineErrorView
 	var anySupported, anyUsable bool
@@ -1086,7 +1086,7 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		// A list read before, in this run of the app or an earlier one, stands while it is read again.
 		if !scheduleListKnown(snap) {
 			loading = loading || scheduleListToCome(st, m, snap)
-			unread = unread || lists.CutOff(&st.World)
+			unread = unread || listsOutOfReach(st)
 		}
 		if snap != nil {
 			if !text.IsEmpty(snap.ErrorText) || snap.Error != "" {
@@ -1125,6 +1125,8 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		if len(awayNames) > 0 {
 			joined := text.Join(text.KeyCommonListSeparator, awayNames...)
 			offlineNotice = text.Msg(text.KeyScheduleOfflineMachinesNotice, text.ArgText("machines", joined))
+		} else if listsOutOfReach(st) && (unread || !canCreate) {
+			offlineNotice = outOfReachText(st)
 		}
 	}
 
@@ -1257,8 +1259,8 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 			}
 		case stillLoading:
 			notFound = text.Msg(text.KeyScheduleReadingTasks)
-		case neverReadMachines(st) || supported && lists.CutOff(&st.World) && !scheduleListKnown(snap):
-			notFound = cutOffText(st)
+		case neverReadMachines(st) || supported && listsOutOfReach(st) && !scheduleListKnown(snap):
+			notFound = outOfReachText(st)
 		default:
 			notFound = text.Msg(text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer)
 		}
@@ -1990,7 +1992,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	supported := schedule.Supported(mac, st.World.ClientVersion)
 	writable := schedule.Writable(&st.World, effMachineID)
 
-	cutOff := !st.DisplayGrace && lists.CutOff(&st.World)
+	cutOff := linkDown(st, mac)
 
 	var notices []*corev1.ScheduleFormNoticeView
 	if effMachineID != "" && !supported {
@@ -2002,7 +2004,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		// This device is the one cut off, whatever the computer is.
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
-			Text:     linkDownText(st.World.Connection),
+			Text:     linkDownText(st),
 		})
 	} else if effMachineID != "" && !writable && !linkSettling(st, mac) {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{

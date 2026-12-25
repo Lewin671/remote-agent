@@ -341,6 +341,7 @@
 "home_sessions_or_schedules" = "会话或定时";
 "home_sessions_tab" = "会话";
 "home_sessions_unavailable" = "暂时读不到会话";
+"home_sessions_unavailable_previous" = "暂时读不到会话，下面是上次的内容";
 "home_sidebar" = "侧栏";
 "home_start_first" = "点「新任务」开始第一个会话。";
 "home_status_no_computers_online" = "电脑都不在线";

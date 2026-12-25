@@ -309,7 +309,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
 		})
 	}
-	cutOff := !st.DisplayGrace && lists.CutOff(&st.World)
+	cutOff := linkDown(st, machine)
 	if !res.Settled && !offline && !cutOff && !frozen {
 		notices = append(notices, &corev1.NewSessionNoticeView{
 			Kind:     corev1.NoticeKind_NOTICE_KIND_READING_PREVIOUS,
@@ -324,9 +324,9 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Text:     text.Msg(text.KeyNewSessionMachineOffline, text.Str("name", machineName)),
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
 		}
-		if cutOff || !st.DisplayGrace && lists.WorldUnlinked(&st.World) {
+		if cutOff {
 			// This device is the one cut off, and another computer is no way out.
-			n.Text, n.Action = linkDownText(st.World.Connection), corev1.NoticeActionKind_NOTICE_ACTION_KIND_UNSPECIFIED
+			n.Text, n.Action = linkDownText(st), corev1.NoticeActionKind_NOTICE_ACTION_KIND_UNSPECIFIED
 		} else if drafting {
 			n.Severity = corev1.NoticeSeverity_NOTICE_SEVERITY_WARN
 			n.Text = text.Msg(text.KeyNewSessionOfflineWithDraft, text.Str("name", machineName))
@@ -477,7 +477,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	canStart := true
 	var disabledReason *corev1.Text
 	switch {
-	case st.World.Connection != lists.ConnConnected:
+	case st.World.Connection != lists.ConnConnected || cutOff:
 		canStart = false
 		disabledReason = text.Msg(text.KeyErrorsNotConnected)
 	case res.NeedsMachineChoice:
@@ -830,13 +830,20 @@ func StandaloneNewSessionKey(st *State) string {
 	return standaloneKey(st, lists.BuildProjects(&st.World, st.ProjectSearch, st.RememberedScope, st.RememberedScopeToken, nil, st.Scope))
 }
 
+// linkDown reports that m, or any computer where none is picked, is out of reach because this device is.
+func linkDown(st *State, m *lists.Machine) bool {
+	return !st.DisplayGrace && (lists.CutOff(&st.World) || lists.MachineUnlinked(m, &st.World) || neverReadMachines(st))
+}
+
 // linkDownText names what keeps this device from the server.
-func linkDownText(conn lists.ConnectionKind) *corev1.Text {
-	switch conn {
+func linkDownText(st *State) *corev1.Text {
+	switch st.World.Connection {
 	case lists.ConnNoNetwork:
 		return text.Msg(text.KeyConnectionNoNetwork)
 	case lists.ConnReconnecting:
 		return text.Msg(text.KeyConnectionReconnecting)
+	case lists.ConnConnected:
+		return outOfReachText(st)
 	default:
 		return text.Msg(text.KeyConnectionServerRetrying)
 	}

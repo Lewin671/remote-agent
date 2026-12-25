@@ -1712,6 +1712,17 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				wantText: text.KeyConnectionServerRetrying,
 			},
 			{
+				name: "and while connected, when no list could be read since",
+				mutate: func(st *screens.State) {
+					unlinked := true
+					st.World.Machines[0].Online, st.World.Machines[0].Unlinked = false, &unlinked
+					st.World.MachinesListed, st.World.SessionListError = false, "timeout"
+					st.SessionListError = world.Reason{Kind: world.ReasonConnectionTimedOut}
+				},
+				wantKind: corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantText: text.KeyErrorsConnectionTimedOut,
+			},
+			{
 				name: "with nothing ever listed, being cut off is not reading the last settings",
 				mutate: func(st *screens.State) {
 					st.World.Machines, st.World.MachinesListed, st.World.Prefs = nil, false, nil
@@ -1720,6 +1731,16 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				},
 				wantKind: corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
 				wantText: text.KeyConnectionServerRetrying,
+			},
+			{
+				name: "nor is being connected without a list to read",
+				mutate: func(st *screens.State) {
+					st.World.Machines, st.World.MachinesListed, st.World.Prefs = nil, false, nil
+					delete(st.NewSessions, "/repo")
+					st.World.SessionListError, st.SessionListError = "timeout", world.Reason{Kind: world.ReasonConnectionTimedOut}
+				},
+				wantKind: corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantText: text.KeyErrorsConnectionTimedOut,
 			},
 			{
 				name:       "abandon start uses new_session.abandon_start",

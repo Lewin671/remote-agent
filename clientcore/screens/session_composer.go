@@ -111,10 +111,8 @@ func buildSessionComposer(
 		out.DisabledReason = header.ProtocolMismatchText
 	case header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN:
 		out.DisabledReason = text.Msg(text.KeyConnectionConnecting)
-	case in.Conn != lists.ConnConnected && !st.DisplayGrace:
+	case in.Conn != lists.ConnConnected && !st.DisplayGrace || header.ComputerUnlinked:
 		out.DisabledReason = text.Msg(text.KeyComposerIosConnectSend)
-	case header.ComputerUnlinked:
-		out.DisabledReason = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
 	case !header.ComputerOnline:
 		out.DisabledReason = text.Msg(text.KeyComposerConnectComputerSend)
 	}

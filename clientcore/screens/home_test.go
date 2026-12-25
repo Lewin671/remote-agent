@@ -1430,6 +1430,11 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 	mkMachine := func(id string, online bool) *lists.Machine {
 		return &lists.Machine{ID: id, Online: online, Meta: &v1.MachineMeta{Hostname: id, Capabilities: &v1.MachineCapabilities{ScheduledTasks: true}}}
 	}
+	unheard := func(id string) *lists.Machine {
+		m, unlinked := mkMachine(id, false), true
+		m.Unlinked = &unlinked
+		return m
+	}
 	mkSess := func(id string, st v1.SessionStatus, approval bool) *lists.Session {
 		s := &lists.Session{
 			ID: id, MachineID: "m1",
@@ -1504,6 +1509,20 @@ func TestBuildHomeStatusSubtitlesAndTabDots(t *testing.T) {
 			sessions:       nil,
 			wantSubKey:     text.KeyHomeStatusNoComputersOnline,
 			wantNewPrimary: false,
+		},
+		{
+			name:       "connected_but_no_computer_heard_of_since_the_start",
+			conn:       lists.ConnConnected,
+			machines:   []*lists.Machine{unheard("m1"), unheard("m2")},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_RUNNING, true)},
+			wantSubKey: text.KeyHomeSessionsUnavailablePrevious,
+		},
+		{
+			name:       "one_computer_heard_of",
+			conn:       lists.ConnConnected,
+			machines:   []*lists.Machine{unheard("m2"), mkMachine("m1", true)},
+			sessions:   []*lists.Session{mkSess("s1", v1.SessionStatus_SESSION_STATUS_RUNNING, true)},
+			wantSubKey: text.KeyHomeStatusWaiting,
 		},
 		{
 			name:       "reconnecting_with_cached_content",

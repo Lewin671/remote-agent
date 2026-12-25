@@ -364,6 +364,7 @@ object UiMessages {
     fun homeSessionsOrSchedules(): UiMessage = UiMessage("home.sessions_or_schedules")
     fun homeSessionsTab(): UiMessage = UiMessage("home.sessions_tab")
     fun homeSessionsUnavailable(): UiMessage = UiMessage("home.sessions_unavailable")
+    fun homeSessionsUnavailablePrevious(): UiMessage = UiMessage("home.sessions_unavailable_previous")
     fun homeStartFirst(): UiMessage = UiMessage("home.start_first")
     fun homeStatusComputersOnline(count: Int): UiMessage = UiMessage("home.status_computers_online", mapOf("count" to count))
     fun homeStatusIdle(count: Int): UiMessage = UiMessage("home.status_idle", mapOf("count" to count))
