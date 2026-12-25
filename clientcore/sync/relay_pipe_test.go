@@ -1097,70 +1097,81 @@ func TestPrefsSyncingIgnoresStartSettingsSaves(t *testing.T) {
 	}
 }
 
-func TestHotResumeRefreshTimeoutMapsReasonAndRetries(t *testing.T) {
-	now := int64(1_700_000_000_000)
-	e := NewEngine()
-	e.running = true
-	e.foreground = true
-	e.networkAvailable = true
-	e.w.LivePushConnected = true
-	e.w.World.Connection = lists.ConnConnected
-	e.cachedToken = "tok"
-	e.tokenExpiresMs = now + 3_600_000
-	// Simulate an already-listed session world resuming from background (SessionsListed=true, SessionsNext=nil).
-	e.w.World.MachinesListed = true
-	e.w.World.SessionsListed = true
-	e.w.World.LiveLoaded = true
+func TestHotResumeRefreshFailureMapsReasonAndRetries(t *testing.T) {
+	for _, tc := range []struct {
+		kind         corev1.RelayTransportErrorKind
+		platformText string // what the browser or the system calls it
+		want         world.ReasonKind
+	}{
+		{corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, "timeout", world.ReasonConnectionTimedOut},
+		{corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK, "Failed to fetch", world.ReasonNoServer},
+	} {
+		t.Run(tc.platformText, func(t *testing.T) {
+			now := int64(1_700_000_000_000)
+			e := NewEngine()
+			e.running = true
+			e.foreground = true
+			e.networkAvailable = true
+			e.w.LivePushConnected = true
+			e.w.World.Connection = lists.ConnConnected
+			e.cachedToken = "tok"
+			e.tokenExpiresMs = now + 3_600_000
+			// Simulate an already-listed session world resuming from background (SessionsListed=true, SessionsNext=nil).
+			e.w.World.MachinesListed = true
+			e.w.World.SessionsListed = true
+			e.w.World.LiveLoaded = true
 
-	// Trigger reconnect directory refresh.
-	stepStart := e.Run(func(ctx *StepContext) {
-		e.startRefresh(ctx)
-	})
-	rpcs := findRelayRpcs(stepStart.Effects)
-	if len(rpcs) != 3 {
-		t.Fatalf("expected 3 refresh RPCs, got %d", len(rpcs))
-	}
+			// Trigger reconnect directory refresh.
+			stepStart := e.Run(func(ctx *StepContext) {
+				e.startRefresh(ctx)
+			})
+			rpcs := findRelayRpcs(stepStart.Effects)
+			if len(rpcs) != 3 {
+				t.Fatalf("expected 3 refresh RPCs, got %d", len(rpcs))
+			}
 
-	// Fail LIST_REMOTE_SESSIONS with OkHttp-style timeout ("timeout").
-	var sessOp uint64
-	for _, r := range rpcs {
-		if r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
-			sessOp = r.OpId
-		}
-	}
-	if sessOp == 0 {
-		t.Fatal("missing LIST_REMOTE_SESSIONS op")
-	}
-	e.HandleEvent(&corev1.Event{
-		NowMs: now + 15_000, MonoMs: 15_000,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:               sessOp,
-				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
-				DiagnosticMessage:  "timeout",
-			},
-		}}},
-	})
+			// Fail LIST_REMOTE_SESSIONS.
+			var sessOp uint64
+			for _, r := range rpcs {
+				if r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+					sessOp = r.OpId
+				}
+			}
+			if sessOp == 0 {
+				t.Fatal("missing LIST_REMOTE_SESSIONS op")
+			}
+			e.HandleEvent(&corev1.Event{
+				NowMs: now + 15_000, MonoMs: 15_000,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{
+						OpId:               sessOp,
+						TransportErrorKind: tc.kind,
+						DiagnosticMessage:  tc.platformText,
+					},
+				}}},
+			})
 
-	if e.w.SessionListError.Kind != world.ReasonConnectionTimedOut {
-		t.Fatalf("SessionListError = %+v, want ReasonConnectionTimedOut (not raw 'timeout')", e.w.SessionListError)
-	}
-	if !e.refreshFailed {
-		t.Fatal("expected refreshFailed=true after refresh timeout")
-	}
+			if e.w.SessionListError.Kind != tc.want {
+				t.Fatalf("SessionListError = %+v, want kind %v (not the raw %q)", e.w.SessionListError, tc.want, tc.platformText)
+			}
+			if !e.refreshFailed {
+				t.Fatal("expected refreshFailed=true after a failed refresh")
+			}
 
-	// User taps Retry (HomeRetryLoad -> RequestMoreSessions) while SessionsListed is already true.
-	stepRetry := e.Run(func(ctx *StepContext) {
-		e.RequestMoreSessions(ctx)
-	})
-	if !e.w.SessionListError.IsZero() {
-		t.Fatalf("expected SessionListError cleared on manual retry, got %+v", e.w.SessionListError)
-	}
-	retryRpcs := findRelayRpcs(stepRetry.Effects)
-	if len(retryRpcs) != 3 {
-		t.Fatalf("expected hot-resume Retry to re-issue full 3-RPC refresh bundle, got %+v", retryRpcs)
-	}
-	if e.refreshFailed {
-		t.Fatal("expected refreshFailed cleared once retry starts")
+			// User taps Retry (HomeRetryLoad -> RequestMoreSessions) while SessionsListed is already true.
+			stepRetry := e.Run(func(ctx *StepContext) {
+				e.RequestMoreSessions(ctx)
+			})
+			if !e.w.SessionListError.IsZero() {
+				t.Fatalf("expected SessionListError cleared on manual retry, got %+v", e.w.SessionListError)
+			}
+			retryRpcs := findRelayRpcs(stepRetry.Effects)
+			if len(retryRpcs) != 3 {
+				t.Fatalf("expected hot-resume Retry to re-issue full 3-RPC refresh bundle, got %+v", retryRpcs)
+			}
+			if e.refreshFailed {
+				t.Fatal("expected refreshFailed cleared once retry starts")
+			}
+		})
 	}
 }

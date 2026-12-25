@@ -1717,8 +1717,8 @@ func TestSessionRetryLoadAction(t *testing.T) {
 	vmFail := vmFailW.GetSession()
 	if vmFail.GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_LOOKUP_FAILED ||
 		!vmFail.GetHeader().GetAbsentCanRetry() ||
-		vmFail.GetHeader().GetAbsentTitle().GetLiteral() != "rpc unavailable" {
-		t.Fatalf("expected LOOKUP_FAILED with rpc unavailable, got %+v", vmFail.GetHeader())
+		vmFail.GetHeader().GetAbsentTitle().GetKey() != text.KeyConnectionNoServer {
+		t.Fatalf("expected LOOKUP_FAILED because the server was not reached, got %+v", vmFail.GetHeader())
 	}
 
 	// 3. Dispatch unified SessionRetryLoadAction -> clears failure, re-issues LIST_REMOTE_SESSIONS RPC, marks SESSION dirty.

@@ -202,12 +202,14 @@ func (e *Engine) fetchSessionByID(ctx *StepContext, sessionID string) {
 	)
 }
 
-func directoryErrorReason(unresolvedHost, timedOut bool, errText string) world.Reason {
-	if unresolvedHost {
-		return world.Reason{Kind: world.ReasonNoServer}
-	}
+// directoryErrorReason says why a read failed. Where the server was not reached, errText is only the browser's or
+// the system's name for that, such as "Failed to fetch".
+func directoryErrorReason(noServer, timedOut bool, errText string) world.Reason {
 	if timedOut {
 		return world.Reason{Kind: world.ReasonConnectionTimedOut}
+	}
+	if noServer {
+		return world.Reason{Kind: world.ReasonNoServer}
 	}
 	return world.PlainReason(errText)
 }
@@ -220,7 +222,7 @@ func (e *Engine) handleListsFetched(ctx *StepContext, ev listsFetchedResult) {
 	if ev.Error != "" {
 		e.refreshFailed = true
 		e.coldStartFailed = true
-		e.w.SessionListError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
+		e.w.SessionListError = directoryErrorReason(ev.NoServer, ev.TimedOut, ev.Error)
 		e.w.World.SessionListError = ev.Error
 		if !e.devicesListed {
 			e.devicesLoadFailed = true
@@ -253,7 +255,7 @@ func (e *Engine) handleSessionsPageFetched(ctx *StepContext, ev sessionsPageResu
 		return
 	}
 	if ev.Error != "" {
-		e.w.SessionListError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
+		e.w.SessionListError = directoryErrorReason(ev.NoServer, ev.TimedOut, ev.Error)
 		e.w.World.SessionListError = ev.Error
 		ctx.Dirty.Add(true, true, false)
 		return
@@ -273,7 +275,7 @@ func (e *Engine) handleSessionByIDFetched(ctx *StepContext, ev sessionByIDResult
 		if sid != "" {
 			e.sessionByIDFailed[sid] = true
 			if ev.Error != "" {
-				e.sessionByIDErrors[sid] = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
+				e.sessionByIDErrors[sid] = directoryErrorReason(ev.NoServer, ev.TimedOut, ev.Error)
 			} else {
 				delete(e.sessionByIDErrors, sid)
 			}
@@ -296,7 +298,7 @@ func (e *Engine) handleDevicesFetched(ctx *StepContext, ev devicesFetchedResult)
 	deviceSnapshot := e.devicesSnapshotD
 	if ev.Error != "" {
 		e.devicesLoadFailed = true
-		e.devicesError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
+		e.devicesError = directoryErrorReason(ev.NoServer, ev.TimedOut, ev.Error)
 		ctx.Dirty.MarkDevices()
 		return
 	}
