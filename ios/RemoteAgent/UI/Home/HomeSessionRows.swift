@@ -114,7 +114,7 @@ struct HomeTileView: View {
             )
         }
         .buttonStyle(PressScale())
-        .modifier(OptionalSessionContextMenu(
+        .sessionContextMenu(
             sessionID: tile.sessionID,
             title: title,
             menuItems: tile.menuItems,
@@ -193,7 +193,7 @@ struct SidebarSessionRow: View {
             .contentShape(shape)
         }
         .buttonStyle(RowPressStyle())
-        .modifier(OptionalSessionContextMenu(
+        .sessionContextMenu(
             sessionID: sessionID,
             title: title,
             menuItems: menuItems,
@@ -208,23 +208,21 @@ struct SidebarSessionRow: View {
     }
 }
 
-/// Attaches a native context menu only when Core provides at least one menu item,
-/// preventing offline sessions with zero items from lifting the tile on long-press.
-struct OptionalSessionContextMenu: ViewModifier {
-    let sessionID: String
-    let title: String
-    let menuItems: [PBCoreSessionMenuItemView]
-    let actions: HomeSessionContextActions
-
-    static func attachesContextMenu(for menuItems: [PBCoreSessionMenuItemView]) -> Bool {
-        !menuItems.isEmpty
-    }
-
-    func body(content: Content) -> some View {
-        if !Self.attachesContextMenu(for: menuItems) {
-            content
+extension View {
+    /// Attaches a native context menu only when Core provides at least one menu item,
+    /// preventing offline sessions with zero items from lifting the tile on long-press.
+    @ViewBuilder fileprivate func sessionContextMenu(
+        sessionID: String,
+        title: String,
+        menuItems: [PBCoreSessionMenuItemView],
+        actions: HomeSessionContextActions,
+        on ground: [Color],
+        in shape: some InsettableShape
+    ) -> some View {
+        if menuItems.isEmpty {
+            self
         } else {
-            content.contextMenu {
+            contextMenu(on: ground, in: shape) {
                 sessionContextMenuItems(
                     sessionID: sessionID,
                     title: title,

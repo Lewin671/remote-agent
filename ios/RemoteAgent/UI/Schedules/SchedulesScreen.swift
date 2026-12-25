@@ -1090,7 +1090,7 @@ struct SidebarScheduleRow: View {
             .contentShape(shape)
         }
         .buttonStyle(RowPressStyle())
-        .contextMenu {
+        .contextMenu(on: [DS.base, DS.side], in: shape) {
             scheduleContextMenuItems(item.actions.menuItems, onAction: onMenuAction)
         }
         .accessibilityElement(children: .ignore)
@@ -1163,7 +1163,7 @@ struct SidebarScheduleEndedRow: View {
             .contentShape(shape)
         }
         .buttonStyle(RowPressStyle())
-        .contextMenu {
+        .contextMenu(on: [DS.base, DS.side], in: shape) {
             scheduleContextMenuItems(row.actions.menuItems, onAction: onMenuAction)
         }
         .accessibilityElement(children: .ignore)

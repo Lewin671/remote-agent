@@ -230,7 +230,10 @@ struct ManageProjectsContent: View {
                 .opacity(pr.syncing ? 0.4 : 1)
             }
         )
-        .contextMenu {
+        .contextMenu(
+            on: [DS.base, DS.card], in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous),
+            margin: DS.Space.card
+        ) {
             Button(pr.pinned ? L10n.projectsUnpin() : L10n.projectsPin()) { onPin(pr.key) }.disabled(!can)
             Button(L10n.projectsRemoveAction(), role: .destructive) { onAskRemove(pr.key) }.disabled(!can)
         }

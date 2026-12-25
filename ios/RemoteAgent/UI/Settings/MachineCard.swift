@@ -64,7 +64,7 @@ struct MachineCard: View {
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
         .buttonStyle(PressScale())
-        .contextMenu {
+        .contextMenu(on: [DS.base], in: RoundedRectangle(cornerRadius: radius, style: .continuous)) {
             Button(L10n.settingsAccountQuota()) { nav.open(.quota(machine: id)) }
             Button(L10n.homeConnectionCheck()) { nav.open(.connectionCheck) }
         }

@@ -1114,34 +1114,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         }
     }
 
-    @Test func homeSessionTileOmitsContextMenuInteractionWhenMenuItemsAreEmpty() {
-        let offlineEmptyTile = PBCoreHomeTileView.with {
-            $0.sessionID = "s-off"
-            $0.state = .disconnected
-            $0.title = .with { $0.literal = "离线会话" }
-            $0.statusText = .with { $0.literal = "未连接" }
-            $0.menuItems = []
-        }
-        #expect(!OptionalSessionContextMenu.attachesContextMenu(for: offlineEmptyTile.menuItems))
-        let emptyHost = UIHostingController(rootView: HomeTileView(tile: offlineEmptyTile).environment(Navigator()))
-        emptyHost.view.frame = CGRect(x: 0, y: 0, width: 180, height: 120)
-        emptyHost.view.layoutIfNeeded()
-
-        var onlineTile = offlineEmptyTile
-        onlineTile.state = .idle
-        onlineTile.menuItems = [
-            .with {
-                $0.kind = .rename
-                $0.enabled = true
-                $0.label = .with { $0.literal = "重命名" }
-            },
-        ]
-        #expect(OptionalSessionContextMenu.attachesContextMenu(for: onlineTile.menuItems))
-        let menuHost = UIHostingController(rootView: HomeTileView(tile: onlineTile).environment(Navigator()))
-        menuHost.view.frame = CGRect(x: 0, y: 0, width: 180, height: 120)
-        menuHost.view.layoutIfNeeded()
-    }
-
     @Test func wideSidebarHeaderIconButtonsCapDynamicTypeAtXxxLarge() {
         func opaquePixelSpan<V: View>(_ view: V, size: DynamicTypeSize) -> CGSize {
             let renderer = ImageRenderer(

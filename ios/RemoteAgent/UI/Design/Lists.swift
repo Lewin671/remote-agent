@@ -413,6 +413,45 @@ struct MenuLabel: View {
     }
 }
 
+extension View {
+    /// A system menu on a long press, which lifts the view with `ground` under it: what it stands on, from the bottom
+    /// up. By itself the menu lifts the view as it is, and a tile or a row lets through what lies under it: the page
+    /// that is dimmed, its neighbours, and the shadow it gets while the finger is still down and no menu is open.
+    /// `margin` is the room at either side of a row that its list keeps for it.
+    func contextMenu<Items: View>(
+        on ground: [Color], in shape: some InsettableShape, margin: CGFloat = 0, @ViewBuilder items: () -> Items
+    ) -> some View {
+        LiftedMenu(base: self, ground: ground, shape: shape, margin: margin, items: items())
+    }
+}
+
+private struct LiftedMenu<Base: View, S: InsettableShape, Items: View>: View {
+    let base: Base
+    let ground: [Color]
+    let shape: S
+    let margin: CGFloat
+    let items: Items
+    @State private var size = CGSize.zero
+
+    private func under(_ shape: some Shape) -> some View {
+        ZStack { ForEach(ground.indices, id: \.self) { shape.fill(ground[$0]) } }
+    }
+
+    var body: some View {
+        base
+            // The system lifts the view itself until the menu is open. On a flat wall the ground can lie there all the
+            // time, unseen; a point in from the edge, where a card has its rim.
+            .background { if DS.flatWalls { under(shape.inset(by: 1)) } }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .contentShape(.contextMenuPreview, shape)
+            .contextMenu { items } preview: {
+                base.frame(width: size.width, height: size.height)
+                    .padding(.horizontal, margin)
+                    .background { under(shape) }
+            }
+    }
+}
+
 /// A row in a group that turns something on or off: the system's switch, green when on as in the mockup.
 struct ToggleRow: View {
     private let title: String

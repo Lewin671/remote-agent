@@ -67,6 +67,9 @@ enum DS {
         PalettesGenerated.dynamic(palette)
     }
 
+    /// Whether the pages of this palette stand on one flat colour, `base`.
+    static var flatWalls: Bool { tokens(dark: false).wallRead.isFlat }
+
     // MARK: Surfaces & tokens
 
     /// Opaque page colour (~40% down `wallRead`): startup, swipe actions, opaque covers.

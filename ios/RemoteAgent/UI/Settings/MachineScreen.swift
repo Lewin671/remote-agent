@@ -471,7 +471,7 @@ struct MachineScreenContent<Management: View>: View {
                         .foregroundStyle(DS.ink2)
                         .fixedSize()
                 }
-                .contextMenu {
+                .contextMenu(on: [DS.base, DS.card], in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) {
                     Button(L10n.settingsIosCopyDeviceId()) {
                         UIPasteboard.general.string = vm.machineID
                     }

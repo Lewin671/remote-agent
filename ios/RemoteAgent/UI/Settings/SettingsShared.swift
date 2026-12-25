@@ -176,7 +176,7 @@ struct ClientRow: View {
             valueColor: client.trailingWarning ? DS.waitInk : nil
         ) { nav.open(.client(id: client.deviceID)) }
         .lead { SymbolImage(clientIcon(kind: client.iconKind), size: 20, color: DS.ink2) }
-        .contextMenu {
+        .contextMenu(on: [DS.base, DS.card], in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous)) {
             if let onRename { Button(L10n.sessionRename(), action: onRename) }
             Button(L10n.settingsIosCopyDeviceId()) { UIPasteboard.general.string = client.deviceID }
             if let onRemove {
