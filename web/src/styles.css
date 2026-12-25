@@ -797,7 +797,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tdraft .btn, .desk .tdraft .btn { min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; }
 .tdraft .btn { background: var(--soft); color: var(--ink); }
 .tdraft .btn.pri { background: var(--pri); color: var(--pri-ink); }
-.term { flex: 1; min-height: 0; position: relative; padding: 6px 12px; overflow: hidden; }
+/* A character grid: xterm measures a run of one character, so nothing may space or squeeze by its neighbours. */
+.term { flex: 1; min-height: 0; position: relative; padding: 6px 12px; overflow: hidden; text-spacing-trim: space-all; text-autospace: no-autospace; }
 .term .xterm { height: auto; }
 .tpan { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 .tpan > div { width: max-content; min-width: 100%; }
