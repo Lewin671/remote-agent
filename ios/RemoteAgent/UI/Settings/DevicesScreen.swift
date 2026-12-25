@@ -140,7 +140,7 @@ struct DevicesScreen: View {
 
         if !vm.unfinishedPairings.isEmpty {
             GroupLabel(vm.unfinishedGroupLabel.rendered())
-            GroupCard(separatorLeading: 46) {
+            GroupCard(icons: true) {
                 ForEach(vm.unfinishedPairings, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
@@ -153,7 +153,7 @@ struct DevicesScreen: View {
 
         if !vm.clients.isEmpty || vm.canAddDevice {
             GroupLabel(vm.clientsGroupLabel.rendered(), trailing: vm.clientCountText.rendered())
-            GroupCard(separatorLeading: 46) {
+            GroupCard(icons: true) {
                 ForEach(vm.clients, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
@@ -165,10 +165,7 @@ struct DevicesScreen: View {
                     GRow(L10n.settingsClientsAddClient(), action: true) {
                         nav.open(.addDevice())
                     }
-                    .lead {
-                        SymbolImage("plus", size: 17, color: DS.link)
-                            .frame(width: 22, alignment: .center)
-                    }
+                    .lead { SymbolImage("plus", size: 17, color: DS.link) }
                 }
             }
         }

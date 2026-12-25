@@ -175,10 +175,7 @@ struct ClientRow: View {
             chevron: true,
             valueColor: client.trailingWarning ? DS.waitInk : nil
         ) { nav.open(.client(id: client.deviceID)) }
-        .lead {
-            SymbolImage(clientIcon(kind: client.iconKind), size: 20, color: DS.ink2)
-                .frame(width: 22, alignment: .center)
-        }
+        .lead { SymbolImage(clientIcon(kind: client.iconKind), size: 20, color: DS.ink2) }
         .contextMenu {
             if let onRename { Button(L10n.sessionRename(), action: onRename) }
             Button(L10n.settingsIosCopyDeviceId()) { UIPasteboard.general.string = client.deviceID }

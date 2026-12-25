@@ -114,7 +114,7 @@ private func ringSymbol(_ kind: PBMachineRingKind) -> StatusSymbol {
     }
 }
 
-/// A progress ring: 54 across, line 5.5, round caps, from twelve o'clock, the icon in its middle. `fraction` nil draws only the track.
+/// A progress ring: 50 across, line 5, round caps, from twelve o'clock, the icon in its middle. `fraction` nil draws only the track.
 struct StatusRing: View {
     let fraction: Double?
     let tone: PBMachineRingTone
@@ -123,17 +123,17 @@ struct StatusRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(DS.soft, lineWidth: 5.5)
+            Circle().stroke(DS.soft, lineWidth: 5)
             if let fraction {
                 Circle().trim(from: 0, to: max(fraction, 0.002))
-                    .stroke(tone.ink(DS.data, text: false), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                    .stroke(tone.ink(DS.data, text: false), style: StrokeStyle(lineWidth: 5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(reduce ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.4), value: fraction)
             }
-            Image(systemName: symbol.rawValue).font(.system(size: 18, weight: .regular)).foregroundStyle(tone.ink(DS.ink2, text: false))
+            Image(systemName: symbol.rawValue).font(.system(size: 17, weight: .regular)).foregroundStyle(DS.ink2)
         }
-        .padding(2.75)
-        .frame(width: 54, height: 54)
+        .padding(2.5)
+        .frame(width: 50, height: 50)
         .accessibilityHidden(true)
     }
 }
@@ -142,39 +142,31 @@ struct StatusRing: View {
 struct MachineRingsCard: View {
     let rings: [PBMachineRingView]
     let online: Bool
-    var showHeader = false
-    var statusDot: PBMachineStatusDot = .unspecified
-    var statusBadge = ""
-    var statusWarn = false
+    let statusDot: PBMachineStatusDot
+    let statusBadge: String
+    let statusWarn: Bool
     let onOpen: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(spacing: 0) {
-            if showHeader {
-                HStack(spacing: 8) {
-                    Text(L10n.settingsStatusCardTitle())
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(DS.ink)
-                    Spacer(minLength: 0)
-                    HStack(spacing: 5) {
-                        machineStatusDotView(statusDot, size: 7)
-                        if !statusBadge.isEmpty {
-                            Text(statusBadge)
-                                .font(.subheadline)
-                                .foregroundStyle(statusWarn ? DS.waitInk : DS.ink2)
-                                .fontWeight(statusWarn ? .semibold : .regular)
-                        }
-                        if online {
-                            Arrow(DS.ink3)
-                        }
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Text(L10n.settingsStatusCardTitle())
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                Spacer(minLength: 0)
+                HStack(spacing: 5) {
+                    machineStatusDotView(statusDot, size: 7)
+                    if !statusBadge.isEmpty {
+                        Text(statusBadge)
+                            .font(.footnote)
+                            .foregroundStyle(statusWarn ? DS.waitInk : DS.ink2)
+                            .fontWeight(statusWarn ? .semibold : .regular)
+                    }
+                    if online {
+                        Arrow(DS.ink3)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                Rectangle().fill(DS.hair).frame(height: 0.5)
-                    .padding(.horizontal, 16)
-                    .accessibilityHidden(true)
             }
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 14) {
@@ -192,7 +184,6 @@ struct MachineRingsCard: View {
                         .accessibilityAddTraits(online ? .isButton : [])
                     }
                 }
-                .padding(.horizontal, 18).padding(.vertical, 16)
             } else {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(Array(rings.enumerated()), id: \.offset) { _, r in
@@ -209,9 +200,9 @@ struct MachineRingsCard: View {
                         .accessibilityAddTraits(online ? .isButton : [])
                     }
                 }
-                .padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 14)
             }
         }
+        .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity)
         .background { PageCardGround() }
         .opacity(online ? 1 : 0.55)

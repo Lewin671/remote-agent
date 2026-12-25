@@ -195,9 +195,9 @@ fun StatusRing(
         targetValue = (fraction ?: 0f).coerceIn(0f, 1f),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     )
-    Box(modifier.size(34.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(50.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 3.dp.toPx()
+            val stroke = 5.dp.toPx()
             val inset = stroke / 2f
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
@@ -205,7 +205,7 @@ fun StatusRing(
                 drawArc(accent, -90f, 360f * animated, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
         }
-        Ic(icon, 14.dp, if (fraction == null) p.ink3 else accent)
+        Ic(icon, 17.dp, if (fraction == null) p.ink3 else p.ink2)
     }
 }
 

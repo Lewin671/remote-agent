@@ -291,7 +291,6 @@ struct MachineScreenContent<Management: View>: View {
             MachineRingsCard(
                 rings: vm.statusRings,
                 online: cardOnline,
-                showHeader: true,
                 statusDot: vm.statusCardDot,
                 statusBadge: vm.statusCardBadge.rendered(),
                 statusWarn: vm.statusCardWarn,
@@ -316,7 +315,7 @@ struct MachineScreenContent<Management: View>: View {
     @ViewBuilder private func quotaAndUsageModule(_ vm: PBMachineSettingsViewModel) -> some View {
         if !vm.quotaRows.isEmpty || vm.showUsageEntry {
             GroupLabel(L10n.settingsSectionQuotaAndUsage())
-            GroupCard(separatorLeading: 46) {
+            GroupCard(icons: true) {
                 ForEach(Array(vm.quotaRows.enumerated()), id: \.offset) { _, sec in
                     quotaRow(sec)
                 }
@@ -329,10 +328,7 @@ struct MachineScreenContent<Management: View>: View {
                     ) {
                         onOpenUsage()
                     }
-                    .lead {
-                        SymbolImage("speedometer", size: 20, color: DS.ink2)
-                            .frame(width: 22, alignment: .center)
-                    }
+                    .lead { SymbolImage("speedometer", size: 20, color: DS.ink2) }
                 }
             }
         }
@@ -384,7 +380,7 @@ struct MachineScreenContent<Management: View>: View {
             GroupLabel(L10n.settingsSectionCodingClis())
             let changed = vm.cliSwitchesBanner.rendered()
             if !changed.isEmpty { GroupBanner(changed, tone: vm.cliSwitchesBannerIsError ? .error : .plain) }
-            GroupCard(separatorLeading: 46) {
+            GroupCard(icons: true) {
                 ForEach(Array(vm.cliVersions.enumerated()), id: \.offset) { _, a in
                     cliRow(a)
                 }

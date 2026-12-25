@@ -15,17 +15,20 @@ struct AgentMark: View {
     private let agent: PBAgent
     private let named: Bool
     private let scale: CGFloat
+    private let gap: CGFloat
     private let color: Color?
     @ScaledMetric private var em: CGFloat
 
     /// - Parameters:
     ///   - style: the text style of the words beside it; the mark grows with it.
     ///   - scale: its side in ems of that text: 1 beside a name, 1.15 where it leads a line alone.
+    ///   - gap: the space after it, in its own sides: none where it stands in a column of icons.
     ///   - named: the name is written beside it, so the mark says nothing to VoiceOver.
-    init(_ agent: PBAgent, style: Font.TextStyle, scale: CGFloat = 1, color: Color? = nil, named: Bool = false) {
+    init(_ agent: PBAgent, style: Font.TextStyle, scale: CGFloat = 1, gap: CGFloat = 0.4, color: Color? = nil, named: Bool = false) {
         self.agent = agent
         self.named = named
         self.scale = scale
+        self.gap = gap
         self.color = color
         _em = ScaledMetric(wrappedValue: Self.size(of: style), relativeTo: style)
     }
@@ -50,7 +53,7 @@ struct AgentMark: View {
                 .ink(color)
                 .frame(width: side, height: side)
                 .alignmentGuide(.firstTextBaseline) { $0.height - 0.16 * side }
-                .padding(.trailing, 0.4 * side)
+                .padding(.trailing, gap * side)
                 .accessibilityElement()
                 .accessibilityLabel(named ? "" : agentName(agent))
                 .accessibilityAddTraits(.isImage)

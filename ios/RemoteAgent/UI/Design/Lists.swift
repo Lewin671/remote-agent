@@ -88,29 +88,29 @@ enum RowsBuilder {
     static func buildArray(_ rows: [[AnyView]]) -> [AnyView] { rows.flatMap { $0 } }
 }
 
-/// A grouped list: 16 in from the sides of the page, a hairline between its rows. `margins: false` in a column that keeps
-/// its own.
+/// A grouped list: 16 in from the sides of the page, a hairline between its rows. `icons` where its rows begin with one
+/// (`GRow.lead`): the hairline then begins under their words. `margins: false` in a column that keeps its own.
 struct GroupCard: View {
     private let rows: [AnyView]
-    private let separatorLeading: CGFloat
+    private let icons: Bool
     private let margins: Bool
+    @ScaledMetric(relativeTo: .body) private var iconColumn = GRow.iconColumn
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.onSheetSurface) private var onSheet
 
-    init(separatorLeading: CGFloat = 0, margins: Bool = true, @RowsBuilder rows: () -> [AnyView]) {
-        self.separatorLeading = separatorLeading
+    init(icons: Bool = false, margins: Bool = true, @RowsBuilder rows: () -> [AnyView]) {
+        self.icons = icons
         self.margins = margins
         self.rows = rows()
     }
 
     var body: some View {
         let radius = onSheet ? DS.Radius.group : DS.Radius.page(width)
-        let inset: CGFloat = separatorLeading > 0 ? separatorLeading : 16
         VStack(spacing: 0) {
             ForEach(rows.indices, id: \.self) { i in
                 if i > 0 {
                     Rectangle().fill(DS.hair).frame(height: 0.5)
-                        .padding(.leading, inset)
+                        .padding(.leading, icons ? 16 + iconColumn + 10 : 16)
                         .padding(.trailing, 16)
                         .accessibilityHidden(true)
                 }
@@ -179,6 +179,7 @@ private struct RowSplit: Layout {
 /// before it. At accessibility text sizes the value moves under the text,
 /// to the right, instead of squeezing it (design-system §6).
 struct GRow: View {
+    fileprivate static let iconColumn: CGFloat = 22
     private let text: String
     private let tag: String?
     private let tagA11y: String?
@@ -197,6 +198,7 @@ struct GRow: View {
     private var subView: AnyView?
     private var valueLead: AnyView?
     private var trailing: AnyView?
+    @ScaledMetric(relativeTo: .body) private var iconColumn = GRow.iconColumn
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
 
@@ -223,7 +225,7 @@ struct GRow: View {
         self.onTap = onTap
     }
 
-    /// What stands before the text: an avatar, a computer's badge.
+    /// An icon before the text, in a column that grows with the words: those of a card's rows begin on one line.
     func lead<V: View>(@ViewBuilder _ view: () -> V) -> GRow {
         var row = self
         row.lead = AnyView(view())
@@ -298,7 +300,7 @@ struct GRow: View {
         if value != nil, typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 10) {
-                    lead
+                    lead?.frame(width: iconColumn)
                     title.frame(maxWidth: .infinity, alignment: .leading)
                     trailing
                 }
@@ -323,8 +325,8 @@ struct GRow: View {
             .padding(.horizontal, 16).padding(.vertical, 8)
         } else {
             HStack(spacing: 10) {
-                lead
-                if let value {
+                lead?.frame(width: iconColumn)
+                if value != nil {
                     RowSplit {
                         title.padding(.vertical, 11)
                         HStack(spacing: 4) {

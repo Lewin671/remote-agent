@@ -154,7 +154,7 @@ fun MachineRingsCard(
             val stack = fontScale >= 1.3f || maxWidth < 180.dp
             if (stack) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    for (r in rings) MachineRingItem(r, online, p, Modifier.fillMaxWidth())
+                    for (r in rings) MachineRingItem(r, online, p, Modifier.fillMaxWidth(), beside = true)
                 }
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -165,29 +165,34 @@ fun MachineRingsCard(
     }
 }
 
-/** Ring above, value and name centered under it (design-system §6 电脑页): the ring is the picture,
- * the number and name read below it, not beside it; each ring shares the row evenly so a long value
- * or a large font never starves the one after it. */
+/** Ring above, value and name centered under it (design-system §6 电脑页): each ring shares the row
+ * evenly so a long value never starves the one after it. Where the rings stand one under the other,
+ * value and name are [beside] theirs. */
 @Composable
-private fun MachineRingItem(r: MachineRingView, online: Boolean, p: PaletteTokens, modifier: Modifier = Modifier) {
+private fun MachineRingItem(r: MachineRingView, online: Boolean, p: PaletteTokens, modifier: Modifier = Modifier, beside: Boolean = false) {
     val accent = p.ringToneInk(r.tone, p.ink)
     val labelStr = uiText(r.label)
     val valueStr = uiText(r.valueText).ifEmpty { "—" }
     val spoken = uiText(r.a11YLabel).ifEmpty { listOf(labelStr, valueStr).filter { it.isNotEmpty() }.joinToString(" ") }
-    Column(
-        modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        StatusRing(if (r.hasValue) r.fraction.toFloat() else null, r.tone, r.kind.icon())
+    val whole = modifier.semantics(mergeDescendants = true) { contentDescription = spoken }
+    val ring = @Composable { StatusRing(if (r.hasValue) r.fraction.toFloat() else null, r.tone, r.kind.icon()) }
+    val words = @Composable {
         Text(
             valueStr,
             style = ts(16.sp, FontWeight.SemiBold).digits(),
             color = if (r.hasValue && online) accent else p.ink3,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
         )
         Text(labelStr, style = T.s12, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    if (beside) Row(whole, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ring()
+        Column { words() }
+    } else Column(whole, horizontalAlignment = Alignment.CenterHorizontally) {
+        ring()
+        Spacer(Modifier.height(6.dp))
+        words()
     }
 }
 
