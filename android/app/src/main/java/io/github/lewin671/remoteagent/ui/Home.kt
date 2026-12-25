@@ -891,7 +891,7 @@ internal fun HomeTileCard(
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             titleText,
             style = T.s16b.copy(lineBreak = LineBreak.Heading),

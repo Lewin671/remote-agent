@@ -731,7 +731,8 @@ private struct ScheduleTileSurface: View {
                 isRunningSurface: isRunningSurface,
                 statusText: tile.statusText.rendered(),
                 titleText: tile.title,
-                repeats: tile.repeats
+                repeats: tile.repeats,
+                statusLines: 2
             )
         } else {
             ScheduleFullTileSurface(tile: tile, tone: tone, isRunningSurface: isRunningSurface)

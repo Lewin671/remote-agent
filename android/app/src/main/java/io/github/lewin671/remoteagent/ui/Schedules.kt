@@ -1206,18 +1206,19 @@ internal fun ScheduleHalfTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
+                // A time to come is not cut: 「Tomorrow 08:00」 has no room on one line beside the circle.
                 Text(
                     statusStr,
-                    style = ts(13.5.sp, FontWeight.Normal, 1.3f),
+                    style = ts(13.5.sp, FontWeight.Normal, 1.15f),
                     color = p.ink2,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
                 if (tile.repeats) Ic(Lucide.Repeat, 13.dp, p.ink2)
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             tile.title,
             style = T.s16b.copy(lineHeight = 20.8.sp, lineBreak = LineBreak.Heading),

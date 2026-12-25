@@ -31,6 +31,8 @@ struct HomeTileCardSurface: View {
     let statusText: String
     let titleText: String
     var repeats = false
+    /// Two for a time to come, which is not cut: 「Tomorrow 08:00」 has no room on one line beside the circle.
+    var statusLines = 1
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -49,8 +51,9 @@ struct HomeTileCardSurface: View {
                     Text(statusText)
                         .scaledFont(13.5, relativeTo: .footnote)
                         .foregroundStyle(statusColor)
-                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : statusLines)
                     if repeats {
+                        Spacer(minLength: 0)
                         Image(systemName: "repeat")
                             .scaledFont(12, weight: .semibold, relativeTo: .caption)
                             .foregroundStyle(isRunningSurface ? DS.onInk2 : DS.ink2)
@@ -58,7 +61,7 @@ struct HomeTileCardSurface: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
             Text(titleText)
                 .scaledFont(16, weight: .semibold, relativeTo: .callout)
                 .lineSpacing(2)
