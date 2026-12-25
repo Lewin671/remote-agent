@@ -384,7 +384,9 @@ func timelineBanner(r world.Reason, canRetry bool) *corev1.SessionTimelineBanner
 	return b
 }
 
-func finalizeTimelineStatus(out *corev1.SessionTimelineView, in world.SessionSnapshot, hasLocalEarlier bool) {
+func finalizeTimelineStatus(out *corev1.SessionTimelineView, in world.SessionSnapshot, ui *SessionUIState, hasLocalEarlier bool) {
+	// While there is nothing to read yet, what stands in its place says so and brings the retry.
+	opening := SessionOpeningWaiting(in, ui)
 	loadingEarlier := IsTimelineLoadingEarlier(in)
 	out.LoadingEarlier = loadingEarlier
 	if loadingEarlier {
@@ -395,12 +397,12 @@ func finalizeTimelineStatus(out *corev1.SessionTimelineView, in world.SessionSna
 	}
 	if !in.Error.IsZero() {
 		out.BottomBanner = timelineBanner(in.Error, !in.Retired)
-	} else if !in.FetchError.IsZero() && !in.FetchErrorIsEarlier {
+	} else if !in.FetchError.IsZero() && !in.FetchErrorIsEarlier && !opening {
 		out.BottomBanner = timelineBanner(in.FetchError, true)
 	}
 	hasServerEarlier := in.WindowStartSeq > 1 && !in.NoEarlierOnServer
 	hasGapEarlier := in.HasGap && in.WindowStartSeq == 0 && !in.Backfilling && !in.Fetching
-	canLoad := !loadingEarlier && out.TopBanner == nil && !in.Retired && in.Error.IsZero() &&
+	canLoad := !opening && !loadingEarlier && out.TopBanner == nil && !in.Retired && in.Error.IsZero() &&
 		(len(out.Items) > 0 || !in.Loading) && (hasLocalEarlier || hasServerEarlier || hasGapEarlier)
 	out.CanLoadEarlier = canLoad
 	if canLoad {
@@ -448,7 +450,7 @@ func buildSessionTimeline(
 
 	if !in.Found {
 		ui.ClearTimelineCache()
-		finalizeTimelineStatus(out, in, false)
+		finalizeTimelineStatus(out, in, ui, false)
 		return out, nil
 	}
 
@@ -498,7 +500,7 @@ func buildSessionTimeline(
 			if ui.timeline.key == cacheKey {
 				folded := foldQuietScheduledItemsWithSpans(ui.timeline.rawItems, ui.timeline.spans, st.Cal, win)
 				hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
-				finalizeTimelineStatus(out, in, hasLocalEarlier)
+				finalizeTimelineStatus(out, in, ui, hasLocalEarlier)
 				populateTimelineMarkdown(st, out.Items)
 				populateRunningToolMeta(out.Items, header, in.Projection, st.Cal.NowMs)
 				var headerTitle *corev1.Text
@@ -1121,7 +1123,7 @@ func buildSessionTimeline(
 
 	// Apply window pagination and anchor resolution; viewer_images always covers the full folded timeline.
 	hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
-	finalizeTimelineStatus(out, in, hasLocalEarlier)
+	finalizeTimelineStatus(out, in, ui, hasLocalEarlier)
 	populateTimelineMarkdown(st, out.Items)
 	populateRunningToolMeta(out.Items, header, in.Projection, st.Cal.NowMs)
 	var headerTitle *corev1.Text

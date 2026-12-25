@@ -30,8 +30,8 @@ func TestTimelineCanLoadEarlierNeverForRetiredOrErrored(t *testing.T) {
 		in   world.SessionSnapshot
 		want bool
 	}{
-		{"gap at window start", world.SessionSnapshot{Found: true, HasGap: true, LastSeq: 10}, true},
-		{"older pages on server", world.SessionSnapshot{Found: true, WindowStartSeq: 5, LastSeq: 10}, true},
+		{"gap at window start", world.SessionSnapshot{Found: true, Loaded: true, HasGap: true, LastSeq: 10}, true},
+		{"older pages on server", world.SessionSnapshot{Found: true, Loaded: true, WindowStartSeq: 5, LastSeq: 10}, true},
 		{"retired with gap", world.SessionSnapshot{Found: true, HasGap: true, LastSeq: 10, Retired: true}, false},
 		{"retired with older pages", world.SessionSnapshot{Found: true, WindowStartSeq: 5, LastSeq: 10, Retired: true}, false},
 		{"errored with gap", world.SessionSnapshot{Found: true, HasGap: true, LastSeq: 10, Error: world.PlainReason("boom")}, false},
@@ -141,6 +141,11 @@ func TestTimelineEarlierAndBannerProjection(t *testing.T) {
 			in:            world.SessionSnapshot{Found: true, Loaded: true, WindowStartSeq: 1, UnavailableCount: 3, Events: tailEvents},
 			wantNoticeKey: text.KeySessionHistoryUnavailable,
 			wantReveal:    corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_FULL,
+		},
+		{
+			name:       "first read that failed leaves the retry to what stands for the history",
+			in:         world.SessionSnapshot{Found: true, HasGap: true, FetchError: world.Reason{Kind: world.ReasonHistoryLoadFailed}},
+			wantReveal: corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_WAIT,
 		},
 		{
 			name:       "retrying corrupt cache with empty rows requests reveal reset",
