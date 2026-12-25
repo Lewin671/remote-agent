@@ -432,7 +432,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .seg .n { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--wait-b); }
 .seg.full { display: flex; flex: 1; }
 /* One setting's values, each as wide as the others; a long word takes the room it needs. */
-.seg.even button { flex: 1 1 0; min-width: max-content; padding: 0 2px; font-size: 13px; }
+.seg.even button { flex: 1 1 0; min-width: max-content; padding: 0 6px; font-size: 13px; }
 
 /* ---------- session ---------- */
 .session { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; flex: 1; background-color: var(--base); background-image: var(--noise), var(--wall-read); }
@@ -795,7 +795,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tdraft { flex: none; margin: 0 16px 8px; padding: 8px 10px 8px 14px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; line-height: 1.4; color: var(--ink); }
 .tdraft > span { flex: 1 1 180px; min-width: 0; }
 .tdraft-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.tdraft .btn { min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; background: var(--soft); color: var(--ink); }
+.tdraft .btn, .desk .tdraft .btn { min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; }
+.tdraft .btn { background: var(--soft); color: var(--ink); }
 .tdraft .btn.pri { background: var(--pri); color: var(--pri-ink); }
 .term { flex: 1; min-height: 0; position: relative; padding: 6px 12px; overflow: hidden; }
 .term .xterm { height: auto; }
@@ -2154,6 +2155,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* The segmented control: a recessed track, the picked part on --seg-on. */
 .desk .seg { min-height: 34px; border-radius: 17px; background: var(--soft); padding: 3px; }
 .desk .seg button { min-height: 28px; padding: 0 12px; border-radius: 14px; font-size: 13px; }
+.desk .seg.even button { padding: 0 6px; }
 .desk .seg > .mo-knob { border-radius: 14px; }
 .desk .weekdays button { min-height: 32px; font-size: 14px; }
 .desk .weekdays .on { box-shadow: 0 0 0 .5px var(--hair), 0 1px 3px rgba(0,0,0,.18); }
