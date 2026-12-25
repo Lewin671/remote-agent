@@ -1541,6 +1541,18 @@ input.field { margin: 0; }
 /* Settings-type pages (设置, 设备, 电脑, 客户端, 额度, 项目管理): on a wide
    window their content keeps to one middle column of about 640. */
 .desk .body.set, .desk .page.set > .body { padding-inline: max(0px, calc((100% - 640px) / 2)); }
+/* A window between a phone's and a wide one is still one column, no wider than
+   it reads well: more tiles in a row, the chat 720, settings 640, a sheet 560. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .tile-grid { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+  .chat { --chat-pad: max(20px, calc((100vw - 680px) / 2)); }
+  .history-opening { padding-inline: max(20px, calc((100% - 680px) / 2)); }
+  .p-chat :is(.cbar, .dock, .endcard, .toast), .dpage > .tc { width: min(720px, calc(100% - 24px)); margin-inline: auto; }
+  .body.set, .page.set > .body, .body.schedule-body:not(.schedule-detail-body) { padding-inline: max(0px, calc((100% - 640px) / 2)); }
+  /* Where the pages under it have theirs. */
+  .body.settings > .tbar { margin-inline: min(0px, calc((640px - 100vw) / 2)); }
+  .sheet { left: max(0px, calc((100% - 560px) / 2)); right: max(0px, calc((100% - 560px) / 2)); }
+}
 .desk .body.set { padding-top: 12px; }
 
 /* Row margins must participate in virtual height measurement. Browser scroll
