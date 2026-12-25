@@ -591,17 +591,17 @@ type Engine struct {
 
 	snapshotCalls int
 
-	budget                 linkcore.Budget
-	recovery               linkcore.Recovery
-	liveness               *linkcore.Liveness
-	timers                 map[timerKey]timerEntry
-	everReady              bool
-	displayGraceUntilMs    int64
-	coldStartGraceUntilMs  int64
-	coldStartGraceExpired  bool
-	coldStartConnectFailed bool
-	connecting             bool
-	wantedConn             bool
+	budget                linkcore.Budget
+	recovery              linkcore.Recovery
+	liveness              *linkcore.Liveness
+	timers                map[timerKey]timerEntry
+	everReady             bool
+	displayGraceUntilMs   int64
+	coldStartGraceUntilMs int64
+	coldStartGraceExpired bool
+	coldStartFailed       bool
+	connecting            bool
+	wantedConn            bool
 
 	activeTokenOpID   uint64
 	activeSecOpID     uint64

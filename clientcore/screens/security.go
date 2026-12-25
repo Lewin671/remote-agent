@@ -158,6 +158,7 @@ type SecurityViewContext struct {
 	SyncRecoveryPending bool
 	SyncRecoveryReadyMs int64
 	SyncRecoveryStale   bool
+	Connecting          bool
 	SelfDeviceID        string
 	Devices             []*world.SyncDevice
 	ManagerDisplay      *corev1.Text
@@ -788,7 +789,7 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 	if st != nil {
 		recPending = st.RecoveryPending
 		recReadyMs = st.RecoveryReadyMs
-		recStale = st.RecoveryStatusStale
+		recStale = st.RecoveryStatusStale && !vc.Connecting
 		takingOver = st.TakingOver
 		needsRotation = st.NeedsRecoveryCodeRotation
 		pendingRemoveNotice = st.PendingRemoveNotice

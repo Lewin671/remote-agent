@@ -167,6 +167,7 @@ func (c *Core) securityViewContext() screens.SecurityViewContext {
 		SyncRecoveryPending: snap.RecoveryPending,
 		SyncRecoveryReadyMs: snap.RecoveryReadyMs,
 		SyncRecoveryStale:   snap.RecoveryStatusStale,
+		Connecting:          w.DisplayGrace || w.ReachabilityUnknown,
 		SelfDeviceID:        selfID,
 		Devices:             snap.Devices,
 		ManagerDisplay:      screens.ManagerNameText(w),

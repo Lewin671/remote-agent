@@ -219,6 +219,7 @@ func (e *Engine) handleListsFetched(ctx *StepContext, ev listsFetchedResult) {
 	e.refreshOpID = 0
 	if ev.Error != "" {
 		e.refreshFailed = true
+		e.coldStartFailed = true
 		e.w.SessionListError = directoryErrorReason(ev.UnresolvedHost, ev.TimedOut, ev.Error)
 		e.w.World.SessionListError = ev.Error
 		if !e.devicesListed {

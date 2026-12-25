@@ -319,7 +319,7 @@ it("renders failed empty state without frame, details toggle, retry, and compact
   expect(host.querySelector(".tpan > div")?.classList.contains("stale")).toBe(true);
 });
 
-it("keeps terminal in connecting state during cold-start reachability unknown, opens when ready, and enters waiting-machine when grace expires offline", async () => {
+it("keeps terminal in connecting state during cold-start reachability unknown, opens when ready, and enters waiting-machine when the first connection fails", async () => {
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(480);
@@ -337,8 +337,10 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   expect(host.querySelector(".tchip")).toBeNull();
   expect(host.querySelector(".tcenter")?.textContent).toContain("正在连接终端");
 
-  // Grace expires while still offline -> transitions to waiting-machine (no button, no card).
+  // A first connection may take longer than the grace; once it has failed -> waiting-machine (no button, no card).
   await act(async () => { getCoreHost(remote).fireActiveTimer(TimerKind.LINK_GRACE, "cold-start"); });
+  expect(host.querySelector(".tcenter")?.textContent).toContain("正在连接终端");
+  await act(async () => { remote.setDemoConnection("offline"); });
   expect(open).toHaveBeenCalledTimes(0);
   expect(host.querySelector(".tstate")).toBeNull();
   expect(host.querySelector(".tempty")).toBeNull();

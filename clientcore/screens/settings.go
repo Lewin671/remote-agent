@@ -1020,6 +1020,9 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 	displayGrace := st.DisplayGrace || syncView.DisplayGrace
 	effectivelyOnline := (st.World.Connection == lists.ConnConnected || displayGrace) && !removed
 	switch {
+	case !effectivelyOnline && !removed && st.ReachabilityUnknown:
+		// The first connection is still being made: neither good nor bad yet.
+		out.SettingsDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 	case !effectivelyOnline || cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE:
 		out.SettingsDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
 	case cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_SLOW ||

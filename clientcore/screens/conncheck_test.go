@@ -248,27 +248,30 @@ func TestBuildConnCheckSummaryRules(t *testing.T) {
 			name        string
 			conn        lists.ConnectionKind
 			grace       bool
+			unknown     bool
 			removed     bool
 			serverState corev1.ConnProbeState
 			wantDot     corev1.MachineStatusDot
 		}{
-			{"online_not_checked", lists.ConnConnected, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE},
-			{"online_working", lists.ConnConnected, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE},
-			{"online_slow", lists.ConnConnected, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_SLOW, corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC},
-			{"online_checking", lists.ConnConnected, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC},
-			{"online_unavailable", lists.ConnConnected, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
-			{"reconnecting_with_grace_holds_green", lists.ConnReconnecting, true, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE},
-			{"reconnecting_with_grace_holds_slow_orange", lists.ConnReconnecting, true, false, corev1.ConnProbeState_CONN_PROBE_STATE_SLOW, corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC},
-			{"reconnecting_with_grace_unavailable_stays_red", lists.ConnReconnecting, true, false, corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
-			{"reconnecting_after_grace_turns_red", lists.ConnReconnecting, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
-			{"offline_turns_red", lists.ConnOffline, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
-			{"removed_ignores_grace", lists.ConnReconnecting, true, true, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
+			{"online_not_checked", lists.ConnConnected, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE},
+			{"online_working", lists.ConnConnected, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE},
+			{"online_slow", lists.ConnConnected, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_SLOW, corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC},
+			{"online_checking", lists.ConnConnected, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC},
+			{"online_unavailable", lists.ConnConnected, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
+			{"reconnecting_with_grace_holds_green", lists.ConnReconnecting, true, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE},
+			{"reconnecting_with_grace_holds_slow_orange", lists.ConnReconnecting, true, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_SLOW, corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC},
+			{"reconnecting_with_grace_unavailable_stays_red", lists.ConnReconnecting, true, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
+			{"reconnecting_after_grace_turns_red", lists.ConnReconnecting, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
+			{"offline_turns_red", lists.ConnOffline, false, false, false, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
+			{"first_connection_under_way", lists.ConnConnecting, false, true, false, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC},
+			{"removed_before_connecting", lists.ConnConnecting, false, true, true, corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
+			{"removed_ignores_grace", lists.ConnReconnecting, true, false, true, corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				st := NewState(nil)
 				st.World.Connection = tc.conn
-				st.DisplayGrace = tc.grace
+				st.DisplayGrace, st.ReachabilityUnknown = tc.grace, tc.unknown
 				st.Removed = tc.removed
 				extra := NewSettingsExtra()
 				extra.ConnCheck.ServerState = tc.serverState

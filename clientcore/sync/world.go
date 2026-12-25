@@ -273,7 +273,9 @@ func (e *Engine) refreshWorld() {
 	w.AuthorityDeviceID = e.security.AuthorityDeviceID
 	w.RecoveryPending = e.security.RecoveryPending
 	w.RecoveryReadyMs = e.security.RecoveryReadyMs
-	w.RecoveryStatusStale = e.security.RecoveryStatusStale
+	// Before this client is connected it could not have been told whether someone is taking the account over: that only
+	// deserves a warning once the connection has failed as well.
+	w.RecoveryStatusStale = e.security.RecoveryStatusStale && !w.DisplayGrace && !w.ReachabilityUnknown
 	w.LeaseEndMs = e.security.LeaseEndMs
 	w.World.SessionListFailed = !w.SessionListError.IsZero()
 	w.World.Prefs = e.prefs.Prefs

@@ -78,7 +78,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		}
 		e.coldStartGraceUntilMs = 0
 		e.coldStartGraceExpired = false
-		e.coldStartConnectFailed = false
+		e.coldStartFailed = false
 		if !e.w.World.MachinesListed && !e.removed && e.foreground && e.networkAvailable {
 			e.startColdStartGrace(ctx)
 		}
@@ -124,7 +124,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.displayGraceUntilMs = 0
 		e.coldStartGraceUntilMs = 0
 		e.coldStartGraceExpired = false
-		e.coldStartConnectFailed = false
+		e.coldStartFailed = false
 		e.lifecycleGen++
 		e.connectGen++
 		e.resetBuffersForLifecycle()
@@ -274,7 +274,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.removed = false
 		e.clearDisplayGrace(ctx)
 		e.clearColdStartGrace(ctx)
-		e.coldStartConnectFailed = false
+		e.coldStartFailed = false
 		e.forceLogin = true
 		if e.cachedToken != "" {
 			e.clearAuthTokenViaPipe(ctx)
@@ -361,7 +361,7 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 			e.w.World.Connection = lists.ConnReconnecting
 		} else {
 			e.w.World.Connection = lists.ConnConnecting
-			e.coldStartConnectFailed = false
+			e.coldStartFailed = false
 		}
 		e.w.ConnectionReason = world.Reason{}
 	}
@@ -570,7 +570,7 @@ func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent
 	e.connecting = false
 	e.w.LivePushConnected = true
 	e.everReady = true
-	e.coldStartConnectFailed = false
+	e.coldStartFailed = false
 	e.wantedConn = false
 	e.recovery.Ready()
 	l := linkcore.NewLiveness(e.monoMs)
@@ -668,6 +668,7 @@ func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, closeReason corev1
 func (e *Engine) onConnectFailure(ctx *StepContext, reason world.Reason) {
 	wasConnected := e.w.World.Connection == lists.ConnConnected
 	e.wasConnectedForPush = false
+	e.coldStartFailed = true
 	e.connStep = world.ConnectStepNone
 	e.w.ConnectionReason = reason
 	if !e.networkAvailable {
@@ -686,7 +687,6 @@ func (e *Engine) onConnectFailure(ctx *StepContext, reason world.Reason) {
 			e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, "", LinkGraceMs)
 		}
 	} else if !e.everReady {
-		e.coldStartConnectFailed = true
 		if e.coldStartGraceActive() && e.w.World.Connection != lists.ConnOffline {
 			e.w.World.Connection = lists.ConnConnecting
 		} else {
@@ -747,7 +747,7 @@ func (e *Engine) expireDisplayGraceOnClock(ctx *StepContext) {
 }
 
 func (e *Engine) maybeFinishColdStartOffline() {
-	if !e.everReady && e.coldStartConnectFailed && e.running && !e.w.LivePushConnected && e.networkAvailable {
+	if !e.everReady && e.coldStartFailed && e.running && !e.w.LivePushConnected && e.networkAvailable {
 		e.w.World.Connection = lists.ConnOffline
 		if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
 			e.w.DisconnectedAtMs = e.nowMs
@@ -755,6 +755,9 @@ func (e *Engine) maybeFinishColdStartOffline() {
 	}
 }
 
+// coldStartGraceActive reports that nothing has been heard of the computers since the app started. A first connection
+// may take its time: only one that has failed says something of them, and the grace keeps a failure that comes at once
+// from showing before the next attempt had its chance.
 func (e *Engine) coldStartGraceActive() bool {
 	if e.w.World.MachinesListed || e.removed || !e.foreground || !e.networkAvailable {
 		return false
@@ -763,7 +766,7 @@ func (e *Engine) coldStartGraceActive() bool {
 		// A client shows the lists it kept from last time before it starts connecting.
 		return !e.stopped
 	}
-	return e.coldStartGraceUntilMs > 0 && e.monoMs < e.coldStartGraceUntilMs
+	return !e.coldStartFailed || e.coldStartGraceUntilMs > 0 && e.monoMs < e.coldStartGraceUntilMs
 }
 
 func (e *Engine) startColdStartGrace(ctx *StepContext) {

@@ -1846,7 +1846,7 @@ func TestDisplayGraceHoldsConnectedViewDuringBackgroundResumeAndDisconnect(t *te
 	}
 }
 
-func TestColdStartGraceHoldsUnknownReachabilityUntilListsOrExpiry(t *testing.T) {
+func TestColdStartHoldsUnknownReachabilityUntilListsOrFailure(t *testing.T) {
 	findColdStartTimer := func(res StepResult) uint64 {
 		for _, eff := range res.Effects {
 			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil &&
@@ -1857,6 +1857,70 @@ func TestColdStartGraceHoldsUnknownReachabilityUntilListsOrExpiry(t *testing.T) 
 			}
 		}
 		return 0
+	}
+
+	// slowFirstConnection starts with a computer from the cache and lets the grace pass before the first connection is there.
+	slowFirstConnection := func(t *testing.T) (e *Engine, legID uint64) {
+		e = NewEngine()
+		fx := testrelay.New(t, 1_000)
+		fx.Bootstrap(dispatchEngine(e), 1_000)
+		e.secEngine.SetAuthToken("tok-1", 1_000+7*86_400_000)
+		ids, fs := seedEntropy(8)
+		_, startRes := e.HandleEvent(&corev1.Event{
+			NowMs:      1_000,
+			MonoMs:     1_000,
+			RandomIds:  ids,
+			UnitFloats: fs,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		var bootOp uint64
+		for _, eff := range startRes.Effects {
+			if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetBootstrap() != nil {
+				bootOp = cr.GetBootstrap().OpId
+			}
+			if open := eff.GetTransport().GetOpenStream(); open != nil {
+				legID = open.LegId
+			}
+		}
+		e.HandleEvent(&corev1.Event{
+			NowMs:  1_020,
+			MonoMs: 1_020,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
+				CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
+					OpId:        bootOp,
+					RawMachines: testrelay.MustRawSlice([]*v1.Machine{fx.MachineWire(fx.M1, false, 0, nil)}),
+				},
+			}}},
+		})
+		e.HandleEvent(&corev1.Event{
+			NowMs:  2_500,
+			MonoMs: 2_500,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: findColdStartTimer(startRes),
+					Kind:    corev1.TimerKind_TIMER_KIND_LINK_GRACE,
+					Key:     coldStartGraceTimerKey,
+				},
+			}}},
+		})
+		e.security.RecoveryStatusStale = true
+		ms, sv := e.World().World.Machines, e.BuildSyncState(SyncStateOpts{})
+		if !sv.ReachabilityUnknown || len(ms) != 1 || !ms[0].ReachabilityUnknown || !e.SessionSnapshot("").ReachabilityUnknown {
+			t.Fatalf("expected ReachabilityUnknown=true while the first connection is still being made, got %+v", ms)
+		}
+		if sv.RecoveryStatusStale {
+			t.Fatal("expected no warning about the account's state while the first connection is still being made")
+		}
+		return e, legID
+	}
+	requireComputerOffline := func(t *testing.T, e *Engine) {
+		t.Helper()
+		ms, sv := e.World().World.Machines, e.BuildSyncState(SyncStateOpts{})
+		if sv.ReachabilityUnknown || len(ms) != 1 || ms[0].ReachabilityUnknown || ms[0].Online || e.SessionSnapshot("").ReachabilityUnknown || !sv.RecoveryStatusStale {
+			t.Fatalf("expected an offline computer, and a warning about the account's state, got %+v stale=%v", ms, sv.RecoveryStatusStale)
+		}
 	}
 
 	cases := []struct {
@@ -1954,71 +2018,44 @@ func TestColdStartGraceHoldsUnknownReachabilityUntilListsOrExpiry(t *testing.T) 
 			},
 		},
 		{
-			name: "cold_start_grace_expires_on_timer_and_exposes_offline_machine",
+			name: "slow_first_connection_stays_unknown_until_it_fails",
 			run: func(t *testing.T) {
-				e := NewEngine()
-				fx := testrelay.New(t, 1_000)
-				fx.Bootstrap(dispatchEngine(e), 1_000)
-				e.secEngine.SetAuthToken("tok-1", 1_000+7*86_400_000)
-				ids, fs := seedEntropy(8)
-				_, startRes := e.HandleEvent(&corev1.Event{
-					NowMs:      1_000,
-					MonoMs:     1_000,
-					RandomIds:  ids,
-					UnitFloats: fs,
-					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
-						SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+				e, legID := slowFirstConnection(t)
+				e.HandleEvent(&corev1.Event{
+					NowMs:  4_000,
+					MonoMs: 4_000,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+						StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_UNRESOLVED_HOST},
 					}}},
 				})
-				timerID := findColdStartTimer(startRes)
-				var bootOp uint64
-				for _, eff := range startRes.Effects {
-					if cr := eff.GetStorage().GetCacheRead(); cr != nil && cr.GetBootstrap() != nil {
-						bootOp = cr.GetBootstrap().OpId
-					}
+				requireComputerOffline(t, e)
+			},
+		},
+		{
+			name: "slow_first_lists_stay_unknown_until_they_fail",
+			run: func(t *testing.T) {
+				e, legID := slowFirstConnection(t)
+				_, readyRes := e.HandleEvent(&corev1.Event{
+					NowMs:  4_000,
+					MonoMs: 4_000,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+						StreamReady: &corev1.StreamReadyEvent{LegId: legID},
+					}}},
+				})
+				if !e.BuildSyncState(SyncStateOpts{}).ReachabilityUnknown {
+					t.Fatal("expected ReachabilityUnknown=true while the first lists are on their way")
 				}
 				e.HandleEvent(&corev1.Event{
-					NowMs:  1_020,
-					MonoMs: 1_020,
-					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
-						CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
-							OpId:        bootOp,
-							RawMachines: testrelay.MustRawSlice([]*v1.Machine{fx.MachineWire(fx.M1, false, 0, nil)}),
+					NowMs:  5_000,
+					MonoMs: 5_000,
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+						RelayRpcResult: &corev1.RelayRpcResultEvent{
+							OpId:               testrelay.MustFindRefreshOps(t, readyRes.Effects).Machines,
+							TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
 						},
 					}}},
 				})
-				e.HandleEvent(&corev1.Event{
-					NowMs:  2_400,
-					MonoMs: 2_400,
-					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{ClockUpdated: &corev1.LocalCalendar{NowMs: 2_400}}}},
-				})
-				inside := e.BuildSyncState(SyncStateOpts{})
-				if !inside.ReachabilityUnknown {
-					t.Fatalf("expected ReachabilityUnknown=true before 1500ms cold-start grace expiry")
-				}
-
-				e.HandleEvent(&corev1.Event{
-					NowMs:  2_500,
-					MonoMs: 2_500,
-					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
-						TimerFired: &corev1.TimerFiredEvent{
-							TimerId: timerID,
-							Kind:    corev1.TimerKind_TIMER_KIND_LINK_GRACE,
-							Key:     coldStartGraceTimerKey,
-						},
-					}}},
-				})
-				expired := e.BuildSyncState(SyncStateOpts{})
-				if expired.ReachabilityUnknown {
-					t.Fatalf("expected ReachabilityUnknown=false after cold-start grace timer fired")
-				}
-				if len(e.World().World.Machines) != 1 || e.World().World.Machines[0].ReachabilityUnknown || e.World().World.Machines[0].Online {
-					t.Fatalf("expected machine m1 to revert to offline (ReachabilityUnknown=false) after expiry, got %+v", e.World().World.Machines)
-				}
-				snapExpired := e.SessionSnapshot("")
-				if snapExpired.ReachabilityUnknown {
-					t.Fatalf("expected SessionSnapshot.ReachabilityUnknown=false after expiry")
-				}
+				requireComputerOffline(t, e)
 			},
 		},
 		{

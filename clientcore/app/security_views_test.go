@@ -1229,6 +1229,7 @@ func TestAccountSecurityOverviewBannersPriority(t *testing.T) {
 	cases := []struct {
 		name               string
 		isManager          bool
+		connecting         bool
 		status             *corev1.SecurityWorkflowStatus
 		wantBanners        []wantBanner
 		wantRotationNotice string
@@ -1270,6 +1271,12 @@ func TestAccountSecurityOverviewBannersPriority(t *testing.T) {
 			wantRotationNotice: text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd,
 		},
 		{
+			name:       "manager_stale_while_connecting_says_nothing_yet",
+			isManager:  true,
+			connecting: true,
+			status:     &corev1.SecurityWorkflowStatus{IsAuthority: true, RecoveryStatusStale: true},
+		},
+		{
 			name:      "member_hides_stale_and_veto_action_keeps_taking_over",
 			isManager: false,
 			status: &corev1.SecurityWorkflowStatus{
@@ -1303,7 +1310,7 @@ func TestAccountSecurityOverviewBannersPriority(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			vm := screens.BuildAccountSecurity(
 				&screens.SecurityUIState{Status: tc.status},
-				screens.SecurityViewContext{SyncLoaded: true, SyncIsManager: tc.isManager},
+				screens.SecurityViewContext{SyncLoaded: true, SyncIsManager: tc.isManager, Connecting: tc.connecting},
 			)
 			if len(vm.OverviewBanners) != len(tc.wantBanners) {
 				t.Fatalf("overview_banners len = %d, want %d (%+v)", len(vm.OverviewBanners), len(tc.wantBanners), vm.OverviewBanners)
