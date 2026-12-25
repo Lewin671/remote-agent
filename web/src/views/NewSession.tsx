@@ -92,6 +92,8 @@ export function NewBoxView(p: {
   const projectName = renderText(vm.projectName) || t("projects.unknown");
   const activeDraft = p.draft ?? vm.draft;
   const prompt = activeDraft ? activeDraft.text : vm.prompt;
+  // What is typed belongs to a project. While there is none yet, the whole box asks for one.
+  const chooseFirst = projectKey ? undefined : p.onPickProject;
 
   const target = `${projectKey}/${machineId}/${agent}`;
   const previousTarget = useRef(target);
@@ -304,6 +306,13 @@ export function NewBoxView(p: {
     />
   );
 
+  const box = (
+    <div className="wbox" inert={Boolean(chooseFirst)} onMouseDown={pressToType}>
+      {field}{trayView}
+      <div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{send}</div>
+    </div>
+  );
+
   const body = variant === "sheet" ? (
     <div ref={boundaryRef} className={"ntask" + (drop.over ? " drop" : "")} {...drop.props} role="group" aria-label={t("new_session.project_session_label", { name: projectName })}>
       <header className="nt-hd">
@@ -317,7 +326,7 @@ export function NewBoxView(p: {
   ) : (
     <div className={"wstart" + (drop.over ? " drop" : "")} {...drop.props} role="group" aria-label={t("new_session.project_session_label", { name: projectName })}>
       {banners}{sentence}
-      <div className="wbox" onMouseDown={pressToType}>{field}{trayView}<div className="acc">{attach}{summary}{vm.supportsSwarm ? renderSwarmToggle(vm, phone, p.onSetSwarm) : null}{send}</div></div>
+      {chooseFirst ? <div className="wbox-choose">{box}<button type="button" aria-label={t("projects.choose")} onClick={chooseFirst} /></div> : box}
       {busyNote}
     </div>
   );

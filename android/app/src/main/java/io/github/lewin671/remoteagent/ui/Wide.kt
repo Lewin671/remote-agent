@@ -185,7 +185,8 @@ internal fun WideNewSessionLanding(
         ?: ""
     val effectiveKey = requestedProjectKey.ifEmpty { homeVm.scopeKey.ifEmpty { firstListedProjectKey } }
 
-    if (effectiveKey.isEmpty() && !homeVm.canStart) {
+    // With no project yet there is nothing to write a task for: 新任务 in the sidebar asks for one.
+    if (effectiveKey.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (homeVm.hasEmpty() && (homeVm.empty.message.isCoreTextNotEmpty() || homeVm.empty.canAddDevice || homeVm.empty.canRetry)) {
                 EmptyHomeView(
@@ -203,16 +204,10 @@ internal fun WideNewSessionLanding(
     }
 
     val initialView = remember(remote, effectiveKey) { remote.coreHost.snapshotNewSessionView(effectiveKey) }
-    LaunchedEffect(effectiveKey) {
-        if (effectiveKey.isNotEmpty()) remote.coreHost.openNewSession(effectiveKey)
-    }
-    DisposableEffect(remote, effectiveKey) {
-        onDispose {
-            if (effectiveKey.isNotEmpty()) remote.coreHost.closeNewSession(effectiveKey)
-        }
-    }
+    LaunchedEffect(effectiveKey) { remote.coreHost.openNewSession(effectiveKey) }
+    DisposableEffect(remote, effectiveKey) { onDispose { remote.coreHost.closeNewSession(effectiveKey) } }
     val rawView by remote.newSessionView.collectAsState()
-    val liveView = if (effectiveKey.isEmpty() || rawView.projectKey == effectiveKey) rawView else initialView
+    val liveView = if (rawView.projectKey == effectiveKey) rawView else initialView
     var pickProjectOpen by remember { mutableStateOf(false) }
     val fallbackProject = uiText(homeVm.scopeTitle).ifEmpty { copy(UiMessages.homeAllProjects()) }
 

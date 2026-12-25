@@ -2026,6 +2026,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* What can be written in: --dock fill, 22px radius, 0.5px specular rim and drop shadow. */
 .desk .wbox { position: relative; margin-top: 18px; background: var(--dock); border-radius: 22px; padding: 16px 10px 10px 19px; box-shadow: var(--drop); }
 .desk .wbox:focus-within { box-shadow: var(--drop); }
+/* With no project yet the whole box is one button, which asks for one. */
+.wbox-choose { position: relative; }
+.wbox-choose > button { position: absolute; inset: 0; border-radius: 22px; }
 .desk .wstart .ask { font-size: 17px; line-height: 1.5; min-height: 76px; }
 .desk .wstart .ask:placeholder-shown { font-size: 17px; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
 .desk :is(.wbox .ask, .cbar .draft)::placeholder { color: var(--ink2); }

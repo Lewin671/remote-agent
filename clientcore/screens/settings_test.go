@@ -806,6 +806,9 @@ func TestMachineCardDisambiguatorOnlyForDuplicateNames(t *testing.T) {
 
 	// NewSession machine choices use the exact same duplicate-name disambiguator rule.
 	ns := BuildNewSession(st, "")
+	if got := ns.GetProjectName().GetKey(); got != text.KeyProjectsChoose {
+		t.Fatalf("with no project yet, its place offers to choose one: got %q", got)
+	}
 	for _, ch := range ns.GetModelPanel().GetMachineChoices() {
 		if ch.Disambiguator != wantDisambig[ch.MachineId] {
 			t.Fatalf("new_session choice %s: disambiguator=%q want %q", ch.MachineId, ch.Disambiguator, wantDisambig[ch.MachineId])

@@ -372,7 +372,7 @@ it("chooses the computer for a new folder with a segmented control, only where t
   expect(document.querySelector(".seg.machines")).toBeNull();
 });
 
-it("asks for the folder at once where there is no project to choose from", () => {
+it("asks for the folder at once where there is no project to choose from", async () => {
   const r = demo();
   const vps = demoMachines(r).get("vps")!;
   vps.meta!.projects = [];
@@ -382,6 +382,11 @@ it("asks for the folder at once where there is no project to choose from", () =>
   mount(<NewFlow remote={r} go={() => undefined} onClose={() => undefined} />);
   expect(document.querySelector(".sheet .sheet-head")?.textContent).toContain(message("projects.new_choose_directory", {}, "zh-CN"));
   expect(button(message("common.cancel", {}, "zh-CN"))).toBeTruthy();
+  // What is typed on the wide home would belong to no project, so its box asks for one too.
+  act(() => root!.unmount());
+  mount(<WideHome remote={r} go={() => undefined} />);
+  await click(host.querySelector<HTMLButtonElement>(".wbox-choose > button") ?? undefined);
+  expect(document.querySelector(".sheet .sheet-head")?.textContent).toContain(message("projects.new_choose_directory", {}, "zh-CN"));
 });
 
 it("gives an open dock about 60% of the chat column, 240 at the least, within its room", () => {

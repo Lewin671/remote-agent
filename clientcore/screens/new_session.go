@@ -251,12 +251,12 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	dmView := defaultModeView(res.DefaultMode, cfg.Agent)
 	autoIssue := lists.AutoIssue(cfg.Agent, cfg.Model, res.DefaultMode.Mode, modelList, hasModels)
 
-	projNameStr := lists.ProjectName(key)
-	var projNameText *corev1.Text
-	if projNameStr != "" {
-		projNameText = text.Plain(projNameStr)
-	} else {
-		projNameText = text.Msg(text.KeyProjectsUnknown)
+	projNameText := text.Msg(text.KeyProjectsUnknown)
+	if key == "" {
+		// There is no project yet: its place in the sentence is where one is chosen.
+		projNameText = text.Msg(text.KeyProjectsChoose)
+	} else if name := lists.ProjectName(key); name != "" {
+		projNameText = text.Plain(name)
 	}
 
 	agentOpts := make([]*corev1.AgentOptionView, 0, len(installedAgents))

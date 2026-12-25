@@ -990,6 +990,7 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
   const vm = useHomeView(host);
   const schedVm = useSchedulesView(host, 1);
   const [connOpen, setConnOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const showTasks = active === "tasks";
 
   useEffect(() => { host.homeSelectSession(selected ?? ""); }, [host, selected]);
@@ -1015,7 +1016,10 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
           remote.termFirst.add(sid);
           go("s/" + encodeURIComponent(sid));
         }}
-        onNewTask={() => { go(activeScope ? "p/" + encodeURIComponent(activeScope) : ""); }}
+        onNewTask={() => {
+          if (!activeScope && !vm.sidebarProjects?.pinned.length && !vm.sidebarProjects?.others.length) setPicking(true);
+          else go(activeScope ? "p/" + encodeURIComponent(activeScope) : "");
+        }}
         onNewSchedule={() => { go("tasks/new"); }}
         onToggleTasks={(on) => { go(on ? "tasks" : ""); }}
         onOpenSettings={() => { go("settings"); }}
@@ -1025,6 +1029,7 @@ export function Sidebar({ remote, selected, project, active = "sessions", select
         onRetryLoad={() => { host.homeRetryLoad(); }}
         banners={<HomeBanners vm={vm} remote={remote} go={go} quiet />}
       />
+      {picking && <NewFlow remote={remote} go={go} onClose={() => { setPicking(false); }} onPicked={(key) => { setPicking(false); remote.focusProject = key; host.homeSetScope(key); go(""); }} />}
       {connOpen && <ConnCheck remote={remote} onClose={() => { setConnOpen(false); }} />}
     </>
   );
@@ -1040,6 +1045,9 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   const newVm = useNewSessionView(host, projectKey);
   const removed = newVm.notices.some((n) => n.kind === NoticeKind.PROJECT_REMOVED);
   const [picking, setPicking] = useState(false);
+  // A project just picked: the cursor goes into its box.
+  const focus = Boolean(projectKey) && remote.focusProject === projectKey;
+  useEffect(() => { if (focus) remote.focusProject = ""; }, [remote, focus]);
 
   useEffect(() => {
     if (draftKey && (scopedProject || (!newVm.drafting && !removed))) setDraftKey("");
@@ -1079,10 +1087,11 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
         go={go}
         variant="start"
         fixed={Boolean(scopedProject)}
+        autoFocus={focus}
         onPickProject={scopedProject ? undefined : () => { setPicking(true); }}
         onDraft={() => { if (!scopedProject && newVm.projectKey) setDraftKey(newVm.projectKey); }}
       />
-      {picking && <NewFlow remote={remote} go={go} onClose={() => { setPicking(false); }} onPicked={(key) => { setPicking(false); host.homeSetScope(key); }} />}
+      {picking && <NewFlow remote={remote} go={go} onClose={() => { setPicking(false); }} onPicked={(key) => { setPicking(false); remote.focusProject = key; host.homeSetScope(key); }} />}
     </div>
   );
 }
