@@ -76,7 +76,9 @@ func layInput(fields []inputField) string {
 		if all := edit["replace_all"]; all != "" && all != "false" {
 			out += "\nreplace_all: " + all
 		}
-		return out + "\n" + marked("- ", edit["old_string"]) + marked("+ ", edit["new_string"])
+		was, is := edit["old_string"], edit["new_string"]
+		whole := (was == "" || strings.HasSuffix(was, "\n")) && (is == "" || strings.HasSuffix(is, "\n"))
+		return out + "\n" + marked("- ", was, whole) + marked("+ ", is, whole)
 	}
 	var lines []string
 	for i, f := range fields {
@@ -86,7 +88,7 @@ func layInput(fields []inputField) string {
 		case f.isText && f.text == "":
 			lines = append(lines, f.name+`: ""`)
 		case f.isText && strings.Contains(f.text, "\n"):
-			lines = append(lines, f.name+":"+marked("  ", f.text))
+			lines = append(lines, f.name+":"+marked("  ", f.text, true))
 		default:
 			lines = append(lines, f.name+": "+f.text)
 		}
@@ -107,9 +109,13 @@ func onlyFields(fields []inputField, names ...string) map[string]string {
 }
 
 // marked puts each line of text on a line of its own behind mark; nothing for no text.
-func marked(mark, text string) string {
+// Of whole lines, the last break ends a line and starts none.
+func marked(mark, text string, whole bool) string {
 	if text == "" {
 		return ""
+	}
+	if whole {
+		text = strings.TrimSuffix(text, "\n")
 	}
 	return "\n" + mark + strings.ReplaceAll(text, "\n", "\n"+mark)
 }
