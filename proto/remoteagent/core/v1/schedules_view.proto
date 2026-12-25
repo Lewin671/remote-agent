@@ -289,10 +289,10 @@ message ScheduleEndedGroupView {
 }
 
 message SchedulesViewModel {
-  reserved 3, 6, 17, 18, 19, 20, 21, 22, 24, 25, 28, 29;
+  reserved 3, 6, 17, 18, 19, 20, 21, 22, 24, 25, 26, 28, 29;
   reserved "attention_badge_text", "headline", "ended", "total_ended", "has_more_ended",
       "ended_expanded", "ended_label", "others_section_title", "selected_machine_id",
-      "selected_task_id", "sessions_tab_dot", "schedules_tab_dot";
+      "selected_task_id", "sessions_tab_dot", "schedules_tab_dot", "initial_loaded";
   int32 attention_count = 1;
   bool has_new_results = 2;
   bool can_create = 4;
@@ -309,7 +309,6 @@ message SchedulesViewModel {
   // By next run time; paused tasks last.
   repeated ScheduleTaskItemView upcoming = 16;
   bool can_mark_all_read = 23;
-  bool initial_loaded = 26;
   // Shown after attention, without a section title.
   repeated ScheduleTaskItemView running = 27;
   repeated ScheduleTileView tiles = 30;

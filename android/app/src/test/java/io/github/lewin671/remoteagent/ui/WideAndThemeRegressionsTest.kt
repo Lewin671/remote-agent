@@ -486,7 +486,6 @@ class WideAndThemeRegressionsTest {
     @Test
     fun wideSchedulesSidebarRendersUnsupportedOfflineAndMachineErrors() {
         val vm = SchedulesViewModel.newBuilder()
-            .setInitialLoaded(true)
             .setUnsupportedNotice(lit("有一台旧版 daemon 不支持定时任务"))
             .setOfflineNotice(lit("MacBook 当前离线"))
             .addMachineErrors(

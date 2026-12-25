@@ -12,7 +12,7 @@ import UIKit
         let inbox = ScreenGoldens.schedules("schedules_inbox_detail", index: 0)
         #expect(!inbox.tiles.isEmpty || !inbox.attention.isEmpty)
         render(
-            SchedulesContent(vm: inbox, connectionBar: { EmptyView() })
+            SchedulesContent(vm: inbox)
                 .environment(Navigator())
         )
 
@@ -281,7 +281,7 @@ import UIKit
                 },
             ]
         }
-        render(SchedulesContent(vm: listVM, connectionBar: { EmptyView() }).environment(Navigator()))
+        render(SchedulesContent(vm: listVM).environment(Navigator()))
     }
 
     @Test func scheduleRowsSplitVerticalPaddingEvenlyForCenteredSwipeAndSpeakRepeatsInSidebar() async throws {
@@ -347,7 +347,7 @@ import UIKit
             ]
         }
         let listHost = UIHostingController(
-            rootView: SchedulesContent(vm: listVM, connectionBar: { EmptyView() })
+            rootView: SchedulesContent(vm: listVM)
                 .environment(Navigator())
         )
         window.rootViewController = listHost
@@ -421,7 +421,7 @@ import UIKit
             ]
         }
         render(
-            SchedulesContent(vm: wideDiscVM, connectionBar: { EmptyView() })
+            SchedulesContent(vm: wideDiscVM)
                 .environment(\.sidebarCreate, SidebarCreate(enabled: true, action: {}))
                 .environment(Navigator())
         )

@@ -1201,7 +1201,6 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		Fresh:                 views(schedule.InboxFresh, fresh),
 		Upcoming:              views(schedule.InboxUpcoming, upcoming),
 		CanMarkAllRead:        len(fresh) > 1,
-		InitialLoaded:         st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
 		Tiles:                 tiles,
 		Subtitle:              subtitle,
 		SubtitleDetailsAction: subDetails,

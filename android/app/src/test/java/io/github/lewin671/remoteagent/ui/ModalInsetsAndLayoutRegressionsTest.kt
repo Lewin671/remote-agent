@@ -203,7 +203,7 @@ class ModalInsetsAndLayoutRegressionsTest {
     @Test
     fun wideSidebarsRespectSystemBarsAndDoNotShrinkWhenKeyboardOpens() {
         val homeVm = ScreenGoldenLoader.homeView("home_timeline", "homeInitial")
-        val schedVm = SchedulesViewModel.newBuilder().setInitialLoaded(true).setCanCreate(true).build()
+        val schedVm = SchedulesViewModel.newBuilder().setCanCreate(true).build()
         var showSchedules by mutableStateOf(false)
 
         ui.setContent {
@@ -361,7 +361,7 @@ class ModalInsetsAndLayoutRegressionsTest {
     /** Wide embedded NewScheduleScreen("") avoids top status bar and bottom IME. */
     @Test
     fun wideEmbeddedNewScheduleTopBarClearsStatusBarAndKeyboard() {
-        val schedVm = SchedulesViewModel.newBuilder().setInitialLoaded(true).setCanCreate(true).build()
+        val schedVm = SchedulesViewModel.newBuilder().setCanCreate(true).build()
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
@@ -398,7 +398,7 @@ class ModalInsetsAndLayoutRegressionsTest {
         assertEquals("t:m1:task-99", wideCaptured)
         assertFalse("Wide schedules must not push an outer full-screen detail page", pushedOuterDetail)
 
-        val schedVm = SchedulesViewModel.newBuilder().setInitialLoaded(true).setCanCreate(true).build()
+        val schedVm = SchedulesViewModel.newBuilder().setCanCreate(true).build()
         val dirtyForm = ScheduleFormViewModel.newBuilder()
             .setFormKey("f-1")
             .setMode(ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_NEW)
@@ -531,7 +531,6 @@ class ModalInsetsAndLayoutRegressionsTest {
             )
             .build()
         val schedVm = SchedulesViewModel.newBuilder()
-            .setInitialLoaded(true)
             .addRunning(runningRow)
             .build()
 
@@ -708,7 +707,6 @@ class ModalInsetsAndLayoutRegressionsTest {
 
         var vm by mutableStateOf(
             SchedulesViewModel.newBuilder()
-                .setInitialLoaded(true)
                 .addTiles(buildTile(ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE, "暂停"))
                 .build(),
         )
@@ -727,7 +725,6 @@ class ModalInsetsAndLayoutRegressionsTest {
         // Task transitions to paused while menu is open -> menu swaps live to "恢复"
         ui.runOnIdle {
             vm = SchedulesViewModel.newBuilder()
-                .setInitialLoaded(true)
                 .addTiles(buildTile(ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME, "恢复"))
                 .build()
         }
@@ -737,7 +734,7 @@ class ModalInsetsAndLayoutRegressionsTest {
 
         // Task is deleted remotely -> menu auto-closes
         ui.runOnIdle {
-            vm = SchedulesViewModel.newBuilder().setInitialLoaded(true).build()
+            vm = SchedulesViewModel.newBuilder().build()
         }
         ui.waitForIdle()
         ui.onNodeWithTag("schedule-context-menu").assertDoesNotExist()
@@ -1113,7 +1110,6 @@ class ModalInsetsAndLayoutRegressionsTest {
                         }
                         SchedulesWideLayout(
                             vm = SchedulesViewModel.newBuilder()
-                                .setInitialLoaded(true)
                                 .addRunning(disconnectedSidebarItem)
                                 .build(),
                         )
@@ -1164,7 +1160,7 @@ class ModalInsetsAndLayoutRegressionsTest {
                     .addMenuItems(ScheduleMenuItemView.newBuilder().setKind(ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE).setLabel(textLit("删除任务…")).setGroup(1).setEnabled(true)),
             )
             .build()
-        val vm = SchedulesViewModel.newBuilder().setInitialLoaded(true).addTiles(tile).build()
+        val vm = SchedulesViewModel.newBuilder().addTiles(tile).build()
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {

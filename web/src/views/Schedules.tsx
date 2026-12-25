@@ -670,9 +670,6 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
       </header>
       <div className="home-flow">
         {hasBanners && <div className="home-banners">{bannersNode}</div>}
-        {vm.loading && !hasAnyItems && (
-          <p className="home-note" data-late="1"><LoaderCircle className="spin" />{t("schedule.reading_tasks")}</p>
-        )}
         {!vm.loading && !hasAnyItems && vm.showEmptyHint && (
           <div className="home-empty">
             <b>{t("schedule.no_scheduled_tasks_yet")}</b>

@@ -397,22 +397,14 @@ func TestSettingsSecuritySummaryAndMachineManagementFlags(t *testing.T) {
 	}
 }
 
-func TestSchedulesInitialLoaded(t *testing.T) {
+func TestScheduleDetailInitialLoaded(t *testing.T) {
 	st := NewState(nil)
-	vm := BuildSchedules(st, 30)
-	if vm.InitialLoaded {
-		t.Fatal("expected InitialLoaded=false before lists/prefs load")
-	}
 	detailVM := BuildScheduleDetail(st, "m1", "t1", 30)
 	if detailVM.InitialLoaded {
 		t.Fatal("expected ScheduleDetailView.InitialLoaded=false before lists/prefs load")
 	}
 
 	st.World.SessionsListed = true
-	vm2 := BuildSchedules(st, 30)
-	if !vm2.InitialLoaded {
-		t.Fatal("expected InitialLoaded=true once SessionsListed")
-	}
 	detailVM2 := BuildScheduleDetail(st, "m1", "t1", 30)
 	if !detailVM2.InitialLoaded {
 		t.Fatal("expected ScheduleDetailView.InitialLoaded=true once SessionsListed")

@@ -2005,7 +2005,6 @@ type SchedulesViewModel struct {
 	// By next run time; paused tasks last.
 	Upcoming       []*ScheduleTaskItemView `protobuf:"bytes,16,rep,name=upcoming,proto3" json:"upcoming,omitempty"`
 	CanMarkAllRead bool                    `protobuf:"varint,23,opt,name=can_mark_all_read,json=canMarkAllRead,proto3" json:"can_mark_all_read,omitempty"`
-	InitialLoaded  bool                    `protobuf:"varint,26,opt,name=initial_loaded,json=initialLoaded,proto3" json:"initial_loaded,omitempty"`
 	// Shown after attention, without a section title.
 	Running               []*ScheduleTaskItemView   `protobuf:"bytes,27,rep,name=running,proto3" json:"running,omitempty"`
 	Tiles                 []*ScheduleTileView       `protobuf:"bytes,30,rep,name=tiles,proto3" json:"tiles,omitempty"`
@@ -2149,13 +2148,6 @@ func (x *SchedulesViewModel) GetUpcoming() []*ScheduleTaskItemView {
 func (x *SchedulesViewModel) GetCanMarkAllRead() bool {
 	if x != nil {
 		return x.CanMarkAllRead
-	}
-	return false
-}
-
-func (x *SchedulesViewModel) GetInitialLoaded() bool {
-	if x != nil {
-		return x.InitialLoaded
 	}
 	return false
 }
@@ -6402,7 +6394,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x16ScheduleEndedGroupView\x12\x1b\n" +
 	"\tgroup_key\x18\x01 \x01(\tR\bgroupKey\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12?\n" +
-	"\x05items\x18\x03 \x03(\v2).remoteagent.core.v1.ScheduleEndedRowViewR\x05items\"\xb8\f\n" +
+	"\x05items\x18\x03 \x03(\v2).remoteagent.core.v1.ScheduleEndedRowViewR\x05items\"\xa7\f\n" +
 	"\x12SchedulesViewModel\x12'\n" +
 	"\x0fattention_count\x18\x01 \x01(\x05R\x0eattentionCount\x12&\n" +
 	"\x0fhas_new_results\x18\x02 \x01(\bR\rhasNewResults\x12\x1d\n" +
@@ -6423,15 +6415,14 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\tattention\x18\x0e \x03(\v2).remoteagent.core.v1.ScheduleTaskItemViewR\tattention\x12?\n" +
 	"\x05fresh\x18\x0f \x03(\v2).remoteagent.core.v1.ScheduleTaskItemViewR\x05fresh\x12E\n" +
 	"\bupcoming\x18\x10 \x03(\v2).remoteagent.core.v1.ScheduleTaskItemViewR\bupcoming\x12)\n" +
-	"\x11can_mark_all_read\x18\x17 \x01(\bR\x0ecanMarkAllRead\x12%\n" +
-	"\x0einitial_loaded\x18\x1a \x01(\bR\rinitialLoaded\x12C\n" +
+	"\x11can_mark_all_read\x18\x17 \x01(\bR\x0ecanMarkAllRead\x12C\n" +
 	"\arunning\x18\x1b \x03(\v2).remoteagent.core.v1.ScheduleTaskItemViewR\arunning\x12;\n" +
 	"\x05tiles\x18\x1e \x03(\v2%.remoteagent.core.v1.ScheduleTileViewR\x05tiles\x125\n" +
 	"\bsubtitle\x18\x1f \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitle\x126\n" +
 	"\x17subtitle_details_action\x18  \x01(\bR\x15subtitleDetailsAction\x124\n" +
 	"\x16subtitle_is_connecting\x18! \x01(\bR\x14subtitleIsConnecting\x120\n" +
 	"\x14new_schedule_primary\x18\" \x01(\bR\x12newSchedulePrimary\x12N\n" +
-	"\fended_groups\x18# \x03(\v2+.remoteagent.core.v1.ScheduleEndedGroupViewR\vendedGroupsJ\x04\b\x03\x10\x04J\x04\b\x06\x10\aJ\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eR\x14attention_badge_textR\bheadlineR\x05endedR\vtotal_endedR\x0ehas_more_endedR\x0eended_expandedR\vended_labelR\x14others_section_titleR\x13selected_machine_idR\x10selected_task_idR\x10sessions_tab_dotR\x11schedules_tab_dot\"\xc7\x03\n" +
+	"\fended_groups\x18# \x03(\v2+.remoteagent.core.v1.ScheduleEndedGroupViewR\vendedGroupsJ\x04\b\x03\x10\x04J\x04\b\x06\x10\aJ\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15J\x04\b\x15\x10\x16J\x04\b\x16\x10\x17J\x04\b\x18\x10\x19J\x04\b\x19\x10\x1aJ\x04\b\x1a\x10\x1bJ\x04\b\x1c\x10\x1dJ\x04\b\x1d\x10\x1eR\x14attention_badge_textR\bheadlineR\x05endedR\vtotal_endedR\x0ehas_more_endedR\x0eended_expandedR\vended_labelR\x14others_section_titleR\x13selected_machine_idR\x10selected_task_idR\x10sessions_tab_dotR\x11schedules_tab_dotR\x0einitial_loaded\"\xc7\x03\n" +
 	"\x15ScheduleAttentionView\x12\x12\n" +
 	"\x04show\x18\x01 \x01(\bR\x04show\x123\n" +
 	"\amessage\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\amessage\x12.\n" +

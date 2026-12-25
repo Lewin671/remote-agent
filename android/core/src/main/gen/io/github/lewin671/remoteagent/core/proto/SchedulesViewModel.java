@@ -834,32 +834,6 @@ public  final class SchedulesViewModel extends
     canMarkAllRead_ = false;
   }
 
-  public static final int INITIAL_LOADED_FIELD_NUMBER = 26;
-  private boolean initialLoaded_;
-  /**
-   * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-   * @return The initialLoaded.
-   */
-  @java.lang.Override
-  public boolean getInitialLoaded() {
-    return initialLoaded_;
-  }
-  /**
-   * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-   * @param value The initialLoaded to set.
-   */
-  private void setInitialLoaded(boolean value) {
-    
-    initialLoaded_ = value;
-  }
-  /**
-   * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-   */
-  private void clearInitialLoaded() {
-
-    initialLoaded_ = false;
-  }
-
   public static final int RUNNING_FIELD_NUMBER = 27;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView> running_;
   /**
@@ -2259,34 +2233,6 @@ public  final class SchedulesViewModel extends
     }
 
     /**
-     * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-     * @return The initialLoaded.
-     */
-    @java.lang.Override
-    public boolean getInitialLoaded() {
-      return instance.getInitialLoaded();
-    }
-    /**
-     * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-     * @param value The initialLoaded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setInitialLoaded(boolean value) {
-      copyOnWrite();
-      instance.setInitialLoaded(value);
-      return this;
-    }
-    /**
-     * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearInitialLoaded() {
-      copyOnWrite();
-      instance.clearInitialLoaded();
-      return this;
-    }
-
-    /**
      * <pre>
      * Shown after attention, without a section title.
      * </pre>
@@ -2807,7 +2753,6 @@ public  final class SchedulesViewModel extends
             "upcoming_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "canMarkAllRead_",
-            "initialLoaded_",
             "running_",
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView.class,
             "tiles_",
@@ -2820,10 +2765,10 @@ public  final class SchedulesViewModel extends
             io.github.lewin671.remoteagent.core.proto.ScheduleEndedGroupView.class,
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001#\u0017\u0000\u0007\u0000\u0001\u0004\u0002\u0007\u0004" +
+              "\u0000\u0016\u0000\u0001\u0001#\u0016\u0000\u0007\u0000\u0001\u0004\u0002\u0007\u0004" +
               "\u0007\u0005\u1009\u0000\u0007\u0007\b\u1009\u0001\t\u1009\u0002\n\u001b\u000b\u0007" +
-              "\f\u0007\r\u1009\u0003\u000e\u001b\u000f\u001b\u0010\u001b\u0017\u0007\u001a\u0007" +
-              "\u001b\u001b\u001e\u001b\u001f\u1009\u0004 \u0007!\u0007\"\u0007#\u001b";
+              "\f\u0007\r\u1009\u0003\u000e\u001b\u000f\u001b\u0010\u001b\u0017\u0007\u001b\u001b" +
+              "\u001e\u001b\u001f\u1009\u0004 \u0007!\u0007\"\u0007#\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

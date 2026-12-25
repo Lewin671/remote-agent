@@ -34,7 +34,6 @@ struct SchedulesScreen: View {
         SchedulesContent(
             vm: vm,
             sidebarCreate: create,
-            connectionBar: { ConnectionBar() },
             onRetryMachine: { mid in context.dispatch { $0.schedules.scheduleRefresh.value = mid } },
             onMarkAllRead: { context.dispatch { $0.schedules.scheduleMarkRead = .with { $0.allFresh = true } } },
             onOpenConnectionDetails: { nav.open(.connectionCheck) },
@@ -126,10 +125,9 @@ struct SchedulesScreen: View {
 }
 
 /// Pure presentation body for `SchedulesScreen`, driven solely by `PBSchedulesViewModel`.
-struct SchedulesContent<ConnectionView: View>: View {
+struct SchedulesContent: View {
     let vm: PBSchedulesViewModel
     var sidebarCreate: SidebarCreate? = nil
-    @ViewBuilder var connectionBar: () -> ConnectionView
     var onRetryMachine: (String) -> Void = { _ in }
     var onMarkAllRead: () -> Void = {}
     var onOpenConnectionDetails: () -> Void = {}
@@ -478,7 +476,6 @@ struct SchedulesContent<ConnectionView: View>: View {
             .padding(.bottom, 2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    connectionBar()
                     phoneNotices
 
                     if !vm.attention.isEmpty {

@@ -165,12 +165,6 @@ public interface SchedulesViewModelOrBuilder extends
   boolean getCanMarkAllRead();
 
   /**
-   * <code>bool initial_loaded = 26 [json_name = "initialLoaded"];</code>
-   * @return The initialLoaded.
-   */
-  boolean getInitialLoaded();
-
-  /**
    * <pre>
    * Shown after attention, without a section title.
    * </pre>

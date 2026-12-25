@@ -348,7 +348,7 @@ struct WideEmpty: View {
             .frame(maxWidth: 400)
             .padding(32)
         } else {
-            Text(none && vm.loading ? vm.subtitle.rendered() : L10n.homeIosChooseTask())
+            Text(none && vm.loading ? L10n.scheduleReadingTasks() : L10n.homeIosChooseTask())
                 .font(.subheadline)
                 .foregroundStyle(DS.ink2)
         }

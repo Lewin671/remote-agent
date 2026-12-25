@@ -162,7 +162,9 @@ func buildSessionComposer(
 		nowMs:         nowMs,
 	})
 	out.TrayVisible = out.PendingTray.GetTotalCount() > 0
-	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.TrayVisible
+	// While this client is connecting, the page says so at its top; a line here would only make the box jump when it goes.
+	connecting := header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN
+	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.TrayVisible && !connecting
 	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
 	out.CanSend = out.Enabled && out.Draft != nil && out.Draft.CanSend && !out.Draft.Sending && !out.Draft.Restoring
 	return out

@@ -1451,11 +1451,6 @@ public struct PBSchedulesViewModel: @unchecked Sendable {
     set {_uniqueStorage()._canMarkAllRead = newValue}
   }
 
-  public var initialLoaded: Bool {
-    get {return _storage._initialLoaded}
-    set {_uniqueStorage()._initialLoaded = newValue}
-  }
-
   /// Shown after attention, without a section title.
   public var running: [PBScheduleTaskItemView] {
     get {return _storage._running}
@@ -4759,7 +4754,7 @@ extension PBScheduleEndedGroupView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SchedulesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{4}\u{2}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{4}\u{7}can_mark_all_read\0\u{4}\u{3}initial_loaded\0\u{1}running\0\u{2}\u{3}tiles\0\u{1}subtitle\0\u{3}subtitle_details_action\0\u{3}subtitle_is_connecting\0\u{3}new_schedule_primary\0\u{3}ended_groups\0\u{b}attention_badge_text\0\u{b}headline\0\u{b}ended\0\u{b}total_ended\0\u{b}has_more_ended\0\u{b}ended_expanded\0\u{b}ended_label\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{b}sessions_tab_dot\0\u{b}schedules_tab_dot\0\u{c}\u{3}\u{1}\u{c}\u{6}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}attention_count\0\u{3}has_new_results\0\u{4}\u{2}can_create\0\u{1}connection\0\u{4}\u{2}any_machine_supported\0\u{3}unsupported_notice\0\u{3}offline_notice\0\u{3}machine_errors\0\u{1}loading\0\u{3}show_empty_hint\0\u{3}empty_hint\0\u{1}attention\0\u{1}fresh\0\u{1}upcoming\0\u{4}\u{7}can_mark_all_read\0\u{2}\u{4}running\0\u{2}\u{3}tiles\0\u{1}subtitle\0\u{3}subtitle_details_action\0\u{3}subtitle_is_connecting\0\u{3}new_schedule_primary\0\u{3}ended_groups\0\u{b}attention_badge_text\0\u{b}headline\0\u{b}ended\0\u{b}total_ended\0\u{b}has_more_ended\0\u{b}ended_expanded\0\u{b}ended_label\0\u{b}others_section_title\0\u{b}selected_machine_id\0\u{b}selected_task_id\0\u{b}sessions_tab_dot\0\u{b}schedules_tab_dot\0\u{b}initial_loaded\0\u{c}\u{3}\u{1}\u{c}\u{6}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}")
 
   fileprivate class _StorageClass {
     var _attentionCount: Int32 = 0
@@ -4777,7 +4772,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _fresh: [PBScheduleTaskItemView] = []
     var _upcoming: [PBScheduleTaskItemView] = []
     var _canMarkAllRead: Bool = false
-    var _initialLoaded: Bool = false
     var _running: [PBScheduleTaskItemView] = []
     var _tiles: [PBScheduleTileView] = []
     var _subtitle: PBCoreText? = nil
@@ -4810,7 +4804,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _fresh = source._fresh
       _upcoming = source._upcoming
       _canMarkAllRead = source._canMarkAllRead
-      _initialLoaded = source._initialLoaded
       _running = source._running
       _tiles = source._tiles
       _subtitle = source._subtitle
@@ -4851,7 +4844,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._fresh) }()
         case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._upcoming) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._canMarkAllRead) }()
-        case 26: try { try decoder.decodeSingularBoolField(value: &_storage._initialLoaded) }()
         case 27: try { try decoder.decodeRepeatedMessageField(value: &_storage._running) }()
         case 30: try { try decoder.decodeRepeatedMessageField(value: &_storage._tiles) }()
         case 31: try { try decoder.decodeSingularMessageField(value: &_storage._subtitle) }()
@@ -4916,9 +4908,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if _storage._canMarkAllRead != false {
         try visitor.visitSingularBoolField(value: _storage._canMarkAllRead, fieldNumber: 23)
       }
-      if _storage._initialLoaded != false {
-        try visitor.visitSingularBoolField(value: _storage._initialLoaded, fieldNumber: 26)
-      }
       if !_storage._running.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._running, fieldNumber: 27)
       }
@@ -4964,7 +4953,6 @@ extension PBSchedulesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._fresh != rhs_storage._fresh {return false}
         if _storage._upcoming != rhs_storage._upcoming {return false}
         if _storage._canMarkAllRead != rhs_storage._canMarkAllRead {return false}
-        if _storage._initialLoaded != rhs_storage._initialLoaded {return false}
         if _storage._running != rhs_storage._running {return false}
         if _storage._tiles != rhs_storage._tiles {return false}
         if _storage._subtitle != rhs_storage._subtitle {return false}

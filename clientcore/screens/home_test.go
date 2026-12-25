@@ -391,6 +391,9 @@ func TestBuildHomeAndSessionColdStartReachabilityUnknown(t *testing.T) {
 			if gotKey != tc.wantDisabledKey {
 				t.Fatalf("expected DisabledReason.Key=%q, got %q", tc.wantDisabledKey, gotKey)
 			}
+			if sessVM.Composer.ShowDisabledReason == tc.reachabilityUnknown {
+				t.Fatalf("expected ShowDisabledReason=%v, got %v", !tc.reachabilityUnknown, sessVM.Composer.ShowDisabledReason)
+			}
 		})
 	}
 }

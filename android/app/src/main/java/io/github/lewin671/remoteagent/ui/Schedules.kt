@@ -181,7 +181,6 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
                     nav.newTask()
                 }
             },
-            connBanner = { if (!vm.initialLoaded) ConnStrip(connView) },
             onSettings = nav.settings,
             onSubtitleDetails = { serverDetailsOpen = true },
             onEvent = dispatchEvent,
@@ -324,8 +323,7 @@ internal fun SchedulesWideLayout(
                         val listState = rememberLazyListState()
                         val hasSidebarNotices = vm.unsupportedNotice.isCoreTextNotEmpty() ||
                             vm.offlineNotice.isCoreTextNotEmpty() ||
-                            vm.machineErrorsCount > 0 ||
-                            !vm.initialLoaded
+                            vm.machineErrorsCount > 0
                         LazyColumn(
                             Modifier.fillMaxSize().scrollEdgeFades(listState),
                             state = listState,
@@ -337,7 +335,6 @@ internal fun SchedulesWideLayout(
                                         Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        if (!vm.initialLoaded) ConnBanner(connView)
                                         if (vm.unsupportedNotice.isCoreTextNotEmpty()) Notice(uiText(vm.unsupportedNotice), tone = NoticeTone.WARN)
                                         if (vm.offlineNotice.isCoreTextNotEmpty()) Notice(uiText(vm.offlineNotice))
                                         vm.machineErrorsList.forEach { err ->
@@ -651,7 +648,7 @@ private fun WideTasksEmpty(vm: SchedulesViewModel, onNewSchedule: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
-                if (reading) uiText(vm.subtitle) else copy(UiMessages.homeIosChooseTask()),
+                copy(if (reading) UiMessages.scheduleReadingTasks() else UiMessages.homeIosChooseTask()),
                 style = T.s15,
                 color = p.ink2,
                 textAlign = TextAlign.Center,
@@ -697,7 +694,6 @@ private fun ScheduleEmptyCenter(vm: SchedulesViewModel, modifier: Modifier = Mod
 internal fun SchedulesScreenContent(
     vm: SchedulesViewModel,
     bottom: @Composable () -> Unit = {},
-    connBanner: @Composable () -> Unit = {},
     onSettings: () -> Unit = {},
     onSubtitleDetails: () -> Unit = {},
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
@@ -785,15 +781,13 @@ internal fun SchedulesScreenContent(
             ) {
                 val hasNotices = vm.unsupportedNotice.isCoreTextNotEmpty() ||
                     vm.offlineNotice.isCoreTextNotEmpty() ||
-                    vm.machineErrorsCount > 0 ||
-                    !vm.initialLoaded
+                    vm.machineErrorsCount > 0
                 if (hasNotices) {
                     item("notices") {
                         Column(
                             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            connBanner()
                             if (vm.unsupportedNotice.isCoreTextNotEmpty()) Notice(uiText(vm.unsupportedNotice), tone = NoticeTone.WARN)
                             if (vm.offlineNotice.isCoreTextNotEmpty()) Notice(uiText(vm.offlineNotice))
                             vm.machineErrorsList.forEach { err ->
