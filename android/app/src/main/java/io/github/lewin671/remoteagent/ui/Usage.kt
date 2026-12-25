@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -62,13 +63,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.MessageResolver
@@ -400,7 +401,6 @@ private fun WideUsageToolbar(
                 modifier = Modifier.width(300.dp),
             )
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.hair))
     }
 }
 
@@ -453,10 +453,13 @@ private fun UsageHeroBlock(
     val p = pal
     val hero = if (vm.hasHero()) vm.hero else UsageHeroView.getDefaultInstance()
     val comp = if (hero.hasComposition()) hero.composition else null
-    val compRowHeight = if (isWide) 18 else 17
-    val minCompHeight = (max(0, hero.periodCompositionRows) * compRowHeight + 5).dp
+    val fontScale = LocalDensity.current.fontScale
+    val compRowHeight = (if (isWide) 18.dp else 17.dp) * fontScale
+    val minCompHeight = compRowHeight * max(0, hero.periodCompositionRows) + 5.dp
     val topMargin = if (isWide) 14.dp else 18.dp
-    val compWidth = if (isWide) 168.dp else 132.dp
+    // The five numbers grow with the text, until they and the total no longer fit beside each other.
+    val compWidth = (if (isWide) 168.dp else 132.dp) * fontScale
+    val stacked = fontScale >= 1.3f
     val bigSize = if (isWide) 52.sp else 44.sp
 
     Spacer(Modifier.height(topMargin))
@@ -526,63 +529,26 @@ private fun UsageHeroBlock(
 
     Spacer(Modifier.height(2.dp))
 
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(Modifier.weight(1f)) {
-            val bigText = uiText(hero.totalTokensText)
-            val unitText = copy(UiMessages.usageKpiUnitTokens())
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(
-                        SpanStyle(
-                            fontSize = bigSize,
-                            fontWeight = platformWeight(FontWeight.Bold),
-                            letterSpacing = (-0.8).sp,
-                            color = p.ink,
-                        ),
-                    ) {
-                        append(bigText)
-                    }
-                    append(" ")
-                    withStyle(
-                        SpanStyle(
-                            fontSize = 13.sp,
-                            fontWeight = platformWeight(FontWeight.Medium),
-                            letterSpacing = 0.sp,
-                            color = p.ink2,
-                        ),
-                    ) {
-                        append(unitText)
-                    }
-                },
-                style = TextStyle(fontFamily = UiFamily, lineHeight = (bigSize.value * 1.08f).sp).digits(),
-                maxLines = 1,
-                softWrap = false,
-            )
+    val total: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier) {
+            UsageTotal(uiText(hero.totalTokensText), copy(UiMessages.usageKpiUnitTokens()), bigSize, p.ink)
             Spacer(Modifier.height(3.dp))
-            val subText = if (hero.scrubbing) "" else uiText(hero.sublineText)
-            Box(Modifier.height(17.dp), contentAlignment = Alignment.CenterStart) {
-                if (subText.isNotEmpty()) {
-                    Text(
-                        subText,
-                        style = T.s12.digits(),
-                        color = p.ink2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            Box(Modifier.heightIn(min = 17.dp * fontScale)) {
+                val took = uiText(hero.sublineText)
+                val compared = uiText(hero.deltaText)
+                val style = ts(12.sp, lineHeight = 17f / 12f).digits()
+                if (took.isNotEmpty() && compared.isNotEmpty()) {
+                    OneLineOrTwo(AnnotatedString(took), AnnotatedString(compared), style, p.ink2, align = Alignment.Start)
+                } else {
+                    Text(took + compared, style = style, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-
-        Column(
-            Modifier.width(compWidth).heightIn(min = minCompHeight).padding(top = 5.dp),
-        ) {
+    }
+    val parts: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier.heightIn(min = minCompHeight).padding(top = 5.dp)) {
             if (comp != null) {
                 val compTextSize = if (isWide) 12.5.sp else 12.sp
-                val compLineH = if (isWide) 18.sp else 17.sp
                 val items = listOf(
                     Triple(copy(UiMessages.usageCompUncached()), uiText(comp.uncachedInputText), false),
                     Triple(copy(UiMessages.usageCompCacheRead()), uiText(comp.cacheReadText), false),
@@ -592,30 +558,66 @@ private fun UsageHeroBlock(
                 ).filter { it.second.isNotEmpty() }
                 items.forEach { (label, amountText, indent) ->
                     Row(
-                        Modifier.fillMaxWidth().height(compLineH.value.dp),
+                        Modifier.fillMaxWidth().height(compRowHeight),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             label,
-                            style = TextStyle(fontFamily = UiFamily, fontSize = compTextSize).digits(),
+                            style = ts(compTextSize),
                             color = p.ink2,
-                            modifier = if (indent) Modifier.padding(start = 10.dp) else Modifier,
+                            modifier = Modifier.alignByBaseline().padding(start = if (indent) 10.dp else 0.dp),
                             maxLines = 1,
                         )
                         Text(
                             amountText,
-                            style = TextStyle(
-                                fontFamily = UiFamily,
-                                fontSize = compTextSize,
-                                fontWeight = if (indent) FontWeight.Normal else platformWeight(FontWeight.Medium),
-                            ).digits(),
+                            style = ts(compTextSize, if (indent) FontWeight.Normal else FontWeight.Medium).digits(),
                             color = if (indent) p.ink2 else p.ink,
+                            modifier = Modifier.alignByBaseline(),
                             maxLines = 1,
                         )
                     }
                 }
             }
+        }
+    }
+
+    if (stacked) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            total(Modifier.fillMaxWidth())
+            parts(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            total(Modifier.weight(1f))
+            parts(Modifier.width(compWidth))
+        }
+    }
+}
+
+/**
+ * The total and its unit, smaller where they would not fit. Its line is as high, and its baseline where it is, whatever
+ * the number: a Chinese unit brings the metrics of another font, and the number would move as a finger goes over the charts.
+ */
+@Composable
+private fun UsageTotal(number: String, unit: String, size: TextUnit, color: Color) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val numberStyle = ts(size, FontWeight.Bold, 1f).copy(letterSpacing = (-0.8).sp).digits()
+    val unitStyle = ts(13.sp, FontWeight.Medium)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = 5.dp
+        val room = constraints.maxWidth - with(density) { gap.roundToPx() } - measurer.measure(unit, unitStyle, maxLines = 1, softWrap = false).size.width
+        val natural = measurer.measure(number, numberStyle, maxLines = 1, softWrap = false).size.width
+        val shown = if (natural > room) numberStyle.copy(fontSize = size * (room.coerceAtLeast(1) / natural.toFloat())) else numberStyle
+        val lineHeight = with(density) { (size * 1.14f).roundToPx() }
+        val baseline = with(density) { (size * 0.96f).roundToPx() }
+        val onLine = Modifier.layout { measurable, constraints ->
+            val text = measurable.measure(constraints)
+            layout(text.width, lineHeight, mapOf(FirstBaseline to baseline)) { text.place(0, baseline - text[FirstBaseline]) }
+        }
+        Row {
+            Text(number, style = shown, color = color, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().then(onLine))
+            Text(unit, style = unitStyle, color = pal.ink2, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = gap).alignByBaseline())
         }
     }
 }
@@ -626,24 +628,11 @@ private fun UsageEmptyRecordsView(
     copy: MessageResolver,
 ) {
     val p = pal
-    val bigSize = 44.sp
     val ticks = if (vm.hasBarChart()) vm.barChart.ticksList else emptyList()
     Spacer(Modifier.height(18.dp))
     Text(uiText(vm.hero.scopeText), style = T.s12, color = p.ink2, maxLines = 1)
     Spacer(Modifier.height(2.dp))
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(fontSize = bigSize, fontWeight = platformWeight(FontWeight.Bold), color = p.ink3)) {
-                append(uiText(vm.hero.totalTokensText))
-            }
-            append(" ")
-            withStyle(SpanStyle(fontSize = 13.sp, fontWeight = platformWeight(FontWeight.Medium), color = p.ink2)) {
-                append(copy(UiMessages.usageKpiUnitTokens()))
-            }
-        },
-        style = TextStyle(fontFamily = UiFamily, lineHeight = (bigSize.value * 1.08f).sp).digits(),
-        maxLines = 1,
-    )
+    UsageTotal(uiText(vm.hero.totalTokensText), copy(UiMessages.usageKpiUnitTokens()), 44.sp, p.ink3)
     Spacer(Modifier.height(20.dp + 16.dp))
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment = Alignment.Center) {
@@ -828,7 +817,6 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
-                    primarySeries = false,
                 )
 
                 // Strip 2: Output Speed (`ink2`)
@@ -840,7 +828,6 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
-                    primarySeries = false,
                 )
 
                 // Strip 3: TTFT (`ink2`)
@@ -852,7 +839,6 @@ private fun UsageChartsStack(
                     scrubIdx = scrubIdx,
                     stripHeight = stripH,
                     noSampleA11y = copy(UiMessages.usageNoSampleA11Y()),
-                    primarySeries = false,
                 )
             }
 
@@ -878,14 +864,14 @@ private fun UsageMetricStrip(
     scrubIdx: Int,
     stripHeight: androidx.compose.ui.unit.Dp,
     noSampleA11y: String,
-    primarySeries: Boolean = false,
 ) {
     val p = pal
+    val headHeight = 17.dp * LocalDensity.current.fontScale
     Spacer(Modifier.height(12.dp))
     if (strip == null || !strip.hasRange) {
-        Row(Modifier.fillMaxWidth().height(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, style = T.s12, color = p.ink2)
-            Text(EN_DASH, style = T.s13b, color = p.ink3, modifier = Modifier.semantics { contentDescription = noSampleA11y })
+        Row(Modifier.fillMaxWidth().height(headHeight), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = T.s12, color = p.ink2, modifier = Modifier.alignByBaseline())
+            Text(EN_DASH, style = T.s13b, color = p.ink3, modifier = Modifier.alignByBaseline().semantics { contentDescription = noSampleA11y })
         }
         Spacer(Modifier.fillMaxWidth().height(stripHeight))
         return
@@ -896,22 +882,22 @@ private fun UsageMetricStrip(
     val maxStr = uiText(strip.maxValueText)
     val showRange = strip.showRange && minStr.isNotEmpty() && maxStr.isNotEmpty()
 
-    Row(Modifier.fillMaxWidth().height(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = T.s12, color = p.ink2, maxLines = 1)
+    Row(Modifier.fillMaxWidth().height(headHeight), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = T.s12, color = p.ink2, maxLines = 1, modifier = Modifier.alignByBaseline())
         Text(
             curStr,
             style = T.s13b.copy(fontSize = 13.5.sp).digits(),
             color = if (strip.hasValue) p.ink else p.ink3,
-            modifier = if (strip.hasValue) Modifier else Modifier.semantics { contentDescription = noSampleA11y },
+            modifier = Modifier.alignByBaseline().then(if (strip.hasValue) Modifier else Modifier.semantics { contentDescription = noSampleA11y }),
             maxLines = 1,
         )
         if (strip.hasValue && unit != null) {
-            Text(unit, style = T.s12, color = p.ink2, maxLines = 1)
+            Text(unit, style = T.s12, color = p.ink2, maxLines = 1, modifier = Modifier.alignByBaseline())
         }
         Spacer(Modifier.weight(1f))
         if (showRange) {
             val rangeText = listOf(minStr, maxStr).joinToString(" – ")
-            Text(rangeText, style = T.s12.copy(fontSize = 11.sp).digits(), color = p.ink2, maxLines = 1)
+            Text(rangeText, style = T.s12.copy(fontSize = 11.sp).digits(), color = p.ink2, maxLines = 1, modifier = Modifier.alignByBaseline())
         }
     }
 
@@ -968,12 +954,11 @@ private fun UsageMetricStrip(
         }
 
         val hasSel = strip.selectedPointsList.isNotEmpty()
-        val seriesColor = if (primarySeries || hasSel) p.data else p.ink2
         if (hasSel) {
             drawSeries(strip.allPointsList, p.faint, 1.2.dp.toPx(), drawDots = false)
         }
         val frontPts = if (hasSel) strip.selectedPointsList else strip.allPointsList
-        drawSeries(frontPts, seriesColor, 1.6.dp.toPx(), drawDots = true)
+        drawSeries(frontPts, p.ink2, 1.6.dp.toPx(), drawDots = true)
 
         val markOffset = if (scrubbing) {
             pointCoord(frontPts, scrubIdx)
@@ -984,13 +969,13 @@ private fun UsageMetricStrip(
             if (scrubbing) {
                 drawCircle(color = p.base, radius = 3.dp.toPx(), center = markOffset)
                 drawCircle(
-                    color = seriesColor,
+                    color = p.ink,
                     radius = 3.dp.toPx(),
                     center = markOffset,
                     style = Stroke(width = 1.6.dp.toPx()),
                 )
             } else {
-                drawCircle(color = seriesColor, radius = 2.2.dp.toPx(), center = markOffset)
+                drawCircle(color = p.ink2, radius = 2.2.dp.toPx(), center = markOffset)
             }
         }
     }
@@ -1036,166 +1021,164 @@ internal fun UsageModelTable(
 ) {
     val p = pal
     val sortBy = vm.sortBy
-    val hPad = if (isWide) 12.dp else 16.dp
     val noSampleA11y = copy(UiMessages.usageNoSampleA11Y())
-    val currentDensity = LocalDensity.current
-    val tableDensity = if (currentDensity.fontScale > 1.3f) {
-        androidx.compose.ui.unit.Density(currentDensity.density, fontScale = 1.3f)
-    } else {
-        currentDensity
-    }
-    val colScale = tableDensity.fontScale.coerceIn(1f, 1.3f)
-    val tokensW = 62.dp * colScale
-    val cacheW = 42.dp * colScale
-    val speedW = 48.dp * colScale
-    val ttftW = 44.dp * colScale
-    val sortCols = listOf(
-        UsageSortColumn.USAGE_SORT_COLUMN_TOKENS to tokensW,
-        UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT to cacheW,
-        UsageSortColumn.USAGE_SORT_COLUMN_SPEED to speedW,
-        UsageSortColumn.USAGE_SORT_COLUMN_TTFT to ttftW,
-    )
-
-    CompositionLocalProvider(LocalDensity provides tableDensity) {
+    val density = LocalDensity.current
     Column(Modifier.fillMaxWidth().testTag("usage-model-table")) {
-        // Table header horizontal inset matches data row content (32dp on phone = 16 + 6 + 10; 16dp on wide = 6 + 10)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = if (isWide) 16.dp else 32.dp, end = if (isWide) 16.dp else 32.dp, bottom = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                copy(UiMessages.usageColModel()),
-                style = T.s12.copy(fontSize = 11.5.sp),
-                color = p.ink2,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
+        BoxWithConstraints {
+            // The columns grow with the text up to 1.3, and only as far as the name and the bar before them keep 40.
+            val room = maxWidth - (if (isWide) 32.dp else 64.dp) - 8.dp * 4 - 40.dp
+            val fontScale = minOf(density.fontScale, 1.3f, (room / 198.dp).coerceAtLeast(1f))
+            val colScale = fontScale.coerceAtLeast(1f)
+            val tokensW = 62.dp * colScale
+            val cacheW = 42.dp * colScale
+            val speedW = 48.dp * colScale
+            val ttftW = 44.dp * colScale
+            val sortCols = listOf(
+                UsageSortColumn.USAGE_SORT_COLUMN_TOKENS to tokensW,
+                UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT to cacheW,
+                UsageSortColumn.USAGE_SORT_COLUMN_SPEED to speedW,
+                UsageSortColumn.USAGE_SORT_COLUMN_TTFT to ttftW,
             )
-            sortCols.forEachIndexed { idx, (col, w) ->
-                val headerText = if (idx < vm.sortHeaderTextsCount) uiText(vm.getSortHeaderTexts(idx)) else ""
-                SortHeaderCell(headerText, col, sortBy, w, onSelectSort)
-            }
-        }
 
-        val cardShape = if (isWide) Radii.R16 else Radii.R26
-        val rowShape = if (isWide) Radii.R12 else Radii.R20
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = if (isWide) 0.dp else 16.dp)
-                .clip(cardShape)
-                .background(p.groupSurface())
-                .rim(p.dark, cardShape)
-                .padding(6.dp),
-        ) {
-            vm.rowsList.forEachIndexed { idx, row ->
-                val prevSel = idx > 0 && vm.rowsList[idx - 1].selected
-                if (idx > 0 && !row.selected && !prevSel) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.5.dp).background(p.hair))
-                }
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(rowShape)
-                        .background(if (row.selected) p.sel else Color.Transparent)
-                        .rowClickable(role = Role.Button, minHeight = 48.dp) {
-                            onSelectSeries(row.seriesKey, !row.selected)
-                        }
-                        .padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 10.dp),
-                ) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                Column {
+                    // Table header horizontal inset matches data row content (32dp on phone = 16 + 6 + 10; 16dp on wide = 6 + 10)
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        AgentMark(row.agent, size = 13.dp, tint = p.ink2, named = false)
-                        Text(
-                            row.model,
-                            style = T.s13.copy(fontSize = 14.sp, fontWeight = platformWeight(FontWeight.SemiBold)),
-                            color = p.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.MiddleEllipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        val deltaStr = uiText(row.deltaText)
-                        if (deltaStr.isNotEmpty()) {
-                            Text(deltaStr, style = T.s12.copy(fontSize = 11.5.sp).digits(), color = p.ink2, maxLines = 1)
-                        }
-                    }
-
-                    Spacer(Modifier.height(5.dp))
-
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 17.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = if (isWide) 16.dp else 32.dp)
+                            .padding(bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(1.5.dp))
-                                .background(p.soft),
-                        ) {
-                            val frac = row.shareRatio.toFloat().coerceIn(0f, 1f)
-                            Box(
-                                Modifier
-                                    .fillMaxHeight()
-                                    .fillMaxWidth(frac)
-                                    .widthIn(min = 2.dp)
-                                    .clip(RoundedCornerShape(1.5.dp))
-                                    .background(p.data),
-                            )
-                        }
-
                         Text(
-                            uiText(row.totalTokensText),
-                            style = T.s13b.digits(),
-                            color = p.ink,
-                            textAlign = TextAlign.End,
+                            copy(UiMessages.usageColModel()),
+                            style = T.s12.copy(fontSize = 11.5.sp),
+                            color = p.ink2,
+                            modifier = Modifier.weight(1f),
                             maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.width(tokensW),
                         )
-                        MetricCell(
-                            text = if (row.hasCacheHit) uiText(row.cacheHitText).ifEmpty { EN_DASH } else EN_DASH,
-                            hasValue = row.hasCacheHit,
-                            width = cacheW,
-                            noSampleA11y = noSampleA11y,
-                        )
-                        MetricCell(
-                            text = if (row.hasSpeed) uiText(row.speedText).ifEmpty { EN_DASH } else EN_DASH,
-                            hasValue = row.hasSpeed,
-                            width = speedW,
-                            noSampleA11y = noSampleA11y,
-                        )
-                        MetricCell(
-                            text = if (row.hasTtft) uiText(row.ttftText).ifEmpty { EN_DASH } else EN_DASH,
-                            hasValue = row.hasTtft,
-                            width = ttftW,
-                            noSampleA11y = noSampleA11y,
-                        )
+                        sortCols.forEachIndexed { idx, (col, w) ->
+                            val headerText = if (idx < vm.sortHeaderTextsCount) uiText(vm.getSortHeaderTexts(idx)) else ""
+                            SortHeaderCell(headerText, col, sortBy, w, onSelectSort)
+                        }
+                    }
+
+                    val cardShape = if (isWide) Radii.R16 else Radii.R26
+                    val rowShape = if (isWide) Radii.R10 else Radii.R20
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = if (isWide) 0.dp else 16.dp)
+                            .clip(cardShape)
+                            .background(p.groupSurface())
+                            .rim(p.dark, cardShape)
+                            .padding(6.dp),
+                    ) {
+                        vm.rowsList.forEachIndexed { idx, row ->
+                            val prevSel = idx > 0 && vm.rowsList[idx - 1].selected
+                            if (idx > 0 && !row.selected && !prevSel) {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(0.5.dp).background(p.hair))
+                            }
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(rowShape)
+                                    .background(if (row.selected) p.sel else Color.Transparent)
+                                    .rowClickable(role = Role.Button, minHeight = 48.dp) {
+                                        onSelectSeries(row.seriesKey, !row.selected)
+                                    }
+                                    .padding(start = 10.dp, end = 10.dp, top = 9.dp, bottom = 10.dp),
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 18.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    AgentMark(row.agent, size = 13.dp, tint = p.ink2, named = false)
+                                    Text(
+                                        row.model,
+                                        style = T.s13.copy(fontSize = 13.5.sp, fontWeight = platformWeight(FontWeight.Medium)),
+                                        color = p.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.MiddleEllipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    val deltaStr = uiText(row.deltaText)
+                                    if (deltaStr.isNotEmpty()) {
+                                        Text(deltaStr, style = T.s12.copy(fontSize = 11.5.sp).digits(), color = p.ink2, maxLines = 1)
+                                    }
+                                }
+
+                                Spacer(Modifier.height(5.dp))
+
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 17.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .weight(1f)
+                                            .height(3.dp)
+                                            .clip(RoundedCornerShape(1.5.dp))
+                                            .background(p.soft),
+                                    ) {
+                                        val frac = row.shareRatio.toFloat().coerceIn(0f, 1f)
+                                        Box(
+                                            Modifier
+                                                .fillMaxHeight()
+                                                .widthIn(min = 2.dp)
+                                                .fillMaxWidth(frac)
+                                                .clip(RoundedCornerShape(1.5.dp))
+                                                .background(if (row.selected) p.ink else p.data),
+                                        )
+                                    }
+
+                                    Text(
+                                        uiText(row.totalTokensText),
+                                        style = T.s13b.digits(),
+                                        color = p.ink,
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.alignByBaseline().width(tokensW),
+                                    )
+                                    MetricCell(
+                                        text = if (row.hasCacheHit) uiText(row.cacheHitText).ifEmpty { EN_DASH } else EN_DASH,
+                                        hasValue = row.hasCacheHit,
+                                        width = cacheW,
+                                        noSampleA11y = noSampleA11y,
+                                        modifier = Modifier.alignByBaseline(),
+                                    )
+                                    MetricCell(
+                                        text = if (row.hasSpeed) uiText(row.speedText).ifEmpty { EN_DASH } else EN_DASH,
+                                        hasValue = row.hasSpeed,
+                                        width = speedW,
+                                        noSampleA11y = noSampleA11y,
+                                        modifier = Modifier.alignByBaseline(),
+                                    )
+                                    MetricCell(
+                                        text = if (row.hasTtft) uiText(row.ttftText).ifEmpty { EN_DASH } else EN_DASH,
+                                        hasValue = row.hasTtft,
+                                        width = ttftW,
+                                        noSampleA11y = noSampleA11y,
+                                        modifier = Modifier.alignByBaseline(),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Footer
-        Column(
-            Modifier.fillMaxWidth().padding(start = if (isWide) 12.dp else 24.dp, end = if (isWide) 12.dp else 24.dp, top = 14.dp, bottom = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(copy(UiMessages.usageFooterNote()), style = T.s12.copy(fontSize = 11.5.sp, lineHeight = 17.sp), color = p.ink2)
-            if (vm.hasUnsupportedFootnote()) {
-                val extra = uiText(vm.unsupportedFootnote)
-                if (extra.isNotEmpty()) {
-                    Text(extra, style = T.s12.copy(fontSize = 11.5.sp, lineHeight = 17.sp), color = p.ink2)
-                }
-            }
+        val noteInset = if (isWide) 8.dp else 24.dp
+        Hint(copy(UiMessages.usageFooterNote()), inset = noteInset)
+        if (vm.hasUnsupportedFootnote()) {
+            val extra = uiText(vm.unsupportedFootnote)
+            if (extra.isNotEmpty()) Hint(extra, inset = noteInset)
         }
-    }
     }
 }
 
@@ -1237,6 +1220,7 @@ private fun MetricCell(
     hasValue: Boolean,
     width: androidx.compose.ui.unit.Dp,
     noSampleA11y: String,
+    modifier: Modifier = Modifier,
 ) {
     val p = pal
     Text(
@@ -1246,7 +1230,7 @@ private fun MetricCell(
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,
-        modifier = Modifier.width(width).let { base ->
+        modifier = modifier.width(width).let { base ->
             if (hasValue) base else base.semantics { contentDescription = noSampleA11y }
         },
     )
