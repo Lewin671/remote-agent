@@ -1221,15 +1221,10 @@
     "zh-CN": "已通知你，展开"
   },
   {
-    "en": "{lastSeen}The computer may be asleep, offline, or remote-agent may not be running. Sessions may still be running there. This page updates automatically after reconnecting; only history is available now.",
-    "key": "session.offline_note",
-    "notes": "会话页顶栏、菜单、历史行或恢复卡。完整提示/历史行；参数可重排，不翻译用户内容。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：lastSeen 为已格式化的完整断线时间前置句（可空）。",
-    "params": {
-      "lastSeen": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
+    "en": "Sessions on the computer are not affected. This page updates once you reconnect.",
+    "key": "session.cut_off_note",
+    "notes": "会话页底部卡片的说明：这台设备连不上服务器时，标题是「连上服务器后才能发送」，这句说明电脑上的会话照常。可多行。无变量。",
+    "params": {},
     "platforms": [
       "web",
       "android",
@@ -1239,7 +1234,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "{lastSeen}可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。"
+    "zh-CN": "电脑上的会话不受影响，连上后这里会自动更新。"
   },
   {
     "en": "{name} is offline. Reconnect to resume.",

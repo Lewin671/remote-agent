@@ -990,7 +990,6 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 func TestSessionBottomCardProjection(t *testing.T) {
 	nowMs := int64(1_791_078_060_000)
 	endedAtMs := nowMs - 120_000
-	lastSeenMs := nowMs - 600_000
 
 	bodyKeys := func(txt *corev1.Text) []string {
 		if txt == nil {
@@ -1011,7 +1010,6 @@ func TestSessionBottomCardProjection(t *testing.T) {
 		exited       bool
 		endedMs      int64
 		online       bool
-		lastSeenMs   int64
 		unlinked     bool
 		unknown      bool
 		conn         lists.ConnectionKind
@@ -1054,27 +1052,26 @@ func TestSessionBottomCardProjection(t *testing.T) {
 			conn:         lists.ConnOffline,
 			wantVisible:  true,
 			wantTitle:    text.KeyComposerIosConnectSend,
-			wantBodyKeys: nil,
+			wantBodyKeys: []string{text.KeySessionCutOffNote},
 		},
 		{
-			name:         "live_unlinked_control_lost_offline_with_last_seen",
+			name:         "live_unlinked_control_lost_computer_offline",
 			online:       false,
-			lastSeenMs:   lastSeenMs,
 			unlinked:     true,
 			conn:         lists.ConnConnected,
 			controlLost:  true,
 			wantVisible:  true,
 			wantTitle:    text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused,
-			wantBodyKeys: []string{text.KeySessionOfflineNote},
+			wantBodyKeys: []string{text.KeyProjectsComputerOffline},
 		},
 		{
-			name:         "live_unlinked_offline_no_last_seen",
+			name:         "live_unlinked_says_nothing_of_the_computer",
 			online:       false,
 			unlinked:     true,
 			conn:         lists.ConnOffline,
 			wantVisible:  true,
 			wantTitle:    text.KeyComposerIosConnectSend,
-			wantBodyKeys: []string{text.KeyProjectsComputerOffline},
+			wantBodyKeys: []string{text.KeySessionCutOffNote},
 		},
 		{
 			name:         "ended_online_idle_with_time_includes_resume_note",
@@ -1213,7 +1210,6 @@ func TestSessionBottomCardProjection(t *testing.T) {
 				Reachable:           &reach,
 				Unlinked:            &unlinked,
 				ReachabilityUnknown: tc.unknown,
-				LastSeenMs:          tc.lastSeenMs,
 				DaemonOutOfDate:     tc.daemonOld,
 				Meta:                &v1.MachineMeta{Hostname: "Mac"},
 			}

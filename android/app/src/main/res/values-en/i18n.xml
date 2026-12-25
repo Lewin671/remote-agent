@@ -1521,6 +1521,7 @@
     <string name="session_context" formatted="false">"Context"</string>
     <string name="session_context_tokens">"Context %2$s / %1$s"</string>
     <string name="session_context_used">"%1$d%% used"</string>
+    <string name="session_cut_off_note" formatted="false">"Sessions on the computer are not affected. This page updates once you reconnect."</string>
     <string name="session_end" formatted="false">"End"</string>
     <string name="session_end_action" formatted="false">"End session…"</string>
     <string name="session_end_note">"%1$s on %2$s will close. History is kept, and you can resume later."</string>
@@ -1574,7 +1575,6 @@
     <string name="session_no_effort_adjustment">"%1$s has no adjustable reasoning effort"</string>
     <string name="session_notify_receipt" formatted="false">"Notified you"</string>
     <string name="session_notify_receipt_expand" formatted="false">"Notified you, expand"</string>
-    <string name="session_offline_note">"%1$sThe computer may be asleep, offline, or remote-agent may not be running. Sessions may still be running there. This page updates automatically after reconnecting; only history is available now."</string>
     <string name="session_offline_resume">"%1$s is offline. Reconnect to resume."</string>
     <string name="session_only_current" formatted="false">"Applies only to this session"</string>
     <string name="session_opening_slow" formatted="false">"History is taking longer to load. You can retry; your draft will stay here."</string>

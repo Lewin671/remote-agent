@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2082).apply {
+    HashMap<String, Int>(2083).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(630).apply {
+    HashMap<String, UiMessageSpec>(629).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -1108,6 +1108,7 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["session.compacting"] = R.string.session_compacting
     m["session.connect_resume"] = R.string.session_connect_resume
     m["session.context"] = R.string.session_context
+    m["session.cut_off_note"] = R.string.session_cut_off_note
     m["session.end"] = R.string.session_end
     m["session.end_action"] = R.string.session_end_action
     m["session.end_title"] = R.string.session_end_title
@@ -1171,10 +1172,10 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["settings.android_already_on_the_latest_published_version"] = R.string.settings_android_already_on_the_latest_published_version
     m["settings.android_cannot_connect_to_the_release_address"] = R.string.settings_android_cannot_connect_to_the_release_address
     m["settings.android_cannot_open_the_system_installer"] = R.string.settings_android_cannot_open_the_system_installer
-    m["settings.android_checking_for_updates"] = R.string.settings_android_checking_for_updates
 }
 
 private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
+    m["settings.android_checking_for_updates"] = R.string.settings_android_checking_for_updates
     m["settings.android_code_paths_commands_and_terminal"] = R.string.settings_android_code_paths_commands_and_terminal
     m["settings.android_core_libraries_bsd_3_clause"] = R.string.settings_android_core_libraries_bsd_3_clause
     m["settings.android_core_protobuf_encoding"] = R.string.settings_android_core_protobuf_encoding
@@ -1324,10 +1325,10 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.section_management"] = R.string.settings_section_management
     m["settings.section_quota_and_usage"] = R.string.settings_section_quota_and_usage
     m["settings.section_runtime_and_storage"] = R.string.settings_section_runtime_and_storage
-    m["settings.section_this_device"] = R.string.settings_section_this_device
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
+    m["settings.section_this_device"] = R.string.settings_section_this_device
     m["settings.security_notifications"] = R.string.settings_security_notifications
     m["settings.server_and_connection"] = R.string.settings_server_and_connection
     m["settings.session_alerts_are_off_you_will_not_be_notified"] = R.string.settings_session_alerts_are_off_you_will_not_be_notified
@@ -1477,10 +1478,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["transport.diag_active_path"] = R.string.transport_diag_active_path
     m["transport.diag_channel"] = R.string.transport_diag_channel
     m["transport.diag_check_path"] = R.string.transport_diag_check_path
-    m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
+    m["transport.diag_check_peer"] = R.string.transport_diag_check_peer
     m["transport.diag_check_retry"] = R.string.transport_diag_check_retry
     m["transport.diag_close_background"] = R.string.transport_diag_close_background
     m["transport.diag_close_dc_closed"] = R.string.transport_diag_close_dc_closed
@@ -1630,10 +1631,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.reason_at_cap"] = R.string.transport_reason_at_cap
     m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
     m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
-    m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
+    m["transport.reason_daemon_disabled"] = R.string.transport_reason_daemon_disabled
     m["transport.reason_failed"] = R.string.transport_reason_failed
     m["transport.reason_failed_no_retry"] = R.string.transport_reason_failed_no_retry
     m["transport.reason_lost"] = R.string.transport_reason_lost
@@ -2019,7 +2020,6 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["session.more_context"] = UiMessageSpec(R.string.session_more_context, arrayOf("percent"))
     m["session.new_messages"] = UiMessageSpec(R.plurals.session_new_messages, arrayOf("count"), pluralParam = "count")
     m["session.no_effort_adjustment"] = UiMessageSpec(R.string.session_no_effort_adjustment, arrayOf("model"))
-    m["session.offline_note"] = UiMessageSpec(R.string.session_offline_note, arrayOf("lastSeen"))
     m["session.offline_resume"] = UiMessageSpec(R.string.session_offline_resume, arrayOf("name"))
     m["session.origin_terminal"] = UiMessageSpec(R.string.session_origin_terminal, arrayOf("name"))
     m["session.quiet_checks"] = UiMessageSpec(R.string.session_quiet_checks, arrayOf("times"))
@@ -2154,10 +2154,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.rtt_ms"] = UiMessageSpec(R.string.transport_rtt_ms, arrayOf("ms"))
     m["usage.backfilling_banner"] = UiMessageSpec(R.string.usage_backfilling_banner, arrayOf("scanned", "total"))
     m["usage.charts_a11y"] = UiMessageSpec(R.plurals.usage_charts_a11y, arrayOf("count", "name", "total"), pluralParam = "count")
+    m["usage.custom_range_cross_year"] = UiMessageSpec(R.string.usage_custom_range_cross_year, arrayOf("endDay", "endMonth", "endYear", "startDay", "startMonth", "startYear"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
-    m["usage.custom_range_cross_year"] = UiMessageSpec(R.string.usage_custom_range_cross_year, arrayOf("endDay", "endMonth", "endYear", "startDay", "startMonth", "startYear"))
     m["usage.custom_range_same_year"] = UiMessageSpec(R.string.usage_custom_range_same_year, arrayOf("endDay", "endMonth", "startDay", "startMonth", "year"))
     m["usage.custom_range_single_day"] = UiMessageSpec(R.string.usage_custom_range_single_day, arrayOf("day", "month", "year"))
     m["usage.entry_cache_pct"] = UiMessageSpec(R.string.usage_entry_cache_pct, arrayOf("pct"))

@@ -1232,6 +1232,7 @@ export interface MessageArgs {
   "session.context": { [name: string]: never };
   "session.context_tokens": { total: string; used: string };
   "session.context_used": { percent: number };
+  "session.cut_off_note": { [name: string]: never };
   "session.end": { [name: string]: never };
   "session.end_action": { [name: string]: never };
   "session.end_note": { agent: string; name: string };
@@ -1273,7 +1274,6 @@ export interface MessageArgs {
   "session.no_effort_adjustment": { model: string };
   "session.notify_receipt": { [name: string]: never };
   "session.notify_receipt_expand": { [name: string]: never };
-  "session.offline_note": { lastSeen: string };
   "session.offline_resume": { name: string };
   "session.only_current": { [name: string]: never };
   "session.opening_slow": { [name: string]: never };
@@ -3512,6 +3512,7 @@ export const defaultMessages = {
   "session.context": "上下文占用",
   "session.context_tokens": "上下文占用 {used} / {total}",
   "session.context_used": "已用 {percent}%",
+  "session.cut_off_note": "电脑上的会话不受影响，连上后这里会自动更新。",
   "session.end": "结束",
   "session.end_action": "结束会话…",
   "session.end_note": "{name} 上的 {agent} 会被关掉，聊天记录保留，之后可以恢复。",
@@ -3573,7 +3574,6 @@ export const defaultMessages = {
   "session.no_effort_adjustment": "{model} 没有推理强度可调",
   "session.notify_receipt": "已通知你",
   "session.notify_receipt_expand": "已通知你，展开",
-  "session.offline_note": "{lastSeen}可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。",
   "session.offline_resume": "{name} 不在线，连上后才能恢复。",
   "session.only_current": "只改当前会话",
   "session.opening_slow": "记录还没读到，可以重试。已输入的内容会保留。",

@@ -1350,6 +1350,7 @@ public enum L10n {
     public static func sessionContext(locale: String = MessageLocale.current) -> String { f("session_context", locale) }
     public static func sessionContextTokens(total: String, used: String, locale: String = MessageLocale.current) -> String { f("session_context_tokens", locale, [total, used]) }
     public static func sessionContextUsed(percent: Int, locale: String = MessageLocale.current) -> String { f("session_context_used", locale, [Int64(percent)]) }
+    public static func sessionCutOffNote(locale: String = MessageLocale.current) -> String { f("session_cut_off_note", locale) }
     public static func sessionEnd(locale: String = MessageLocale.current) -> String { f("session_end", locale) }
     public static func sessionEndAction(locale: String = MessageLocale.current) -> String { f("session_end_action", locale) }
     public static func sessionEndNote(agent: String, name: String, locale: String = MessageLocale.current) -> String { f("session_end_note", locale, [agent, name]) }
@@ -1399,7 +1400,6 @@ public enum L10n {
     public static func sessionNoEffortAdjustment(model: String, locale: String = MessageLocale.current) -> String { f("session_no_effort_adjustment", locale, [model]) }
     public static func sessionNotifyReceipt(locale: String = MessageLocale.current) -> String { f("session_notify_receipt", locale) }
     public static func sessionNotifyReceiptExpand(locale: String = MessageLocale.current) -> String { f("session_notify_receipt_expand", locale) }
-    public static func sessionOfflineNote(lastSeen: String, locale: String = MessageLocale.current) -> String { f("session_offline_note", locale, [lastSeen]) }
     public static func sessionOfflineResume(name: String, locale: String = MessageLocale.current) -> String { f("session_offline_resume", locale, [name]) }
     public static func sessionOnlyCurrent(locale: String = MessageLocale.current) -> String { f("session_only_current", locale) }
     public static func sessionOpeningSlow(locale: String = MessageLocale.current) -> String { f("session_opening_slow", locale) }
@@ -3401,6 +3401,7 @@ public enum L10nMessage {
     public static func sessionContext() -> LocalizedMessage { .init(key: "session_context") }
     public static func sessionContextTokens(total: String, used: String) -> LocalizedMessage { .init(key: "session_context_tokens", arguments: [.string(total), .string(used)]) }
     public static func sessionContextUsed(percent: Int) -> LocalizedMessage { .init(key: "session_context_used", arguments: [.integer(Int64(percent))]) }
+    public static func sessionCutOffNote() -> LocalizedMessage { .init(key: "session_cut_off_note") }
     public static func sessionEnd() -> LocalizedMessage { .init(key: "session_end") }
     public static func sessionEndAction() -> LocalizedMessage { .init(key: "session_end_action") }
     public static func sessionEndNote(agent: String, name: String) -> LocalizedMessage { .init(key: "session_end_note", arguments: [.string(agent), .string(name)]) }
@@ -3450,7 +3451,6 @@ public enum L10nMessage {
     public static func sessionNoEffortAdjustment(model: String) -> LocalizedMessage { .init(key: "session_no_effort_adjustment", arguments: [.string(model)]) }
     public static func sessionNotifyReceipt() -> LocalizedMessage { .init(key: "session_notify_receipt") }
     public static func sessionNotifyReceiptExpand() -> LocalizedMessage { .init(key: "session_notify_receipt_expand") }
-    public static func sessionOfflineNote(lastSeen: String) -> LocalizedMessage { .init(key: "session_offline_note", arguments: [.string(lastSeen)]) }
     public static func sessionOfflineResume(name: String) -> LocalizedMessage { .init(key: "session_offline_resume", arguments: [.string(name)]) }
     public static func sessionOnlyCurrent() -> LocalizedMessage { .init(key: "session_only_current") }
     public static func sessionOpeningSlow() -> LocalizedMessage { .init(key: "session_opening_slow") }
@@ -4596,18 +4596,18 @@ security.use_when_the_managing_client_is_lost,security.verify_and_continue
 security.verifying_management_identity_and_unfinished_security_operations
 security.waiting_for_the_new_device_to_enter_the_pairing,security.waiting_for_the_successor_device_to_generate_and_save
 session.abandon_fork,session.android_fork_connected,session.approval_resolved,session.auto_title_hint,session.back_task
-session.chat,session.compact,session.compacted,session.compacting,session.connect_resume,session.context,session.end
-session.end_action,session.end_title,session.ended,session.fork,session.fork_after_pending,session.fork_after_turn
-session.fork_expired,session.fork_unknown,session.forking,session.go_terminal,session.history_unreadable
-session.interrupt,session.interrupt_turn,session.interrupted,session.ios_collapsed,session.ios_connect_read
-session.ios_expand,session.ios_message_text,session.ios_select_text,session.ios_select_text_hint
-session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier,session.model_locked
-session.no_effort,session.notify_receipt,session.notify_receipt_expand,session.only_current,session.opening_slow
-session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models,session.rename
-session.rename_title,session.reply_moves,session.resume,session.resuming,session.schedule_send,session.settings
-session.skeleton,session.split,session.switch_after_turn,session.switch_connected,session.switch_idle,session.terminal
-session.thinking,session.title,session.title_label,session.try_again,session.update_computer
-session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
+session.chat,session.compact,session.compacted,session.compacting,session.connect_resume,session.context
+session.cut_off_note,session.end,session.end_action,session.end_title,session.ended,session.fork
+session.fork_after_pending,session.fork_after_turn,session.fork_expired,session.fork_unknown,session.forking
+session.go_terminal,session.history_unreadable,session.interrupt,session.interrupt_turn,session.interrupted
+session.ios_collapsed,session.ios_connect_read,session.ios_expand,session.ios_message_text,session.ios_select_text
+session.ios_select_text_hint,session.ios_your_message,session.latest,session.load_earlier_messages
+session.loading_earlier,session.model_locked,session.no_effort,session.notify_receipt,session.notify_receipt_expand
+session.only_current,session.opening_slow,session.origin_elsewhere,session.origin_other,session.other_session
+session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume,session.resuming
+session.schedule_send,session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected
+session.switch_idle,session.terminal,session.thinking,session.title,session.title_label,session.try_again
+session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
 session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
 settings.add_device_item,settings.add_first_computer,settings.added,settings.android_download_again
 settings.android_install,settings.appearance,settings.approval_timeout,settings.attachment_storage
@@ -5083,7 +5083,6 @@ session.models_failed=s:reason
 session.more_context=i:percent
 session.new_messages=i:count
 session.no_effort_adjustment=s:model
-session.offline_note=s:lastSeen
 session.offline_resume=s:name
 session.origin_terminal=s:name
 session.quiet_checks=s:times

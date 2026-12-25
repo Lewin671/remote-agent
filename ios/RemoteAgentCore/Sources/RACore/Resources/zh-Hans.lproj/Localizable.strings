@@ -1222,6 +1222,7 @@
 "session_context" = "上下文占用";
 "session_context_tokens" = "上下文占用 %2$@ / %1$@";
 "session_context_used" = "已用 %1$lld%%";
+"session_cut_off_note" = "电脑上的会话不受影响，连上后这里会自动更新。";
 "session_end" = "结束";
 "session_end_action" = "结束会话…";
 "session_end_note" = "%2$@ 上的 %1$@ 会被关掉，聊天记录保留，之后可以恢复。";
@@ -1267,7 +1268,6 @@
 "session_no_effort_adjustment" = "%1$@ 没有推理强度可调";
 "session_notify_receipt" = "已通知你";
 "session_notify_receipt_expand" = "已通知你，展开";
-"session_offline_note" = "%1$@可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。";
 "session_offline_resume" = "%1$@ 不在线，连上后才能恢复。";
 "session_only_current" = "只改当前会话";
 "session_opening_slow" = "记录还没读到，可以重试。已输入的内容会保留。";

@@ -351,12 +351,11 @@ func buildSessionBottomCard(
 	out := &corev1.SessionBottomCardView{Visible: true}
 	if !header.Exited {
 		out.Title = firstText(composer.GetDisabledReason(), text.Msg(text.KeyNewSessionMachineOffline, text.ArgText("name", header.ComputerName)))
-		if lm != nil && !header.ComputerOnline {
-			if lm.LastSeenMs > 0 {
-				out.Body = text.Msg(text.KeySessionOfflineNote, text.ArgText("lastSeen", formatRelativeTime(lm.LastSeenMs, st.Cal)))
-			} else {
-				out.Body = text.Msg(text.KeyProjectsComputerOffline)
-			}
+		if in.Conn != lists.ConnConnected {
+			// It is this client that is cut off; how the computer is doing it cannot tell.
+			out.Body = text.Msg(text.KeySessionCutOffNote)
+		} else if lm != nil && !header.ComputerOnline {
+			out.Body = text.Msg(text.KeyProjectsComputerOffline)
 		}
 		return out
 	}

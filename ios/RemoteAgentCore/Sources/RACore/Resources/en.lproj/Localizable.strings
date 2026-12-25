@@ -1222,6 +1222,7 @@
 "session_context" = "Context";
 "session_context_tokens" = "Context %2$@ / %1$@";
 "session_context_used" = "%1$lld%% used";
+"session_cut_off_note" = "Sessions on the computer are not affected. This page updates once you reconnect.";
 "session_end" = "End";
 "session_end_action" = "End session…";
 "session_end_note" = "%1$@ on %2$@ will close. History is kept, and you can resume later.";
@@ -1267,7 +1268,6 @@
 "session_no_effort_adjustment" = "%1$@ has no adjustable reasoning effort";
 "session_notify_receipt" = "Notified you";
 "session_notify_receipt_expand" = "Notified you, expand";
-"session_offline_note" = "%1$@The computer may be asleep, offline, or remote-agent may not be running. Sessions may still be running there. This page updates automatically after reconnecting; only history is available now.";
 "session_offline_resume" = "%1$@ is offline. Reconnect to resume.";
 "session_only_current" = "Applies only to this session";
 "session_opening_slow" = "History is taking longer to load. You can retry; your draft will stay here.";

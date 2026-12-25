@@ -1442,6 +1442,7 @@
     <string name="session_context" formatted="false">"上下文占用"</string>
     <string name="session_context_tokens">"上下文占用 %2$s / %1$s"</string>
     <string name="session_context_used">"已用 %1$d%%"</string>
+    <string name="session_cut_off_note" formatted="false">"电脑上的会话不受影响，连上后这里会自动更新。"</string>
     <string name="session_end" formatted="false">"结束"</string>
     <string name="session_end_action" formatted="false">"结束会话…"</string>
     <string name="session_end_note">"%2$s 上的 %1$s 会被关掉，聊天记录保留，之后可以恢复。"</string>
@@ -1491,7 +1492,6 @@
     <string name="session_no_effort_adjustment">"%1$s 没有推理强度可调"</string>
     <string name="session_notify_receipt" formatted="false">"已通知你"</string>
     <string name="session_notify_receipt_expand" formatted="false">"已通知你，展开"</string>
-    <string name="session_offline_note">"%1$s可能是合盖睡眠、断网，或 remote-agent 没在运行。电脑上的会话可能还在跑，重新连上后这里会自动更新，现在只能看历史。"</string>
     <string name="session_offline_resume">"%1$s 不在线，连上后才能恢复。"</string>
     <string name="session_only_current" formatted="false">"只改当前会话"</string>
     <string name="session_opening_slow" formatted="false">"记录还没读到，可以重试。已输入的内容会保留。"</string>
