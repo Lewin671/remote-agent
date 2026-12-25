@@ -127,6 +127,7 @@ fun PillButton(
 /**
  * Bottom-right floating action capsule: `60dp` tall, glass by default and
  * primary (`pri` / `priInk`) when [primary] is true (e.g. zero open sessions on Home).
+ * Words that do not fit beside the tabs take its margins first, then a smaller size; they are never cut.
  */
 @Composable
 fun InkFab(
@@ -140,24 +141,32 @@ fun InkFab(
     val p = pal
     val reduce = LocalReduceTransparency.current
     val fore = if (primary) p.priInk else p.ink
-    Row(
-        modifier
-            .heightIn(min = 60.dp)
-            .disabledAlpha(enabled, .4f)
-            .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = 60.dp, onClick = onClick)
-            .then(
-                if (primary) {
-                    Modifier.liftShadow(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.pri)
-                } else {
-                    Modifier.glass(p, Radii.Pill, solid = reduce)
-                },
-            )
-            .padding(start = 20.dp, end = 25.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Ic(icon, 22.dp, fore)
-        Text(text, style = T.s17b, color = fore, maxLines = 1)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val words = remember(text, density) { with(density) { measurer.measure(text, T.s17b).size.width.toDp() } }
+    BoxWithConstraints(modifier) {
+        val room = maxWidth - 31.dp - words
+        val margins = room.coerceIn(28.dp, 45.dp)
+        val style = if (room >= 28.dp) T.s17b else T.s17b.copy(fontSize = T.s17b.fontSize * ((words + room - 29.dp) / words))
+        Row(
+            Modifier
+                .heightIn(min = 60.dp)
+                .disabledAlpha(enabled, .4f)
+                .scaleClickable(enabled = enabled, shape = Radii.Pill, minTouchSize = 60.dp, onClick = onClick)
+                .then(
+                    if (primary) {
+                        Modifier.liftShadow(p, Radii.Pill, enabled).clip(Radii.Pill).background(p.pri)
+                    } else {
+                        Modifier.glass(p, Radii.Pill, solid = reduce)
+                    },
+                )
+                .padding(start = margins * (4 / 9f), end = margins * (5 / 9f)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            Ic(icon, 22.dp, fore)
+            Text(text, style = style, color = fore, maxLines = 1, softWrap = false)
+        }
     }
 }
 

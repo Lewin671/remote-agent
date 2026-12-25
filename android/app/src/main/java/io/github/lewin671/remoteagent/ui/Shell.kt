@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -227,85 +228,89 @@ fun BottomBar(
     }
     val tabsInteraction = remember { MutableInteractionSource() }
     CompositionLocalProvider(LocalDensity provides cappedDensity) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Below 375 the tabs give way, so that the button beside them always has 167: 「New schedule」 needs that much.
+            val tabWidth = ((maxWidth - 219.dp) / 2).coerceIn(50.dp, 78.dp)
             Row(
                 Modifier
-                    .heightIn(min = 60.dp)
-                    .pressScale(tabsInteraction, Radii.Pill, p.sel)
-                    .glass(p, Radii.Pill, solid = reduce)
-                    .padding(4.dp)
-                    .selectableGroup(),
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 26.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for (tab in ShellTab.entries) {
-                    val on = tab == active
-                    val count = if (tab == ShellTab.SESSIONS) waiting else scheduled
-                    val label = uiText(tab.copy)
-                    val dotKind = if (tab == ShellTab.SESSIONS) sessionsDot else schedulesDot
-                    val spoken = when {
-                        count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
-                        count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
-                        tab == ShellTab.SCHEDULES && (newResults || dotKind == TabDotKind.TAB_DOT_KIND_LINK) -> uiText(UiMessages.homeAndroidSchedulesNew())
-                        else -> label
-                    }
-                    val dotColor: Color? = when {
-                        on -> null
-                        dotKind == TabDotKind.TAB_DOT_KIND_WAIT -> p.waitB
-                        dotKind == TabDotKind.TAB_DOT_KIND_LINK -> p.link
-                        else -> null
-                    }
-                    val tabInteraction = remember(tab) { MutableInteractionSource() }
-                    val tabShape = RoundedCornerShape(26.dp)
-                    Box(
-                        Modifier
-                            .widthIn(min = 78.dp)
-                            .heightIn(min = 52.dp)
-                            .pressScale(tabInteraction, tabShape, p.sel)
-                            .clip(tabShape)
-                            .background(if (on) p.sel else Color.Transparent)
-                            .selectable(
-                                selected = on,
-                                interactionSource = tabInteraction,
-                                indication = null,
-                                role = Role.Tab,
-                            ) { if (!on) onSelect(tab) }
-                            .semantics(mergeDescendants = true) { contentDescription = spoken }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                Row(
+                    Modifier
+                        .heightIn(min = 60.dp)
+                        .pressScale(tabsInteraction, Radii.Pill, p.sel)
+                        .glass(p, Radii.Pill, solid = reduce)
+                        .padding(4.dp)
+                        .selectableGroup(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (tab in ShellTab.entries) {
+                        val on = tab == active
+                        val count = if (tab == ShellTab.SESSIONS) waiting else scheduled
+                        val label = uiText(tab.copy)
+                        val dotKind = if (tab == ShellTab.SESSIONS) sessionsDot else schedulesDot
+                        val spoken = when {
+                            count > 0 && tab == ShellTab.SESSIONS -> uiText(UiMessages.homeAndroidSessionsPending(count))
+                            count > 0 -> uiText(UiMessages.homeAndroidSchedulesPending(count))
+                            tab == ShellTab.SCHEDULES && (newResults || dotKind == TabDotKind.TAB_DOT_KIND_LINK) -> uiText(UiMessages.homeAndroidSchedulesNew())
+                            else -> label
+                        }
+                        val dotColor: Color? = when {
+                            on -> null
+                            dotKind == TabDotKind.TAB_DOT_KIND_WAIT -> p.waitB
+                            dotKind == TabDotKind.TAB_DOT_KIND_LINK -> p.link
+                            else -> null
+                        }
+                        val tabInteraction = remember(tab) { MutableInteractionSource() }
+                        val tabShape = RoundedCornerShape(26.dp)
+                        Box(
+                            Modifier
+                                .widthIn(min = tabWidth)
+                                .heightIn(min = 52.dp)
+                                .pressScale(tabInteraction, tabShape, p.sel)
+                                .clip(tabShape)
+                                .background(if (on) p.sel else Color.Transparent)
+                                .selectable(
+                                    selected = on,
+                                    interactionSource = tabInteraction,
+                                    indication = null,
+                                    role = Role.Tab,
+                                ) { if (!on) onSelect(tab) }
+                                .semantics(mergeDescendants = true) { contentDescription = spoken }
+                                .padding(horizontal = 2.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box {
-                                Ic(
-                                    if (tab == ShellTab.SESSIONS) Lucide.MessageCircle else Lucide.Clock,
-                                    22.dp,
-                                    if (on) p.ink else p.ink2,
-                                )
-                                if (dotColor != null) {
-                                    Box(
-                                        Modifier
-                                            .align(Alignment.TopEnd)
-                                            .offset(x = 3.dp, y = (-1).dp)
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(dotColor),
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Box {
+                                    Ic(
+                                        if (tab == ShellTab.SESSIONS) Lucide.MessageCircle else Lucide.Clock,
+                                        22.dp,
+                                        if (on) p.ink else p.ink2,
                                     )
+                                    if (dotColor != null) {
+                                        Box(
+                                            Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = 3.dp, y = (-1).dp)
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor),
+                                        )
+                                    }
                                 }
+                                Text(label, style = T.s10, color = if (on) p.ink else p.ink2, maxLines = 1)
                             }
-                            Text(label, style = T.s10, color = if (on) p.ink else p.ink2, maxLines = 1)
                         }
                     }
                 }
+                Spacer(Modifier.weight(1f))
+                InkFab(action, actionIcon, onAction, Modifier.padding(start = 12.dp), enabled = actionEnabled, primary = primaryAction)
             }
-            Spacer(Modifier.weight(1f).widthIn(min = 12.dp))
-            InkFab(action, actionIcon, onAction, enabled = actionEnabled, primary = primaryAction)
         }
     }
 }

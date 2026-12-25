@@ -46,7 +46,7 @@ struct BottomBar: View {
     let onCreate: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 0) {
             GlassGroup {
                 HStack(spacing: 0) {
                     item(.home, L10n.homeSessionsTab(), "bubble.left")
@@ -57,7 +57,7 @@ struct BottomBar: View {
                 .glass(Capsule(), interactive: false)
             }
             .fixedSize(horizontal: true, vertical: false)
-            Spacer(minLength: 0)
+            Spacer(minLength: 12)
             NewActionCapsule(
                 title: tab == .schedules ? L10n.homeNewSchedule() : L10n.homeNewTask(),
                 symbol: tab == .schedules ? "plus" : "square.and.pencil",
@@ -66,6 +66,7 @@ struct BottomBar: View {
             )
             .disabled(!canCreate)
             .opacity(canCreate ? 1 : 0.4)
+            .layoutPriority(1)
             .accessibilityIdentifier("new-button")
         }
         .padding(.horizontal, 16)
@@ -96,7 +97,9 @@ struct BottomBar: View {
                     .font(.system(size: 10.5, weight: .semibold))
             }
             .foregroundStyle(on ? DS.ink : DS.ink2)
-            .frame(width: 78, height: 52)
+            // Below 375 the tabs give way, so that the button beside them always has 167: 「New schedule」 needs that much.
+            .containerRelativeFrame(.horizontal) { width, _ in min(max((width - 219) / 2, 50), 78) }
+            .frame(height: 52)
             .background {
                 if on {
                     RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -143,24 +146,33 @@ private struct NewActionCapsule: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 9) {
-                Image(systemName: symbol)
-                    .scaledFont(19, weight: .semibold, relativeTo: .body)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .scaledFont(17, weight: .semibold, relativeTo: .body)
-                    .lineLimit(1)
+            // Words that do not fit beside the tabs take the margins first, then a smaller size; they are never cut.
+            ViewThatFits(in: .horizontal) {
+                label(spacing: 9, leading: 20, trailing: 25)
+                    .fixedSize(horizontal: true, vertical: false)
+                label(spacing: 6, leading: 14, trailing: 18)
+                    .minimumScaleFactor(0.6)
             }
-            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(primary ? DS.priInk : DS.ink)
-            .padding(.leading, 20)
-            .padding(.trailing, 25)
             .padding(.vertical, 10)
             .frame(minHeight: 60)
             .modifier(NewActionSurface(primary: primary))
             .contentShape(Capsule())
         }
         .buttonStyle(PressScale())
+    }
+
+    private func label(spacing: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            Image(systemName: symbol)
+                .scaledFont(19, weight: .semibold, relativeTo: .body)
+                .accessibilityHidden(true)
+            Text(title)
+                .scaledFont(17, weight: .semibold, relativeTo: .body)
+                .lineLimit(1)
+        }
+        .padding(.leading, leading)
+        .padding(.trailing, trailing)
     }
 }
 

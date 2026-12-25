@@ -97,4 +97,16 @@ class EnglishLayoutTest(private val locale: String, private val width: Int) {
             assertTrue(action.left >= heading.right + 24f)
         }
     }
+    @Test fun newButtonIsWholeBesideTheTabs() {
+        val words = text(UiMessages.homeNewSchedule())
+        show {
+            BottomBar(ShellTab.SCHEDULES, 0, 0, false, {}, uiText(UiMessages.homeNewSchedule()), Lucide.Plus, {}, true)
+        }
+        for (font in listOf(1f, 1.3f)) {
+            ui.runOnIdle { scale = font }
+            readable(words); readable(text(UiMessages.homeSessionsTab())); readable(text(UiMessages.homeSchedulesTab()))
+            val button = ui.onNodeWithText(words).fetchSemanticsNode().boundsInRoot
+            assertTrue("${button.right} leaves the margin of $width", button.right <= width - 16 + .5f)
+        }
+    }
 }

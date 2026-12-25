@@ -1204,13 +1204,14 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         #expect(compactCliSize.width <= 52, "Compact CLI chip must collapse cleanly to icon + chevron")
 
         MessageLocale.$overrideForTesting.withValue("en") {
-            let homeBarHeight = UIHostingController(
+            let homeBar = UIHostingController(
                 rootView: BottomBar(tab: .constant(.home), badges: [:], canCreate: true, onCreate: {})
-            ).sizeThatFits(in: CGSize(width: 375, height: 200)).height
-            let schedBarHeight = UIHostingController(
+            ).sizeThatFits(in: CGSize(width: 375, height: 200))
+            let schedBar = UIHostingController(
                 rootView: BottomBar(tab: .constant(.schedules), badges: [:], canCreate: true, onCreate: {})
-            ).sizeThatFits(in: CGSize(width: 375, height: 200)).height
-            #expect(homeBarHeight > 60 && abs(schedBarHeight - homeBarHeight) <= 0.5, "English 'New schedule' capsule must stay single-line (\(schedBarHeight) vs \(homeBarHeight))")
+            ).sizeThatFits(in: CGSize(width: 375, height: 200))
+            #expect(homeBar.height > 60 && abs(schedBar.height - homeBar.height) <= 0.5, "English 'New schedule' capsule must stay single-line (\(schedBar.height) vs \(homeBar.height))")
+            #expect(schedBar.width <= 375, "English 'New schedule' capsule must stay on the screen (\(schedBar.width))")
         }
     }
 

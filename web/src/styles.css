@@ -185,17 +185,19 @@ h1, h2, h3 { font-weight: var(--w7); }
 .bbar { position: absolute; left: 16px; right: 16px; bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
 .bbar > * { pointer-events: auto; }
 .tabs { height: 60px; border-radius: 30px; padding: 4px; display: flex; }
-.tabs button { width: 78px; height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: var(--w6); color: var(--ink); position: relative; }
+/* Below 375 the tabs give way, so that the button beside them always has 167: 「New schedule」 needs that much. */
+.tabs button { width: clamp(50px, (100vw - 219px) / 2, 78px); height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; font-weight: var(--w6); color: var(--ink); position: relative; }
 .tabs button > .ic { font-size: 22px; }
 .tabs .on { background: var(--sel); color: var(--ink); }
 .tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .tab-dot.wait { background: var(--wait-b); }
 .tab-dot.unread { background: var(--link); }
-.tabs .tab-dot { position: absolute; top: 8px; left: 48px; }
+.tabs .tab-dot { position: absolute; top: 8px; left: calc(50% + 9px); }
 .fab { height: 60px; border-radius: 30px; padding: 0 25px 0 20px; color: var(--ink); display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: var(--w6); white-space: nowrap; }
 .fab.pri { position: relative; background: var(--pri); color: var(--pri-ink); box-shadow: var(--drop); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .fab.pri::after { display: none; }
 .fab > .ic { font-size: 22px; }
+@media (max-width: 400px) { .fab:where(:lang(en)) { padding: 0 18px 0 14px; gap: 6px; font-size: 16px; } }
 .fab:disabled { opacity: .4; }
 
 /* A first-level page's title, as 设置: 33 / 700, no second line. */
