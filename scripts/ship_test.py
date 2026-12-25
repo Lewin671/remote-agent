@@ -122,6 +122,7 @@ elif name=='gh':
     elif args[:2]==['run','view']: print('completed success' if 'jobs' in args else 'completed')
 elif name=='pnpm':
     if args[:2]==['run','deploy']:
+        if os.environ.get('RA_OFFICIAL_RELEASE')!='true': sys.exit('deployed as a development build')
         (root/'deployed').touch()
         if pathlib.Path('..', 'build', 'core', 'web', 'core.wasm').is_file():
             (root/'reused_core').touch()

@@ -237,6 +237,9 @@ if [ -z "$stun_url" ] && [ -r "$HOME/.config/remote-agent/direct-stun" ]; then
 	stun_url=$(tr -d '\r\n' <"$HOME/.config/remote-agent/direct-stun")
 fi
 
+# What is shipped is a release: the web names itself 0.1.2, not 0.1.2-dev.
+export RA_OFFICIAL_RELEASE=true
+
 # The check above only sees the commit, so a build input that changed outside
 # it (the STUN list, for one) needs RA_WEB_REDEPLOY=1 to rebuild the same tag.
 if [ "${RA_WEB_REDEPLOY:-}" != 1 ] && web_has "$commit"; then
