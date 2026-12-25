@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -53,11 +54,17 @@ func buildSessionDock(
 	hasPopup := !hasPlan && len(p.Approvals) == 0 && len(p.Questions) == 0 &&
 		((metaInfo != nil && metaInfo.Status == v1.SessionStatus_SESSION_STATUS_BLOCKED) || (ls != nil && ls.Pending.HasPopup))
 
-	// Priority 1: Pending Approvals.
-	if len(p.Approvals) > 0 {
-		pa := p.Approvals[0]
+	// Priority 1: Pending Approvals. One the computer has taken is over, though the snapshot still shows it.
+	approvals := p.Approvals
+	if ui != nil && len(ui.LocalSucceededItems) > 0 {
+		approvals = slices.DeleteFunc(slices.Clone(approvals), func(pa *projection.PendingApproval) bool {
+			return ui.LocalSucceededItems["approval:"+pa.ApprovalId]
+		})
+	}
+	if len(approvals) > 0 {
+		pa := approvals[0]
 		a := pa.Request
-		extra := (len(p.Approvals) - 1) + len(p.Questions)
+		extra := (len(approvals) - 1) + len(p.Questions)
 		if hasPlan {
 			extra++
 		}

@@ -492,12 +492,25 @@ func TestApprovalActionStateMachine(t *testing.T) {
 				SessionApprovalUi: &corev1.SessionApprovalUiAction{SessionId: "s-tr", ApprovalId: "ap-t", DenyingOpen: boolPtr(false)},
 			}}},
 		})
-		_, ap = sessionApprovalView(t, c, "s-tr")
+		dock, ap := sessionApprovalView(t, c, "s-tr")
 		assertActions(t, "submitted-failed", ap.GetDockActions(), wantActions{
 			showSubmitted:     true,
 			showExpand:        true,
 			denySubmitEnabled: true,
 		})
+
+		// Taken at last -> gone at once, although the snapshot shows it until its events are here.
+		bRetry := c.Dispatch(&corev1.Event{
+			NowMs: baseNow + 60,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryCommand{
+				SessionRetryCommand: &corev1.SessionRetryCommandAction{SessionId: "s-tr", SlotKey: dock.GetCommand().GetSlotKey()},
+			}}},
+		})
+		effs, _ = decodeDispatchedCommands(t, bRetry)
+		settleCommandOK(c, baseNow+70, effs[0], nil)
+		if dock, _ = sessionApprovalView(t, c, "s-tr"); dock.GetHasItem() {
+			t.Fatalf("expected no card once the computer has taken the answer, got %v", dock.GetKind())
+		}
 	})
 
 	t.Run("core_action_entry_enforces_gate_across_surfaces", func(t *testing.T) {
