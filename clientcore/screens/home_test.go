@@ -1545,8 +1545,24 @@ func TestBuildHomeEndedRowsShowTimeOnlyWithoutProjectMachineOrDayPrefix(t *testi
 		mkEnded("e-sep", "m2", "/work/bar", time.Date(2026, 9, 18, 10, 0, 0, 0, time.UTC).UnixMilli()),
 		mkEnded("e-2025", "m1", "/work/foo", time.Date(2025, 12, 12, 10, 0, 0, 0, time.UTC).UnixMilli()),
 	}
+	for id, createdMs := range map[string]int64{"r-today": today + 9*3600_000, "r-yest": yesterday + 22*3600_000} {
+		st.World.Sessions = append(st.World.Sessions, &lists.Session{ID: id, MachineID: "m1", Info: &v1.Session{
+			Id: id, Title: id, Cwd: "/work/foo", Status: v1.SessionStatus_SESSION_STATUS_IDLE, CreatedAt: timestamppb.New(time.UnixMilli(createdMs)),
+		}})
+	}
 
 	vm := BuildHome(st, 0)
+	// Running rows have no day above them: only today's show a bare clock.
+	running := map[string]*corev1.Text{}
+	for _, r := range vm.Running {
+		running[r.GetSessionId()] = r.GetTime()
+	}
+	if got := running["r-today"].GetTimestamp().GetStyle(); got != corev1.TimestampStyle_TIMESTAMP_STYLE_TIME {
+		t.Fatalf("a session running since this morning shows %+v, want a clock", running["r-today"])
+	}
+	if got := running["r-yest"].GetKey(); got != text.KeyTimeYesterday {
+		t.Fatalf("a session running since yesterday shows %+v, want %q", running["r-yest"], text.KeyTimeYesterday)
+	}
 	if len(vm.EndedGroups) != 6 {
 		t.Fatalf("EndedGroups len = %d, want 6 (Monday and Sunday split into distinct day groups): %+v", len(vm.EndedGroups), vm.EndedGroups)
 	}

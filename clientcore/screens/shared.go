@@ -251,8 +251,11 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	var timeText *corev1.Text
 	if item.NeedsAttention && item.CreatedMs > 0 {
 		timeText = formatRelativeTime(item.CreatedMs, cal)
-	} else if item.CreatedMs > 0 {
+	} else if item.CreatedMs > 0 && item.CreatedMs >= cal.TodayStartMs {
 		timeText = text.Time(item.CreatedMs, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME)
+	} else if item.CreatedMs > 0 {
+		// A time without a day would read as today's.
+		timeText = formatRelativeTime(item.CreatedMs, cal)
 	} else if item.UpdatedMs > 0 {
 		timeText = formatRelativeTime(item.UpdatedMs, cal)
 	}
