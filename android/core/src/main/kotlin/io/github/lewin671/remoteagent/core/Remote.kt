@@ -1254,7 +1254,7 @@ class Remote(
         return coreHost.securityClient.block()
     }
 
-    suspend fun refreshDevices() {
+    fun refreshDevices() {
         ensureSecurityConfigured()
         coreHost.refreshDevices()
     }

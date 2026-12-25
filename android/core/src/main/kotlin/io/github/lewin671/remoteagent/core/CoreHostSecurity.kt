@@ -18,8 +18,8 @@ private inline fun CoreHost.sendOnboardingEdit(block: CoreEvent.Builder.() -> Un
 }
 
 sealed interface CoreHostSecurityOps {
-    suspend fun refreshDevices() {
-        host.dispatchAndWait(CoreEvent.newBuilder().setTransport(TransportEvent.newBuilder().setRefreshDevices(RefreshDevicesAction.getDefaultInstance())).build())
+    fun refreshDevices() = host.send {
+        setTransport(TransportEvent.newBuilder().setRefreshDevices(RefreshDevicesAction.getDefaultInstance()))
     }
 
     suspend fun pushRpc(block: PushRpcAction.Builder.() -> Unit): PushRpcResultEffect {
