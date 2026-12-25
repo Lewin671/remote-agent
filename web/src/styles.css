@@ -463,7 +463,7 @@ h1, h2, h3 { font-weight: var(--w7); }
    under it where it stands and what can be done about it. That stays
    together: it moves under a long status as one. */
 .me.unsent > .bub { background: color-mix(in srgb, var(--soft) 70%, transparent); box-shadow: inset 0 0 0 .5px var(--hair); }
-.me > .bub.dim { color: var(--ink2); }
+.me > .bub.faint { color: var(--ink2); }
 .bub > .clip { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--ink2); }
 .bub > .clip:not(:first-child) { margin-left: 6px; }
 .me-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 8px; max-width: 100%; margin: 6px 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink2); text-align: right; }
@@ -2707,7 +2707,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   color: var(--ink);
 }
 .u-two .u-big { font-size: 52px; }
-.u-big.empty { color: var(--ink3); }
+.u-big.zero { color: var(--ink3); }
 .u-big small {
   font-family: var(--sans);
   font-size: 13px;

@@ -1,10 +1,13 @@
 // @vitest-environment happy-dom
 // Checks on the stylesheet's cascade that layout-free tests can make.
 
+import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeAll, expect, it } from "vitest";
+import { SessionPendingTrayViewSchema, SessionTrayItemViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { useTopScrollFade } from "../ui";
+import { PendingBubbles } from "./PendingBubbles";
 
 // Vitest leaves CSS out of modules, so read the file itself (tests run in
 // web/). Typed here:
@@ -280,6 +283,34 @@ it("sizes shared controls to the design tokens (26/54 groups, 50 buttons, 60 bot
   expect(getComputedStyle(document.querySelector(".fab")!).height).toBe("60px");
   const dot = getComputedStyle(document.querySelector(".tab-dot.wait")!);
   expect([dot.width, dot.height]).toEqual(["7px", "7px"]);
+});
+
+it("keeps the scrim's and the sidebar's rules off a waiting message's bubble and buttons", () => {
+  document.body.innerHTML = '<div id="pending-probe"></div>';
+  const root = createRoot(document.querySelector("#pending-probe")!);
+  const orderedItems = [create(SessionTrayItemViewSchema, { requestId: "r", bodyText: { literal: "hi" }, dimmed: true, canPromote: true, canRestore: true, canCancel: true })];
+  act(() => {
+    root.render(
+      <PendingBubbles
+        tray={create(SessionPendingTrayViewSchema, { totalCount: 1, orderedItems, groups: [{ items: orderedItems }] })}
+        onCancelItem={() => undefined}
+        onIgnoreItem={() => undefined}
+        onPromoteItem={() => undefined}
+        onRestoreItem={() => undefined}
+        onRetryItem={() => undefined}
+        onResumeItem={() => undefined}
+        onCancelAllPaused={() => undefined}
+      />,
+    );
+  });
+  expect(getComputedStyle(document.querySelector(".me > .bub")!).position).not.toBe("absolute");
+  const buttons = [...document.querySelectorAll(".me-foot button")].map((b) => getComputedStyle(b));
+  expect(buttons).toHaveLength(3);
+  for (const b of buttons) {
+    expect(b.flexDirection).not.toBe("column");
+    expect(b.borderRadius).toBe("999px");
+  }
+  act(() => { root.unmount(); });
 });
 
 it("defines every CSS custom property referenced without a fallback", () => {

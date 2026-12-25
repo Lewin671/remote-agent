@@ -153,7 +153,7 @@ function HeroSection({
       <div className="u-scope">{scopeNode}</div>
       <div className="u-hero">
         <div style={{ minWidth: 0 }}>
-          <div className={vm.hasAnyUsage ? "u-big" : "u-big empty"}>
+          <div className={vm.hasAnyUsage ? "u-big" : "u-big zero"}>
             {bigStr}
             <small>{t("usage.kpi_unit_tokens", undefined, locale)}</small>
           </div>

@@ -23,7 +23,7 @@ import { PendingImages } from "./Images";
 
 /** Something that can be done about a message that has not gone. */
 export interface BubbleAction {
-  kind: "main" | "side" | "plain";
+  kind: "main" | "alt" | "plain";
   label: string;
   icon?: ReactNode;
   disabled?: boolean;
@@ -97,7 +97,7 @@ function actionsOf(it: SessionTrayItemView, on: PendingHandlers): BubbleAction[]
   if (it.canResume) out.push({ kind: "main", label: i18n.t("composer.send"), disabled: it.resumeDisabled, run: () => on.onResumeItem(id) });
   if (it.canRetry) out.push({ kind: "main", label: i18n.t("common.retry"), disabled: it.retryDisabled, run: () => on.onRetryItem(id) });
   if (it.canOpenTerminal && on.onTerminal) out.push({ kind: "main", label: i18n.t("session.go_terminal"), disabled: it.openTerminalDisabled, run: on.onTerminal });
-  if (it.canRestore) out.push({ kind: "side", label: i18n.t("queue.edit"), icon: <Pencil />, disabled: it.restoreDisabled, run: () => on.onRestoreItem(id) });
+  if (it.canRestore) out.push({ kind: "alt", label: i18n.t("queue.edit"), icon: <Pencil />, disabled: it.restoreDisabled, run: () => on.onRestoreItem(id) });
   if (it.canCancel) out.push({ kind: "plain", label: i18n.t("queue.delete"), disabled: it.cancelDisabled, run: () => on.onCancelItem(id) });
   if (it.canIgnore) out.push({ kind: "plain", label: i18n.t("queue.ignore"), run: () => on.onIgnoreItem(id) });
   return out;
@@ -123,7 +123,7 @@ function PendingBubble({ item: it, attachments, rises, on }: {
         </span>
       )}
       {(words || it.clipCount > 0) && (
-        <div className={"bub" + (it.dimmed ? " dim" : "")}>
+        <div className={"bub" + (it.dimmed ? " faint" : "")}>
           {words && <span>{words}</span>}
           {it.clipCount > 0 && (
             <span className="clip" role="img" aria-label={i18n.t("queue.attachments_a11y", { count: it.clipCount })}>

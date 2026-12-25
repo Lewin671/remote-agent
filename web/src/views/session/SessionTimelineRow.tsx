@@ -430,12 +430,12 @@ export const TimelineRow = memo(function TimelineRow({
       const s = item.kind.value;
       const actions: BubbleAction[] = [];
       if (s.canOpenTerminal && onTerminal) actions.push({ kind: "main", label: i18n.t("session.go_terminal"), run: onTerminal });
-      if (s.canRestore && onRestoreText) actions.push({ kind: "side", label: i18n.t("composer.restore"), run: () => onRestoreText(s.requestId) });
+      if (s.canRestore && onRestoreText) actions.push({ kind: "alt", label: i18n.t("composer.restore"), run: () => onRestoreText(s.requestId) });
       const status = renderText(s.statusText);
       const words = s.preview || i18n.t("composer.message_fallback");
       return (
         <div className="me unsent">
-          <div className={"bub" + (s.preview ? "" : " dim")}>{words}</div>
+          <div className={"bub" + (s.preview ? "" : " faint")}>{words}</div>
           <BubbleFoot status={status} tone={s.tone} actions={actions} />
         </div>
       );
