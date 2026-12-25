@@ -26,11 +26,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -351,47 +357,21 @@ internal fun OnboardingContent(
                     Modifier.padding(top = 8.dp, bottom = 12.dp),
                 )
                 JoinBannerNotice(j, coreHost, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp))
-                val codeDisplay = j.formattedCode
                 val settledEditSeq by coreHost.settledOnboardingEditSeq.collectAsState()
-                var codeFieldState by remember {
-                    mutableStateOf(TextFieldValue(codeDisplay, TextRange(codeDisplay.length)))
-                }
-                var lastCoreCode by remember { mutableStateOf(codeDisplay) }
                 var codeWaitSeq by remember { mutableStateOf(0L) }
-                var codeEditedByUser by remember { mutableStateOf(false) }
-                val codePending = settledEditSeq < codeWaitSeq
-                if (!codePending) {
-                    if (codeEditedByUser || codeDisplay != lastCoreCode) {
-                        val mappedSelection = if (codeEditedByUser) {
-                            mapPairingCodeSelection(codeFieldState.text, codeFieldState.selection, codeDisplay)
-                        } else {
-                            TextRange(codeDisplay.length)
-                        }
-                        if (codeFieldState.text != codeDisplay || codeFieldState.selection != mappedSelection) {
-                            codeFieldState = TextFieldValue(text = codeDisplay, selection = mappedSelection)
-                        }
-                        lastCoreCode = codeDisplay
-                        codeEditedByUser = false
-                    }
-                }
+                val code = rememberCoreField(j.formattedCode.replace(" ", ""), settledEditSeq < codeWaitSeq)
                 androidx.compose.foundation.text.BasicTextField(
-                    codeFieldState,
-                    { next ->
-                        val prevText = codeFieldState.text
-                        codeFieldState = next
-                        if (next.text != prevText) {
-                            codeEditedByUser = true
-                            codeWaitSeq = coreHost.onboardingJoinEdit(codeInput = next.text)
-                        }
-                    },
+                    code.shown,
+                    { next -> code.type(next) { codeWaitSeq = coreHost.onboardingJoinEdit(codeInput = it) } },
                     Modifier.fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .padding(bottom = 10.dp)
                         .testTag("join-pairing-code"),
                     textStyle =
-                        androidx.compose.ui.text.TextStyle(
+                        if (code.shown.text.isEmpty()) T.s15.copy(color = p.ink)
+                        else TextStyle(
                             fontFamily = MonoFamily,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 22.sp,
                             letterSpacing = 4.sp,
                             textAlign = TextAlign.Center,
@@ -399,19 +379,11 @@ internal fun OnboardingContent(
                         ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    visualTransformation = PairingCodeSpacing,
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(p.link),
                     decorationBox = { inner ->
                         FieldBox {
-                            if (codeFieldState.text.isEmpty()) {
-                                Text(
-                                    copy(UiMessages.securityEnterThe8DigitPairingCode()),
-                                    style = T.s15,
-                                    color = p.ink2,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                            inner()
+                            PairingCodeLine(copy(UiMessages.securityEnterThe8DigitPairingCode()).takeIf { code.shown.text.isEmpty() }, inner)
                         }
                     },
                 )
@@ -496,31 +468,76 @@ private fun JoinBannerNotice(
 }
 
 /**
- * Maps cursor/selection from an edited raw pairing-code string onto Core's formatted pairing code
- * by preserving the number of digits before each selection endpoint.
+ * Shows the eight digits as 「1234 5678」. The space is only drawn: writing it into the field restarts the keyboard's
+ * connection, and what is typed in that moment is lost.
  */
-internal fun mapPairingCodeSelection(
-    editedText: String,
-    editedSelection: TextRange,
-    formattedText: String,
-): TextRange {
-    fun mapOffset(offset: Int): Int {
-        val clamped = offset.coerceIn(0, editedText.length)
-        var digitsBefore = 0
-        for (i in 0 until clamped) {
-            if (editedText[i].isDigit()) digitsBefore++
-        }
-        if (digitsBefore == 0) return 0
-        var seen = 0
-        for (i in formattedText.indices) {
-            if (formattedText[i].isDigit()) {
-                seen++
-                if (seen == digitsBefore) return i + 1
-            }
-        }
-        return formattedText.length
+private object PairingCodeSpacing : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        if (text.length <= 4) return TransformedText(text, OffsetMapping.Identity)
+        return TransformedText(
+            AnnotatedString(text.text.take(4) + " " + text.text.drop(4)),
+            object : OffsetMapping {
+                override fun originalToTransformed(offset: Int) = if (offset <= 4) offset else offset + 1
+                override fun transformedToOriginal(offset: Int) = if (offset <= 4) offset else offset - 1
+            },
+        )
     }
-    return TextRange(mapOffset(editedSelection.start), mapOffset(editedSelection.end))
+}
+
+/** The code in the middle of its field. While that is empty [words] stand there, with the cursor before them as on iOS. */
+@Composable
+private fun PairingCodeLine(words: String?, inner: @Composable () -> Unit) {
+    val p = pal
+    Layout({
+        // The space after the last digit belongs to the line too; the same before the first keeps the code centred.
+        Box(Modifier.padding(start = if (words == null) 4.dp else 0.dp), propagateMinConstraints = true) { inner() }
+        if (words != null) Text(words, style = T.s15, color = p.ink2)
+    }) { parts, limits ->
+        val hint = parts.getOrNull(1)?.measure(limits.copy(minWidth = 0, minHeight = 0))
+        val width = hint?.width ?: limits.maxWidth
+        val line = parts[0].measure(limits.copy(minWidth = width, maxWidth = width, minHeight = 0))
+        // As high for the words as for the larger digits, so that the field does not grow with the first of them.
+        val height = maxOf(line.height, hint?.height ?: 0, 30.sp.roundToPx())
+        layout(limits.maxWidth, height) {
+            for (part in listOfNotNull(line, hint)) part.place((limits.maxWidth - width) / 2, (height - part.height) / 2)
+        }
+    }
+}
+
+/** The text of a field whose value Core keeps. */
+private class CoreField(value: String) {
+    var shown by mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+        private set
+    private var synced by mutableStateOf(value)
+    private var typed by mutableStateOf(false)
+
+    fun type(next: TextFieldValue, onText: (String) -> Unit) {
+        val changed = next.text != shown.text
+        shown = next
+        if (changed) {
+            typed = true
+            onText(next.text)
+        }
+    }
+
+    /** Core has seen all that was typed: its [value] takes the place of that where the two differ. */
+    fun settle(value: String) {
+        if (!typed && value == synced) return
+        if (shown.text != value) {
+            val end = value.length
+            val at = shown.selection
+            shown = TextFieldValue(value, if (typed) TextRange(at.start.coerceAtMost(end), at.end.coerceAtMost(end)) else TextRange(end))
+        }
+        synced = value
+        typed = false
+    }
+}
+
+@Composable
+private fun rememberCoreField(value: String, editPending: Boolean): CoreField {
+    val field = remember { CoreField(value) }
+    if (!editPending) field.settle(value)
+    return field
 }
 
 /** Shared labeled input field for join, recovery, and account creation forms. */
@@ -538,34 +555,10 @@ internal fun SecurityField(
     fieldTestTag: String? = null,
 ) {
     val p = pal
-    var fieldState by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    var lastSyncedValue by remember { mutableStateOf(value) }
-    var editedByUser by remember { mutableStateOf(false) }
-    if (!editPending && (editedByUser || value != lastSyncedValue)) {
-        if (fieldState.text != value) {
-            val nextSelection = if (editedByUser) {
-                TextRange(
-                    fieldState.selection.start.coerceIn(0, value.length),
-                    fieldState.selection.end.coerceIn(0, value.length),
-                )
-            } else {
-                TextRange(value.length)
-            }
-            fieldState = TextFieldValue(text = value, selection = nextSelection)
-        }
-        lastSyncedValue = value
-        editedByUser = false
-    }
+    val field = rememberCoreField(value, editPending)
     androidx.compose.foundation.text.BasicTextField(
-        fieldState,
-        { next ->
-            val prevText = fieldState.text
-            fieldState = next
-            if (next.text != prevText) {
-                editedByUser = true
-                onValue(next.text)
-            }
-        },
+        field.shown,
+        { next -> field.type(next, onValue) },
         Modifier.fillMaxWidth()
             .padding(horizontal = horizontalPadding)
             .padding(bottom = 10.dp)
@@ -581,7 +574,7 @@ internal fun SecurityField(
                 Column {
                     Text(label, style = T.s12, color = p.ink2, modifier = Modifier.padding(bottom = 2.dp))
                     Box {
-                        if (fieldState.text.isEmpty()) Text(placeholder, style = T.s15, color = p.ink2)
+                        if (field.shown.text.isEmpty()) Text(placeholder, style = T.s15, color = p.ink2)
                         inner()
                     }
                 }

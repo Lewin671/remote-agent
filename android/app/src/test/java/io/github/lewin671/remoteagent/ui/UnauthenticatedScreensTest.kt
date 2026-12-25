@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -23,7 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import io.github.lewin671.remoteagent.RaApp
@@ -344,6 +347,8 @@ class UnauthenticatedScreensTest {
         ui.waitForIdle()
         assertEquals("1054 6926", host.onboardingView.value.join.formattedCode)
         codeField.assertTextEquals("1054 6926")
+        // Core's space is only drawn. Text that is rewritten restarts the keyboard's connection, which loses digits.
+        codeField.assert(SemanticsMatcher.expectValue(SemanticsProperties.InputText, AnnotatedString("10546926")))
 
         // Server input accepts edits and stays empty when cleared (does not snap back to "https://").
         val serverField = ui.onNodeWithTag("join-server-input")
@@ -353,11 +358,6 @@ class UnauthenticatedScreensTest {
         serverField.performTextClearance()
         ui.waitForIdle()
         assertEquals("", host.onboardingView.value.join.serverInput)
-
-        // Direct cursor mapping check for mid-code edit and backspace over the Core-inserted space.
-        assertEquals(TextRange(6), mapPairingCodeSelection("10546", TextRange(5), "1054 6"))
-        assertEquals(TextRange(4), mapPairingCodeSelection("10546", TextRange(4), "1054 6"))
-        assertEquals(TextRange(3), mapPairingCodeSelection("10854 6926", TextRange(3), "1085 4692"))
     }
 
     @Test
