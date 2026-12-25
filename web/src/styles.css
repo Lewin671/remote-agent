@@ -258,7 +258,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 .home-note { padding: 14px 8px 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
 .home-note .btn { margin-top: 20px; flex: none; }
-.home-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 124px 28px 32px; }
+.home-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: clamp(20px, 34dvh - 100px, 124px) 28px 32px; }
 .home-empty b { display: block; font-size: 24px; line-height: 1.25; font-weight: var(--w6); color: var(--ink); text-wrap: balance; }
 .home-empty p { margin: 8px 0 0; font-size: 16.5px; line-height: 1.55; color: var(--ink2); text-wrap: balance; max-width: 320px; }
 .home-empty .btn { margin-top: 20px; flex: none; }
