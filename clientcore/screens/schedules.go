@@ -823,6 +823,11 @@ func buildScheduleEndedGroups(st *State, endedShown []schedule.TaskEntry, bounds
 	return groups
 }
 
+// scheduleListKnown reports that there is a list of tasks to go by: read in this run of the app or kept from an earlier one.
+func scheduleListKnown(snap *ScheduleMachineSnapshot) bool {
+	return snap != nil && (snap.Live || snap.Cached)
+}
+
 // scheduleListToCome reports that m has not said which tasks it has and is still going to: the list is being read, or
 // will be as soon as this client is connected. Until then that a task is not there says nothing.
 func scheduleListToCome(st *State, m *lists.Machine, snap *ScheduleMachineSnapshot) bool {
@@ -1058,6 +1063,9 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	}
 
 	loading := waitingForMachineList(st)
+	// Whether some list of tasks is missing because this client is cut off: the title says that it is, and that there
+	// is no task is not known.
+	unread := neverReadMachines(st)
 	var machineErrors []*corev1.ScheduleMachineErrorView
 	var anySupported, anyUsable bool
 	var canCreate bool
@@ -1076,8 +1084,9 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 		anySupported = true
 		snap := ss.Machines[m.ID]
 		// A list read before, in this run of the app or an earlier one, stands while it is read again.
-		if known := snap != nil && (snap.Live || snap.Cached); !known && scheduleListToCome(st, m, snap) {
-			loading = true
+		if !scheduleListKnown(snap) {
+			loading = loading || scheduleListToCome(st, m, snap)
+			unread = unread || lists.CutOff(&st.World)
 		}
 		if snap != nil {
 			if !text.IsEmpty(snap.ErrorText) || snap.Error != "" {
@@ -1139,7 +1148,7 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 	}
 
 	var emptyHint *corev1.Text
-	showEmptyHint := visibleTotal == 0 && !loading
+	showEmptyHint := visibleTotal == 0 && !loading && !unread
 	if showEmptyHint {
 		emptyHint = text.Msg(text.KeyScheduleTellTheAgentInAConversationCheckForMe)
 	}
@@ -1248,6 +1257,8 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 			}
 		case stillLoading:
 			notFound = text.Msg(text.KeyScheduleReadingTasks)
+		case neverReadMachines(st) || supported && lists.CutOff(&st.World) && !scheduleListKnown(snap):
+			notFound = cutOffText(st)
 		default:
 			notFound = text.Msg(text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer)
 		}

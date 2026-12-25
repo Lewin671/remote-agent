@@ -148,7 +148,7 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 			vm.EmptyKind = corev1.UsageEmptyKind_USAGE_EMPTY_KIND_LOADING
 		} else {
 			vm.EmptyKind = corev1.UsageEmptyKind_USAGE_EMPTY_KIND_NOT_FOUND
-			vm.EmptyTitle = text.Msg(text.KeySettingsDeviceNotFound)
+			vm.EmptyTitle = noMachineText(st, vm.Loading, text.KeySettingsDeviceNotFound)
 		}
 		vm.Hero.TotalTokensText = text.Plain("0")
 		vm.Hero.ScopeText = text.Msg(text.KeyUsageScopeAllEmpty)

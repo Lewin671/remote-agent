@@ -102,8 +102,8 @@ function WideTasksEmpty({ host, go }: { host: CoreHost; go: Go }) {
       </div>
     );
   }
-  // While it is not known whether there are any tasks, there is none to choose; the sidebar says that they are being read.
-  if (vm.loading && vm.tiles.length === 0 && vm.endedGroups.length === 0) return null;
+  // While it is not known whether there are any tasks, there is none to choose; the sidebar says why.
+  if (vm.tiles.length === 0 && vm.endedGroups.length === 0) return null;
   return (
     <div className="center muted schedule-selection-empty">
       <span>{l10n.t("home.ios_choose_task")}</span>

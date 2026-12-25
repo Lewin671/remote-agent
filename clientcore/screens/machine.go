@@ -452,11 +452,9 @@ func BuildQuota(st *State, syncView *world.SyncState, machineID string, filterAg
 		switch {
 		case removed:
 			vm.EmptyText = text.Msg(text.KeySettingsThisDeviceWasRemovedFromTheAccount)
-		case !unlinked && waitingForMachineList(st):
-			vm.Loading = true
-			vm.EmptyText = text.Msg(text.KeyCommonLoading)
 		default:
-			vm.EmptyText = text.Msg(text.KeySettingsDeviceNotFound)
+			vm.Loading = !unlinked && waitingForMachineList(st)
+			vm.EmptyText = noMachineText(st, vm.Loading, text.KeySettingsDeviceNotFound)
 		}
 		return vm
 	}

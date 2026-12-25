@@ -183,7 +183,7 @@ struct SchedulesContent: View {
     }
 
     private var phoneBody: some View {
-        let isEmpty = vm.tiles.isEmpty && vm.endedGroups.isEmpty && !vm.loading
+        let isEmpty = vm.tiles.isEmpty && vm.endedGroups.isEmpty && vm.showEmptyHint
         let tileRows = phoneTileRows(vm.tiles, singleColumn: typeSize.isAccessibilitySize)
         return Group {
             if isEmpty {

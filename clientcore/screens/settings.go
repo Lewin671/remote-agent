@@ -1216,7 +1216,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		} else {
 			vm.ClientsSummaryText = text.Msg(text.KeySettingsClientsSummaryPendingOnly, text.Int("pending", int64(len(unfinished))))
 		}
-	} else if waitingForDeviceList(st, syncView) {
+	} else if waitingForDeviceList(st, syncView) || totalClients <= 1 && !syncView.DevicesListed {
 		// Which clients there are is not known yet.
 	} else if totalClients <= 1 {
 		vm.ClientsSummaryText = text.Msg(text.KeySettingsClientsSummarySelfOnly)
@@ -1228,11 +1228,9 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		vm.AddDeviceHint = text.Msg(text.KeySettingsAddDeviceFooterHint, text.Str("name", authName))
 	}
 	if len(vm.Machines) == 0 {
-		if waitingForMachineList(st) {
-			vm.MachinesLoading = true
-			vm.EmptyMachinesText = text.Msg(text.KeyCommonLoading)
-		} else {
-			vm.EmptyMachinesText = text.Msg(text.KeySettingsEmptyComputersTitle)
+		vm.MachinesLoading = waitingForMachineList(st)
+		vm.EmptyMachinesText = noMachineText(st, vm.MachinesLoading, text.KeySettingsEmptyComputersTitle)
+		if vm.EmptyMachinesText.GetKey() == text.KeySettingsEmptyComputersTitle {
 			if isMgr {
 				vm.EmptyMachinesBody = text.Msg(text.KeySettingsEmptyComputersAuthorityBody)
 			} else if authName != "" {
@@ -1320,12 +1318,8 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		if actionView != nil {
 			vm.Management = &corev1.DeviceManagementActionsView{Action: actionView}
 		}
-		if !unlinked && waitingForMachineList(st) {
-			vm.Loading = true
-			vm.OfflineOrMismatchBanner = text.Msg(text.KeyCommonLoading)
-		} else {
-			vm.OfflineOrMismatchBanner = text.Msg(text.KeySettingsDeviceNotFound)
-		}
+		vm.Loading = !unlinked && waitingForMachineList(st)
+		vm.OfflineOrMismatchBanner = noMachineText(st, vm.Loading, text.KeySettingsDeviceNotFound)
 		return vm
 	}
 
@@ -1942,12 +1936,8 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 		vm.ErrorText = text.Msg(text.KeySettingsDeviceListTemporarilyUnavailable)
 	}
 	if len(vm.Computers) == 0 {
-		if waitingForMachineList(st) {
-			vm.MachinesLoading = true
-			vm.EmptyComputersText = text.Msg(text.KeyCommonLoading)
-		} else {
-			vm.EmptyComputersText = text.Msg(text.KeySettingsNoComputersYet)
-		}
+		vm.MachinesLoading = waitingForMachineList(st)
+		vm.EmptyComputersText = noMachineText(st, vm.MachinesLoading, text.KeySettingsNoComputersYet)
 	}
 	if !isMgr && authName != "" {
 		vm.AddDeviceHint = text.Msg(text.KeySecurityAddOnAuthority, text.Str("name", authName))

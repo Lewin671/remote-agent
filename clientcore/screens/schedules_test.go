@@ -395,27 +395,45 @@ func TestSchedulesSayNothingIsThereOnlyOnceRead(t *testing.T) {
 		connecting    bool
 		snap          ScheduleMachineSnapshot
 		none, missing bool
+		cutOff        bool
 	}{
-		{"connecting", false, true, ScheduleMachineSnapshot{CacheRestored: true}, false, false},
-		{"connecting, read by an earlier run", false, true, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, false},
-		{"being read", true, false, ScheduleMachineSnapshot{Loading: true}, false, false},
-		{"being read again", true, false, ScheduleMachineSnapshot{Loading: true, HasFetchedOnce: true, Live: true}, true, false},
-		{"read", true, false, ScheduleMachineSnapshot{HasFetchedOnce: true, Live: true}, true, true},
-		{"computer away", false, false, ScheduleMachineSnapshot{CacheRestored: true}, true, true},
+		{"connecting", false, true, ScheduleMachineSnapshot{CacheRestored: true}, false, false, false},
+		{"connecting, read by an earlier run", false, true, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, false, false},
+		{"being read", true, false, ScheduleMachineSnapshot{Loading: true}, false, false, false},
+		{"being read again", true, false, ScheduleMachineSnapshot{Loading: true, HasFetchedOnce: true, Live: true}, true, false, false},
+		{"read", true, false, ScheduleMachineSnapshot{HasFetchedOnce: true, Live: true}, true, true, false},
+		{"computer away", false, false, ScheduleMachineSnapshot{CacheRestored: true}, true, true, false},
+		{"cut off, never read", false, false, ScheduleMachineSnapshot{CacheRestored: true}, false, false, true},
+		{"cut off, read by an earlier run", false, false, ScheduleMachineSnapshot{CacheRestored: true, Cached: true}, true, true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			st := scheduleListState(t, "")
 			st.World.Connection = lists.ConnConnected
+			if tc.cutOff {
+				st.World.Connection = lists.ConnOffline
+			}
 			st.World.Machines[0].Online, st.ReachabilityUnknown = tc.online, tc.connecting
 			ensureScheduleState(st).Machines["m1"] = &tc.snap
 
 			list, detail := BuildSchedules(st, 0), BuildScheduleDetail(st, "m1", "t1", 0)
-			if list.ShowEmptyHint != tc.none || list.Loading == tc.none {
-				t.Errorf("list: no tasks = %v, reading = %v, want no tasks = %v", list.ShowEmptyHint, list.Loading, tc.none)
+			if reading := !tc.none && !tc.cutOff; list.ShowEmptyHint != tc.none || list.Loading != reading {
+				t.Errorf("list: no tasks = %v, reading = %v, want %v, %v", list.ShowEmptyHint, list.Loading, tc.none, reading)
 			}
-			if missing := detail.NotFoundText.GetKey() == text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer; missing != tc.missing || detail.Loading == tc.missing {
-				t.Errorf("detail: not found = %v, reading = %v, want not found = %v", missing, detail.Loading, tc.missing)
+			want := text.KeyScheduleReadingTasks
+			if tc.missing {
+				want = text.KeyScheduleThisTaskCouldNotBeFoundIfTheComputer
+			} else if tc.cutOff {
+				want = text.KeyConnectionNoServer
+			}
+			if got := detail.NotFoundText.GetKey(); got != want || detail.Loading != (want == text.KeyScheduleReadingTasks) {
+				t.Errorf("detail: %s, reading = %v, want %s", got, detail.Loading, want)
 			}
 		})
+	}
+	// Nor does a client that was never told of a computer.
+	st := NewState(nil)
+	st.World.Connection = lists.ConnOffline
+	if list, detail := BuildSchedules(st, 0), BuildScheduleDetail(st, "m1", "t1", 0); list.ShowEmptyHint || detail.NotFoundText.GetKey() != text.KeyConnectionNoServer {
+		t.Errorf("no computer listed: no tasks = %v, detail = %v", list.ShowEmptyHint, detail.NotFoundText)
 	}
 }

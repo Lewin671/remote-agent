@@ -56,15 +56,39 @@ func linkSettling(st *State, m *lists.Machine) bool {
 // while connectivity is not definitively offline, without network, or unlinked.
 func waitingForMachineList(st *State) bool {
 	return !st.World.MachinesListed && len(st.World.Machines) == 0 &&
-		!(st.World.Unlinked != nil && *st.World.Unlinked) &&
-		st.World.Connection != lists.ConnOffline && st.World.Connection != lists.ConnNoNetwork
+		!(st.World.Unlinked != nil && *st.World.Unlinked) && !lists.CutOff(&st.World)
+}
+
+// neverReadMachines reports that this client is cut off from the server and holds no list of machines from before, so
+// that a machine is not there says nothing.
+func neverReadMachines(st *State) bool {
+	return !st.World.MachinesListed && len(st.World.Machines) == 0 && lists.CutOff(&st.World) && !st.Removed
+}
+
+// noMachineText stands where a machine, or any at all, is looked for in vain; absent is the key of what to say when
+// it is known that there is none.
+func noMachineText(st *State, reading bool, absent string) *corev1.Text {
+	switch {
+	case reading:
+		return text.Msg(text.KeyCommonLoading)
+	case neverReadMachines(st):
+		return cutOffText(st)
+	}
+	return text.Msg(absent)
+}
+
+// cutOffText says what keeps this client from the server, once it is cut off.
+func cutOffText(st *State) *corev1.Text {
+	if st.World.Connection == lists.ConnNoNetwork {
+		return text.Msg(text.KeyConnectionNoNetwork)
+	}
+	return text.Msg(text.KeyConnectionNoServer)
 }
 
 func waitingForDeviceList(st *State, sv *world.SyncState) bool {
 	return !sv.DevicesListed && !sv.DevicesLoadFailed &&
 		!sv.Unlinked && !sv.Removed && !st.Removed &&
-		!(st.World.Unlinked != nil && *st.World.Unlinked) &&
-		st.World.Connection != lists.ConnOffline && st.World.Connection != lists.ConnNoNetwork
+		!(st.World.Unlinked != nil && *st.World.Unlinked) && !lists.CutOff(&st.World)
 }
 
 // authorityName names the device that manages the account. Where only its ID is
