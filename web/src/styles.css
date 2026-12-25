@@ -151,13 +151,15 @@ h1, h2, h3 { font-weight: var(--w7); }
 }
 .gbtn:disabled { opacity: .4; }
 
-/* Press feedback: 0.96 scale on round buttons, capsules, buttons and tiles
-   (degrades to scale(1) + color change under prefers-reduced-motion); rows take --sel. */
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, .pchip, button.scp, .addrow, .home-tile, .mc-grid .mc) {
+/* Press feedback: round buttons, capsules, tiles and cards shrink to 0.96; asked for less motion they dim instead. Rows take --sel. */
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, .pchip, .cm-plus, .snd, button.scp, button.home-scope, .addrow, .home-tile, .mc-grid .mc, .sf-fc:not([aria-disabled="true"])) {
   transition: transform var(--m-fast) var(--ease-out), background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out);
 }
-:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .tok, .mini, .pchip, button.scp, .addrow, .home-tile, .mc-grid .mc):active:not(:disabled) {
+:is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .seg button, .tok, .mini, .pchip, .cm-plus, .snd, button.scp, button.home-scope, .addrow, .home-tile, .mc-grid .mc, .sf-fc:not([aria-disabled="true"])):active:not(:disabled) {
   transform: scale(var(--m-scale));
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn, .fab, .tabs button, .seg button, .tok, .mini, .pchip, .cm-plus, .snd, button.scp, button.home-scope, .addrow, .home-tile, .mc-grid .mc, .sf-fc:not([aria-disabled="true"])):active:not(:disabled) { opacity: .72; }
 }
 :is(.gbtn, .navbar button.back, .navbar button.more, .fbtn, .ib, .btn:not(.pri):not(.danger), .tabs button, .tok, .mini, button.scp):active:not(:disabled) {
   background-color: var(--sel);
@@ -166,6 +168,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 :is(.btn.pri, .fab.pri):active:not(:disabled) { background-color: color-mix(in srgb, var(--pri) 88%, var(--pri-ink)); }
 .btn.danger:active:not(:disabled) { background-color: color-mix(in srgb, var(--red-fill) 88%, #000); }
 :is(button.row, a.row, .list .mi, .plist .pi, .sess, .old, .pr):active:not(:disabled, .help) { background-color: var(--sel); }
+:is(.pending-sum, .pending-action):active { opacity: .6; }
 
 /* ---------- phone shell: the whole viewport, no bars ---------- */
 .phone { height: var(--viewport-height, 100%); display: flex; flex-direction: column; background-color: var(--base); padding-top: env(safe-area-inset-top); position: fixed; left: 0; right: 0; top: var(--viewport-top, 0px); container-type: inline-size; }
@@ -664,7 +667,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .snd { width: 36px; height: 36px; border-radius: 50%; background: var(--pri); color: var(--pri-ink); display: flex; align-items: center; justify-content: center; font-size: 19px; flex: none; position: relative;
   transition: background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), transform var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
 .cbar .snd { width: 40px; height: 40px; font-size: 20px; }
-.snd:active:not(:disabled) { transform: scale(var(--m-scale)); }
 .snd.off { background: var(--soft); color: var(--ink2); }
 .snd.demote:not(.off) { background: var(--sel); color: var(--ink2); box-shadow: none; }
 .snd.stop { background: var(--soft); color: var(--ink); box-shadow: none; }
@@ -1832,9 +1834,9 @@ input.field { margin: 0; }
 .schedule-what > .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; border-top: .5px solid var(--hair); }
 .schedule-name > span { flex: none; }
 .schedule-name input { flex: 1; min-width: 0; min-height: 44px; border: 0; padding: 0; background: none; outline: none; font-size: 16px; text-align: right; color: var(--ink); }
+.schedule-name input:placeholder-shown { text-overflow: ellipsis; }
 .schedule-what :is(textarea, input)::placeholder { color: var(--ink2); }
 .nt-hd > .btn.sm { flex: none; }
-.schedule-name input:placeholder-shown { text-overflow: ellipsis; }
 .schedule-editor { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background-color: var(--base); background-image: var(--noise), var(--wall-read); min-height: 0; }
 .schedule-editor-nav { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 0; min-height: 56px; flex: none; }
 .schedule-editor-nav b { font-size: 17px; font-weight: var(--w6); }
@@ -1920,7 +1922,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* The knob of a segmented control; the picked button is drawn over it. */
 .mo-knob { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; background: var(--seg-on); pointer-events: none;
   transition: transform var(--m-base) var(--ease-out), width var(--m-base) var(--ease-out), height var(--m-base) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
-.seg button { transition: color var(--m-base) var(--ease-out); }
+.seg button { transition: color var(--m-base) var(--ease-out), transform var(--m-fast) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
 
 /* Changing theme is no motion. */
 :root[data-theme-switch], :root[data-theme-switch] *, :root[data-theme-switch] *::before, :root[data-theme-switch] *::after { transition: none !important; }
@@ -2157,7 +2159,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 }
 .desk :is(.sess, .old, .pr, .row, .plist .pi, .list .mi, .more-row, .tail):active:not(.sel, :disabled, .help) { background: var(--sel); }
 .desk :is(.ib, .gbtn, .fbtn, .back, .more, .dots, .x, .cp):active:not(:disabled) { background: var(--sel); }
-.desk :is(.btn, .mini, .tok, .seg button, .cm-plus, .snd, button.scp, .addrow):active:not(:disabled) { transform: scale(var(--m-scale)); }
+:is(.phone, .desk) .tc .opt:active:not(:disabled, .on) { background: color-mix(in srgb, var(--sel), var(--ink) 8%); }
 .desk .btn.pri:active:not(:disabled), .desk .snd:active:not(:disabled) { background: color-mix(in srgb, var(--pri), var(--pri-ink) 12%); }
 
 /* The segmented control: a recessed track, the picked part on --seg-on. */
@@ -2277,7 +2279,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   .desk :is(.pending-sum, .pending-action):hover { opacity: .76; }
 }
 .desk .sw:active:not(:disabled) { filter: brightness(.92); }
-.desk :is(.pending-sum, .pending-action):active { opacity: .6; }
 /* It opens a menu under itself, as the project and the CLI do, so its arrow points down as theirs do. */
 .sheet.anchored .plist .chev { display: none; }
 
