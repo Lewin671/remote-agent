@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 // Small building blocks shared by the views.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject, type TouchEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { ConnBannerKind, useConnectionView, useCoreHost } from "./core/host";
 import { renderText } from "./core/text";
@@ -180,6 +180,13 @@ export function Sheet({
   // the control's left edge, or from its right edge where the widest menu
   // would not fit to the right of the left one.
   const wide = useSyncExternalStore(subscribeWide, () => wideQuery().matches);
+  const anchored = wide && !!anchor;
+  const [, follow] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!anchored) return;
+    addEventListener("resize", follow);
+    return () => removeEventListener("resize", follow);
+  }, [anchored]);
   const at = wide ? anchor?.current?.getBoundingClientRect() : undefined;
   // Under the control; over it when there is little room under and more over.
   const over = at && innerHeight - at.bottom < 340 && at.top > innerHeight - at.bottom;

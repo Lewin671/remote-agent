@@ -94,6 +94,16 @@ describe("Home session tiles & long-press context menu", () => {
     await click(termBtn);
     expect(r.termFirst.has("s-ask")).toBe(true);
     expect(go).toHaveBeenCalledWith("s/s-ask");
+
+    // The menu lies over its tile: the keyboard leaves it there, a turn of the screen closes it.
+    await act(async () => {
+      host.querySelector(".home-tile.is-wt")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    const turn = (width: number) => act(async () => { vi.stubGlobal("innerWidth", width); window.dispatchEvent(new Event("resize")); });
+    await turn(window.innerWidth);
+    expect(document.querySelector(".tile-pop")).not.toBeNull();
+    await turn(window.innerWidth + 400);
+    expect(document.querySelector(".tile-pop")).toBeNull();
   });
 });
 

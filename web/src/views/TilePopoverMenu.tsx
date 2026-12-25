@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { OverlayPortal, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 
 export interface TilePopoverMenuRect {
@@ -45,6 +45,13 @@ export function TilePopoverMenu({
   useEscape(onClose);
   useOverlayExit(rootRef);
   useDialogFocus(rootRef);
+  // It lies where its tile was when it opened. A window of another width moves the tile; the keyboard does not.
+  useEffect(() => {
+    const width = innerWidth;
+    const check = () => { if (innerWidth !== width) onClose(); };
+    addEventListener("resize", check);
+    return () => removeEventListener("resize", check);
+  }, [onClose]);
 
   useLayoutEffect(() => {
     if (typeof window === "undefined") return;

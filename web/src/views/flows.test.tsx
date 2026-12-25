@@ -1999,7 +1999,11 @@ describe("the home timeline and its scope (client-v27)", () => {
     // Waiting sessions are rows here, not cards.
     expect(host.querySelector(".tc, .pr")).toBeNull();
     await click(host.querySelector<HTMLButtonElement>(".side-top .scp")!);
-    expect(document.querySelector(".sheet.anchored")).toBeTruthy();
+    // It stays against its control when the window changes size.
+    const list = document.querySelector<HTMLElement>(".sheet.anchored")!;
+    vi.spyOn(host.querySelector(".side-top .scp")!, "getBoundingClientRect").mockReturnValue({ left: 40, top: 60, right: 200, bottom: 90, width: 160, height: 30 } as DOMRect);
+    act(() => { window.dispatchEvent(new Event("resize")); });
+    expect([list.style.left, list.style.top]).toEqual(["40px", "98px"]);
     await click([...document.querySelectorAll<HTMLButtonElement>(".sheet.anchored .pi")].find((b) => b.querySelector("b")?.textContent === "billing"));
     expect(document.querySelector(".sheet.anchored")).toBeNull();
     expect(went).toEqual([""]);
