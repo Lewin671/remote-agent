@@ -777,6 +777,9 @@ h1, h2, h3 { font-weight: var(--w7); }
 .endcard .btns { margin-top: 14px; }
 .endcard .btn { border-radius: 25px; }
 .desk .endcard .btn { border-radius: 18px; }
+/* As on the cards that take the same place while the session runs. */
+.desk .endcard .btns { justify-content: flex-end; }
+.desk .endcard .btns > .btn { flex: none; min-width: 112px; }
 
 /* ---------- terminal: always dark --term in both light and dark themes (.on-dark scope) ---------- */
 .termview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--term); color: var(--ink); min-height: 0; position: relative; border-radius: 26px 26px 0 0; overflow: hidden; box-shadow: 0 -12px 32px -14px rgba(4,10,28,.45); }
