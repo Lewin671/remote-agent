@@ -737,7 +737,7 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
         }}
         onOpenSettings={() => { go("settings"); }}
         onManageProjects={() => { go("projects"); }}
-        onAddDevice={() => { go("devices"); }}
+        onAddDevice={() => { go("settings/add-device"); }}
         onStart={startTask}
         onLoadMoreEnded={() => { host.homeLoadMoreEnded(); }}
         onRetryLoad={() => { host.homeRetryLoad(); }}
@@ -1056,7 +1056,6 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
     if (homeVm.empty?.kind === HomeEmptyKind.LOADING) {
       return <div className="page wnew"><div className="wstart">{Boolean(blocking.length) ? <CoreBanners banners={blocking} onAction={onEmptyBannerAction} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
     }
-    const openDevices = () => { go("devices"); };
     const retryHome = () => { host.homeRetryLoad(); };
     return (
       <div className="page wnew">
@@ -1065,7 +1064,7 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
           <HomeEmpty
             headingText={renderText(homeVm.headline?.title)}
             empty={homeVm.empty}
-            onAddDevice={openDevices}
+            onAddDevice={() => { go("settings/add-device"); }}
             onRetry={retryHome}
           />
         </div>

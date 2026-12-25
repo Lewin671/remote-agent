@@ -172,7 +172,11 @@ it.each(["authority", "member", "machine"])(
     expect(!!button(message("settings.clients_add_client"))).toBe(role === "authority");
     await act(async () => root.render(<Home remote={r} go={go} />));
     expect(!!button(message("home.add_device"))).toBe(role === "authority");
-    if (role !== "authority")
+    if (role === "authority") {
+      go.mockClear();
+      await click(message("home.add_device"));
+      expect(go).toHaveBeenCalledExactlyOnceWith("settings/add-device");
+    } else
       expect(hostEl.textContent).toContain(
         message("home.add_via_manager", { name: "Android 16 · Pixel 9" }),
       );
