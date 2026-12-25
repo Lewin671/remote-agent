@@ -797,7 +797,7 @@ internal fun RowScope.FirstLevelTopBar(
 /**
  * Session tile on Phone Home:
  * - Radius `26dp`, min-height `106dp`, padding `13/14/14`, `0.96f` press scale.
- * - `RUNNING`: opaque white `tileOn`, `onInk` title, `onInk2` status, `goA -> goB` 30dp CLI circle, `liftShadow`.
+ * - `RUNNING`: opaque `tileOn`, a step brighter than the rest, `goA -> goB` 30dp CLI circle, `liftShadow`.
  * - `WAITING`: translucent `tile` + 0.5dp rim, `waitA -> waitB` 30dp CLI circle, `ink` status & title.
  * - `IDLE` / `DISCONNECTED`: translucent `tile` + 0.5dp rim, `soft` 30dp CLI circle, `ink2` status & `ink` title.
  */
@@ -824,15 +824,10 @@ internal fun HomeTileCard(
         lifted -> p.dock
         else -> p.tile
     }
-    val titleColor = if (isRunning) p.onInk else p.ink
-    val statusColor = when {
-        isRunning -> p.onInk2
-        isWaiting -> p.ink
-        else -> p.ink2
-    }
+    val statusColor = if (isWaiting) p.ink else p.ink2
     val badgeTone = when {
         isWaiting -> CliBadgeTone.WAITING
-        isRunning -> CliBadgeTone.RUNNING_ON_WHITE
+        isRunning -> CliBadgeTone.RUNNING
         else -> CliBadgeTone.IDLE
     }
     val largeFont = LocalDensity.current.fontScale >= 1.5f
@@ -862,7 +857,7 @@ internal fun HomeTileCard(
             )
             .clip(Radii.R26)
             .background(bg)
-            .then(if (isRunning) Modifier else Modifier.rim(p.dark, Radii.R26))
+            .rim(p.dark, Radii.R26)
             .semantics(mergeDescendants = true) { contentDescription = a11yText }
             .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -892,7 +887,7 @@ internal fun HomeTileCard(
         Text(
             titleText,
             style = T.s16b.copy(lineBreak = LineBreak.Heading),
-            color = titleColor,
+            color = p.ink,
             maxLines = if (largeFont) 3 else 2,
             overflow = TextOverflow.Ellipsis,
         )

@@ -740,7 +740,7 @@ class SharedFilesUiTest {
         val probeY = (card.top + 3f).toInt()
         ui.runOnIdle {
             val actual = drawPageWindow().getPixel(probeX, probeY)
-            assertTrue("card visible before long-press: ${Integer.toHexString(actual)}", actual != PalettesGenerated.blueLight.base.toArgb())
+            assertTrue("card visible before long-press: ${Integer.toHexString(actual)}", actual != PalettesGenerated.monoLight.base.toArgb())
         }
 
         ui.onNodeWithTag(SharedFileCardTag).performTouchInput { longClick() }
@@ -755,7 +755,7 @@ class SharedFilesUiTest {
         ui.runOnIdle {
             val page = drawPageWindow()
             val all = drawAllWindows()
-            assertEquals(PalettesGenerated.blueLight.base.toArgb(), page.getPixel(probeX, probeY))
+            assertEquals(PalettesGenerated.monoLight.base.toArgb(), page.getPixel(probeX, probeY))
             for ((x, y) in listOf(5 to 5, 5 to windowH - 5)) {
                 assertTrue("dimmed at $x,$y", android.graphics.Color.red(all.getPixel(x, y)) < android.graphics.Color.red(page.getPixel(x, y)) ||
                     android.graphics.Color.blue(all.getPixel(x, y)) < android.graphics.Color.blue(page.getPixel(x, y)))

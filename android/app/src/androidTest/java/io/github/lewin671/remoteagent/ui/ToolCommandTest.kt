@@ -21,7 +21,7 @@ class ToolCommandTest {
     private val raw = "cat <<'EOF'\n/work/full/path\nEOF\n"
 
     @Test fun expandsSelectsCopiesAndCollapses() {
-        ui.setContent { RaTheme(PalettesGenerated.blueLight) { ExpandableTool("one", raw) { ToolLine(Lucide.Check, "preview") } } }
+        ui.setContent { RaTheme(PalettesGenerated.monoLight) { ExpandableTool("one", raw) { ToolLine(Lucide.Check, "preview") } } }
         ui.onNodeWithText("preview").performClick()
         ui.onNodeWithText(raw).assertIsDisplayed().performTouchInput { longClick(center) }
         ui.onNodeWithText(raw).assertIsDisplayed()
@@ -48,7 +48,7 @@ class ToolCommandTest {
                     .addAllCalls(calls),
             )
             .build()
-        ui.setContent { RaTheme(PalettesGenerated.blueLight) { Column { TimelineItemView(group) } } }
+        ui.setContent { RaTheme(PalettesGenerated.monoLight) { Column { TimelineItemView(group) } } }
         ui.onNodeWithText("运行了 2 条命令").performClick()
         ui.onNodeWithText("echo one").performClick()
         ui.onNodeWithText(calls[0].commandText).assertIsDisplayed()

@@ -60,7 +60,7 @@ internal object SharedFileSpec {
     val BlurRadius = 14.dp
     val OverlayMargin = 16.dp
 
-    private fun defaultPalette(dark: Boolean): PaletteTokens = if (dark) PalettesGenerated.blueDark else PalettesGenerated.blueLight
+    private fun defaultPalette(dark: Boolean): PaletteTokens = if (dark) PalettesGenerated.monoDark else PalettesGenerated.monoLight
 
     /** The dim over the whole window: 18% over a real blur, a stronger one where nothing is blurred. */
     fun scrim(dark: Boolean, blurred: Boolean, p: PaletteTokens = defaultPalette(dark)): Color =

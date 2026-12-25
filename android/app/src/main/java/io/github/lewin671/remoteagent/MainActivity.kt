@@ -756,10 +756,10 @@ internal fun routeScheduleDetailNavigation(
 }
 
 internal fun launchThemeResId(palette: io.github.lewin671.remoteagent.ui.PaletteId): Int = when (palette) {
-    io.github.lewin671.remoteagent.ui.PaletteId.BLUE -> R.style.Theme_RemoteAgent_Launch_Blue
+    io.github.lewin671.remoteagent.ui.PaletteId.MONO -> R.style.Theme_RemoteAgent_Launch_Mono
+    io.github.lewin671.remoteagent.ui.PaletteId.NAVY -> R.style.Theme_RemoteAgent_Launch_Navy
     io.github.lewin671.remoteagent.ui.PaletteId.TEAL -> R.style.Theme_RemoteAgent_Launch_Teal
     io.github.lewin671.remoteagent.ui.PaletteId.GREEN -> R.style.Theme_RemoteAgent_Launch_Green
-    io.github.lewin671.remoteagent.ui.PaletteId.GRAY -> R.style.Theme_RemoteAgent_Launch_Gray
     io.github.lewin671.remoteagent.ui.PaletteId.WINE -> R.style.Theme_RemoteAgent_Launch_Wine
 }
 

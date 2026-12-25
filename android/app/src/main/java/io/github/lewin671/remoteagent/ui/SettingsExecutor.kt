@@ -283,19 +283,19 @@ internal fun ThemePreference.toThemeMode(): ThemeMode = when (this) {
 }
 
 internal fun toPalettePreference(palette: PaletteId): PalettePreference = when (palette) {
-    PaletteId.BLUE -> PalettePreference.PALETTE_PREFERENCE_BLUE
+    PaletteId.MONO -> PalettePreference.PALETTE_PREFERENCE_MONO
+    PaletteId.NAVY -> PalettePreference.PALETTE_PREFERENCE_NAVY
     PaletteId.TEAL -> PalettePreference.PALETTE_PREFERENCE_TEAL
     PaletteId.GREEN -> PalettePreference.PALETTE_PREFERENCE_GREEN
-    PaletteId.GRAY -> PalettePreference.PALETTE_PREFERENCE_GRAY
     PaletteId.WINE -> PalettePreference.PALETTE_PREFERENCE_WINE
 }
 
 internal fun PalettePreference.toPaletteId(): PaletteId = when (this) {
+    PalettePreference.PALETTE_PREFERENCE_NAVY -> PaletteId.NAVY
     PalettePreference.PALETTE_PREFERENCE_TEAL -> PaletteId.TEAL
     PalettePreference.PALETTE_PREFERENCE_GREEN -> PaletteId.GREEN
-    PalettePreference.PALETTE_PREFERENCE_GRAY -> PaletteId.GRAY
     PalettePreference.PALETTE_PREFERENCE_WINE -> PaletteId.WINE
-    else -> PaletteId.BLUE
+    else -> PaletteId.DEFAULT
 }
 
 private fun RunningSendMode.toRunningSendPreference(): RunningSendPreference = when (this) {

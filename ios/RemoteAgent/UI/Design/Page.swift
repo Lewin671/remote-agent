@@ -17,6 +17,9 @@ extension EnvironmentValues {
 
     /// Drawn on a bottom sheet (`DS.sheet`): grouped cards inside it use `DS.group`.
     @Entry var onSheetSurface = false
+
+    /// Drawn on the sidebar or a popover, which in the light are as white as a card: a card inside it uses `DS.code`.
+    @Entry var onWhiteSurface = false
 }
 
 private struct GroupedSurfaceKey: EnvironmentKey { static let defaultValue = false }
@@ -129,14 +132,18 @@ struct Page<Content: View>: View {
     }
 }
 
-/// The ground of a grouped card: `DS.group` inside a bottom sheet, `DS.card` with a 0.5 pt specular rim on a page.
+/// The ground of a grouped card: `DS.group` inside a bottom sheet, `DS.code` on the sidebar and popovers,
+/// `DS.card` with a 0.5 pt specular rim on a page.
 struct CardGround<S: InsettableShape>: View {
     let shape: S
     @Environment(\.onSheetSurface) private var onSheet
+    @Environment(\.onWhiteSurface) private var onWhite
 
     var body: some View {
         if onSheet {
             shape.fill(DS.group)
+        } else if onWhite {
+            shape.fill(DS.code)
         } else {
             shape.fill(DS.card)
                 .specularRim(shape)

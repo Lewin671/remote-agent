@@ -56,21 +56,21 @@ extension PBThemePreference {
 extension PaletteId {
     var pbPreference: PBPalettePreference {
         switch self {
-        case .blue: .blue
+        case .mono: .mono
+        case .navy: .navy
         case .teal: .teal
         case .green: .green
-        case .gray: .gray
         case .wine: .wine
         }
     }
 
     init(_ pref: PBPalettePreference) {
         switch pref {
+        case .navy: self = .navy
         case .teal: self = .teal
         case .green: self = .green
-        case .gray: self = .gray
         case .wine: self = .wine
-        default: self = .blue
+        default: self = .defaultPalette
         }
     }
 }

@@ -377,10 +377,10 @@ type PalettePreference int32
 
 const (
 	PalettePreference_PALETTE_PREFERENCE_UNSPECIFIED PalettePreference = 0
-	PalettePreference_PALETTE_PREFERENCE_BLUE        PalettePreference = 1
-	PalettePreference_PALETTE_PREFERENCE_TEAL        PalettePreference = 2
-	PalettePreference_PALETTE_PREFERENCE_GREEN       PalettePreference = 3
-	PalettePreference_PALETTE_PREFERENCE_GRAY        PalettePreference = 4
+	PalettePreference_PALETTE_PREFERENCE_MONO        PalettePreference = 1
+	PalettePreference_PALETTE_PREFERENCE_NAVY        PalettePreference = 2
+	PalettePreference_PALETTE_PREFERENCE_TEAL        PalettePreference = 3
+	PalettePreference_PALETTE_PREFERENCE_GREEN       PalettePreference = 4
 	PalettePreference_PALETTE_PREFERENCE_WINE        PalettePreference = 5
 )
 
@@ -388,18 +388,18 @@ const (
 var (
 	PalettePreference_name = map[int32]string{
 		0: "PALETTE_PREFERENCE_UNSPECIFIED",
-		1: "PALETTE_PREFERENCE_BLUE",
-		2: "PALETTE_PREFERENCE_TEAL",
-		3: "PALETTE_PREFERENCE_GREEN",
-		4: "PALETTE_PREFERENCE_GRAY",
+		1: "PALETTE_PREFERENCE_MONO",
+		2: "PALETTE_PREFERENCE_NAVY",
+		3: "PALETTE_PREFERENCE_TEAL",
+		4: "PALETTE_PREFERENCE_GREEN",
 		5: "PALETTE_PREFERENCE_WINE",
 	}
 	PalettePreference_value = map[string]int32{
 		"PALETTE_PREFERENCE_UNSPECIFIED": 0,
-		"PALETTE_PREFERENCE_BLUE":        1,
-		"PALETTE_PREFERENCE_TEAL":        2,
-		"PALETTE_PREFERENCE_GREEN":       3,
-		"PALETTE_PREFERENCE_GRAY":        4,
+		"PALETTE_PREFERENCE_MONO":        1,
+		"PALETTE_PREFERENCE_NAVY":        2,
+		"PALETTE_PREFERENCE_TEAL":        3,
+		"PALETTE_PREFERENCE_GREEN":       4,
 		"PALETTE_PREFERENCE_WINE":        5,
 	}
 )
@@ -8108,10 +8108,10 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x15THEME_PREFERENCE_DARK\x10\x03*\xc9\x01\n" +
 	"\x11PalettePreference\x12\"\n" +
 	"\x1ePALETTE_PREFERENCE_UNSPECIFIED\x10\x00\x12\x1b\n" +
-	"\x17PALETTE_PREFERENCE_BLUE\x10\x01\x12\x1b\n" +
-	"\x17PALETTE_PREFERENCE_TEAL\x10\x02\x12\x1c\n" +
-	"\x18PALETTE_PREFERENCE_GREEN\x10\x03\x12\x1b\n" +
-	"\x17PALETTE_PREFERENCE_GRAY\x10\x04\x12\x1b\n" +
+	"\x17PALETTE_PREFERENCE_MONO\x10\x01\x12\x1b\n" +
+	"\x17PALETTE_PREFERENCE_NAVY\x10\x02\x12\x1b\n" +
+	"\x17PALETTE_PREFERENCE_TEAL\x10\x03\x12\x1c\n" +
+	"\x18PALETTE_PREFERENCE_GREEN\x10\x04\x12\x1b\n" +
 	"\x17PALETTE_PREFERENCE_WINE\x10\x05*\x86\x01\n" +
 	"\x15RunningSendPreference\x12'\n" +
 	"#RUNNING_SEND_PREFERENCE_UNSPECIFIED\x10\x00\x12!\n" +

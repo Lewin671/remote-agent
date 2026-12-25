@@ -1701,9 +1701,9 @@
     <string name="settings_open_source_licenses" formatted="false">"开源许可"</string>
     <string name="settings_paired_client" formatted="false">"已配对的客户端"</string>
     <string name="settings_palette" formatted="false">"配色"</string>
-    <string name="settings_palette_blue" formatted="false">"深海蓝"</string>
-    <string name="settings_palette_gray" formatted="false">"石墨"</string>
     <string name="settings_palette_green" formatted="false">"松绿"</string>
+    <string name="settings_palette_mono" formatted="false">"黑白"</string>
+    <string name="settings_palette_navy" formatted="false">"深海蓝"</string>
     <string name="settings_palette_teal" formatted="false">"青蓝"</string>
     <string name="settings_palette_wine" formatted="false">"酒红"</string>
     <string name="settings_preview_cache" formatted="false">"预览缓存"</string>

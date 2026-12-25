@@ -85,7 +85,7 @@ fun Modifier.rim(dark: Boolean, shape: Shape): Modifier =
 /**
  * Soft drop shadow strictly clipped **outside** [shape] (`ClipOp.Difference`):
  * translucent `glass` surfaces never show grey shadow bleed inside their interior on hardware GPUs
- * (such as Pixel 3), and opaque white `tileOn` tiles cast a clean soft drop shadow underneath.
+ * (such as Pixel 3), and opaque `tileOn` tiles cast a clean soft drop shadow underneath.
  */
 private fun insetCorner(r: CornerRadius, insetPx: Float): CornerRadius =
     CornerRadius((r.x - insetPx).coerceAtLeast(0f), (r.y - insetPx).coerceAtLeast(0f))
@@ -218,7 +218,7 @@ fun Modifier.glass(
     return floating(tp, shape).clip(shape).background(if (solid) tp.pop else tp.glass).rim(tp.dark, shape)
 }
 
-/** Concentrated lift shadow underneath white running tiles and primary FABs. */
+/** Concentrated lift shadow underneath running tiles and primary FABs. */
 fun Modifier.liftShadow(p: PaletteTokens, shape: Shape, enabled: Boolean = true): Modifier =
     if (enabled) {
         outerShadow(

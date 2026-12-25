@@ -29,16 +29,18 @@ const bgImg = (sel: string) => getComputedStyle(document.querySelector(sel)!).ba
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 it.each([
-  ["dark", "blue"],
-  ["light", "blue"],
+  ["dark", "mono"],
+  ["light", "mono"],
   ["dark", "wine"],
   ["light", "teal"],
 ] as const)("draws the wide window with a single wall-wide backdrop and unified palette tokens (%s / %s)", (theme, palette) => {
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.palette = palette;
   document.body.innerHTML = `<div class="desk"><aside class="side"></aside><main class="dm"><div class="page"><div class="grp"></div><div class="me"><div class="bub">hi</div></div></div></main><div class="overlay"><div class="sheet"></div></div></div><div class="phone"><div class="page home-page"></div><div class="page"></div></div>`;
+  // Black and white stands on its plain --base; the others have a wall over it.
+  const wall = palette === "mono" ? "none" : expect.stringContaining("gradient");
   // Wide draws wall-wide once on .desk; .dm and inner .page stay transparent without a panel frame.
-  expect(bgImg(".desk")).toContain("gradient");
+  expect(bgImg(".desk")).toEqual(wall);
   expect(bg(".dm")).toBe("transparent");
   expect(bg(".desk .page")).toBe("transparent");
   expect(bg(".side")).toBe(token("--side"));
@@ -47,9 +49,9 @@ it.each([
   expect(bg(".desk .sheet")).toBe(token("--sheet"));
   // Phone pages carry their own opaque base + wall-home or wall-read backdrop.
   expect(bg(".phone .page.home-page")).toBe(token("--base"));
-  expect(bgImg(".phone .page.home-page")).toContain("gradient");
+  expect(bgImg(".phone .page.home-page")).toEqual(wall);
   expect(bg(".phone .page:not(.home-page)")).toBe(token("--base"));
-  expect(bgImg(".phone .page:not(.home-page)")).toContain("gradient");
+  expect(bgImg(".phone .page:not(.home-page)")).toEqual(wall);
 });
 
 it("cuts a path in the middle: its start and its last piece stay", () => {

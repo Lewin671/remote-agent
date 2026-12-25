@@ -1,6 +1,6 @@
 // Light, dark or following the system, paired with a per-device color palette.
 
-import { PALETTE_CHROME, PALETTES, type Palette } from "./palettes.generated";
+import { DEFAULT_PALETTE, PALETTE_CHROME, PALETTES, type Palette } from "./palettes.generated";
 
 export type Theme = "auto" | "light" | "dark";
 export type WallKind = "home" | "read";
@@ -10,7 +10,7 @@ const THEME_KEY = "ra-theme";
 const PALETTE_KEY = "ra-palette";
 
 export function isPalette(v: unknown): v is Palette {
-  return v === "blue" || v === "teal" || v === "green" || v === "gray" || v === "wine";
+  return PALETTES.some((p) => p === v);
 }
 
 export function getTheme(): Theme {
@@ -25,9 +25,9 @@ export function getTheme(): Theme {
 export function getPalette(): Palette {
   try {
     const p = localStorage.getItem(PALETTE_KEY);
-    return isPalette(p) ? p : "blue";
+    return isPalette(p) ? p : DEFAULT_PALETTE;
   } catch {
-    return "blue";
+    return DEFAULT_PALETTE;
   }
 }
 

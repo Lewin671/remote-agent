@@ -66,14 +66,12 @@ private val SidebarRowInset = 8.dp
  * Leading CLI icon circle (`30dp` on phone tiles, `28dp` in the wide sidebar, `26dp` on the session dock).
  *
  * - [CliBadgeTone.WAITING]: orange `waitA -> waitB` gradient circle, white CLI mark.
- * - [CliBadgeTone.RUNNING_ON_WHITE]: `goA -> goB` gradient circle, white CLI mark (used on white `tileOn` tiles and light-mode sidebar running rows).
- * - [CliBadgeTone.RUNNING_SIDEBAR_DARK]: white `tileOn` circle, `onInk` CLI mark (dark-mode sidebar running rows, `.sr.on .ic`).
+ * - [CliBadgeTone.RUNNING]: `goA -> goB` gradient circle, white CLI mark.
  * - [CliBadgeTone.IDLE]: `soft` circle, `ink` (or `ink2` when [muted]) CLI mark.
  */
 internal enum class CliBadgeTone {
     WAITING,
-    RUNNING_ON_WHITE,
-    RUNNING_SIDEBAR_DARK,
+    RUNNING,
     IDLE,
 }
 
@@ -89,16 +87,13 @@ internal fun CliCircleBadge(
     val circleMod = when (tone) {
         CliBadgeTone.WAITING ->
             Modifier.background(Brush.verticalGradient(listOf(p.waitA, p.waitB)))
-        CliBadgeTone.RUNNING_ON_WHITE ->
+        CliBadgeTone.RUNNING ->
             Modifier.background(Brush.verticalGradient(listOf(p.goA, p.goB)))
-        CliBadgeTone.RUNNING_SIDEBAR_DARK ->
-            Modifier.background(p.tileOn)
         CliBadgeTone.IDLE ->
             Modifier.background(p.soft)
     }
     val tint = when (tone) {
-        CliBadgeTone.WAITING, CliBadgeTone.RUNNING_ON_WHITE -> Color.White
-        CliBadgeTone.RUNNING_SIDEBAR_DARK -> p.goB
+        CliBadgeTone.WAITING, CliBadgeTone.RUNNING -> Color.White
         CliBadgeTone.IDLE -> if (muted) p.ink2 else p.ink
     }
     Box(
@@ -111,7 +106,7 @@ internal fun CliCircleBadge(
         } else {
             when (tone) {
                 CliBadgeTone.WAITING -> Ic(Lucide.Exclamation, size * (24f / 28f), tint)
-                CliBadgeTone.RUNNING_ON_WHITE, CliBadgeTone.RUNNING_SIDEBAR_DARK -> Spinner(tint, size = iconSize - 1.dp)
+                CliBadgeTone.RUNNING -> Spinner(tint, size = iconSize - 1.dp)
                 CliBadgeTone.IDLE -> Ic(Lucide.Terminal, iconSize, tint)
             }
         }
@@ -144,8 +139,7 @@ fun SessionRow(
         r.status == SessionDisplayStatus.SESSION_DISPLAY_STATUS_UNLINKED
     val badgeTone = when {
         isWaiting -> CliBadgeTone.WAITING
-        isRunning && p.dark -> CliBadgeTone.RUNNING_SIDEBAR_DARK
-        isRunning -> CliBadgeTone.RUNNING_ON_WHITE
+        isRunning -> CliBadgeTone.RUNNING
         else -> CliBadgeTone.IDLE
     }
     val spoken = listOf(

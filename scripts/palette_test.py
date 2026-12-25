@@ -41,7 +41,7 @@ class PaletteTests(unittest.TestCase):
         resolved = palette.resolved_data()
         light_xml = palette.render_android_launch_xml(False)
         dark_xml = palette.render_android_launch_xml(True)
-        for pid in ("blue", "teal", "green", "gray", "wine"):
+        for pid in palette.PAL:
             self.assertIn(
                 f'<color name="ra_launch_base_{pid}">{resolved[pid]["light"]["base"]}</color>',
                 light_xml,
@@ -50,8 +50,8 @@ class PaletteTests(unittest.TestCase):
                 f'<color name="ra_launch_base_{pid}">{resolved[pid]["dark"]["base"]}</color>',
                 dark_xml,
             )
-        self.assertIn('<color name="ra_launch_base_blue">#e0f0fe</color>', light_xml)
-        self.assertIn('<color name="ra_launch_base_blue">#0a2758</color>', dark_xml)
+        self.assertIn('<color name="ra_launch_base_mono">#f7f7f9</color>', light_xml)
+        self.assertIn('<color name="ra_launch_base_mono">#000000</color>', dark_xml)
 
         import json
         colorset = json.loads(palette.render_ios_launch_colorset())
@@ -61,13 +61,13 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(any_col["color"]["color-space"], "srgb")
         self.assertEqual(
             any_col["color"]["components"],
-            {"alpha": "1.000", "blue": "0xFE", "green": "0xF0", "red": "0xE0"},
+            {"alpha": "1.000", "blue": "0xF9", "green": "0xF7", "red": "0xF7"},
         )
         self.assertEqual(dark_col["appearances"], [{"appearance": "luminosity", "value": "dark"}])
         self.assertEqual(dark_col["color"]["color-space"], "srgb")
         self.assertEqual(
             dark_col["color"]["components"],
-            {"alpha": "1.000", "blue": "0x58", "green": "0x27", "red": "0x0A"},
+            {"alpha": "1.000", "blue": "0x00", "green": "0x00", "red": "0x00"},
         )
 
     def test_all_spec_tokens_are_emitted_for_web_android_and_ios(self):
@@ -77,6 +77,7 @@ class PaletteTests(unittest.TestCase):
         self.assertIn("--noise: url(\"data:image/png;base64,", css)
         for wall in ("wall-home", "wall-read", "wall-wide"):
             self.assertIn(f"--{wall}:", css)
+            self.assertIn(f"--{wall}: none;", css)
         for wall in ("wallHome", "wallRead", "wallWide"):
             self.assertIn(f"val {wall}: WallSpec", kt)
             self.assertIn(f"let {wall}: WallSpec", swift)
@@ -85,7 +86,7 @@ class PaletteTests(unittest.TestCase):
             camel = palette.camel_name(key)
             self.assertIn(f"val {camel}: Color", kt)
             self.assertIn(f"let {camel}: Color", swift)
-        for pid in ("blue", "teal", "green", "gray", "wine"):
+        for pid in palette.PAL:
             self.assertIn(f':root[data-palette="{pid}"]', css)
             self.assertIn(f':root[data-palette="{pid}"][data-theme="dark"]', css)
             self.assertIn(f':root[data-palette="{pid}"]:not([data-theme="light"])', css)
@@ -95,20 +96,23 @@ class PaletteTests(unittest.TestCase):
         self.assertIn("--term-blue: #78aef2;", css)
         self.assertIn("--term-bright-black: #8792a8;", css)
 
-        # Verify top-edge average chrome colors (393px top row) for deep blue and generated web TS/shell outputs.
+        # The chrome color of a page is that of its top edge (393px top row): the ground itself when the wall is
+        # flat, and what the light makes of it when it is not.
         ts = palette.render_web_ts()
         shell = palette.render_web_shell()
-        self.assertIn('light: { base: "#e0f0fe", topHome: "#a8ddfd", topRead: "#c2e3fb" }', ts)
-        self.assertIn('dark: { base: "#0a2758", topHome: "#2787c1", topRead: "#0a5488" }', ts)
+        self.assertIn('light: { base: "#f7f7f9", topHome: "#f7f7f9", topRead: "#f7f7f9" }', ts)
+        self.assertIn('dark: { base: "#000000", topHome: "#000000", topRead: "#000000" }', ts)
+        self.assertIn('light: { base: "#eff6fd", topHome: "#cdebff", topRead: "#e2f2ff" }', ts)
+        self.assertIn('dark: { base: "#040a17", topHome: "#013250", topRead: "#032037" }', ts)
         self.assertIn('export const TERMINAL_PALETTE: TerminalPalette = {', ts)
         self.assertIn('blue: "#78aef2"', ts)
         self.assertIn("object TerminalPaletteGenerated", kt)
         self.assertIn("val terminal: TerminalPaletteGenerated = TerminalPaletteGenerated", kt)
         self.assertIn("enum TerminalPaletteGenerated", swift)
         self.assertIn("static let ansi16Hex: [UInt32]", swift)
-        self.assertIn('content="#a8ddfd" media="(prefers-color-scheme: light)"', shell)
-        self.assertIn('content="#2787c1" media="(prefers-color-scheme: dark)"', shell)
-        self.assertIn('blue: [["#a8ddfd", "#2787c1"], ["#e0f0fe", "#0a2758"]]', shell)
+        self.assertIn('content="#f7f7f9" media="(prefers-color-scheme: light)"', shell)
+        self.assertIn('content="#000000" media="(prefers-color-scheme: dark)"', shell)
+        self.assertIn('navy: [["#cdebff", "#013250"], ["#eff6fd", "#040a17"]]', shell)
 
 
 if __name__ == "__main__":

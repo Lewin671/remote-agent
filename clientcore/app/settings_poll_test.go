@@ -2338,16 +2338,16 @@ func TestAppearanceAndPalettePrefsIndependentAndHydratable(t *testing.T) {
 		return vm.GetSettings().GetAppearance()
 	}
 
-	// 1. Default appearance resolves unspecified palette to Deep Blue with 5 ordered choices.
+	// 1. Default appearance resolves unspecified palette to Black & White with 5 ordered choices.
 	initApp := viewAppearance()
 	if initApp.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_AUTO ||
-		initApp.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_BLUE ||
-		initApp.GetPaletteLabel().GetKey() != "settings.palette_blue" ||
+		initApp.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_MONO ||
+		initApp.GetPaletteLabel().GetKey() != "settings.palette_mono" ||
 		initApp.GetPaletteRowLabel().GetKey() != "settings.palette" ||
 		len(initApp.GetPaletteChoices()) != 5 {
 		t.Fatalf("unexpected default AppearanceView: %+v", initApp)
 	}
-	wantIDs := []string{"blue", "teal", "green", "gray", "wine"}
+	wantIDs := []string{"mono", "navy", "teal", "green", "wine"}
 	for i, ch := range initApp.GetPaletteChoices() {
 		if ch.GetId() != wantIDs[i] || ch.GetSelected() != (i == 0) {
 			t.Fatalf("choice[%d] = %+v, want id=%q selected=%v", i, ch, wantIDs[i], i == 0)

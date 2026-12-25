@@ -201,7 +201,7 @@ fun TextLink(
 enum class NoticeTone { PLAIN, ERROR, WARN }
 
 /**
- * Page notice banner: `card` ground, radius 22, leading icon, `ink` text (or `red`
+ * Page notice banner: `card` ground (`code` on the sidebar and popovers), radius 22, leading icon, `ink` text (or `red`
  * on error), at most one text action. Items needing user attention (`WARN`) ONLY change the leading
  * icon to an orange `wait` circle — the card background never turns orange.
  */
@@ -222,7 +222,7 @@ fun Notice(
             .fillMaxWidth()
             .clip(Radii.R22)
             .background(p.groupSurface())
-            .then(if (LocalOnSheet.current) Modifier else Modifier.rim(p.dark, Radii.R22))
+            .then(if (LocalOnSheet.current || LocalOnWhite.current) Modifier else Modifier.rim(p.dark, Radii.R22))
             .heightIn(min = 52.dp)
             .padding(start = 16.dp, end = if (action != null) 8.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,

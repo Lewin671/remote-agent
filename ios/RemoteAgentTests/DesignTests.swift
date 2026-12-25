@@ -58,7 +58,8 @@ private extension RGBA {
                 let base = rgba(DS.base)
                 let card = rgba(DS.card).composited(over: base)
                 let dock = rgba(DS.dock)
-                for ground in [base, card, dock] {
+                let tileOn = rgba(DS.tileOn)
+                for ground in [base, card, dock, tileOn] {
                     for text in [DS.ink, DS.ink2] {
                         let fg = rgba(text).composited(over: ground)
                         #expect(fg.contrast(with: ground) >= 4.5, "\(id) \(style) \(text) on \(ground)")
@@ -69,9 +70,6 @@ private extension RGBA {
                     #expect(fg.contrast(with: base) >= 4.5, "\(id) \(style) \(text)")
                 }
                 #expect(rgba(DS.priInk).contrast(with: rgba(DS.pri)) >= 4.5, "\(id) \(style) pri")
-                let tileOn = rgba(DS.tileOn)
-                #expect(rgba(DS.onInk).contrast(with: tileOn) >= 4.5, "\(id) \(style) onInk")
-                #expect(rgba(DS.onInk2).composited(over: tileOn).contrast(with: tileOn) >= 4.5, "\(id) \(style) onInk2")
             }
         }
     }

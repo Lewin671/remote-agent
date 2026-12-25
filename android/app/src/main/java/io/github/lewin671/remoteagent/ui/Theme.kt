@@ -50,7 +50,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-val LocalPalette = staticCompositionLocalOf { PalettesGenerated.blueLight }
+val LocalPalette = staticCompositionLocalOf { PalettesGenerated.monoLight }
 
 val pal: PaletteTokens @Composable get() = LocalPalette.current
 
@@ -70,23 +70,36 @@ val LocalWallWindow = compositionLocalOf<View?> { null }
 val PaletteTokens.darkTokens: PaletteTokens
     get() = if (dark) this else PalettesGenerated.resolve(id, dark = true)
 
-/** Grouped list / card surface: [PaletteTokens.group] inside a sheet, [PaletteTokens.card] on a page. */
+/** Drawn on the sidebar or a popover, which in the light are as white as a card. */
+val LocalOnWhite = compositionLocalOf { false }
+
+/**
+ * Grouped list / card surface: [PaletteTokens.group] inside a sheet, [PaletteTokens.card] on a page, and
+ * [PaletteTokens.code] on the sidebar and popovers ([LocalOnWhite]).
+ */
 @Composable
-internal fun PaletteTokens.groupSurface(): Color = if (LocalOnSheet.current) group else card
+internal fun PaletteTokens.groupSurface(): Color = when {
+    LocalOnSheet.current -> group
+    LocalOnWhite.current -> code
+    else -> card
+}
 
 /** Floating glass surface: falls back to opaque [PaletteTokens.pop] when reduce-transparency is enabled. */
 @Composable
 internal fun PaletteTokens.glassSurface(): Color = if (LocalReduceTransparency.current) pop else glass
 
-/** Same-hue elevation shadows and modal backdrop scrim (never neutral grey-purple or pure black). */
+/**
+ * Elevation shadows and the scrim under what is modal: the palette's own hue in the light, black in the dark, where any
+ * other colour would shine on a black wall.
+ */
 val PaletteTokens.dropShadow: Color
-    get() = if (dark) term.copy(alpha = 0.72f) else swatchB.copy(alpha = 0.30f)
+    get() = if (dark) Color.Black.copy(alpha = 0.72f) else swatchB.copy(alpha = 0.30f)
 
 val PaletteTokens.liftShadow: Color
-    get() = if (dark) term.copy(alpha = 0.80f) else swatchB.copy(alpha = 0.36f)
+    get() = if (dark) Color.Black.copy(alpha = 0.80f) else swatchB.copy(alpha = 0.36f)
 
 val PaletteTokens.scrim: Color
-    get() = darkTokens.term.copy(alpha = if (dark) 0.55f else 0.22f)
+    get() = if (dark) Color.Black.copy(alpha = 0.55f) else darkTokens.term.copy(alpha = 0.22f)
 
 /** Which wall gradient a page paints at its root. */
 enum class WallKind {
@@ -125,7 +138,7 @@ internal object NoiseLayer {
 
 /**
  * Draws [spec] (angled linear gradient fall + scaled-canvas elliptical top radial light + cached
- * 128x128 [NoiseLayer] grain). Implemented as a [ModifierNodeElement] backed by
+ * 128x128 [NoiseLayer] grain; a flat one is its colour and nothing else). Implemented as a [ModifierNodeElement] backed by
  * [CacheDrawModifierNode] so parent/child recompositions never allocate lambdas or invalidate the
  * cached [Brush] shaders — brushes rebuild strictly when `(size, density, spec)` changes.
  */
@@ -148,6 +161,10 @@ private class WallNode(
     private val cacheNode = delegate(
         CacheDrawModifierNode {
             val cur = spec
+            if (cur.flat) {
+                val ground = cur.stops.first().color
+                return@CacheDrawModifierNode onDrawBehind { drawRect(ground) }
+            }
             val w = size.width
             val h = size.height
 

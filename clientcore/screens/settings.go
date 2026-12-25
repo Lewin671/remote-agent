@@ -821,21 +821,21 @@ var paletteSpecs = [...]struct {
 	id   string
 	key  string
 }{
-	{corev1.PalettePreference_PALETTE_PREFERENCE_BLUE, "blue", text.KeySettingsPaletteBlue},
+	{corev1.PalettePreference_PALETTE_PREFERENCE_MONO, "mono", text.KeySettingsPaletteMono},
+	{corev1.PalettePreference_PALETTE_PREFERENCE_NAVY, "navy", text.KeySettingsPaletteNavy},
 	{corev1.PalettePreference_PALETTE_PREFERENCE_TEAL, "teal", text.KeySettingsPaletteTeal},
 	{corev1.PalettePreference_PALETTE_PREFERENCE_GREEN, "green", text.KeySettingsPaletteGreen},
-	{corev1.PalettePreference_PALETTE_PREFERENCE_GRAY, "gray", text.KeySettingsPaletteGray},
 	{corev1.PalettePreference_PALETTE_PREFERENCE_WINE, "wine", text.KeySettingsPaletteWine},
 }
 
-// NormalizePalettePreference resolves unspecified or unknown values to Deep Blue.
+// NormalizePalettePreference resolves unspecified or unknown values to the default, black and white.
 func NormalizePalettePreference(p corev1.PalettePreference) corev1.PalettePreference {
 	for _, spec := range paletteSpecs {
 		if spec.pref == p {
 			return p
 		}
 	}
-	return corev1.PalettePreference_PALETTE_PREFERENCE_BLUE
+	return corev1.PalettePreference_PALETTE_PREFERENCE_MONO
 }
 
 func buildAppearanceView(theme corev1.ThemePreference, palette corev1.PalettePreference) *corev1.AppearanceView {

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chunkMissing, fetchAhead, watchChunks } from "./chunks";
+import { PALETTE_CHROME, type Palette } from "./palettes.generated";
 import { applyPalette, applyTheme, getPalette, getTheme, PALETTES, setPalette, setTheme, setWallKind, shiftedWeights, watchThemeColorViewport } from "./theme";
 import { getView, setView } from "./view";
 
@@ -28,18 +29,21 @@ describe("shiftedWeights", () => {
 });
 
 describe("palette and theme-color synchronization", () => {
-  it("defaults to blue, persists ra-palette, and updates theme-color without transition", () => {
+  /** What the light and the dark theme-color of a palette are in one place of the page. */
+  const chrome = (p: Palette, k: "base" | "topHome" | "topRead") => [PALETTE_CHROME[p].light[k], PALETTE_CHROME[p].dark[k]];
+
+  it("defaults to black and white, persists ra-palette, and updates theme-color without transition", () => {
     document.head.innerHTML = [
       '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">',
       '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">',
     ].join("");
     const metas = () => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content);
 
-    expect(PALETTES).toEqual(["blue", "teal", "green", "gray", "wine"]);
-    expect(getPalette()).toBe("blue");
+    expect(PALETTES).toEqual(["mono", "navy", "teal", "green", "wine"]);
+    expect(getPalette()).toBe("mono");
     applyTheme();
-    expect(document.documentElement.dataset.palette).toBe("blue");
-    expect(metas()).toEqual(["#e0f0fe", "#0a2758"]);
+    expect(document.documentElement.dataset.palette).toBe("mono");
+    expect(metas()).toEqual(["#f7f7f9", "#000000"]);
 
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
@@ -51,7 +55,7 @@ describe("palette and theme-color synchronization", () => {
     expect(localStorage.getItem("ra-palette")).toBe("wine");
     expect(document.documentElement.dataset.palette).toBe("wine");
     expect(document.documentElement.dataset.themeSwitch).toBe("");
-    expect(metas()).toEqual(["#fce9ea", "#44192a"]);
+    expect(metas()).toEqual(chrome("wine", "base"));
 
     // Flush the double rAF guard.
     frames.shift()?.(0);
@@ -60,16 +64,16 @@ describe("palette and theme-color synchronization", () => {
     expect(document.documentElement.dataset.themeSwitch).toBeUndefined();
 
     setTheme("dark");
-    expect(metas()).toEqual(["#44192a", "#44192a"]);
+    expect(metas()).toEqual([PALETTE_CHROME.wine.dark.base, PALETTE_CHROME.wine.dark.base]);
     setPalette("teal");
-    expect(metas()).toEqual(["#00313f", "#00313f"]);
+    expect(metas()).toEqual([PALETTE_CHROME.teal.dark.base, PALETTE_CHROME.teal.dark.base]);
     setTheme("light");
-    expect(metas()).toEqual(["#def3f4", "#def3f4"]);
+    expect(metas()).toEqual([PALETTE_CHROME.teal.light.base, PALETTE_CHROME.teal.light.base]);
 
     localStorage.setItem("ra-palette", "unknown");
-    expect(getPalette()).toBe("blue");
+    expect(getPalette()).toBe("mono");
     applyPalette();
-    expect(document.documentElement.dataset.palette).toBe("blue");
+    expect(document.documentElement.dataset.palette).toBe("mono");
   });
 
   it("uses topHome and topRead on narrow screens and switches back to base when crossing 900px", () => {
@@ -90,22 +94,22 @@ describe("palette and theme-color synchronization", () => {
 
     const stop = watchThemeColorViewport();
     try {
-      applyTheme("auto", "blue");
-      expect(metas()).toEqual(["#a8ddfd", "#2787c1"]);
+      applyTheme("auto", "navy");
+      expect(metas()).toEqual(chrome("navy", "topHome"));
 
       setWallKind("read");
-      expect(metas()).toEqual(["#c2e3fb", "#0a5488"]);
+      expect(metas()).toEqual(chrome("navy", "topRead"));
 
       wide = true;
       for (const cb of listeners) cb();
-      expect(metas()).toEqual(["#e0f0fe", "#0a2758"]);
+      expect(metas()).toEqual(chrome("navy", "base"));
 
       wide = false;
       for (const cb of listeners) cb();
-      expect(metas()).toEqual(["#c2e3fb", "#0a5488"]);
+      expect(metas()).toEqual(chrome("navy", "topRead"));
 
       setWallKind("home");
-      expect(metas()).toEqual(["#a8ddfd", "#2787c1"]);
+      expect(metas()).toEqual(chrome("navy", "topHome"));
     } finally {
       stop();
     }
@@ -120,7 +124,7 @@ describe("restricted Web Storage guards and scoped fetchAhead", () => {
     const reloadSpy = vi.spyOn(location, "reload").mockImplementation(() => undefined);
 
     expect(getTheme()).toBe("auto");
-    expect(getPalette()).toBe("blue");
+    expect(getPalette()).toBe("mono");
     expect(() => setTheme("dark")).not.toThrow();
     expect(() => setPalette("green")).not.toThrow();
     expect(getView()).toBe("chat");

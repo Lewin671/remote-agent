@@ -1438,9 +1438,9 @@ export interface MessageArgs {
   "settings.open_source_licenses": { [name: string]: never };
   "settings.paired_client": { [name: string]: never };
   "settings.palette": { [name: string]: never };
-  "settings.palette_blue": { [name: string]: never };
-  "settings.palette_gray": { [name: string]: never };
   "settings.palette_green": { [name: string]: never };
+  "settings.palette_mono": { [name: string]: never };
+  "settings.palette_navy": { [name: string]: never };
   "settings.palette_teal": { [name: string]: never };
   "settings.palette_wine": { [name: string]: never };
   "settings.preview_cache": { [name: string]: never };
@@ -3738,9 +3738,9 @@ export const defaultMessages = {
   "settings.open_source_licenses": "开源许可",
   "settings.paired_client": "已配对的客户端",
   "settings.palette": "配色",
-  "settings.palette_blue": "深海蓝",
-  "settings.palette_gray": "石墨",
   "settings.palette_green": "松绿",
+  "settings.palette_mono": "黑白",
+  "settings.palette_navy": "深海蓝",
   "settings.palette_teal": "青蓝",
   "settings.palette_wine": "酒红",
   "settings.preview_cache": "预览缓存",

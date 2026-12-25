@@ -18,7 +18,7 @@ final class ScheduleAndHomeGestureTests: XCTestCase {
         continueAfterFailure = false
 
         let app = XCUIApplication()
-        app.launchArguments = ["-noAnimations", "-messageLocale", "zh-CN", "-palette", "blue", "-theme", "dark", "-demo", "-scheduleFixture", "-demoRoute", "schedules"]
+        app.launchArguments = ["-noAnimations", "-messageLocale", "zh-CN", "-palette", "mono", "-theme", "dark", "-demo", "-scheduleFixture", "-demoRoute", "schedules"]
         app.launch()
         defer { app.terminate() }
 
@@ -92,7 +92,7 @@ final class ScheduleAndHomeGestureTests: XCTestCase {
 
         // Offline session tile ("billing · 11:25" on offline iMac) has empty menu -> long-press does not pop a menu.
         let homeApp = XCUIApplication()
-        homeApp.launchArguments = ["-noAnimations", "-messageLocale", "zh-CN", "-palette", "blue", "-theme", "dark", "-demo"]
+        homeApp.launchArguments = ["-noAnimations", "-messageLocale", "zh-CN", "-palette", "mono", "-theme", "dark", "-demo"]
         homeApp.launch()
         defer { homeApp.terminate() }
         let offlineTile = homeApp.buttons["home-tile-bill"]

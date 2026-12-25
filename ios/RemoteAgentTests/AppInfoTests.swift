@@ -15,7 +15,7 @@ import UIKit
         #expect(AppInfo.versionLine.contains(AppInfo.version) && AppInfo.versionLine.contains(AppInfo.commit))
     }
 
-    @Test func launchScreenPointsToGeneratedDeepBlueLaunchBackgroundColorset() throws {
+    @Test func launchScreenPointsToGeneratedLaunchBackgroundColorset() throws {
         let launchDict = try #require(Bundle.main.infoDictionary?["UILaunchScreen"] as? [String: Any])
         #expect(launchDict["UIColorName"] as? String == "LaunchBackground")
 
@@ -34,8 +34,8 @@ import UIKit
         var dr: CGFloat = 0, dg: CGFloat = 0, db: CGFloat = 0, da: CGFloat = 0
         #expect(light.getRed(&lr, green: &lg, blue: &lb, alpha: &la))
         #expect(dark.getRed(&dr, green: &dg, blue: &db, alpha: &da))
-        // Deep-blue `base`: light #e0f0fe (224, 240, 254), dark #0a2758 (10, 39, 88).
-        #expect(abs(lr - 0xE0 / 255.0) < 0.015 && abs(lg - 0xF0 / 255.0) < 0.015 && abs(lb - 0xFE / 255.0) < 0.015)
-        #expect(abs(dr - 0x0A / 255.0) < 0.015 && abs(dg - 0x27 / 255.0) < 0.015 && abs(db - 0x58 / 255.0) < 0.015)
+        // `base` of the default palette: light #f7f7f9 (247, 247, 249), dark #000000.
+        #expect(abs(lr - 0xF7 / 255.0) < 0.015 && abs(lg - 0xF7 / 255.0) < 0.015 && abs(lb - 0xF9 / 255.0) < 0.015)
+        #expect(max(dr, dg, db) < 0.015)
     }
 }

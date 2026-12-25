@@ -1784,9 +1784,9 @@
     <string name="settings_open_source_licenses" formatted="false">"Open-source licenses"</string>
     <string name="settings_paired_client" formatted="false">"Paired client"</string>
     <string name="settings_palette" formatted="false">"Color"</string>
-    <string name="settings_palette_blue" formatted="false">"Deep Blue"</string>
-    <string name="settings_palette_gray" formatted="false">"Graphite"</string>
     <string name="settings_palette_green" formatted="false">"Pine"</string>
+    <string name="settings_palette_mono" formatted="false">"Black &amp; White"</string>
+    <string name="settings_palette_navy" formatted="false">"Deep Blue"</string>
     <string name="settings_palette_teal" formatted="false">"Teal"</string>
     <string name="settings_palette_wine" formatted="false">"Wine"</string>
     <string name="settings_preview_cache" formatted="false">"Preview cache"</string>

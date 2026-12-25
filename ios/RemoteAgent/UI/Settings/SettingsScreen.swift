@@ -301,7 +301,7 @@ struct PaletteSwatchItem: Equatable, Sendable {
 }
 
 /// Five-palette swatch picker row:
-/// 深海蓝, 青蓝, 松绿, 石墨, 酒红 — 28 pt dot / 44 pt hit target on phone (22 / 34×44 on wide),
+/// 黑白, 深海蓝, 青蓝, 松绿, 酒红 — 28 pt dot / 44 pt hit target on phone (22 / 34×44 on wide),
 /// 2 pt `DS.ink` outer ring with 2.5 pt gap when selected.
 struct PaletteSwatchRow: View {
     let appearance: PBAppearanceView

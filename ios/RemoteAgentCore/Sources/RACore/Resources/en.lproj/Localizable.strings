@@ -1460,9 +1460,9 @@
 "settings_open_source_licenses" = "Open-source licenses";
 "settings_paired_client" = "Paired client";
 "settings_palette" = "Color";
-"settings_palette_blue" = "Deep Blue";
-"settings_palette_gray" = "Graphite";
 "settings_palette_green" = "Pine";
+"settings_palette_mono" = "Black & White";
+"settings_palette_navy" = "Deep Blue";
 "settings_palette_teal" = "Teal";
 "settings_palette_wine" = "Wine";
 "settings_preview_cache" = "Preview cache";

@@ -955,13 +955,6 @@ private struct ScheduleFullTileSurface: View {
         let summary = tile.bodyText.rendered()
         let isStopped = tile.kind == .stopped
         let summaryLines: Int? = typeSize.isAccessibilitySize ? nil : (tile.kind == .newResult ? 3 : 2)
-        let statusColor: Color = isRunningSurface
-            ? DS.onInk2
-            : (isStopped ? DS.waitInk : DS.ink2)
-        let titleColor: Color = isRunningSurface
-            ? DS.onInk
-            : (tile.paused ? DS.ink2 : DS.ink)
-        let subColor: Color = isRunningSurface ? DS.onInk2 : DS.ink2
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -969,13 +962,13 @@ private struct ScheduleFullTileSurface: View {
                 if tile.showUnreadDot { UnreadDot() }
                 Text(status)
                     .scaledFont(13.5, weight: isStopped ? .semibold : .regular, relativeTo: .footnote)
-                    .foregroundStyle(statusColor)
+                    .foregroundStyle(isStopped ? DS.waitInk : DS.ink2)
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !time.isEmpty {
                     Text(time)
                         .scaledFont(13, relativeTo: .footnote)
-                        .foregroundStyle(subColor)
+                        .foregroundStyle(DS.ink2)
                         .lineLimit(1)
                         .fixedSize()
                 }
@@ -983,12 +976,12 @@ private struct ScheduleFullTileSurface: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(tile.title)
                     .scaledFont(16, weight: .semibold, relativeTo: .callout)
-                    .foregroundStyle(titleColor)
+                    .foregroundStyle(tile.paused ? DS.ink2 : DS.ink)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 if tile.repeats {
                     Image(systemName: "repeat")
                         .scaledFont(13, weight: .semibold, relativeTo: .footnote)
-                        .foregroundStyle(subColor)
+                        .foregroundStyle(DS.ink2)
                         .accessibilityHidden(true)
                 }
             }
@@ -997,7 +990,7 @@ private struct ScheduleFullTileSurface: View {
                 Text(summary)
                     .scaledFont(13.5, relativeTo: .footnote)
                     .lineSpacing(2)
-                    .foregroundStyle(subColor)
+                    .foregroundStyle(DS.ink2)
                     .lineLimit(summaryLines)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
@@ -1007,7 +1000,7 @@ private struct ScheduleFullTileSurface: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
             if isRunningSurface {
-                shape.fill(DS.tileOn).liftShadow(in: shape)
+                shape.fill(DS.tileOn).liftShadow(in: shape).specularRim(shape)
             } else {
                 shape.fill(DS.tile).specularRim(shape)
             }
@@ -1050,7 +1043,7 @@ struct SidebarScheduleRow: View {
 
         Button(action: onOpen) {
             HStack(alignment: .center, spacing: 11) {
-                TileCliCircle(agent: item.cli, tone: tone, size: 28, glyphSize: 15, sidebarStyle: true)
+                TileCliCircle(agent: item.cli, tone: tone, size: 28, glyphSize: 15)
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(item.title)

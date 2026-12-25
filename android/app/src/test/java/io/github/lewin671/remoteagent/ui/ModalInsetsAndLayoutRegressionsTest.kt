@@ -1043,7 +1043,7 @@ class ModalInsetsAndLayoutRegressionsTest {
 
         assertFalse("Light themes.xml must not use @android:color/white", lightThemes.contains("@android:color/white"))
         assertFalse("Dark themes.xml must not use legacy near-black", darkThemes.contains("0C0C0E", ignoreCase = true))
-        for (id in listOf("blue", "teal", "green", "gray", "wine")) {
+        for (id in listOf("mono", "navy", "teal", "green", "wine")) {
             assertTrue("Light themes.xml missing @color/ra_launch_base_$id", lightThemes.contains("@color/ra_launch_base_$id"))
             assertTrue("Dark themes.xml missing @color/ra_launch_base_$id", darkThemes.contains("@color/ra_launch_base_$id"))
         }
@@ -1058,11 +1058,11 @@ class ModalInsetsAndLayoutRegressionsTest {
 
         val mappedStyles = PaletteId.entries.map { launchThemeResId(it) }.toSet()
         assertEquals(5, mappedStyles.size)
-        assertEquals(R.style.Theme_RemoteAgent_Launch_Blue, launchThemeResId(PaletteId.BLUE))
+        assertEquals(R.style.Theme_RemoteAgent_Launch_Mono, launchThemeResId(PaletteId.DEFAULT))
         assertEquals(R.style.Theme_RemoteAgent_Launch_Wine, launchThemeResId(PaletteId.WINE))
     }
 
-    /** Disconnected running schedule tiles render translucent (not white tileOn) with muted badge, and wide sidebar row shows 未连接. */
+    /** Disconnected running schedule tiles render as idle ones (not on tileOn) with muted badge, and wide sidebar row shows 未连接. */
     @Test
     fun disconnectedRunningScheduleTileAndSidebarRowRenderTranslucentAndMuted() {
         val runningTile = ScheduleTileView.newBuilder()
@@ -1128,16 +1128,12 @@ class ModalInsetsAndLayoutRegressionsTest {
             return ((px shr 16) and 0xFF) + ((px shr 8) and 0xFF) + (px and 0xFF)
         }
 
-        val runningWhiteBrightness = sampleTileBgBrightness()
-        assertTrue("Expected SCHEDULE_TILE_KIND_RUNNING to render bright white tileOn, got sum=$runningWhiteBrightness", runningWhiteBrightness > 650)
+        val running = sampleTileBgBrightness()
 
         ui.runOnIdle { showDisconnected = true }
         ui.waitForIdle()
-        val disconnectedTranslucentBrightness = sampleTileBgBrightness()
-        assertTrue(
-            "Expected SCHEDULE_TILE_KIND_DISCONNECTED to render dark translucent tile instead of white tileOn, got sum=$disconnectedTranslucentBrightness",
-            disconnectedTranslucentBrightness < 300,
-        )
+        val disconnected = sampleTileBgBrightness()
+        assertTrue("A running tile is a step brighter than a disconnected one, got $running and $disconnected", running - disconnected > 60)
         ui.onAllNodesWithText("未连接")[0].assertIsDisplayed()
         ui.onNodeWithText("Offline sidebar run").assertIsDisplayed()
     }

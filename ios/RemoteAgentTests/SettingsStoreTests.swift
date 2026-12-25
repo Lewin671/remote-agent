@@ -18,7 +18,7 @@ import Testing
         let s = SettingsStore(defaults: defaults()).settings
         #expect(s == LocalSettings())
         #expect(s.theme == .auto)
-        #expect(s.palette == .blue)
+        #expect(s.palette == .mono)
     }
 
     @Test func themeAndPalettePersistIndependently() {
@@ -28,7 +28,7 @@ import Testing
         }
         let store = SettingsStore(defaults: defaults())
         store.update { $0.theme = .dark }
-        #expect(store.settings == LocalSettings(theme: .dark, palette: .blue))
+        #expect(store.settings == LocalSettings(theme: .dark, palette: .mono))
 
         store.update { $0.palette = .wine }
         #expect(store.settings == LocalSettings(theme: .dark, palette: .wine))
@@ -53,7 +53,7 @@ import Testing
         }
         store.clear()
         #expect(store.settings == LocalSettings())
-        #expect(DS.palette == .blue)
+        #expect(DS.palette == .mono)
         #expect(SettingsStore(defaults: defaults()).settings == LocalSettings())
     }
 
@@ -66,7 +66,7 @@ import Testing
         defaults().set("ultraviolet", forKey: "settings.palette")
         let loaded = SettingsStore(defaults: defaults()).settings
         #expect(loaded.theme == .auto)
-        #expect(loaded.palette == .blue)
+        #expect(loaded.palette == .mono)
     }
 
     @Test func themeModesMapToColorSchemes() {

@@ -78,7 +78,7 @@ class SharedTextViewerOnDeviceTest {
             .build()
         manager.seedCommittedFileForTest("text-preview", file.fileId, file.displayName, content.toByteArray())
         ui.setContent {
-            RaTheme(if (dark) PalettesGenerated.blueDark else PalettesGenerated.blueLight) {
+            RaTheme(if (dark) PalettesGenerated.monoDark else PalettesGenerated.monoLight) {
                 SharedFileHost("text-preview", mapOf(file.fileId to file), Modifier.fillMaxSize(), manager) {
                     Column(Modifier.fillMaxSize().background(pal.base).verticalScroll(chatScroll)) {
                         Spacer(Modifier.height(320.dp))

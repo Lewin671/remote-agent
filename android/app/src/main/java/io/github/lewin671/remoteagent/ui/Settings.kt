@@ -369,8 +369,7 @@ private data class SwatchChoice(
 )
 
 /**
- * Five-palette swatch row:
- * ordered `深海蓝` (`BLUE`), `青蓝` (`TEAL`), `松绿` (`GREEN`), `石墨` (`GRAY`), `酒红` (`WINE`).
+ * Five-palette swatch row, in the core's order: 黑白, 深海蓝, 青蓝, 松绿, 酒红.
  * Visual dot `28dp` on phones (`22dp` on wide), `>= 48dp` touch target, `2dp` outer `ink` ring
  * separated by `2.5dp` when selected, TalkBack announces localized palette name, and tapping
  * switches the active palette immediately without transition animation.

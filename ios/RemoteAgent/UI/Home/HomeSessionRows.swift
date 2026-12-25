@@ -38,10 +38,6 @@ struct HomeTileCardSurface: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
-        let statusColor: Color = isRunningSurface
-            ? DS.onInk2
-            : (tone == .waiting ? DS.ink : DS.ink2)
-        let titleColor: Color = isRunningSurface ? DS.onInk : DS.ink
 
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -50,13 +46,13 @@ struct HomeTileCardSurface: View {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(statusText)
                         .scaledFont(13.5, relativeTo: .footnote)
-                        .foregroundStyle(statusColor)
+                        .foregroundStyle(tone == .waiting ? DS.ink : DS.ink2)
                         .lineLimit(typeSize.isAccessibilitySize ? 2 : statusLines)
                     if repeats {
                         Spacer(minLength: 0)
                         Image(systemName: "repeat")
                             .scaledFont(12, weight: .semibold, relativeTo: .caption)
-                            .foregroundStyle(isRunningSurface ? DS.onInk2 : DS.ink2)
+                            .foregroundStyle(DS.ink2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,7 +61,7 @@ struct HomeTileCardSurface: View {
             Text(titleText)
                 .scaledFont(16, weight: .semibold, relativeTo: .callout)
                 .lineSpacing(2)
-                .foregroundStyle(titleColor)
+                .foregroundStyle(DS.ink)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,7 +71,7 @@ struct HomeTileCardSurface: View {
         .frame(minHeight: 106)
         .background {
             if isRunningSurface {
-                shape.fill(DS.tileOn).liftShadow(in: shape)
+                shape.fill(DS.tileOn).liftShadow(in: shape).specularRim(shape)
             } else {
                 shape.fill(DS.tile).specularRim(shape)
             }
@@ -122,8 +118,10 @@ struct HomeTileView: View {
             sessionID: tile.sessionID,
             title: title,
             menuItems: tile.menuItems,
-            actions: actions
-        ))
+            actions: actions,
+            on: [DS.base],
+            in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isButton)
@@ -159,7 +157,7 @@ struct SidebarSessionRow: View {
             nav.open(.session(id: sessionID))
         } label: {
             HStack(alignment: .center, spacing: 11) {
-                TileCliCircle(agent: agent, tone: tone, size: 28, glyphSize: 15, sidebarStyle: true)
+                TileCliCircle(agent: agent, tone: tone, size: 28, glyphSize: 15)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                         .scaledFont(15, weight: .semibold, relativeTo: .subheadline)
@@ -199,8 +197,10 @@ struct SidebarSessionRow: View {
             sessionID: sessionID,
             title: title,
             menuItems: menuItems,
-            actions: actions
-        ))
+            actions: actions,
+            on: [DS.base, DS.side],
+            in: shape
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)

@@ -81,35 +81,21 @@ enum TileCircleTone: Equatable, Sendable {
 }
 
 /// Circular CLI badge used on Home/Schedule tiles (`30 pt` circle, `16 pt` glyph) and wide sidebar rows
-/// (`28 pt` circle, `15 pt` glyph; in dark mode `sidebarRunning` uses a white circle with palette-tinted glyph).
+/// (`28 pt` circle, `15 pt` glyph).
 struct TileCliCircle: View {
     let agent: PBAgent
     let tone: TileCircleTone
     var size: CGFloat = 30
     var glyphSize: CGFloat = 16
-    var sidebarStyle = false
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let dark = scheme == .dark
-        let fg: Color = switch tone {
-        case .waiting:
-            .white
-        case .running:
-            (sidebarStyle && dark) ? DS.tokens(dark: false).link : .white
-        case .idle:
-            DS.ink
-        }
+        let fg: Color = tone == .idle ? DS.ink : .white
         ZStack {
             switch tone {
             case .waiting:
                 Circle().fill(DS.waitGradient)
             case .running:
-                if sidebarStyle && dark {
-                    Circle().fill(Color.white)
-                } else {
-                    Circle().fill(DS.goGradient)
-                }
+                Circle().fill(DS.goGradient)
             case .idle:
                 Circle().fill(DS.soft)
             }

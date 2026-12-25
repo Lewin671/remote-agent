@@ -159,7 +159,7 @@ internal fun ComposerPopover(
         .heightIn(max = available.coerceAtMost(if (panel) 600.dp else available))
         .semantics { paneTitle = title }.testTag(if (panel) "new-model-popover" else "new-agent-menu")
     ComposerMenuPopup(picker, position) {
-        CompositionLocalProvider(LocalHintInset provides 12.dp, LocalOnSheet provides false) {
+        CompositionLocalProvider(LocalHintInset provides 12.dp, LocalOnSheet provides false, LocalOnWhite provides true) {
             if (panel) {
                 val shape = if (wideWindow()) Radii.R14 else Radii.R26
                 Column(card.floating(p, shape).clip(shape).background(p.pop).rim(p.dark, shape).padding(14.dp), content = content)

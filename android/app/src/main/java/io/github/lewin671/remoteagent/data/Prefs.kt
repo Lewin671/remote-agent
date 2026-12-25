@@ -52,7 +52,7 @@ class Prefs(private val context: Context) {
         syncPrefs.getString("theme", null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
             ?: ThemeMode.SYSTEM
 
-    /** Reads the last saved palette synchronously so the first frame uses the chosen hue without flashing default blue. */
+    /** Reads the last saved palette synchronously so the first frame has the chosen colours, not the default ones. */
     fun cachedPalette(): PaletteId =
         PaletteId.fromId(syncPrefs.getString("palette", null))
 

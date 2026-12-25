@@ -116,21 +116,21 @@ function fromCoreTheme(t: ThemePreference): Theme {
 
 export function toCorePalette(p: Palette): PalettePreference {
   switch (p) {
+    case "navy": return PalettePreference.NAVY;
     case "teal": return PalettePreference.TEAL;
     case "green": return PalettePreference.GREEN;
-    case "gray": return PalettePreference.GRAY;
     case "wine": return PalettePreference.WINE;
-    default: return PalettePreference.BLUE;
+    default: return PalettePreference.MONO;
   }
 }
 
 function fromCorePalette(p: PalettePreference): Palette {
   switch (p) {
+    case PalettePreference.NAVY: return "navy";
     case PalettePreference.TEAL: return "teal";
     case PalettePreference.GREEN: return "green";
-    case PalettePreference.GRAY: return "gray";
     case PalettePreference.WINE: return "wine";
-    default: return "blue";
+    default: return "mono";
   }
 }
 

@@ -55,12 +55,12 @@ class PalettePreferenceTest {
 
     @Test
     fun tappingPaletteSwatchSwitchesImmediately() {
-        var active by mutableStateOf(PalettePreference.PALETTE_PREFERENCE_BLUE)
+        var active by mutableStateOf(PalettePreference.PALETTE_PREFERENCE_MONO)
         val swatches = listOf(
-            PalettePreference.PALETTE_PREFERENCE_BLUE to "settings.palette_blue",
+            PalettePreference.PALETTE_PREFERENCE_MONO to "settings.palette_mono",
+            PalettePreference.PALETTE_PREFERENCE_NAVY to "settings.palette_navy",
             PalettePreference.PALETTE_PREFERENCE_TEAL to "settings.palette_teal",
             PalettePreference.PALETTE_PREFERENCE_GREEN to "settings.palette_green",
-            PalettePreference.PALETTE_PREFERENCE_GRAY to "settings.palette_gray",
             PalettePreference.PALETTE_PREFERENCE_WINE to "settings.palette_wine",
         )
         ui.setContent {
@@ -89,7 +89,7 @@ class PalettePreferenceTest {
                 }
             }
         }
-        assertTrue(ui.onNodeWithTag("palette-swatch-blue").fetchSemanticsNode().config[SemanticsProperties.Selected])
+        assertTrue(ui.onNodeWithTag("palette-swatch-mono").fetchSemanticsNode().config[SemanticsProperties.Selected])
         ui.onNodeWithContentDescription("酒红").performClick()
         ui.waitForIdle()
         assertEquals(PalettePreference.PALETTE_PREFERENCE_WINE, active)

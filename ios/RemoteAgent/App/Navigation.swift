@@ -557,6 +557,7 @@ private struct FirstLevel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Nothing can be started out of reach of the server, nor without a computer to run it.
         .environment(\.sidebarCreate, sidebar ? SidebarCreate(enabled: canCreate, primary: primaryCreate) { create(home) } : nil)
+        .environment(\.onWhiteSurface, sidebar)
         .floatingBar(.bottom, depth: sidebar ? ScrollEdgeFadeCurve.minDepth : ScrollEdgeFadeCurve.mainListBottomDepth) {
             if sidebar {
                 SidebarFooter(

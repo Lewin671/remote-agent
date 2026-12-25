@@ -61,8 +61,8 @@ fun DiskReminderCard(c: DiskReminderView, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(Radii.R22)
-            .background(p.card)
-            .rim(p.dark, Radii.R22)
+            .background(p.groupSurface())
+            .then(if (LocalOnWhite.current) Modifier else Modifier.rim(p.dark, Radii.R22))
             .rowClickable(minHeight = 54.dp, onClick = onOpen)
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

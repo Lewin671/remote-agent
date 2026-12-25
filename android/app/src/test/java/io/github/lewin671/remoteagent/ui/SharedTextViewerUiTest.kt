@@ -60,7 +60,7 @@ class SharedTextViewerUiTest {
 
     private fun mountHost() {
         ui.setContent {
-            RaTheme(PalettesGenerated.blueLight) {
+            RaTheme(PalettesGenerated.monoLight) {
                 WallBox(WallKind.READ) {
                     SharedFileHost("text", manager = manager) {
                         host = LocalSharedFileHost.current!!
@@ -147,7 +147,7 @@ class SharedTextViewerUiTest {
                 .build(),
         )
         ui.setContent {
-            RaTheme(PalettesGenerated.blueDark) {
+            RaTheme(PalettesGenerated.monoDark) {
                 CompositionLocalProvider(LocalMessageLocale provides "en") {
                     SharedFileTextViewerDialog("notes.txt", "Plain text", { closed = true }, actions::add, menuItems = menuItems)
                 }

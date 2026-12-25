@@ -328,10 +328,10 @@ public enum PBThemePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
 public enum PBPalettePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
-  case blue // = 1
-  case teal // = 2
-  case green // = 3
-  case gray // = 4
+  case mono // = 1
+  case navy // = 2
+  case teal // = 3
+  case green // = 4
   case wine // = 5
   case UNRECOGNIZED(Int)
 
@@ -342,10 +342,10 @@ public enum PBPalettePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
   public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
-    case 1: self = .blue
-    case 2: self = .teal
-    case 3: self = .green
-    case 4: self = .gray
+    case 1: self = .mono
+    case 2: self = .navy
+    case 3: self = .teal
+    case 4: self = .green
     case 5: self = .wine
     default: self = .UNRECOGNIZED(rawValue)
     }
@@ -354,10 +354,10 @@ public enum PBPalettePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
   public var rawValue: Int {
     switch self {
     case .unspecified: return 0
-    case .blue: return 1
-    case .teal: return 2
-    case .green: return 3
-    case .gray: return 4
+    case .mono: return 1
+    case .navy: return 2
+    case .teal: return 3
+    case .green: return 4
     case .wine: return 5
     case .UNRECOGNIZED(let i): return i
     }
@@ -366,10 +366,10 @@ public enum PBPalettePreference: SwiftProtobuf.Enum, Swift.CaseIterable {
   // The compiler won't synthesize support with the UNRECOGNIZED case.
   public static let allCases: [PBPalettePreference] = [
     .unspecified,
-    .blue,
+    .mono,
+    .navy,
     .teal,
     .green,
-    .gray,
     .wine,
   ]
 
@@ -4427,7 +4427,7 @@ extension PBThemePreference: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBPalettePreference: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PALETTE_PREFERENCE_UNSPECIFIED\0\u{1}PALETTE_PREFERENCE_BLUE\0\u{1}PALETTE_PREFERENCE_TEAL\0\u{1}PALETTE_PREFERENCE_GREEN\0\u{1}PALETTE_PREFERENCE_GRAY\0\u{1}PALETTE_PREFERENCE_WINE\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PALETTE_PREFERENCE_UNSPECIFIED\0\u{1}PALETTE_PREFERENCE_MONO\0\u{1}PALETTE_PREFERENCE_NAVY\0\u{1}PALETTE_PREFERENCE_TEAL\0\u{1}PALETTE_PREFERENCE_GREEN\0\u{1}PALETTE_PREFERENCE_WINE\0")
 }
 
 extension PBRunningSendPreference: SwiftProtobuf._ProtoNameProviding {

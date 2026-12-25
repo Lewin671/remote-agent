@@ -258,6 +258,7 @@ internal fun SchedulesWideLayout(
             CompositionLocalProvider(
                 LocalNav provides hereNav,
                 LocalSidebar provides true,
+                LocalOnWhite provides true,
             ) {
                 Box(
                     Modifier
@@ -534,8 +535,7 @@ private fun ScheduleSidebarRow(
     val isRunning = item.group == ScheduleDisplayGroup.SCHEDULE_DISPLAY_GROUP_RUNNING && !item.disconnected
     val badgeTone = when {
         isWaiting -> CliBadgeTone.WAITING
-        isRunning && p.dark -> CliBadgeTone.RUNNING_SIDEBAR_DARK
-        isRunning -> CliBadgeTone.RUNNING_ON_WHITE
+        isRunning -> CliBadgeTone.RUNNING
         else -> CliBadgeTone.IDLE
     }
     val lead = uiText(item.lead)
@@ -1034,7 +1034,7 @@ internal fun ScheduleFullTile(
     val isNewResult = tile.kind == ScheduleTileKind.SCHEDULE_TILE_KIND_NEW_RESULT
     val badgeTone = when {
         isStopped -> CliBadgeTone.WAITING
-        isRunning -> CliBadgeTone.RUNNING_ON_WHITE
+        isRunning -> CliBadgeTone.RUNNING
         else -> CliBadgeTone.IDLE
     }
     val statusStr = uiText(tile.statusText)
@@ -1044,27 +1044,13 @@ internal fun ScheduleFullTile(
     val customMarkLabel = if (markAsRead) copy(UiMessages.scheduleMarkAsRead()) else copy(UiMessages.scheduleMarkAsUnread())
 
     val surfaceMod = when {
-        isRunning -> Modifier.liftShadow(p, Radii.R26).clip(Radii.R26).background(p.tileOn)
+        isRunning -> Modifier.liftShadow(p, Radii.R26).clip(Radii.R26).background(p.tileOn).rim(p.dark, Radii.R26)
         lifted -> Modifier.floating(p, Radii.R26).clip(Radii.R26).background(p.dock).rim(p.dark, Radii.R26)
         else -> Modifier.clip(Radii.R26).background(p.tile).rim(p.dark, Radii.R26)
     }
-    val titleColor = when {
-        isRunning -> p.onInk
-        tile.paused -> p.ink2
-        else -> p.ink
-    }
-    val repeatColor = if (isRunning) p.onInk2 else p.ink2
-    val statusColor = when {
-        isRunning -> p.onInk2
-        isStopped -> p.waitInk
-        else -> p.ink2
-    }
-    val timeColor = if (isRunning) p.onInk2 else p.ink2
-    val bodyColor = when {
-        isRunning -> p.onInk2
-        isStopped -> p.ink
-        else -> p.ink2
-    }
+    val titleColor = if (tile.paused) p.ink2 else p.ink
+    val statusColor = if (isStopped) p.waitInk else p.ink2
+    val bodyColor = if (isStopped) p.ink else p.ink2
 
     val interactive = if (onClick != null && !lifted) {
         Modifier.scaleCombinedClickable(
@@ -1113,7 +1099,7 @@ internal fun ScheduleFullTile(
                 Text(
                     timeStr,
                     style = T.s13.digits(),
-                    color = timeColor,
+                    color = p.ink2,
                     maxLines = 1,
                 )
             }
@@ -1132,7 +1118,7 @@ internal fun ScheduleFullTile(
                 modifier = Modifier.weight(1f, fill = false).testTag("schedule-tile-title"),
             )
             if (tile.repeats) {
-                Ic(Lucide.Repeat, 14.dp, repeatColor)
+                Ic(Lucide.Repeat, 14.dp, p.ink2)
             }
         }
         if (bodyStr.isNotEmpty() && !isRunning && !isDisconnected) {

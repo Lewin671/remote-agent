@@ -287,7 +287,7 @@ class SharedMediaPlayerTest {
         val label = ui.onNodeWithText("存到相册")
         val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        assertEquals(PalettesGenerated.blueDark.ink, layouts.single().layoutInput.style.color)
+        assertEquals(PalettesGenerated.monoDark.ink, layouts.single().layoutInput.style.color)
         ui.runOnIdle {
             val view = android.view.inspector.WindowInspector.getGlobalWindowViews().first()
             val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
@@ -296,7 +296,7 @@ class SharedMediaPlayerTest {
             val menu = ui.onNodeWithTag("player-menu").fetchSemanticsNode().boundsInRoot
             assertEquals(SharedFileSpec.menuSurface(true).toArgb(), bitmap.getPixel(menu.center.x.toInt(), menu.bottom.toInt() - 4))
             // The icon at the end is in the menu's quieter ink.
-            val ink = PalettesGenerated.blueDark.ink2.compositeOver(SharedFileSpec.menuSurface(true)).toArgb()
+            val ink = PalettesGenerated.monoDark.ink2.compositeOver(SharedFileSpec.menuSurface(true)).toArgb()
             assertTrue((view.width - 60 until view.width - 30).any { x ->
                 (row.top.toInt() until row.bottom.toInt()).any { yy -> bitmap.getPixel(x, yy) == ink }
             })

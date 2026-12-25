@@ -118,6 +118,7 @@ internal fun HomeWideLayout(
                 LocalNav provides hereNav,
                 LocalSelectedSession provides main?.takeIf { it.startsWith("s") }?.drop(1),
                 LocalSidebar provides true,
+                LocalOnWhite provides true,
             ) {
                 Box(
                     Modifier

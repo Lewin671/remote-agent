@@ -16,21 +16,21 @@ public enum PalettePreference
    */
   PALETTE_PREFERENCE_UNSPECIFIED(0),
   /**
-   * <code>PALETTE_PREFERENCE_BLUE = 1;</code>
+   * <code>PALETTE_PREFERENCE_MONO = 1;</code>
    */
-  PALETTE_PREFERENCE_BLUE(1),
+  PALETTE_PREFERENCE_MONO(1),
   /**
-   * <code>PALETTE_PREFERENCE_TEAL = 2;</code>
+   * <code>PALETTE_PREFERENCE_NAVY = 2;</code>
    */
-  PALETTE_PREFERENCE_TEAL(2),
+  PALETTE_PREFERENCE_NAVY(2),
   /**
-   * <code>PALETTE_PREFERENCE_GREEN = 3;</code>
+   * <code>PALETTE_PREFERENCE_TEAL = 3;</code>
    */
-  PALETTE_PREFERENCE_GREEN(3),
+  PALETTE_PREFERENCE_TEAL(3),
   /**
-   * <code>PALETTE_PREFERENCE_GRAY = 4;</code>
+   * <code>PALETTE_PREFERENCE_GREEN = 4;</code>
    */
-  PALETTE_PREFERENCE_GRAY(4),
+  PALETTE_PREFERENCE_GREEN(4),
   /**
    * <code>PALETTE_PREFERENCE_WINE = 5;</code>
    */
@@ -43,21 +43,21 @@ public enum PalettePreference
    */
   public static final int PALETTE_PREFERENCE_UNSPECIFIED_VALUE = 0;
   /**
-   * <code>PALETTE_PREFERENCE_BLUE = 1;</code>
+   * <code>PALETTE_PREFERENCE_MONO = 1;</code>
    */
-  public static final int PALETTE_PREFERENCE_BLUE_VALUE = 1;
+  public static final int PALETTE_PREFERENCE_MONO_VALUE = 1;
   /**
-   * <code>PALETTE_PREFERENCE_TEAL = 2;</code>
+   * <code>PALETTE_PREFERENCE_NAVY = 2;</code>
    */
-  public static final int PALETTE_PREFERENCE_TEAL_VALUE = 2;
+  public static final int PALETTE_PREFERENCE_NAVY_VALUE = 2;
   /**
-   * <code>PALETTE_PREFERENCE_GREEN = 3;</code>
+   * <code>PALETTE_PREFERENCE_TEAL = 3;</code>
    */
-  public static final int PALETTE_PREFERENCE_GREEN_VALUE = 3;
+  public static final int PALETTE_PREFERENCE_TEAL_VALUE = 3;
   /**
-   * <code>PALETTE_PREFERENCE_GRAY = 4;</code>
+   * <code>PALETTE_PREFERENCE_GREEN = 4;</code>
    */
-  public static final int PALETTE_PREFERENCE_GRAY_VALUE = 4;
+  public static final int PALETTE_PREFERENCE_GREEN_VALUE = 4;
   /**
    * <code>PALETTE_PREFERENCE_WINE = 5;</code>
    */
@@ -86,10 +86,10 @@ public enum PalettePreference
   public static PalettePreference forNumber(int value) {
     switch (value) {
       case 0: return PALETTE_PREFERENCE_UNSPECIFIED;
-      case 1: return PALETTE_PREFERENCE_BLUE;
-      case 2: return PALETTE_PREFERENCE_TEAL;
-      case 3: return PALETTE_PREFERENCE_GREEN;
-      case 4: return PALETTE_PREFERENCE_GRAY;
+      case 1: return PALETTE_PREFERENCE_MONO;
+      case 2: return PALETTE_PREFERENCE_NAVY;
+      case 3: return PALETTE_PREFERENCE_TEAL;
+      case 4: return PALETTE_PREFERENCE_GREEN;
       case 5: return PALETTE_PREFERENCE_WINE;
       default: return null;
     }

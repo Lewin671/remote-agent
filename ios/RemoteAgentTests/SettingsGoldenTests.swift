@@ -377,7 +377,7 @@ import UIKit
         let goldenVMs = ScreenGoldens.settingsAll("settings_overview")
         let first = try #require(goldenVMs.first)
         let coreItems = PaletteSwatchRow.items(from: first.appearance)
-        #expect(coreItems.map(\.id) == [.blue, .teal, .green, .gray, .wine])
+        #expect(coreItems.map(\.id) == [.mono, .navy, .teal, .green, .wine])
         #expect(coreItems.allSatisfy { !$0.label.isEmpty })
 
         for pal in PaletteId.allCases {

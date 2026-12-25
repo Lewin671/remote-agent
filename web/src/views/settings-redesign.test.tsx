@@ -79,15 +79,15 @@ afterEach(() => {
 });
 
 const lit = (literal: string) => create(TextSchema, { literal });
-const makeAppearance = (selected = PalettePreference.BLUE) =>
+const makeAppearance = (selected = PalettePreference.MONO) =>
   create(AppearanceViewSchema, {
     palette: selected,
     paletteRowLabel: lit(message("settings.palette")),
     paletteChoices: [
-      create(PaletteChoiceViewSchema, { palette: PalettePreference.BLUE, id: "blue", label: lit(message("settings.palette_blue")), selected: selected === PalettePreference.BLUE }),
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.MONO, id: "mono", label: lit(message("settings.palette_mono")), selected: selected === PalettePreference.MONO }),
+      create(PaletteChoiceViewSchema, { palette: PalettePreference.NAVY, id: "navy", label: lit(message("settings.palette_navy")), selected: selected === PalettePreference.NAVY }),
       create(PaletteChoiceViewSchema, { palette: PalettePreference.TEAL, id: "teal", label: lit(message("settings.palette_teal")), selected: selected === PalettePreference.TEAL }),
       create(PaletteChoiceViewSchema, { palette: PalettePreference.GREEN, id: "green", label: lit(message("settings.palette_green")), selected: selected === PalettePreference.GREEN }),
-      create(PaletteChoiceViewSchema, { palette: PalettePreference.GRAY, id: "gray", label: lit(message("settings.palette_gray")), selected: selected === PalettePreference.GRAY }),
       create(PaletteChoiceViewSchema, { palette: PalettePreference.WINE, id: "wine", label: lit(message("settings.palette_wine")), selected: selected === PalettePreference.WINE }),
     ],
   });
@@ -208,10 +208,10 @@ describe("Settings home redesign (4 groups + separated danger card)", () => {
       message("settings.theme_auto"),
       message("settings.light"),
       message("settings.dark"),
-      message("settings.palette_blue"),
+      message("settings.palette_mono"),
+      message("settings.palette_navy"),
       message("settings.palette_teal"),
       message("settings.palette_green"),
-      message("settings.palette_gray"),
       message("settings.palette_wine"),
       message("settings.running_send_steer"),
       message("settings.running_send_queue"),
@@ -870,12 +870,12 @@ describe("Stylesheet invariants (46px/34px alignment, desktop 640px pane, 200% w
       ),
     );
     const swatches = [...host.querySelectorAll<HTMLButtonElement>(".pal-row button.pal-swatch")];
-    expect(swatches.map((b) => b.dataset.paletteChoice)).toEqual(["blue", "teal", "green", "gray", "wine"]);
+    expect(swatches.map((b) => b.dataset.paletteChoice)).toEqual(["mono", "navy", "teal", "green", "wine"]);
     expect(swatches.map((b) => b.getAttribute("aria-label"))).toEqual([
-      message("settings.palette_blue"),
+      message("settings.palette_mono"),
+      message("settings.palette_navy"),
       message("settings.palette_teal"),
       message("settings.palette_green"),
-      message("settings.palette_gray"),
       message("settings.palette_wine"),
     ]);
     expect(swatches[0].getAttribute("aria-checked")).toBe("true");

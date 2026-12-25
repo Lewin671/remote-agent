@@ -1303,9 +1303,9 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.open_source_licenses"] = R.string.settings_open_source_licenses
     m["settings.paired_client"] = R.string.settings_paired_client
     m["settings.palette"] = R.string.settings_palette
-    m["settings.palette_blue"] = R.string.settings_palette_blue
-    m["settings.palette_gray"] = R.string.settings_palette_gray
     m["settings.palette_green"] = R.string.settings_palette_green
+    m["settings.palette_mono"] = R.string.settings_palette_mono
+    m["settings.palette_navy"] = R.string.settings_palette_navy
     m["settings.palette_teal"] = R.string.settings_palette_teal
     m["settings.palette_wine"] = R.string.settings_palette_wine
     m["settings.preview_cache"] = R.string.settings_preview_cache

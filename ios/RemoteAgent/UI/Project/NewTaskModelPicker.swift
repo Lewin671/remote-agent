@@ -383,6 +383,7 @@ struct NewTaskModelPanel: View {
             }
         }
         .padding(.vertical, inset)
+        .environment(\.onWhiteSurface, true)
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.page(sizeClass), style: .continuous))
         .background {
             RoundedRectangle(cornerRadius: DS.Radius.page(sizeClass), style: .continuous)

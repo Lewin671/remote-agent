@@ -73,12 +73,8 @@ enum DS {
     static var base: Color { dynamic.base }
     /// Idle / paused / waiting tile surface.
     static var tile: Color { dynamic.tile }
-    /// Running tile surface (white).
+    /// Running tile surface: opaque, a step brighter than the other tiles.
     static var tileOn: Color { dynamic.tileOn }
-    /// Primary text on `tileOn`.
-    static var onInk: Color { dynamic.onInk }
-    /// Secondary text on `tileOn`.
-    static var onInk2: Color { dynamic.onInk2 }
     /// Cards on the wall, grouped lists, notices.
     static var card: Color { dynamic.card }
     /// Input capsule, round icon buttons, user message bubble, secondary button, grooves.
@@ -167,41 +163,35 @@ enum DS {
         )
     }
 
-    /// Same-hue dark scrim behind sheets, menus and dialogs (never pure black; light 0.22, dark 0.48).
+    /// Behind sheets, menus and dialogs: the palette's own hue in the light (0.22), black in the dark (0.48).
     static var scrim: Color {
         let darkTerm = UIColor(PalettesGenerated.resolve(palette, dark: true).term)
         return Color(uiColor: UIColor { trait in
-            darkTerm.withAlphaComponent(trait.userInterfaceStyle == .dark ? 0.48 : 0.22)
+            trait.userInterfaceStyle == .dark ? .black.withAlphaComponent(0.48) : darkTerm.withAlphaComponent(0.22)
         })
     }
 
-    // MARK: Shadows
+    // MARK: Shadows (black in the dark, where any other colour would shine on a black wall)
 
-    private static func opaqueUIColor(_ color: Color, darken: CGFloat = 1) -> UIColor {
+    private static func opaqueUIColor(_ color: Color) -> UIColor {
         var r: CGFloat = 0
         var g: CGFloat = 0
         var b: CGFloat = 0
         var a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
-        return UIColor(red: r * darken, green: g * darken, blue: b * darken, alpha: 1)
+        return UIColor(red: r, green: g, blue: b, alpha: 1)
     }
 
-    /// Shadow colour for lifted white running tiles (`0.70` dark, `0.50` light mid-hue).
+    /// Shadow colour for running tiles (`0.70` dark, `0.50` light mid-hue).
     static func liftShadowColor(dark: Bool) -> Color {
-        let darkTok = PalettesGenerated.resolve(palette, dark: true)
-        if dark {
-            return Color(uiColor: opaqueUIColor(darkTok.term, darken: 0.45).withAlphaComponent(0.70))
-        }
-        return Color(uiColor: opaqueUIColor(darkTok.glass).withAlphaComponent(0.50))
+        if dark { return .black.opacity(0.70) }
+        return Color(uiColor: opaqueUIColor(PalettesGenerated.resolve(palette, dark: true).glass).withAlphaComponent(0.50))
     }
 
     /// Shadow colour for floating docks, pills, popovers, dialogs, and the wide sidebar (`0.55` dark, `0.42` light mid-hue).
     static func floatShadowColor(dark: Bool) -> Color {
-        let darkTok = PalettesGenerated.resolve(palette, dark: true)
-        if dark {
-            return Color(uiColor: opaqueUIColor(darkTok.term, darken: 0.45).withAlphaComponent(0.55))
-        }
-        return Color(uiColor: opaqueUIColor(darkTok.glass).withAlphaComponent(0.42))
+        if dark { return .black.opacity(0.55) }
+        return Color(uiColor: opaqueUIColor(PalettesGenerated.resolve(palette, dark: true).glass).withAlphaComponent(0.42))
     }
 
     /// Subtle active-thumb shadow inside light-mode segmented controls.
@@ -212,10 +202,7 @@ enum DS {
     }
 
     /// Dark-scoped floating pill shadow inside the terminal pane.
-    static var pillShadowColor: Color {
-        let darkTerm = opaqueUIColor(PalettesGenerated.resolve(palette, dark: true).term, darken: 0.45)
-        return Color(uiColor: darkTerm.withAlphaComponent(0.55))
-    }
+    static let pillShadowColor = Color.black.opacity(0.55)
 
     // MARK: Layout & geometry
 
@@ -324,7 +311,7 @@ extension View {
         modifier(InsetDropShadow(shape: shape, inset: 18, blur: 20, offsetY: 18, isLift: false, outsideOnly: outsideOnly))
     }
 
-    /// Inset lift shadow (`16 / 14 / 14`) for running white tiles.
+    /// Inset lift shadow (`16 / 14 / 14`) for running tiles.
     func liftShadow<S: InsettableShape>(in shape: S, outsideOnly: Bool = false) -> some View {
         modifier(InsetDropShadow(shape: shape, inset: 16, blur: 14, offsetY: 14, isLift: true, outsideOnly: outsideOnly))
     }
@@ -426,8 +413,8 @@ enum WallNoiseCache {
     }()
 }
 
-/// Hardware-composited page wall (`CAGradientLayer` axial fall + radial elliptical light + static tiled noise).
-/// Never regenerates bitmaps per frame and disables implicit CoreAnimation transitions on palette/theme switch.
+/// Hardware-composited page wall (`CAGradientLayer` axial fall + radial elliptical light + static tiled noise;
+/// a flat one is its colour and nothing else). Never regenerates bitmaps per frame and disables implicit CoreAnimation transitions on palette/theme switch.
 struct Wall: View {
     let kind: WallKind
     var windowAligned = false
@@ -596,6 +583,7 @@ final class WallUIView: UIView {
         }
 
         noiseLayer.frame = canvas
+        noiseLayer.isHidden = spec.isFlat
 
         CATransaction.commit()
     }
