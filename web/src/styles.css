@@ -2721,13 +2721,16 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   font-family: var(--u-round);
   font-size: 44px;
   font-weight: var(--w7);
-  line-height: 1.08;
+  height: 48px;
+  line-height: 48px;
   letter-spacing: -.8px;
   white-space: nowrap;
   margin-top: 1px;
   color: var(--ink);
 }
-.u-two .u-big { font-size: 52px; }
+/* Six characters or more beside the five numbers: smaller on a narrow phone, on the same line. */
+.u-big.long { font-size: clamp(30px, 27vw - 60px, 44px); }
+.u-two .u-big { height: 56px; font-size: 52px; line-height: 56px; }
 .u-big.zero { color: var(--ink3); }
 .u-big small {
   font-family: var(--sans);
@@ -2737,7 +2740,11 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   letter-spacing: 0;
   margin-left: 5px;
 }
+/* What it took and, after a dot, how that compares: under it when both do not fit, the dot then past the edge. */
 .u-sub {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .8em;
   min-height: 17px;
   font-size: 12px;
   line-height: 17px;
@@ -2745,8 +2752,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
+.u-sub > * + * { position: relative; }
+.u-sub > * + *::before { content: "·"; position: absolute; right: 100%; width: .8em; text-align: center; }
 .u-comp {
   font-size: 12px;
   line-height: 17px;
@@ -2871,8 +2879,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   grid-template-columns: minmax(38px, 1fr) 66px 40px 40px 38px;
   column-gap: 6px;
 }
-.u-table[data-u-table-capped="1"] .u-thead { padding: 0 22px 6px; }
-.u-table[data-u-table-capped="1"] .u-tbody { margin: 4px 10px 0; }
+.u-table[data-u-table-capped="1"] .u-thead { padding: 0 22px 4px; }
+.u-table[data-u-table-capped="1"] .u-tbody { margin: 0 10px; padding: 4px; }
 .u-table[data-u-table-capped="1"] .u-trow { padding: 9px 8px 10px; }
 .u-table[data-u-table-capped="1"] .u-trow + .u-trow::before { left: 8px; right: 8px; }
 .u-cols {
@@ -2882,12 +2890,12 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   align-items: center;
 }
 .u-thead {
-  padding: 0 32px 6px;
+  padding: 0 32px 4px;
   font-size: 11.5px;
   color: var(--ink2);
   border-bottom: 0;
 }
-.u-two .u-thead { padding: 0 14px 6px; }
+.u-two .u-thead { padding: 0 16px 4px; }
 .u-thead .u-th-model { text-align: left; white-space: nowrap; }
 .u-thead button {
   text-align: right;
@@ -2900,38 +2908,39 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
+  position: relative;
 }
+.u-thead button::before { content: ""; position: absolute; inset: -10px 0; }
 .u-thead button.on {
   color: var(--ink);
   font-weight: var(--w6);
 }
 .u-tbody {
   position: relative;
-  margin: 4px 16px 0;
-  padding: 4px;
+  margin: 0 16px;
+  padding: 6px;
   background: var(--card);
   border-radius: 26px;
 }
-.u-two .u-tbody { margin: 4px 0 0; border-radius: 16px; }
+.u-two .u-tbody { margin: 0; border-radius: 16px; }
 .u-trow {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 9px 12px 10px;
+  padding: 9px 10px 10px;
   border-radius: 20px;
   cursor: pointer;
   position: relative;
 }
-.u-two .u-trow { padding: 9px 10px 10px; border-radius: 11px; }
+.u-two .u-trow { border-radius: 10px; }
 .u-trow + .u-trow::before {
   content: "";
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 10px;
+  right: 10px;
   top: 0;
   border-top: .5px solid var(--hair);
 }
-.u-two .u-trow + .u-trow::before { left: 10px; right: 10px; }
 .u-trow.sel { background: var(--sel); }
 .u-trow.sel::before, .u-trow.sel + .u-trow::before { display: none; }
 @media (hover: hover) {
@@ -2987,12 +2996,11 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 }
 .u-trow.sel .u-sh i { background: var(--ink); }
 .u-foot {
-  padding: 12px 16px 6px;
-  font-size: 12px;
+  padding: 8px 8px 0;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--ink2);
 }
-.u-two .u-foot { padding: 14px 12px 0; }
 .u-foot p { margin: 0; }
 .u-foot p + p { margin-top: 6px; }
 

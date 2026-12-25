@@ -145,7 +145,7 @@ function HeroSection({
     scopeNode = renderText(hero.scopeText, locale);
   }
 
-  const subline = vm.hasAnyUsage && hero ? renderText(hero.sublineText, locale) : "";
+  const sublines = vm.hasAnyUsage && hero ? [hero.sublineText, hero.deltaText].map((x) => renderText(x, locale)).filter(Boolean) : [];
   const bigStr = renderText(hero?.totalTokensText, locale) || "0";
 
   return (
@@ -153,11 +153,13 @@ function HeroSection({
       <div className="u-scope">{scopeNode}</div>
       <div className="u-hero">
         <div style={{ minWidth: 0 }}>
-          <div className={vm.hasAnyUsage ? "u-big" : "u-big zero"}>
+          <div className={["u-big", !vm.hasAnyUsage && "zero", bigStr.length > 5 && "long"].filter(Boolean).join(" ")}>
             {bigStr}
             <small>{t("usage.kpi_unit_tokens", undefined, locale)}</small>
           </div>
-          <div className="u-sub">{subline}</div>
+          <div className="u-sub">
+            {sublines.map((x) => <span key={x}>{x}</span>)}
+          </div>
         </div>
         {vm.hasAnyUsage && (
           <div className="u-comp" style={{ minHeight: `${minCompHeight}px` }}>
@@ -543,73 +545,74 @@ function ModelTableSection({
   const capped = tableZoom < 1;
 
   return (
-    <div
-      className="u-table"
-      data-u-table-capped={capped ? "1" : undefined}
-      style={capped ? ({ "--u-table-zoom": String(tableZoom) } as CSSProperties) : undefined}
-    >
-      <div className="u-cols u-thead">
-        <span className="u-th-model">{t("usage.col_model", undefined, locale)}</span>
-        {sortCols.map((col, idx) => {
-          const active = vm.sortBy === col;
-          const label = renderText(vm.sortHeaderTexts[idx], locale);
-          return (
-            <button
-              key={col}
-              type="button"
-              className={active ? "on" : undefined}
-              aria-pressed={active}
-              onClick={() => onSelectSort(col)}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+    <>
+      <div
+        className="u-table"
+        data-u-table-capped={capped ? "1" : undefined}
+        style={capped ? ({ "--u-table-zoom": String(tableZoom) } as CSSProperties) : undefined}
+      >
+        <div className="u-cols u-thead">
+          <span className="u-th-model">{t("usage.col_model", undefined, locale)}</span>
+          {sortCols.map((col, idx) => {
+            const active = vm.sortBy === col;
+            const label = renderText(vm.sortHeaderTexts[idx], locale);
+            return (
+              <button
+                key={col}
+                type="button"
+                className={active ? "on" : undefined}
+                aria-pressed={active}
+                onClick={() => onSelectSort(col)}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
-      <div className="u-tbody">
-        {vm.rows.map((row) => {
-          const deltaStr = renderText(row.deltaText, locale);
-          return (
-            <button
-              key={row.seriesKey}
-              type="button"
-              className={row.selected ? "u-trow sel" : "u-trow"}
-              aria-pressed={row.selected}
-              onClick={() => onRowClick(row)}
-            >
-              <div className="u-l1">
-                <AgentMark agent={row.agent} name={row.agentName} />
-                <span className="nm" title={row.model}>
-                  {middleEllipsis(row.model, nameMax)}
-                </span>
-                {deltaStr && <span className="dl">{deltaStr}</span>}
-              </div>
-              <div className="u-cols u-l2">
-                <div className="u-sh" aria-hidden="true">
-                  <i style={{ width: `${Math.max(0, Math.min(100, row.shareRatio * 100)).toFixed(2)}%` }} />
+        <div className="u-tbody">
+          {vm.rows.map((row) => {
+            const deltaStr = renderText(row.deltaText, locale);
+            return (
+              <button
+                key={row.seriesKey}
+                type="button"
+                className={row.selected ? "u-trow sel" : "u-trow"}
+                aria-pressed={row.selected}
+                onClick={() => onRowClick(row)}
+              >
+                <div className="u-l1">
+                  <AgentMark agent={row.agent} name={row.agentName} />
+                  <span className="nm" title={row.model}>
+                    {middleEllipsis(row.model, nameMax)}
+                  </span>
+                  {deltaStr && <span className="dl">{deltaStr}</span>}
                 </div>
-                <span className="tk">{renderText(row.totalTokensText, locale)}</span>
-                <span className={row.cacheHitText ? undefined : "na"} aria-label={row.cacheHitText ? undefined : noSampleA11y}>
-                  {renderText(row.cacheHitText, locale) || "–"}
-                </span>
-                <span className={row.speedText ? undefined : "na"} aria-label={row.speedText ? undefined : noSampleA11y}>
-                  {renderText(row.speedText, locale) || "–"}
-                </span>
-                <span className={row.ttftText ? undefined : "na"} aria-label={row.ttftText ? undefined : noSampleA11y}>
-                  {renderText(row.ttftText, locale) || "–"}
-                </span>
-              </div>
-            </button>
-          );
-        })}
+                <div className="u-cols u-l2">
+                  <div className="u-sh" aria-hidden="true">
+                    <i style={{ width: `${Math.max(0, Math.min(100, row.shareRatio * 100)).toFixed(2)}%` }} />
+                  </div>
+                  <span className="tk">{renderText(row.totalTokensText, locale)}</span>
+                  <span className={row.cacheHitText ? undefined : "na"} aria-label={row.cacheHitText ? undefined : noSampleA11y}>
+                    {renderText(row.cacheHitText, locale) || "–"}
+                  </span>
+                  <span className={row.speedText ? undefined : "na"} aria-label={row.speedText ? undefined : noSampleA11y}>
+                    {renderText(row.speedText, locale) || "–"}
+                  </span>
+                  <span className={row.ttftText ? undefined : "na"} aria-label={row.ttftText ? undefined : noSampleA11y}>
+                    {renderText(row.ttftText, locale) || "–"}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
-
       <div className="u-foot">
         <p>{t("usage.footer_note", undefined, locale)}</p>
         {showExtra && <p>{renderText(vm.unsupportedFootnote, locale)}</p>}
       </div>
-    </div>
+    </>
   );
 }
 
