@@ -189,7 +189,9 @@ struct SchedulesContent: View {
             if isEmpty {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        phoneNotices
+                        if hasNotices {
+                            notices.padding(.horizontal, DS.Space.card)
+                        }
                         phoneEmptyState
                         Color.clear.frame(height: 24)
                     }
@@ -198,8 +200,10 @@ struct SchedulesContent: View {
                 .scrollContentBackground(.hidden)
             } else {
                 List {
-                    if hasPhoneNotices {
-                        phoneNotices
+                    if hasNotices {
+                        notices
+                            .padding(.horizontal, DS.Space.card)
+                            .padding(.bottom, 8)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -353,33 +357,30 @@ struct SchedulesContent: View {
         )
     }
 
-    private var hasPhoneNotices: Bool {
+    private var hasNotices: Bool {
         let unsupported = (!vm.anyMachineSupported && vm.hasUnsupportedNotice) ? vm.unsupportedNotice.rendered() : ""
         let offline = (unsupported.isEmpty && vm.hasOfflineNotice) ? vm.offlineNotice.rendered() : ""
         return !unsupported.isEmpty || !offline.isEmpty || !vm.machineErrors.isEmpty
     }
 
-    @ViewBuilder private var phoneNotices: some View {
+    /// Looks as the notices over the sessions do, so that nothing jumps between the two pages.
+    @ViewBuilder private var notices: some View {
         let unsupported = (!vm.anyMachineSupported && vm.hasUnsupportedNotice) ? vm.unsupportedNotice.rendered() : ""
         let offline = (unsupported.isEmpty && vm.hasOfflineNotice) ? vm.offlineNotice.rendered() : ""
-        if !unsupported.isEmpty || !offline.isEmpty || !vm.machineErrors.isEmpty {
-            VStack(spacing: 8) {
-                if !unsupported.isEmpty {
-                    Banner(unsupported, tone: .warn)
-                } else if !offline.isEmpty {
-                    Banner(offline)
-                }
-                ForEach(vm.machineErrors, id: \.machineID) { err in
-                    Banner(
-                        err.error.rendered(),
-                        tone: .error,
-                        action: err.canRetry ? L10n.commonRetry() : nil,
-                        onAction: err.canRetry ? { onRetryMachine(err.machineID) } : nil
-                    )
-                }
+        VStack(spacing: 8) {
+            if !unsupported.isEmpty {
+                Notice(unsupported, tone: .attention)
+            } else if !offline.isEmpty {
+                Notice(offline)
             }
-            .padding(.horizontal, DS.Space.card)
-            .padding(.bottom, 4)
+            ForEach(vm.machineErrors, id: \.machineID) { err in
+                Notice(
+                    err.error.rendered(),
+                    tone: .error,
+                    action: err.canRetry ? L10n.commonRetry() : nil,
+                    onAction: err.canRetry ? { onRetryMachine(err.machineID) } : nil
+                )
+            }
         }
     }
 
@@ -474,8 +475,11 @@ struct SchedulesContent: View {
             .padding(.bottom, 2)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    phoneNotices
-
+                    if hasNotices {
+                        notices
+                            .padding(.top, 4)
+                            .padding(.bottom, 6)
+                    }
                     if !vm.attention.isEmpty {
                         sidebarGroupHeader(L10n.scheduleIosNeedsAttention(), first: true)
                         ForEach(vm.attention, id: \.listRowID) { item in
