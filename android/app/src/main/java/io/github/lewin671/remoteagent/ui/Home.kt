@@ -80,9 +80,10 @@ import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.BannerAction
 import io.github.lewin671.remoteagent.core.proto.BannerView
 import io.github.lewin671.remoteagent.core.proto.ConnBannerKind
+import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
+import io.github.lewin671.remoteagent.core.proto.ConnectionStatusView
 import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.proto.DirPickerView
-import io.github.lewin671.remoteagent.core.proto.HeadlineKind
 import io.github.lewin671.remoteagent.core.proto.HomeEmptyKind
 import io.github.lewin671.remoteagent.core.proto.HomeEmptyView
 import io.github.lewin671.remoteagent.core.proto.HomeTileState
@@ -180,7 +181,6 @@ internal fun HomeScreenContent(
     val scopeTitleText = uiText(vm.scopeTitle)
     val subtitleText = uiText(vm.subtitle)
     val waitingTitle = uiText(vm.waitingSectionTitle)
-    val isOfflineSubtitle = vm.hasHeadline() && vm.headline.kind == HeadlineKind.HEADLINE_KIND_ERROR && !vm.subtitleIsConnecting
 
     val list = rememberLazyListState()
 
@@ -349,7 +349,7 @@ internal fun HomeScreenContent(
                     subtitle = subtitleText,
                     keepSubtitleSlot = true,
                     isConnecting = vm.subtitleIsConnecting,
-                    isOffline = isOfflineSubtitle,
+                    isOffline = vm.connection.cutOff,
                     detailsAction = vm.subtitleDetailsAction,
                     onOpenScope = { scopeSheetOpen = true },
                     onDetails = { details = true },
@@ -627,6 +627,10 @@ private fun DelayedHomeSkeleton() {
     }
     if (showLoading) Skeleton()
 }
+
+/** This client does not reach the server, and is no longer only about to. */
+internal val ConnectionStatusView.cutOff: Boolean
+    get() = state == CoreConnState.CONN_STATE_OFFLINE || state == CoreConnState.CONN_STATE_NO_NETWORK
 
 /**
  * Shared first-level phone header block for Home and Schedules:

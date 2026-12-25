@@ -11,6 +11,7 @@ import {
   type ScheduleDetailViewModel, type ScheduleSessionStripViewModel, type SchedulesViewModel,
   type ScheduleTaskActionsView, type ScheduleTaskItemView, type ScheduleTileView, type ScheduleTimingDraftView,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
+import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { NewSessionModelPanelState, OrchestratorPanelMode } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import {
@@ -21,7 +22,7 @@ import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, DiscardAlert, Exp, GlassButton, InputDialog, LoadingRow, NavBar, Segmented, Sheet, Switch } from "../ui";
-import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
+import { Check, ChevronDown, ChevronRight, Clock, CloudOff, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
 import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
 import { ConnCheck } from "./ConnCheck";
 import { OrchestratorControls, OrchestratorRoleEditor, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
@@ -635,6 +636,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
 
   const tiles = vm.tiles;
   const subVal = str(vm.subtitle);
+  const isOfflineSub = Boolean(vm.connection && vm.connection.state !== ConnState.CONNECTED && !vm.subtitleIsConnecting);
   const hasEndedGroups = vm.endedGroups.length > 0;
   const hasAnyItems = tiles.length > 0 || hasEndedGroups;
 
@@ -647,6 +649,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions, onOp
           </div>
           {(subVal || vm.canMarkAllRead) && (
             <div className="home-sub">
+              {isOfflineSub && <CloudOff />}
               {vm.subtitleIsConnecting && <LoaderCircle className="spin" />}
               {subVal && <span>{subVal}</span>}
               {vm.subtitleDetailsAction && onOpenConnCheck && (

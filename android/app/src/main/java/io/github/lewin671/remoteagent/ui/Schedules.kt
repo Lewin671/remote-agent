@@ -760,6 +760,7 @@ internal fun SchedulesScreenContent(
                 subtitle = subtitleText,
                 keepSubtitleSlot = false,
                 isConnecting = vm.subtitleIsConnecting,
+                isOffline = vm.connection.cutOff,
                 detailsAction = vm.subtitleDetailsAction,
                 trailingActionLabel = if (vm.canMarkAllRead) copy(UiMessages.scheduleMarkAllAsRead()) else null,
                 onDetails = onSubtitleDetails,

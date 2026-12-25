@@ -508,6 +508,7 @@ private struct HomePhoneHeader: View {
             onTapTitle: onScope,
             subline: home.subtitle.rendered(),
             subtitleIdentifier: "home-headline",
+            showOfflineIcon: [.offline, .noNetwork].contains(home.connection.state),
             showDetailsAction: home.subtitleDetailsAction,
             onDetails: { details = true },
             settingsIdentifier: "settings-button",

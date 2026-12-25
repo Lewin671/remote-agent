@@ -340,12 +340,10 @@ struct SchedulesContent: View {
     }
 
     private var phoneHeader: some View {
-        let sub = vm.subtitle.rendered()
-        let showOfflineGlyph = vm.subtitleDetailsAction && !vm.subtitleIsConnecting
-        return MainTabHeader(
+        MainTabHeader(
             heading: L10n.homeSchedulesTab(),
-            subline: sub,
-            showOfflineIcon: showOfflineGlyph,
+            subline: vm.subtitle.rendered(),
+            showOfflineIcon: [.offline, .noNetwork].contains(vm.connection.state),
             showDetailsAction: vm.subtitleDetailsAction,
             onDetails: onOpenConnectionDetails,
             trailingActionTitle: vm.canMarkAllRead ? L10n.scheduleMarkAllAsRead() : nil,
