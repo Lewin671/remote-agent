@@ -1162,8 +1162,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .row .row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; overflow-wrap: anywhere; }
 .row .row-name small { font-size: 13px; color: var(--ink2); margin-top: 2px; }
 .row .row-name + .v { flex: none; }
-.row.col { display: block; padding: 12px 16px; }
-.row.col .line { display: flex; }
 .row.act { color: var(--link); }
 .row.danger, .row.red { color: var(--red); }
 .row.help { display: block; font-size: 13px; color: var(--ink2); padding: 12px 16px; }
@@ -1959,7 +1957,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .grp, .desk .list { border-radius: 16px; }
 .desk .row { padding: 0 16px; min-height: 46px; font-size: 15px; gap: 12px; }
 .desk .row + .row::before { left: 16px; right: 16px; }
-.desk .row.col, .desk .row.help { padding: 12px 16px; }
+.desk .row.help { padding: 12px 16px; }
 .desk .row .v { font-size: 15px; }
 .desk .row.client { padding-top: 8px; padding-bottom: 8px; }
 .desk .qrow { padding: 12px 16px; }
@@ -3016,6 +3014,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .set .row + .row::before { left: 16px; right: 16px; }
 .set .row.has-ic + .row.has-ic::before { left: 46px; }
 .set .row.col-sw { padding-top: 10px; padding-bottom: 10px; }
+/* A row with a note under its line. */
+.set .row.col { flex-direction: column; justify-content: center; align-items: stretch; gap: 0; }
+.row.col .line { display: flex; }
 .set .row .lead { width: 20px; height: 20px; color: var(--ink2); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
 .set .row.act .lead { color: var(--link); }
 .set .row .lead .amark { width: 18px; height: 18px; }
