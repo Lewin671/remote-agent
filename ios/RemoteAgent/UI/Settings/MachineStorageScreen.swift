@@ -12,9 +12,6 @@ struct MachineStorageScreen: View {
         let host = context.coreHost
         let current = context.core.machineSettings
         let vm = current.machineID == id ? current : PBMachineSettingsViewModel()
-        let fallbackOnline = context.core.settings.machines.first { $0.machineID == id }?.online ?? false
-        let online = vm.machineID == id ? vm.online : fallbackOnline
-        let settingsKey = "\(id):\(online):\(context.core.settings.online)"
         let refreshAction: (@MainActor @Sendable () async -> Void)? = if vm.editable {
             { @Sendable in await host.openMachineSettings(machineID: id) }
         } else {
@@ -42,7 +39,7 @@ struct MachineStorageScreen: View {
                 }
             }
         )
-        .task(id: settingsKey) { await host.openMachineSettings(machineID: id) }
+        .task(id: id) { await host.openMachineSettings(machineID: id) }
     }
 }
 

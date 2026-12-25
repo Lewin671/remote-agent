@@ -622,9 +622,6 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	if !devVM.LoadFailed || devVM.GetErrorText().GetLiteral() != "devices rpc failed" || devVM.LeaseEndMs != now+600_000 {
 		t.Fatalf("unexpected DevicesViewModel fields: %+v", devVM)
 	}
-	if !loadingVM.AppOnline {
-		t.Fatalf("expected MachineSettingsViewModel.AppOnline=true when connected")
-	}
 }
 
 func TestOfflineNetworkDoesNotShowRemovedBannerOrRemovedMachines(t *testing.T) {

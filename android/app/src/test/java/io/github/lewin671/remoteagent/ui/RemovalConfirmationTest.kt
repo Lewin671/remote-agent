@@ -154,7 +154,6 @@ class RemovalConfirmationTest {
             .setName("工作站")
             .setShortId("…mac1")
             .setIsManager(true)
-            .setAppOnline(true)
             .setManagement(baseMgmt)
             .build()
         val vmState = mutableStateOf(baseVm)

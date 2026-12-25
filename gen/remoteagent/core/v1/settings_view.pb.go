@@ -4367,7 +4367,6 @@ type MachineSettingsViewModel struct {
 	ProjectCount             int32            `protobuf:"varint,49,opt,name=project_count,json=projectCount,proto3" json:"project_count,omitempty"`
 	ProjectCountText         *Text            `protobuf:"bytes,50,opt,name=project_count_text,json=projectCountText,proto3" json:"project_count_text,omitempty"`
 	ShortId                  string           `protobuf:"bytes,51,opt,name=short_id,json=shortId,proto3" json:"short_id,omitempty"`
-	AppOnline                bool             `protobuf:"varint,52,opt,name=app_online,json=appOnline,proto3" json:"app_online,omitempty"`
 	IsManager                bool             `protobuf:"varint,53,opt,name=is_manager,json=isManager,proto3" json:"is_manager,omitempty"`
 	UsageTokensText          *Text            `protobuf:"bytes,54,opt,name=usage_tokens_text,json=usageTokensText,proto3" json:"usage_tokens_text,omitempty"`
 	UsageSummaryText         *Text            `protobuf:"bytes,56,opt,name=usage_summary_text,json=usageSummaryText,proto3" json:"usage_summary_text,omitempty"`
@@ -4669,13 +4668,6 @@ func (x *MachineSettingsViewModel) GetShortId() string {
 		return x.ShortId
 	}
 	return ""
-}
-
-func (x *MachineSettingsViewModel) GetAppOnline() bool {
-	if x != nil {
-		return x.AppOnline
-	}
-	return false
 }
 
 func (x *MachineSettingsViewModel) GetIsManager() bool {
@@ -7739,7 +7731,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\frejoin_label\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\vrejoinLabel\x12K\n" +
 	"\x14delete_records_label\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x12deleteRecordsLabel\x12T\n" +
 	"\x19delete_records_confirm_ok\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x16deleteRecordsConfirmOk\x12G\n" +
-	"\x06action\x18\x0f \x01(\v2/.remoteagent.core.v1.DeviceManagementActionViewR\x06actionJ\x04\b\x04\x10\x05R\x13is_authority_device\"\x81\x16\n" +
+	"\x06action\x18\x0f \x01(\v2/.remoteagent.core.v1.DeviceManagementActionViewR\x06actionJ\x04\b\x04\x10\x05R\x13is_authority_device\"\xf4\x15\n" +
 	"\x18MachineSettingsViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +
@@ -7789,11 +7781,10 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x12project_count_text\x182 \x01(\v2\x19.remoteagent.core.v1.TextR\x10projectCountText\x12\x19\n" +
 	"\bshort_id\x183 \x01(\tR\ashortId\x12\x1d\n" +
 	"\n" +
-	"app_online\x184 \x01(\bR\tappOnline\x12\x1d\n" +
-	"\n" +
 	"is_manager\x185 \x01(\bR\tisManager\x12E\n" +
 	"\x11usage_tokens_text\x186 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fusageTokensText\x12G\n" +
-	"\x12usage_summary_text\x188 \x01(\v2\x19.remoteagent.core.v1.TextR\x10usageSummaryTextJ\x04\b\x06\x10\aJ\x04\b\x10\x10\x11J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x1a\x10\x1bJ\x04\b\x1c\x10\x1dJ\x04\b\x1e\x10\x1fJ\x04\b!\x10\"J\x04\b\"\x10#J\x04\b#\x10$J\x04\b-\x10.J\x04\b.\x10/J\x04\b/\x100J\x04\b7\x108R\bunlinkedR\x12has_unverified_cliR\x10available_agentsR\x0eselected_agentR\x0eagent_defaultsR!selected_approval_timeout_secondsR\x1bselected_idle_close_minutesR\bprojectsR\x11show_cli_switchesR\x15cli_switches_editableR\x1acli_switches_lease_expiredR\x12usage_total_tokensR\x1ausage_fallback_thirty_daysR\x14usage_cached_offlineR\rdevice_action\"\x16\n" +
+	"\x12usage_summary_text\x188 \x01(\v2\x19.remoteagent.core.v1.TextR\x10usageSummaryTextJ\x04\b\x06\x10\aJ\x04\b\x10\x10\x11J\x04\b\x16\x10\x17J\x04\b\x17\x10\x18J\x04\b\x18\x10\x19J\x04\b\x1a\x10\x1bJ\x04\b\x1c\x10\x1dJ\x04\b\x1e\x10\x1fJ\x04\b!\x10\"J\x04\b\"\x10#J\x04\b#\x10$J\x04\b-\x10.J\x04\b.\x10/J\x04\b/\x100J\x04\b4\x105J\x04\b7\x108R\bunlinkedR\x12has_unverified_cliR\x10available_agentsR\x0eselected_agentR\x0eagent_defaultsR!selected_approval_timeout_secondsR\x1bselected_idle_close_minutesR\bprojectsR\x11show_cli_switchesR\x15cli_switches_editableR\x1acli_switches_lease_expiredR\x12usage_total_tokensR\x1ausage_fallback_thirty_daysR\x14usage_cached_offlineR\n" +
+	"app_onlineR\rdevice_action\"\x16\n" +
 	"\x14DevicesScreenRequest\"\x89\n" +
 	"\n" +
 	"\x10DevicesViewModel\x12\x1d\n" +

@@ -558,8 +558,8 @@ message DeviceManagementActionsView {
 }
 
 message MachineSettingsViewModel {
-  reserved 6, 16, 22, 23, 24, 26, 28, 30, 33, 34, 35, 45, 46, 47, 55;
-  reserved "unlinked", "has_unverified_cli", "available_agents", "selected_agent", "agent_defaults", "selected_approval_timeout_seconds", "selected_idle_close_minutes", "projects", "show_cli_switches", "cli_switches_editable", "cli_switches_lease_expired", "usage_total_tokens", "usage_fallback_thirty_days", "usage_cached_offline", "device_action";
+  reserved 6, 16, 22, 23, 24, 26, 28, 30, 33, 34, 35, 45, 46, 47, 52, 55;
+  reserved "unlinked", "has_unverified_cli", "available_agents", "selected_agent", "agent_defaults", "selected_approval_timeout_seconds", "selected_idle_close_minutes", "projects", "show_cli_switches", "cli_switches_editable", "cli_switches_lease_expired", "usage_total_tokens", "usage_fallback_thirty_days", "usage_cached_offline", "app_online", "device_action";
   string machine_id = 1;
   string name = 2;
   bool found = 3;
@@ -599,7 +599,6 @@ message MachineSettingsViewModel {
   int32 project_count = 49;
   Text project_count_text = 50;
   string short_id = 51;
-  bool app_online = 52;
   bool is_manager = 53;
   Text usage_tokens_text = 54;
   Text usage_summary_text = 56;

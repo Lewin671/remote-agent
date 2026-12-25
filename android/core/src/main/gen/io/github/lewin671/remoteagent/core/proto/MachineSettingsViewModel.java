@@ -1794,32 +1794,6 @@ public  final class MachineSettingsViewModel extends
 
   }
 
-  public static final int APP_ONLINE_FIELD_NUMBER = 52;
-  private boolean appOnline_;
-  /**
-   * <code>bool app_online = 52 [json_name = "appOnline"];</code>
-   * @return The appOnline.
-   */
-  @java.lang.Override
-  public boolean getAppOnline() {
-    return appOnline_;
-  }
-  /**
-   * <code>bool app_online = 52 [json_name = "appOnline"];</code>
-   * @param value The appOnline to set.
-   */
-  private void setAppOnline(boolean value) {
-    
-    appOnline_ = value;
-  }
-  /**
-   * <code>bool app_online = 52 [json_name = "appOnline"];</code>
-   */
-  private void clearAppOnline() {
-
-    appOnline_ = false;
-  }
-
   public static final int IS_MANAGER_FIELD_NUMBER = 53;
   private boolean isManager_;
   /**
@@ -3863,34 +3837,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>bool app_online = 52 [json_name = "appOnline"];</code>
-     * @return The appOnline.
-     */
-    @java.lang.Override
-    public boolean getAppOnline() {
-      return instance.getAppOnline();
-    }
-    /**
-     * <code>bool app_online = 52 [json_name = "appOnline"];</code>
-     * @param value The appOnline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAppOnline(boolean value) {
-      copyOnWrite();
-      instance.setAppOnline(value);
-      return this;
-    }
-    /**
-     * <code>bool app_online = 52 [json_name = "appOnline"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAppOnline() {
-      copyOnWrite();
-      instance.clearAppOnline();
-      return this;
-    }
-
-    /**
      * <code>bool is_manager = 53 [json_name = "isManager"];</code>
      * @return The isManager.
      */
@@ -4071,20 +4017,19 @@ public  final class MachineSettingsViewModel extends
             "projectCount_",
             "projectCountText_",
             "shortId_",
-            "appOnline_",
             "isManager_",
             "usageTokensText_",
             "usageSummaryText_",
             "cliSwitchesBannerIsError_",
           };
           java.lang.String info =
-              "\u0000*\u0000\u0001\u00019*\u0000\u0005\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0000)\u0000\u0001\u00019)\u0000\u0005\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
               "\u0004\u0007\u0005\u0007\u0007\u0004\b\u0007\t\u1009\u0000\n\u1009\u0001\u000b\u0007" +
               "\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0011\u0007\u0012\u1009\u0003\u0013" +
               "\u0007\u0014\u0007\u0015\u1009\u0004\u0019\u001b\u001b\u001b\u001d\u1009\u0005\u001f" +
               "\u1009\u0006 \u0007$\u1009\u0007%\u1009\b&\u1009\t\'\f(\u1009\n)\f*\u1009\u000b+" +
-              "\u0007,\u00070\u1009\f1\u00042\u1009\r3\u02084\u00075\u00076\u1009\u000e8\u1009\u000f" +
-              "9\u0007";
+              "\u0007,\u00070\u1009\f1\u00042\u1009\r3\u02085\u00076\u1009\u000e8\u1009\u000f9\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -3149,11 +3149,6 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
     set {_uniqueStorage()._shortID = newValue}
   }
 
-  public var appOnline: Bool {
-    get {return _storage._appOnline}
-    set {_uniqueStorage()._appOnline = newValue}
-  }
-
   public var isManager: Bool {
     get {return _storage._isManager}
     set {_uniqueStorage()._isManager = newValue}
@@ -7880,7 +7875,7 @@ extension PBDeviceManagementActionsView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{4}\u{2}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{4}\u{2}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{4}\u{4}approval_timeout_choices\0\u{4}\u{2}idle_close_choices\0\u{4}\u{2}attachment_storage\0\u{2}\u{2}management\0\u{1}loading\0\u{4}\u{4}cli_switches_disabled_reason\0\u{3}cli_switches_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{4}\u{4}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0\u{4}\u{2}usage_summary_text\0\u{3}cli_switches_banner_is_error\0\u{b}unlinked\0\u{b}has_unverified_cli\0\u{b}available_agents\0\u{b}selected_agent\0\u{b}agent_defaults\0\u{b}selected_approval_timeout_seconds\0\u{b}selected_idle_close_minutes\0\u{b}projects\0\u{b}show_cli_switches\0\u{b}cli_switches_editable\0\u{b}cli_switches_lease_expired\0\u{b}usage_total_tokens\0\u{b}usage_fallback_thirty_days\0\u{b}usage_cached_offline\0\u{b}device_action\0\u{c}\u{6}\u{1}\u{c}\u{10}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1e}\u{1}\u{c}!\u{1}\u{c}\"\u{1}\u{c}#\u{1}\u{c}-\u{1}\u{c}.\u{1}\u{c}/\u{1}\u{c}7\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{4}\u{2}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{4}\u{2}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{4}\u{4}approval_timeout_choices\0\u{4}\u{2}idle_close_choices\0\u{4}\u{2}attachment_storage\0\u{2}\u{2}management\0\u{1}loading\0\u{4}\u{4}cli_switches_disabled_reason\0\u{3}cli_switches_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{4}\u{4}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{4}\u{2}is_manager\0\u{3}usage_tokens_text\0\u{4}\u{2}usage_summary_text\0\u{3}cli_switches_banner_is_error\0\u{b}unlinked\0\u{b}has_unverified_cli\0\u{b}available_agents\0\u{b}selected_agent\0\u{b}agent_defaults\0\u{b}selected_approval_timeout_seconds\0\u{b}selected_idle_close_minutes\0\u{b}projects\0\u{b}show_cli_switches\0\u{b}cli_switches_editable\0\u{b}cli_switches_lease_expired\0\u{b}usage_total_tokens\0\u{b}usage_fallback_thirty_days\0\u{b}usage_cached_offline\0\u{b}app_online\0\u{b}device_action\0\u{c}\u{6}\u{1}\u{c}\u{10}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1e}\u{1}\u{c}!\u{1}\u{c}\"\u{1}\u{c}#\u{1}\u{c}-\u{1}\u{c}.\u{1}\u{c}/\u{1}\u{c}4\u{1}\u{c}7\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -7921,7 +7916,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _projectCount: Int32 = 0
     var _projectCountText: PBCoreText? = nil
     var _shortID: String = String()
-    var _appOnline: Bool = false
     var _isManager: Bool = false
     var _usageTokensText: PBCoreText? = nil
     var _usageSummaryText: PBCoreText? = nil
@@ -7973,7 +7967,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _projectCount = source._projectCount
       _projectCountText = source._projectCountText
       _shortID = source._shortID
-      _appOnline = source._appOnline
       _isManager = source._isManager
       _usageTokensText = source._usageTokensText
       _usageSummaryText = source._usageSummaryText
@@ -8032,7 +8025,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 49: try { try decoder.decodeSingularInt32Field(value: &_storage._projectCount) }()
         case 50: try { try decoder.decodeSingularMessageField(value: &_storage._projectCountText) }()
         case 51: try { try decoder.decodeSingularStringField(value: &_storage._shortID) }()
-        case 52: try { try decoder.decodeSingularBoolField(value: &_storage._appOnline) }()
         case 53: try { try decoder.decodeSingularBoolField(value: &_storage._isManager) }()
         case 54: try { try decoder.decodeSingularMessageField(value: &_storage._usageTokensText) }()
         case 56: try { try decoder.decodeSingularMessageField(value: &_storage._usageSummaryText) }()
@@ -8160,9 +8152,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if !_storage._shortID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._shortID, fieldNumber: 51)
       }
-      if _storage._appOnline != false {
-        try visitor.visitSingularBoolField(value: _storage._appOnline, fieldNumber: 52)
-      }
       if _storage._isManager != false {
         try visitor.visitSingularBoolField(value: _storage._isManager, fieldNumber: 53)
       }
@@ -8222,7 +8211,6 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._projectCount != rhs_storage._projectCount {return false}
         if _storage._projectCountText != rhs_storage._projectCountText {return false}
         if _storage._shortID != rhs_storage._shortID {return false}
-        if _storage._appOnline != rhs_storage._appOnline {return false}
         if _storage._isManager != rhs_storage._isManager {return false}
         if _storage._usageTokensText != rhs_storage._usageTokensText {return false}
         if _storage._usageSummaryText != rhs_storage._usageSummaryText {return false}

@@ -18,12 +18,10 @@ struct MachineScreen: View {
         let host = context.coreHost
         let watchKey = "\(id):\(model.foreground)"
         let current = context.core.machineSettings
-        let online = current.machineID == id ? current.online : false
         let actionSeq = current.machineID == id ? current.management.action.succeededSeq : 0
-        let settingsKey = "\(id):\(online):\(current.appOnline)"
         contentView
             .onDeviceActionSucceeded(id: id, seq: actionSeq) { nav.back() }
-            .task(id: settingsKey) { await host.openMachineSettings(machineID: id) }
+            .task(id: id) { await host.openMachineSettings(machineID: id) }
             .task(id: watchKey) {
                 guard model.foreground else { return }
                 let token = await host.acquireMachineStatusWatch(id, mode: .overview)

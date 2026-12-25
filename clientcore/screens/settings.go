@@ -1295,7 +1295,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 
 	vm := &corev1.MachineSettingsViewModel{
 		MachineId: machineID,
-		AppOnline: onlineWorld,
 		IsManager: isMgr,
 	}
 	actionView := buildDeviceActionView(extra.DeviceAction, machineID)
