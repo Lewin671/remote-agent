@@ -274,7 +274,7 @@
     <string name="dock_trust_folder" formatted="false">"默认选中的是「No, exit」。按 ↓ 选中「Yes, I trust this folder」，再按回车"</string>
     <string name="dock_waiting_confirmation" formatted="false">"等待确认"</string>
     <string name="errors_android_cannot_find_the_server_check_your_network" formatted="false">"找不到服务器，检查一下网络"</string>
-    <string name="errors_android_invalid_server_address" formatted="false">"server 地址无效"</string>
+    <string name="errors_android_invalid_server_address" formatted="false">"服务器地址无效"</string>
     <string name="errors_android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or">"远程控制有效期已过，无法保存更改、控制会话或上传新内容；%1$s后重试。历史仍可查看"</string>
     <string name="errors_android_secure_connection_failed">"安全连接失败：%1$s"</string>
     <string name="errors_android_security_state_unavailable" formatted="false">"安全状态不可用"</string>
@@ -284,7 +284,7 @@
     <string name="errors_command_failed" formatted="false">"指令执行失败"</string>
     <string name="errors_connection_timed_out" formatted="false">"连接超时"</string>
     <string name="errors_connection_timed_out_reconnecting" formatted="false">"连接超时，正在重连"</string>
-    <string name="errors_disconnected_from_server" formatted="false">"与 server 的连接断开"</string>
+    <string name="errors_disconnected_from_server" formatted="false">"与服务器的连接断开"</string>
     <string name="errors_establishing_push_connection" formatted="false">"建立推送连接"</string>
     <string name="errors_executed_result_unavailable" formatted="false">"电脑已执行，但结果没能取回，请刷新查看最新状态"</string>
     <string name="errors_history_could_not_continue_loading_retry" formatted="false">"历史记录未能继续加载，请重试"</string>
@@ -324,9 +324,9 @@
     <string name="errors_the_previous_operation_s_outcome_is_still_unknown_reload" formatted="false">"上次操作的结果仍未知，请重新读取任务核实后再操作"</string>
     <string name="errors_the_relay_did_not_provide_a_verifiable_execution_result" formatted="false">"未收到可验证的执行结果，请重试同一请求"</string>
     <string name="errors_the_request_on_the_computer_changed_review_it_again" formatted="false">"电脑上的请求已变化，请重新核对"</string>
-    <string name="errors_the_server_address_cannot_include_a_username_or_password" formatted="false">"server 地址不能包含用户名或密码"</string>
+    <string name="errors_the_server_address_cannot_include_a_username_or_password" formatted="false">"服务器地址不能包含用户名或密码"</string>
     <string name="errors_the_server_does_not_recognize_this_device_it_may" formatted="false">"服务器不认识这台设备（可能已被移除，或服务已重建）"</string>
-    <string name="errors_the_server_must_use_https" formatted="false">"server 必须使用 https"</string>
+    <string name="errors_the_server_must_use_https" formatted="false">"服务器地址必须用 https"</string>
     <string name="errors_the_task_was_just_changed_updated_to_the_latest" formatted="false">"任务刚被修改，已更新为最新内容"</string>
     <string name="errors_this_browser_has_already_joined_an_account_open_this" formatted="false">"这个浏览器已经加入了账户。要让新设备加入，在新设备上打开这个链接。"</string>
     <string name="errors_this_device_s_clock_is_behind_the_account_state" formatted="false">"本机时间比账户状态慢。请校准系统时间和时区，否则远程操作会被拒绝。"</string>

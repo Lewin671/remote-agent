@@ -5148,7 +5148,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "与 server 的连接断开"
+            "value": "与服务器的连接断开"
           }
         }
       }
@@ -5328,7 +5328,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "server 地址无效"
+            "value": "服务器地址无效"
           }
         }
       }
@@ -5940,7 +5940,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "server 地址不能包含用户名或密码"
+            "value": "服务器地址不能包含用户名或密码"
           }
         }
       }
@@ -5976,7 +5976,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "server 必须使用 https"
+            "value": "服务器地址必须用 https"
           }
         }
       }

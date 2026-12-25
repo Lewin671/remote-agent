@@ -41,7 +41,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "server 地址无效"
+    "zh-CN": "服务器地址无效"
   },
   {
     "en": "Remote control authorization expired. Cannot save changes, control sessions, or upload new content. {value1} and retry. History remains viewable",
@@ -224,7 +224,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "server 必须使用 https"
+    "zh-CN": "服务器地址必须用 https"
   },
   {
     "en": "The server address cannot include a username or password",
@@ -240,7 +240,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "server 地址不能包含用户名或密码"
+    "zh-CN": "服务器地址不能包含用户名或密码"
   },
   {
     "en": "This history uses an old encryption format and can no longer be viewed",
@@ -437,7 +437,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "与 server 的连接断开"
+    "zh-CN": "与服务器的连接断开"
   },
   {
     "en": "Connection timed out. Reconnecting.",
@@ -950,7 +950,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "server 地址无效"
+    "zh-CN": "服务器地址无效"
   },
   {
     "en": "Secure connection failed: {value}",
