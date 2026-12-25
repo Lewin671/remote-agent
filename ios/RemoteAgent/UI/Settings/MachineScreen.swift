@@ -469,6 +469,7 @@ struct MachineScreenContent<Management: View>: View {
                     Text(shortIdText)
                         .font(.callout.monospaced())
                         .foregroundStyle(DS.ink2)
+                        .fixedSize()
                 }
                 .contextMenu {
                     Button(L10n.settingsIosCopyDeviceId()) {
