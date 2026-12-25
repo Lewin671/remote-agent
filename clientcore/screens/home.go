@@ -507,7 +507,7 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, headline *corev1.HomeHeadlineVie
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NONE
 	}
 	v.SidebarNote = v.Message
-	if title := headline.GetTitle(); !text.IsEmpty(title) && (text.IsEmpty(v.Message) || !canStart && e.Kind != lists.HomeEmptyLoading) {
+	if title := headline.GetTitle(); !text.IsEmpty(title) && (text.IsEmpty(v.Message) || e.Kind == lists.HomeEmptyReady || !canStart && e.Kind != lists.HomeEmptyLoading) {
 		v.SidebarNote = title
 	}
 	return v

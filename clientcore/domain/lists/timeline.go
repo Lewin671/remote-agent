@@ -582,7 +582,7 @@ func buildSessionItem(
 	}
 }
 
-// AccountEmptyInfo computes the account-level empty state when no sessions or projects exist.
+// AccountEmptyInfo computes the account-level empty state when no project has a session to show.
 func AccountEmptyInfo(w *World) *HomeEmptyInfo {
 	if w == nil || len(w.Machines) == 0 {
 		return &HomeEmptyInfo{Kind: HomeEmptyNoMachines}
@@ -867,10 +867,10 @@ func computeHomeHeadline(
 			TotalMachines:    totalMachines,
 		}
 	}
-	if len(w.Sessions) == 0 {
-		if !w.SessionsListed && listErr != "" {
-			return &HomeHeadlineInfo{Kind: HeadlineUnreadable, RawError: listErr, OnlineMachines: onlineMachines, TotalMachines: totalMachines}
-		}
+	if len(w.Sessions) == 0 && !w.SessionsListed && listErr != "" {
+		return &HomeHeadlineInfo{Kind: HeadlineUnreadable, RawError: listErr, OnlineMachines: onlineMachines, TotalMachines: totalMachines}
+	}
+	if tl.total == 0 {
 		return &HomeHeadlineInfo{Kind: HeadlineNoSessions, OnlineMachines: onlineMachines, TotalMachines: totalMachines}
 	}
 	return &HomeHeadlineInfo{
@@ -1000,13 +1000,14 @@ func buildHomeWithAgg(
 	wantAll := filtering && moreSess
 	wantPage := !filtering && NeedsEndedPage(w, tl.ended, shownEnded, int(tl.endedTotal))
 
-	anyProject := len(allProjects) > 0
 	if !w.LiveLoaded && len(w.Sessions) == 0 {
 		data.Empty = &HomeEmptyInfo{Kind: HomeEmptyLoading}
-	} else if len(w.Sessions) == 0 && !anyProject {
-		data.Empty = AccountEmptyInfo(w)
-	} else if !effScope.AllProjects && tl.total == 0 && !filtering {
-		data.Empty = &HomeEmptyInfo{Kind: HomeEmptyScope}
+	} else if tl.total == 0 && !filtering {
+		if effScope.AllProjects {
+			data.Empty = AccountEmptyInfo(w)
+		} else {
+			data.Empty = &HomeEmptyInfo{Kind: HomeEmptyScope}
+		}
 	}
 
 	var items []*HomeRowData

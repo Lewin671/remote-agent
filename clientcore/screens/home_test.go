@@ -617,6 +617,13 @@ func TestBuildHomeEmptyMessages(t *testing.T) {
 		{"project", inProject(lists.ConnConnected, true), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "home.empty_project_start", "home.empty_project_start"},
 		{"project_none_online", inProject(lists.ConnConnected, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "home.no_online_computer", "home.project_no_sessions"},
 		{"project_no_network", inProject(lists.ConnNoNetwork, false), corev1.HomeEmptyKind_HOME_EMPTY_KIND_SCOPED_PROJECT, false, "", "connection.no_network"},
+		{"nothing_to_list", func(st *State) {
+			inProject(lists.ConnConnected, true)(st)
+			st.Scope = &lists.Scope{AllProjects: true}
+			// The only project was taken off the list, and a schedule's own run is listed with its task.
+			st.World.Prefs.Hidden = []*v1.ProjectPref{{Path: "/work/foo"}}
+			st.World.Sessions = []*lists.Session{{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Cwd: "/work/foo", TaskOwned: true, ScheduledTaskId: "t1"}}}
+		}, corev1.HomeEmptyKind_HOME_EMPTY_KIND_READY_TO_START, false, "home.start_first", "home.no_sessions"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -626,9 +633,13 @@ func TestBuildHomeEmptyMessages(t *testing.T) {
 			st.World.SessionsListed = true
 			st.World.LiveLoaded = true
 			tc.set(st)
-			empty := BuildHome(st, 0).GetEmpty()
+			vm := BuildHome(st, 0)
+			empty := vm.GetEmpty()
 			if empty.GetKind() != tc.wantKind || empty.GetCanAddDevice() != tc.wantCanAdd || empty.GetMessage().GetKey() != tc.wantMsgKey || empty.GetSidebarNote().GetKey() != tc.wantSidebarKey {
 				t.Fatalf("empty=%+v, want %+v", empty, tc)
+			}
+			if title := vm.GetHeadline().GetTitle().GetKey(); title == text.KeyHomeNothingWaiting {
+				t.Fatalf("an empty home is titled %q, as if sessions were there", title)
 			}
 		})
 	}
