@@ -246,7 +246,6 @@ struct SidebarEndedRow: View {
     var body: some View {
         let title = row.title.rendered()
         let right = row.right.rendered()
-        let selected = isSelected || row.selected
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         let spoken = [title, right].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
 
@@ -271,7 +270,7 @@ struct SidebarEndedRow: View {
             .padding(.vertical, 6)
             .frame(minHeight: 34)
             .background {
-                if selected {
+                if isSelected {
                     shape.fill(DS.sel)
                 }
             }
@@ -281,7 +280,7 @@ struct SidebarEndedRow: View {
         .buttonStyle(RowPressStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

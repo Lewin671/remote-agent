@@ -242,9 +242,6 @@ sealed interface CoreHostStorageOps {
         )
     }
 
-    fun selectHomeSession(sessionId: String) =
-        host.send { setNavigation(NavigationEvent.newBuilder().setHomeSelectSession(HomeSelectSessionAction.newBuilder().setSessionId(sessionId))) }
-
     fun openManageProjects(machineId: String = "") = host.dispatchAction {
         host.projectMachineId = machineId
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_PROJECT)

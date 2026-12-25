@@ -355,7 +355,7 @@ struct HomeContent: View {
                                 title: row.title.rendered(),
                                 secondLine: row.secondLine.rendered(),
                                 time: row.time.rendered(),
-                                selected: row.selected || activeSessionID == row.sessionID,
+                                selected: activeSessionID == row.sessionID,
                                 menuItems: row.menuItems,
                                 actions: sessionActions
                             )
@@ -372,7 +372,7 @@ struct HomeContent: View {
                                 title: row.title.rendered(),
                                 secondLine: row.secondLine.rendered(),
                                 time: row.time.rendered(),
-                                selected: row.selected || activeSessionID == row.sessionID,
+                                selected: activeSessionID == row.sessionID,
                                 menuItems: row.menuItems,
                                 actions: sessionActions
                             )

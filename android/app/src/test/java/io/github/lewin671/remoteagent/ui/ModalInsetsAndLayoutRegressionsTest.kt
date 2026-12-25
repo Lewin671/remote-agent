@@ -32,6 +32,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -237,6 +243,25 @@ class ModalInsetsAndLayoutRegressionsTest {
         dispatchWindowInsets(statusTopDp = 24, navBottomDp = 48, imeBottomDp = 300)
         val schedWithIme = ui.onNodeWithTag("wide-schedules-sidebar").fetchSemanticsNode().boundsInRoot
         assertEquals(schedNoIme.height, schedWithIme.height, 0.5f)
+    }
+
+    /** The sidebar marks the session the main area shows, and none once something else stands there. */
+    @Test
+    fun wideSidebarMarksTheSessionTheMainAreaShows() {
+        val homeVm = ScreenGoldenLoader.homeView("home_timeline", "homeInitial")
+        val session = homeVm.runningList.first()
+        var main by mutableStateOf<String?>(null)
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    HomeWideLayout(homeVm, main, onMainChange = { main = it }, hereNav = nav.copy(session = { main = "s$it" }))
+                }
+            }
+        }
+        val row = ui.onNode(hasContentDescription(session.title.literal, substring = true) and hasAnyAncestor(hasTestTag("wide-home-sidebar")))
+        row.performClick().assertIsSelected()
+        ui.runOnIdle { main = "g" }
+        row.assert(!isSelected())
     }
 
     /** Wide new-session landing avoids IME, scrolls with 4 attachments + 200% font scale, and keeps prompt reachable. */

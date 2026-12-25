@@ -288,7 +288,6 @@ internal fun HomeScreenContent(
                                 pressedTile = PressedHomeTile(sessionId = row.sessionId)
                             }) else null,
                         ) {
-                            remote.coreHost.selectHomeSession(row.sessionId)
                             nav.session(row.sessionId)
                         }
                     }
@@ -305,7 +304,6 @@ internal fun HomeScreenContent(
                                 pressedTile = PressedHomeTile(sessionId = row.sessionId)
                             }) else null,
                         ) {
-                            remote.coreHost.selectHomeSession(row.sessionId)
                             nav.session(row.sessionId)
                         }
                     }
@@ -316,7 +314,6 @@ internal fun HomeScreenContent(
                     }
                     itemsIndexed(group.itemsList, key = { _, r -> "end:${r.sessionId}" }) { idx, row ->
                         EndedRow(row, last = idx == group.itemsList.lastIndex) {
-                            remote.coreHost.selectHomeSession(row.sessionId)
                             nav.session(row.sessionId)
                         }
                     }
@@ -450,7 +447,6 @@ internal fun HomeScreenContent(
                                     .fillMaxHeight()
                                     .onGloballyPositioned { tileBounds = Rect(it.positionInWindow(), it.size.toSize()) },
                                 onClick = {
-                                    remote.coreHost.selectHomeSession(tile.sessionId)
                                     nav.session(tile.sessionId)
                                 },
                                 onLongClick = if (tile.menuItemsCount > 0) ({
@@ -473,7 +469,6 @@ internal fun HomeScreenContent(
                     }
                     itemsIndexed(group.itemsList, key = { _, r -> "end:${r.sessionId}" }) { idx, row ->
                         EndedRow(row, last = idx == group.itemsList.lastIndex) {
-                            remote.coreHost.selectHomeSession(row.sessionId)
                             nav.session(row.sessionId)
                         }
                     }

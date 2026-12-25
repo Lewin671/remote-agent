@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -135,7 +136,7 @@ fun SessionRow(
     val secondText = uiText(r.secondLine)
     val hasAgent = r.agent != Agent.AGENT_UNSPECIFIED && r.agent != Agent.UNRECOGNIZED
     val metaText = uiText(r.metaLine)
-    val selected = r.selected || LocalSelectedSession.current == r.sessionId
+    val selected = LocalSelectedSession.current == r.sessionId
     val isRunning = r.status == SessionDisplayStatus.SESSION_DISPLAY_STATUS_RUNNING ||
         r.status == SessionDisplayStatus.SESSION_DISPLAY_STATUS_STARTING
     val isWaiting = statusMarkKind(r.status) == MarkKind.WAITING
@@ -168,7 +169,7 @@ fun SessionRow(
                     Modifier.rowClickable(minHeight = 52.dp, onClick = onClick)
                 },
             )
-            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .semantics(mergeDescendants = true) { contentDescription = spoken; if (selected) this.selected = true }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
@@ -225,7 +226,7 @@ fun PendingRow(
     val detail = uiText(r.detail)
     val second = uiText(r.secondLine)
     val time = uiText(r.time)
-    val selected = r.selected || LocalSelectedSession.current == r.sessionId
+    val selected = LocalSelectedSession.current == r.sessionId
     val fallbackSecond = buildAnnotatedString {
         if (kind.isNotEmpty()) {
             withStyle(SpanStyle(color = p.ink2, fontWeight = platformWeight(FontWeight.SemiBold))) { append(kind) }
@@ -251,7 +252,7 @@ fun PendingRow(
                     Modifier.rowClickable(minHeight = 52.dp, onClick = onClick)
                 },
             )
-            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .semantics(mergeDescendants = true) { contentDescription = spoken; if (selected) this.selected = true }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
@@ -307,7 +308,7 @@ fun EndedRow(
     val sidebar = LocalSidebar.current
     val title = uiText(r.title)
     val right = uiText(r.right)
-    val selected = r.selected || LocalSelectedSession.current == r.sessionId
+    val selected = LocalSelectedSession.current == r.sessionId
     val spoken = listOf(title, right).filter { it.isNotEmpty() }.joinToString("，")
 
     if (sidebar) {
@@ -318,7 +319,7 @@ fun EndedRow(
                 .clip(Radii.R8)
                 .then(if (selected) Modifier.background(p.sel) else Modifier)
                 .rowClickable(minHeight = 36.dp, onClick = onClick)
-                .semantics(mergeDescendants = true) { contentDescription = spoken }
+                .semantics(mergeDescendants = true) { contentDescription = spoken; if (selected) this.selected = true }
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
