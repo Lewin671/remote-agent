@@ -547,6 +547,9 @@ func (s *session) observe(e *pb.Event) {
 		}
 	case *pb.Event_QuestionAnswered:
 		delete(s.questions, k.QuestionAnswered.QuestionId)
+	case *pb.Event_PlanAnswered:
+		// The screen says so only when it has been read twice more, seconds later.
+		s.planOpen = false
 	case *pb.Event_SessionState:
 		if k.SessionState.Status == pb.SessionStatus_SESSION_STATUS_STARTING && k.SessionState.Detail == "resumed" {
 			s.cliSubmitted, s.loadingSince = false, time.Time{}

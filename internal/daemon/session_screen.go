@@ -87,6 +87,10 @@ func (s *session) checkScreenContext(ctx context.Context) bool {
 		return true
 	}
 	planChanged := s.planOpen != scr.PlanOpen
+	if !scr.PlanOpen {
+		// An answered prompt is gone from the screen: the next one is new, with or without a proposal.
+		s.answerSafety.planPending = false
+	}
 	retract := s.watchApprovals(scr, styled)
 	if scr.Mode != "" {
 		model := ""

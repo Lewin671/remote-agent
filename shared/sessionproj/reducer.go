@@ -954,8 +954,8 @@ func CurrentActions(history *State, live *v1.LiveSnapshot, events []*v1.Event) *
 	return out
 }
 
-// planAnsweredAfter reports whether events hold an answer to the plan prompt asked at seq. The
-// computer notices that the prompt has closed only when it next reads the screen, seconds later.
+// planAnsweredAfter reports whether events hold an answer to the plan prompt asked at seq: a live
+// snapshot from before the answer still shows the prompt until the next one arrives.
 func planAnsweredAfter(events []*v1.Event, seq uint64) bool {
 	for _, e := range slices.Backward(events) {
 		if e == nil {

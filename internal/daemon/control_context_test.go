@@ -190,6 +190,11 @@ func TestPlanAnswerRecordsSuccessfulKeyEvenIfCallerCancels(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, _ := controlHarness(t)
 		h.term.setScreen("  Implement this plan?\n\x1b[1;7m› 1. Yes, implement this plan  Switch\n\x1b[0m  2. Yes, clear context  Fresh\n  3. No, stay in Plan mode  Continue\n")
+		h.s.checkScreen()
+		h.s.checkScreen()
+		if !h.s.info().PlanOpen {
+			t.Fatal("plan prompt not recognized")
+		}
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		h.term.onWrite = func(*fakeTerm, string) { cancel() }
@@ -198,6 +203,16 @@ func TestPlanAnswerRecordsSuccessfulKeyEvenIfCallerCancels(t *testing.T) {
 		}
 		if !h.s.answerSafety.planPending || len(h.term.written()) != 1 {
 			t.Fatal("successful answer was made retryable on cancellation")
+		}
+		// Nobody is waited for from the answer on, not from the next readings of the screen.
+		if info := h.s.info(); info.PlanOpen || h.s.ordering.planSince != nil {
+			t.Fatalf("answered plan still waits: %v", info)
+		}
+		h.term.setScreen(composer("GPT-6-Sol medium · /tmp/w"))
+		h.s.checkScreen()
+		h.s.checkScreen()
+		if h.s.answerSafety.planPending {
+			t.Fatal("the answer still claims a prompt that has closed")
 		}
 		found := false
 		for _, e := range h.events() {

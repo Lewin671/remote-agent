@@ -41,6 +41,8 @@ func (o *sessionOrdering) observe(e *pb.Event) {
 		// still wait for one in the background, and each one that is over
 		// has its own ApprovalResolved.
 		clear(o.questions)
+	case *pb.Event_PlanAnswered:
+		o.planSince = nil
 	case *pb.Event_SessionState:
 		st := k.SessionState
 		if st.PlanOpen {
