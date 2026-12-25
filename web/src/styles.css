@@ -248,7 +248,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .home-scope { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-width: 0; color: var(--ink); text-align: left; }
 .home-scope h1 { margin: 0; font-size: 33px; line-height: 42px; font-weight: var(--w7); letter-spacing: .005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .home-scope > .ic { font-size: 22px; flex: none; }
-.home-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 1px; font-size: 16px; line-height: 22px; color: color-mix(in oklab, var(--ink) 92%, transparent); }
+/* Runs on below the settings button beside the title. */
+.home-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 1px -56px 0 0; font-size: 16px; line-height: 22px; color: color-mix(in oklab, var(--ink) 92%, transparent); }
 .home-sub > .ic { font-size: 16px; flex: none; }
 .home-sub-act { color: var(--link); font-weight: var(--w5); margin-left: 2px; min-height: 24px; white-space: nowrap; }
 
