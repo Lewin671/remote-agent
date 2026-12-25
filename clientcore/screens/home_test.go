@@ -876,6 +876,15 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 			wantKind: "blocked",
 		},
 		{
+			name: "only just connecting",
+			mutate: func(st *State) {
+				st.World.Connection = lists.ConnConnecting
+				st.ReachabilityUnknown = true
+			},
+			wantEdit: false,
+			wantKey:  text.KeyProjectsConnectToEdit,
+		},
+		{
 			name: "clock_skewed_while_connected",
 			mutate: func(st *State) {
 				st.World.Connection = lists.ConnConnected

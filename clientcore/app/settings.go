@@ -404,13 +404,9 @@ func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *
 	nowActive := c.isPollActive(machineID, feed)
 
 	if feed.Visible && !nowActive {
-		mac := c.m.findMachine(machineID)
-		if mac != nil && mac.Meta != nil && mac.Meta.Capabilities != nil && mac.Meta.Capabilities.MachineStatus {
-			if feed.Last != nil {
-				feed.State = corev1.MachinePollState_MACHINE_POLL_STATE_STALE
-			} else {
-				feed.State = corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE
-			}
+		// With nothing read yet there is nothing that failed: the page is loading, or the computer is offline and it says so.
+		if feed.Last != nil {
+			feed.State = corev1.MachinePollState_MACHINE_POLL_STATE_STALE
 		}
 		c.m.settingsDirty.MachineStatus = true
 		c.m.settingsDirty.MachineSettings = true

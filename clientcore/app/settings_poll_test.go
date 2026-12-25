@@ -171,6 +171,9 @@ func TestMachineStatusWatchBeforeConnectedStartsPollOnStreamReady(t *testing.T) 
 			t.Fatalf("expected no poll command while still connecting, got %v", dc)
 		}
 	}
+	if got := viewMachineStatus(t, c).ScreenState; got != corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_LOADING {
+		t.Fatalf("a page that has asked nothing yet is loading, got %v", got)
+	}
 
 	readyBatch := c.Dispatch(&corev1.Event{
 		NowMs: 1030,

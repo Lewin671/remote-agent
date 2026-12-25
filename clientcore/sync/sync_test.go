@@ -1871,6 +1871,9 @@ func TestColdStartGraceHoldsUnknownReachabilityUntilListsOrExpiry(t *testing.T) 
 				fx.Bootstrap(dispatchEngine(e), 1_000)
 				e.secEngine.SetAuthToken("tok-1", 1_000+7*86_400_000)
 				ids, fs := seedEntropy(8)
+				if !e.BuildSyncState(SyncStateOpts{}).ReachabilityUnknown {
+					t.Fatalf("expected ReachabilityUnknown=true before START, when a client shows the lists it kept")
+				}
 				_, startRes := e.HandleEvent(&corev1.Event{
 					NowMs:      1_000,
 					MonoMs:     1_000,

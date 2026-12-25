@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -25,6 +26,32 @@ func hasReason(txt *corev1.Text, raw string) bool {
 	return !text.IsEmpty(txt) || raw != ""
 }
 
+// shownMachine is a computer as a page may speak of it while this client's own
+// connection is still coming up. When the app has just returned (DisplayGrace)
+// the computer stays as it was. On a cold start nothing has been heard of it
+// yet: the page is laid out as for a computer that is there, so that nothing
+// moves once it turns out to be, and connecting tells it to claim neither that
+// the computer is online nor that it is not.
+func shownMachine(st *State, m *lists.Machine) (shown *lists.Machine, connecting bool) {
+	if m == nil || m.Archived || st.Removed || lists.MachineReachable(m) {
+		return m, false
+	}
+	connecting = !st.DisplayGrace && (st.ReachabilityUnknown || m.ReachabilityUnknown)
+	if !connecting && !(st.DisplayGrace && m.Online) {
+		return m, false
+	}
+	mc, reachable, unlinked := *m, true, false
+	mc.Reachable, mc.Unlinked = &reachable, &unlinked
+	return &mc, connecting
+}
+
+// linkSettling reports that m is out of reach only because this client's own
+// connection is still coming up, so that nothing is said about it yet.
+func linkSettling(st *State, m *lists.Machine) bool {
+	shown, _ := shownMachine(st, m)
+	return !lists.MachineReachable(m) && lists.MachineReachable(shown)
+}
+
 // waitingForMachineList reports whether the machine directory has not yet listed
 // while connectivity is not definitively offline, without network, or unlinked.
 func waitingForMachineList(st *State) bool {
@@ -38,6 +65,16 @@ func waitingForDeviceList(st *State, sv *world.SyncState) bool {
 		!sv.Unlinked && !sv.Removed && !st.Removed &&
 		!(st.World.Unlinked != nil && *st.World.Unlinked) &&
 		st.World.Connection != lists.ConnOffline && st.World.Connection != lists.ConnNoNetwork
+}
+
+// authorityName names the device that manages the account. Where only its ID is
+// known, it has no name until the devices have been listed.
+func authorityName(st *State, sv *world.SyncState) string {
+	name := machine.AuthorityName(sv, st.World.Machines)
+	if name == machine.ShortID(sv.AuthorityDeviceID) && waitingForDeviceList(st, sv) {
+		return ""
+	}
+	return name
 }
 
 func mapTone(t lists.SessionTone) corev1.SessionTone {

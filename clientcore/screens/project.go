@@ -54,7 +54,7 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	canEdit := st.World.Connection == lists.ConnConnected && !st.World.AccountControlLost && !st.World.AccountClockSkewed
 	var blocked *corev1.Text
 	bannerKind := bannerBlocked
-	warnTone := false
+	warnTone, connecting := false, false
 	switch {
 	case st.World.AccountClockSkewed:
 		blocked = text.Msg(text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote)
@@ -64,9 +64,11 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 		blocked = text.Msg(text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew)
 	case st.World.Connection != lists.ConnConnected:
 		blocked = text.Msg(text.KeyProjectsConnectToEdit)
+		// While this client is only just connecting, that needs no saying.
+		connecting = st.DisplayGrace || st.ReachabilityUnknown
 	}
 	var banners []*corev1.BannerView
-	if !canEdit && !text.IsEmpty(blocked) {
+	if !canEdit && !connecting && !text.IsEmpty(blocked) {
 		banners = append(banners, bannerView(bannerKind, warnTone, false, false, blocked, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED))
 	}
 	if errTxt := ReasonText(st.PrefsGlobalError); !text.IsEmpty(errTxt) {

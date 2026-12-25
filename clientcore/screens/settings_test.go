@@ -2,6 +2,7 @@ package screens
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -268,6 +269,81 @@ func TestUnreadableMachineStatusSaysHowTheComputerIs(t *testing.T) {
 		if vm.GetUnavailableTitle().GetKey() != text.KeyMachineStatusUnavailable || vm.GetStatusBadge().GetKey() != tc.badge || vm.GetShowRetry() != tc.online {
 			t.Fatalf("online=%v: title=%v badge=%v retry=%v", tc.online, vm.GetUnavailableTitle(), vm.GetStatusBadge(), vm.GetShowRetry())
 		}
+	}
+}
+
+// While this client is itself only just connecting, no page of a computer says that it is offline, and none that it is online.
+func TestComputerPagesWhileThisClientConnects(t *testing.T) {
+	now := int64(1_791_633_600_000)
+	for _, tc := range []struct {
+		name                   string
+		conn                   lists.ConnectionKind
+		online, grace, unknown bool
+		word                   string
+		wantOffline            bool
+	}{
+		{"cold start", lists.ConnConnecting, false, false, true, text.KeyConnectionConnectingConnCheck, false},
+		{"cold start, connected but the lists are not here", lists.ConnConnected, false, false, true, text.KeyConnectionConnectingConnCheck, false},
+		{"just returned to the app", lists.ConnReconnecting, true, true, false, text.KeyCommonOnline, false},
+		{"offline", lists.ConnConnected, false, false, false, text.KeySettingsOffline, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reachable, unlinked := false, tc.grace
+			st := NewState(nil)
+			st.Cal = lists.Calendar{NowMs: now}
+			st.DisplayGrace, st.ReachabilityUnknown = tc.grace, tc.unknown
+			st.World.Connection, st.World.ClientVersion, st.World.Unlinked = tc.conn, 18, &unlinked
+			st.World.Machines = []*lists.Machine{{
+				ID: "m", Online: tc.online, Reachable: &reachable, Unlinked: &unlinked, ReachabilityUnknown: tc.unknown,
+				Meta: &v1.MachineMeta{
+					Hostname: "Studio", ProtocolVersion: 18, Capabilities: &v1.MachineCapabilities{MachineStatus: true, UsageStats: true},
+					Agents: []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX, Version: "0.90.0"}},
+					Quotas: []*v1.AgentQuota{{
+						Agent: v1.Agent_AGENT_CODEX, State: v1.QuotaState_QUOTA_STATE_OK, ObservedMs: now,
+						Windows: []*v1.QuotaWindow{{Name: "primary", UsedPercent: ptrF64(20), ResetsAtMs: now + 3_600_000}},
+					}},
+				},
+			}}
+			says := func(what string, txt *corev1.Text, key string) {
+				t.Helper()
+				if !strings.Contains(txt.String(), key) {
+					t.Errorf("%s = %v, want %s", what, txt, key)
+				}
+			}
+			same := func(what string, got, want any) {
+				t.Helper()
+				if got != want {
+					t.Errorf("%s = %v, want %v", what, got, want)
+				}
+			}
+
+			sv := &world.SyncState{AuthorityDeviceID: "authority", DevicesListed: !tc.unknown}
+			settings := BuildSettings(st, sv, nil)
+			same("settings names the manager by its ID", !text.IsEmpty(settings.Security.SummaryText), !tc.unknown)
+			card := settings.Machines[0]
+			says("card", card.StatusText, tc.word)
+			same("card online", card.Online, tc.online)
+			same("card dimmed", card.Dimmed, tc.wantOffline)
+			same("card keeps its quotas", len(card.QuotaItems) > 0, !tc.wantOffline)
+
+			page := BuildMachineSettings(st, sv, nil, "m")
+			same("page says where it is managed", !text.IsEmpty(page.Management.ExplanationText), !tc.unknown)
+			says("page", page.HeaderSubtitle, tc.word)
+			same("page offline banner", !text.IsEmpty(page.OfflineOrMismatchBanner), tc.wantOffline)
+			same("page loading", page.SettingsLoading, !tc.wantOffline)
+			same("page editable", page.Editable, false)
+
+			status := BuildMachineStatus(st, nil, "m")
+			same("status unavailable", status.ScreenState == corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE, tc.wantOffline)
+
+			use := BuildUsageView(st, &corev1.UsageScreenRequest{MachineId: "m"})
+			same("usage says offline", use.GetSubtitle().GetKey() == text.KeyUsageSubtitleOffline, tc.wantOffline)
+			same("usage loading", use.EmptyKind == corev1.UsageEmptyKind_USAGE_EMPTY_KIND_LOADING, !tc.wantOffline)
+
+			quotas := BuildQuota(st, nil, "m", 0)
+			says("quota", quotas.Subtitle, tc.word)
+			same("quota offline notice", !text.IsEmpty(quotas.OfflineNotice), tc.wantOffline)
+		})
 	}
 }
 
@@ -1306,7 +1382,7 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 					st.World.Connection = lists.ConnOffline
 				}
 				st.World.Machines = []*lists.Machine{{ID: "m1", Online: tc.machOnline, Archived: tc.archived, Meta: &v1.MachineMeta{Hostname: "Box"}}}
-				sv := &world.SyncState{SelfDeviceID: "c1", AuthorityDeviceID: "auth", IsManager: tc.isMgr}
+				sv := &world.SyncState{SelfDeviceID: "c1", AuthorityDeviceID: "auth", IsManager: tc.isMgr, DevicesListed: true}
 				if tc.inDir {
 					sv.Devices = []*world.SyncDevice{{DeviceID: "m1", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE, Trusted: true, Registered: true}}
 				}

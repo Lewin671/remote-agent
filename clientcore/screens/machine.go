@@ -110,6 +110,7 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		return vm
 	}
 
+	m, _ = shownMachine(st, m)
 	vm.Found = true
 	vm.MachineName = lists.MachineName(m, machineID)
 	supported := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.MachineStatus
@@ -400,7 +401,7 @@ func lookupUsageSnapshot(st *State, machineID string, preset v1.UsageRangePreset
 		CustomEndMs:   cEnd,
 	}]
 	// A page that opens before the connection is there asks as soon as it is.
-	connecting := online && st.World.Connection != lists.ConnConnected
+	connecting := online && (st.World.Connection != lists.ConnConnected || st.ReachabilityUnknown)
 	if entry == nil {
 		return nil, false, 0, connecting
 	}
@@ -460,11 +461,14 @@ func BuildQuota(st *State, syncView *world.SyncState, machineID string, filterAg
 		return vm
 	}
 
+	m, connecting := shownMachine(st, m)
 	vm.Found = true
 	vm.MachineName = lists.MachineName(m, machineID)
 	reachable := lists.MachineReachable(m)
 	connText := text.Msg(text.KeySettingsOffline)
-	if reachable {
+	if connecting {
+		connText = text.Msg(text.KeyConnectionConnectingConnCheck)
+	} else if reachable {
 		connText = text.Msg(text.KeyCommonOnline)
 	}
 	vm.Subtitle = text.JoinLiteral(" · ", text.Plain(vm.MachineName), connText)

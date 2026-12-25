@@ -85,6 +85,7 @@ func UsageLoadingAndEmpty(st *State, req *corev1.UsageScreenRequest) (UsageCache
 	if m == nil {
 		return key, waitingForMachineList(st)
 	}
+	m, _ = shownMachine(st, m)
 	if m.Meta == nil || m.Meta.Capabilities == nil || !m.Meta.Capabilities.UsageStats {
 		return key, false
 	}
@@ -154,6 +155,7 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 		return vm
 	}
 
+	m, _ = shownMachine(st, m)
 	vm.Found = true
 	vm.MachineName = lists.MachineName(m, req.MachineId)
 	vm.Online = lists.MachineReachable(m)

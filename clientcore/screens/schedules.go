@@ -1098,7 +1098,7 @@ func BuildSchedules(st *State, endedLimit int) *corev1.SchedulesViewModel {
 				continue
 			}
 			mac := findMachine(st, e.MachineID)
-			if !lists.MachineReachable(mac) {
+			if !lists.MachineReachable(mac) && !linkSettling(st, mac) {
 				seenAway[e.MachineID] = true
 				awayNames = append(awayNames, text.Plain(lists.MachineName(mac, e.MachineID)))
 			}
@@ -1297,7 +1297,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 	}
 
 	var readOnlyNotice *corev1.Text
-	if !writable {
+	if !writable && !linkSettling(st, mac) {
 		readOnlyNotice = offlineOrUnsupportedReason(st, machineID)
 	}
 
@@ -1978,7 +1978,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeyScheduleUpdateRemoteAgentOnThisComputerToUseScheduled),
 		})
-	} else if effMachineID != "" && !writable {
+	} else if effMachineID != "" && !writable && !linkSettling(st, mac) {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeyScheduleTheComputerIsOfflineConnectToCreateTasks),
@@ -2218,7 +2218,7 @@ func BuildScheduleSessionStrip(st *State, sessionID string) *corev1.ScheduleSess
 	first := matching[0]
 	writable := schedule.Writable(&st.World, first.MachineID)
 	var stateTxt *corev1.Text
-	if !writable {
+	if !writable && !linkSettling(st, findMachine(st, first.MachineID)) {
 		stateTxt = text.Msg(text.KeyScheduleNotConnectedShowingThePreviousState)
 	} else {
 		stateTxt = schedule.NextText(first.Task, bounds)

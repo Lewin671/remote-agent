@@ -756,8 +756,12 @@ func (e *Engine) maybeFinishColdStartOffline() {
 }
 
 func (e *Engine) coldStartGraceActive() bool {
-	if e.w.World.MachinesListed || e.removed || !e.running || !e.foreground || !e.networkAvailable {
+	if e.w.World.MachinesListed || e.removed || !e.foreground || !e.networkAvailable {
 		return false
+	}
+	if !e.running {
+		// A client shows the lists it kept from last time before it starts connecting.
+		return !e.stopped
 	}
 	return e.coldStartGraceUntilMs > 0 && e.monoMs < e.coldStartGraceUntilMs
 }

@@ -132,6 +132,7 @@ class TerminalTeardownTest {
 
     @Test fun offlineReopenDoesNotReportPausedReason() {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.networkChanged("none", available = false)
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
         try {
@@ -205,6 +206,7 @@ class TerminalTeardownTest {
 
     @Test fun recoveringClosesImmediatelyWhenMainIsOfflinePastGrace() {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        remote.networkChanged("none", available = false)
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
         remote.coreHost.flushMailboxForTest()

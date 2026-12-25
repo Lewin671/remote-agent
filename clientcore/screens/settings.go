@@ -326,9 +326,12 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 		syncView = &world.SyncState{}
 	}
 	sorted := make([]*lists.Machine, 0, len(machines))
+	connectingTo := make(map[string]bool)
 	for _, m := range machines {
 		if m != nil {
-			sorted = append(sorted, m)
+			shown, connecting := shownMachine(st, m)
+			connectingTo[m.ID] = connecting
+			sorted = append(sorted, shown)
 		}
 	}
 	clientVer := st.World.ClientVersion
@@ -363,7 +366,11 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 		online := lists.MachineReachable(m)
 		unlinked := lists.MachineUnlinked(m, &st.World)
 		archived := m.Archived || removed
-		mismatch := lists.ProtocolMismatchDirection(m, clientVer)
+		connecting := connectingTo[m.ID] && !archived
+		var mismatch int32
+		if !connecting {
+			mismatch = lists.ProtocolMismatchDirection(m, clientVer)
+		}
 		dimmed := archived || !online
 
 		appearance := corev1.MachineCardAppearance_MACHINE_CARD_APPEARANCE_NORMAL
@@ -398,6 +405,10 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 		} else if online {
 			statusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
 			statusTxt = text.Msg(text.KeyCommonOnline)
+			if connecting {
+				statusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+				statusTxt = text.Msg(text.KeyConnectionConnectingConnCheck)
+			}
 			if m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.MachineStatus &&
 				m.Meta.DiskStatus != nil && m.Meta.DiskStatus.AvailableBytes < machine.DiskReminderThresholdBytes {
 				alerts = append(alerts, &corev1.MachineCardAlert{
@@ -428,7 +439,7 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 		card := &corev1.MachineListCardView{
 			MachineId:         m.ID,
 			Name:              name,
-			Online:            online,
+			Online:            online && !connecting,
 			Member:            !archived,
 			ProtocolMismatch:  mismatch,
 			StatusText:        statusTxt,
@@ -476,7 +487,7 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 				Text: text.Msg(text.KeyTransportDirect),
 				Icon: corev1.MachineCardMetaIcon_MACHINE_CARD_META_ICON_DIRECT,
 			})
-		} else if includeSummary && online && !unlinked && !archived && mismatch == 0 {
+		} else if includeSummary && online && !connecting && !unlinked && !archived && mismatch == 0 {
 			// Online but reads go through the relay (direct off, still
 			// connecting, or fell back): name the route so it is never ambiguous.
 			metaSegments = append(metaSegments, &corev1.MachineCardMetaSegment{
@@ -1153,7 +1164,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 	removed := st.Removed || syncView.Removed
 	unlinked := removed || syncView.Unlinked || lists.WorldUnlinked(&st.World)
 	isMgr := isAccountManager(st, syncView)
-	authName := machine.AuthorityName(syncView, st.World.Machines)
+	authName := authorityName(st, syncView)
 	online := st.World.Connection == lists.ConnConnected
 
 	allClients, unfinished := buildClientRows(st, syncView)
@@ -1202,6 +1213,8 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		} else {
 			vm.ClientsSummaryText = text.Msg(text.KeySettingsClientsSummaryPendingOnly, text.Int("pending", int64(len(unfinished))))
 		}
+	} else if waitingForDeviceList(st, syncView) {
+		// Which clients there are is not known yet.
 	} else if totalClients <= 1 {
 		vm.ClientsSummaryText = text.Msg(text.KeySettingsClientsSummarySelfOnly)
 	} else {
@@ -1313,13 +1326,16 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		return vm
 	}
 
+	m, connecting := shownMachine(st, m)
 	vm.Found = true
 	vm.Name = lists.MachineName(m, machineID)
 	vm.ShortId = machine.ShortMachineID(machineID)
 	vm.Member = !m.Archived && !removed
 	vm.Online = lists.MachineReachable(m)
-	vm.ProtocolMismatch = lists.ProtocolMismatchDirection(m, st.World.ClientVersion)
-	vm.Editable = vm.Member && vm.Online && !unlinked && vm.ProtocolMismatch == 0
+	if !connecting {
+		vm.ProtocolMismatch = lists.ProtocolMismatchDirection(m, st.World.ClientVersion)
+	}
+	vm.Editable = vm.Member && vm.Online && !connecting && !unlinked && vm.ProtocolMismatch == 0
 
 	if !vm.Member {
 		vm.RemovedBanner = text.Msg(text.KeySettingsThisDeviceWasRemovedFromTheAccount)
@@ -1340,6 +1356,9 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	case vm.ProtocolMismatch != 0:
 		vm.HeaderDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC
 		statusWord = text.Msg(text.KeySettingsStatusNeedsUpdate)
+	case connecting:
+		vm.HeaderDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+		statusWord = text.Msg(text.KeyConnectionConnectingConnCheck)
 	case vm.Online:
 		vm.HeaderDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
 		statusWord = text.Msg(text.KeyCommonOnline)
@@ -1390,6 +1409,9 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		case vm.ProtocolMismatch != 0:
 			vm.StatusCardDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 			vm.StatusCardBadge = text.Msg(text.KeySettingsStatusCardPaused)
+		case connecting:
+			vm.StatusCardDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+			vm.StatusCardBadge = text.Msg(text.KeyConnectionConnectingConnCheck)
 		case !vm.Online:
 			vm.StatusCardDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 			vm.StatusCardBadge = text.Msg(text.KeySettingsOffline)
@@ -1446,7 +1468,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	if vm.Connection.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_UNSUPPORTED && st.PlatformAgentFn != nil && st.PlatformAgentFn() != "" && !isNativeAppPlatform(st) {
 		vm.Connection.StatusText = text.Msg(text.KeyTransportStatusUnsupported)
 	}
-	if mExtra != nil && mExtra.DirectTrying && vm.Connection.ToggleChecked && vm.Connection.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY && !vm.Connection.ShowDiagnosticsEntry {
+	if (connecting || mExtra != nil && mExtra.DirectTrying) && vm.Connection.ToggleChecked && vm.Connection.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY && !vm.Connection.ShowDiagnosticsEntry {
 		vm.Connection.Stage, vm.Connection.StatusText, vm.Connection.DetailText = corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_CONNECTING, text.Msg(text.KeyTransportStatusConnecting), nil
 		vm.Connection.RowDot, vm.Connection.RowSpinning, vm.Connection.RowValueText, vm.Connection.RowSubtitleText = corev1.MachineStatusDot_MACHINE_STATUS_DOT_UNSPECIFIED, true, vm.Connection.StatusText, nil
 	}
@@ -1454,7 +1476,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	// Daemon Settings & Cache (needed before building per-CLI defaults summaries)
 	sEntry := st.MachineSettings[machineID]
 	// A page that opens before the connection is there asks as soon as it is.
-	vm.SettingsLoading = vm.Online && !onlineWorld && (sEntry == nil || !sEntry.Loaded)
+	vm.SettingsLoading = vm.Online && (connecting || !onlineWorld) && (sEntry == nil || !sEntry.Loaded)
 	if sEntry != nil {
 		vm.SettingsLoading = vm.SettingsLoading || sEntry.Loading
 		if sEntry.ErrorText != nil {
@@ -1569,10 +1591,11 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			break
 		}
 	}
+	canManage := isMgr && (onlineWorld || st.DisplayGrace)
 	vm.Management = &corev1.DeviceManagementActionsView{
-		CanRejoin:        !vm.Member && isMgr && onlineWorld,
-		CanDeleteRecords: !vm.Member && isMgr && !inDeviceDir && onlineWorld,
-		CanRemove:        vm.Member && isMgr && !isAuth && onlineWorld,
+		CanRejoin:        !vm.Member && canManage,
+		CanDeleteRecords: !vm.Member && canManage && !inDeviceDir,
+		CanRemove:        vm.Member && canManage && !isAuth,
 		Action:           actionView,
 	}
 	if vm.Management.CanRemove {
@@ -1592,13 +1615,13 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	}
 	if isAuth {
 		vm.Management.ExplanationText = text.Msg(text.KeySecurityThisDeviceManagesTheAccount)
-	} else if isMgr && !onlineWorld {
+	} else if isMgr && !canManage && !st.ReachabilityUnknown {
 		// The remove/rejoin/delete actions are hidden while offline; say why.
 		vm.Management.ExplanationText = text.Msg(text.KeyProjectsConnectToEdit)
 	} else if !isMgr {
-		if authName := machine.AuthorityName(syncView, st.World.Machines); authName != "" {
+		if authName := authorityName(st, syncView); authName != "" {
 			vm.Management.ExplanationText = text.Msg(text.KeySettingsRemoveNonAuthorityFooter, text.Str("name", authName))
-		} else {
+		} else if !waitingForDeviceList(st, syncView) {
 			vm.Management.ExplanationText = text.Msg(text.KeySettingsRemoveNonAuthorityFooter, text.ArgText("name", text.Msg(text.KeySecurityClient)))
 		}
 	}
@@ -1879,7 +1902,7 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	isMgr := isAccountManager(st, syncView)
 	unlinked := syncView.Unlinked || lists.WorldUnlinked(&st.World)
 	online := st.World.Connection == lists.ConnConnected
-	authName := machine.AuthorityName(syncView, st.World.Machines)
+	authName := authorityName(st, syncView)
 	clients, unfinished := buildClientRows(st, syncView)
 
 	deviceComputers, _ := buildMachineListCards(st, syncView, st.World.Machines, extra, false)

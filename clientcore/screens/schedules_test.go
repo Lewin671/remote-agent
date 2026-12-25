@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -346,5 +347,41 @@ func TestScheduleDisconnectedRunningAndFreshActiveRun(t *testing.T) {
 	if offTileByID["upcoming"].GetKind() != corev1.ScheduleTileKind_SCHEDULE_TILE_KIND_UPCOMING || offVM.Upcoming[0].GetDisconnected() {
 		t.Fatalf("offline upcoming task must keep UPCOMING and disconnected=false, got tile=%v row.disconnected=%v",
 			offTileByID["upcoming"].GetKind(), offVM.Upcoming[0].GetDisconnected())
+	}
+}
+
+// While only this client's own connection is coming up, no page says that the computer is away.
+func TestSchedulesSayAComputerIsAwayOnlyOnceKnown(t *testing.T) {
+	away, linked := false, false
+	for _, tc := range []struct {
+		name string
+		set  func(st *State, m *lists.Machine)
+		want bool
+	}{
+		{"away", func(_ *State, m *lists.Machine) { m.Online = false }, true},
+		{"just started", func(st *State, m *lists.Machine) { m.Online, st.ReachabilityUnknown = false, true }, false},
+		{"back in the app", func(st *State, m *lists.Machine) { m.Reachable, m.Unlinked, st.DisplayGrace = &away, &linked, true }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st := scheduleListState(t, `{"id":"run","revision":1,"source":"local","created_at":"2026-10-01T00:00:00Z","updated_at":"2026-10-01T00:00:00Z",`+
+				`"status":"scheduled","next_run_at":"2026-10-15T08:00:00Z","spec":{"title":"D","message":"M","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},`+
+				`"target":{"type":"new_session","cwd":"/w/app","agent":"claude"}}}`)
+			st.World.Connection = lists.ConnConnected
+			ensureScheduleState(st).Forms["f"] = &ScheduleFormState{FormKey: "f", Mode: corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION, SessionID: "s-chat"}
+			tc.set(st, st.World.Machines[0])
+
+			for place, got := range map[string]bool{
+				"list":   BuildSchedules(st, 0).OfflineNotice != nil,
+				"detail": BuildScheduleDetail(st, "m1", "run", 0).ReadOnlyNotice != nil,
+				"form": slices.ContainsFunc(BuildScheduleForm(st, "f").Notices, func(n *corev1.ScheduleFormNoticeView) bool {
+					return n.Text.GetKey() == text.KeyScheduleTheComputerIsOfflineConnectToCreateTasks
+				}),
+				"strip": strings.Contains(flatText(BuildScheduleSessionStrip(st, "s-run").SummaryText), "not_connected"),
+			} {
+				if got != tc.want {
+					t.Errorf("%s says the computer is away = %v, want %v", place, got, tc.want)
+				}
+			}
+		})
 	}
 }
