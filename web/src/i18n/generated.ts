@@ -1944,7 +1944,7 @@ export const defaultMessages = {
   "approval.handled_other_device": "已在另一端处理",
   "approval.reason_placeholder": "说说该怎么做，可以不填",
   "approval.retry_deny": "重试拒绝",
-  "approval.scroll_to_view": "往下看完整命令",
+  "approval.scroll_to_view": "往下看完整内容",
   "approval.seconds_left": {
     "forms": {
       "other": "剩 {count} 秒"

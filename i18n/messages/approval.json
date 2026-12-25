@@ -338,9 +338,9 @@
     "zh-CN": "内容被截断，请在终端查看"
   },
   {
-    "en": "Scroll to view full command",
+    "en": "Scroll to see all of it",
     "key": "approval.scroll_to_view",
-    "notes": "停靠区长命令滑到底才可批准的按钮文字。无变量。",
+    "notes": "停靠区内容（命令、文件改动）滑到底才可批准的按钮文字。无变量。",
     "params": {},
     "platforms": [
       "web",
@@ -351,7 +351,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "往下看完整命令"
+    "zh-CN": "往下看完整内容"
   },
   {
     "en": "Denying…",

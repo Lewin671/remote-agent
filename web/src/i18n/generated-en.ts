@@ -19,7 +19,7 @@ export const messages = {
   "approval.handled_other_device": "Handled on another device",
   "approval.reason_placeholder": "Suggest what to do instead (optional)",
   "approval.retry_deny": "Retry deny",
-  "approval.scroll_to_view": "Scroll to view full command",
+  "approval.scroll_to_view": "Scroll to see all of it",
   "approval.seconds_left": {
     "forms": {
       "one": "{count} second left",

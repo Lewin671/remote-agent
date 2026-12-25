@@ -21,7 +21,7 @@
     <string name="approval_handled_other_device" formatted="false">"Handled on another device"</string>
     <string name="approval_reason_placeholder" formatted="false">"Suggest what to do instead (optional)"</string>
     <string name="approval_retry_deny" formatted="false">"Retry deny"</string>
-    <string name="approval_scroll_to_view" formatted="false">"Scroll to view full command"</string>
+    <string name="approval_scroll_to_view" formatted="false">"Scroll to see all of it"</string>
     <plurals name="approval_seconds_left">
         <item quantity="one">"%1$d second left"</item>
         <item quantity="other">"%1$d seconds left"</item>

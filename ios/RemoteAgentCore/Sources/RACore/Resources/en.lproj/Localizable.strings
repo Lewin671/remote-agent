@@ -18,7 +18,7 @@
 "approval_handled_other_device" = "Handled on another device";
 "approval_reason_placeholder" = "Suggest what to do instead (optional)";
 "approval_retry_deny" = "Retry deny";
-"approval_scroll_to_view" = "Scroll to view full command";
+"approval_scroll_to_view" = "Scroll to see all of it";
 "approval_timed_out" = "Timed out; denied";
 "approval_title" = "Approval";
 "approval_truncated" = "Content truncated; view in terminal";

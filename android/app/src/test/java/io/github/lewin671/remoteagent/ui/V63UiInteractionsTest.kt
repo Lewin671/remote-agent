@@ -168,7 +168,7 @@ class V63UiInteractionsTest {
         }
 
         // Scroll-to-bottom gate blocks allow until scrolled to bottom.
-        ui.onNodeWithText("往下看完整命令").assertIsDisplayed().performClick()
+        ui.onNodeWithText("往下看完整内容").assertIsDisplayed().performClick()
         assertEquals(1, scrolledToBottom)
         assertEquals(0, allowClicked)
 
@@ -375,7 +375,7 @@ class V63UiInteractionsTest {
             assertFalse("6th line must not be truncated by CARD_LINES", layouts.first().hasVisualOverflow)
             assertTrue("all 6 lines must be laid out", layouts.first().lineCount >= 6)
             // Dock renders Core's scroll-to-view gate and 展开 link directly.
-            ui.onNodeWithText("往下看完整命令").assertIsDisplayed()
+            ui.onNodeWithText("往下看完整内容").assertIsDisplayed()
             ui.onNodeWithText("展开全文").assertIsDisplayed().performClick()
             assertEquals("a-short-multi", fullOpened)
         } finally {
@@ -421,7 +421,7 @@ class V63UiInteractionsTest {
             ui.waitForIdle()
             ui.onNodeWithText("允许").assertIsDisplayed().assertIsEnabled()
             ui.onNodeWithText("总是允许").assertIsDisplayed()
-            ui.onAllNodesWithText("往下看完整命令").assertCountEquals(0)
+            ui.onAllNodesWithText("往下看完整内容").assertCountEquals(0)
             ui.onAllNodesWithText("展开全文").assertCountEquals(0)
         } finally {
             remote.close()

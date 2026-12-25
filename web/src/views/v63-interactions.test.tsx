@@ -271,7 +271,7 @@ describe("ApprovalCard deny draft preservation & docked scroll-to-bottom guard",
     expect(host.querySelector(".dock")?.textContent).toContain(message("approval.handled_in_terminal"));
   });
 
-  it("gates docked allow behind 往下看完整命令 until scrolled to bottom (latched per approvalId)", async () => {
+  it("gates docked allow behind 往下看完整内容 until scrolled to bottom (latched per approvalId)", async () => {
     const r = createDemo("longcmd=1");
     await mountAsync(<SessionPage remote={r} sessionId="s-appr" onBack={() => undefined} wide={false} />);
 

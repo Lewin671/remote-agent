@@ -18,7 +18,7 @@
 "approval_handled_other_device" = "已在另一端处理";
 "approval_reason_placeholder" = "说说该怎么做，可以不填";
 "approval_retry_deny" = "重试拒绝";
-"approval_scroll_to_view" = "往下看完整命令";
+"approval_scroll_to_view" = "往下看完整内容";
 "approval_timed_out" = "超时，已拒绝";
 "approval_title" = "审批";
 "approval_truncated" = "内容被截断，请在终端查看";
