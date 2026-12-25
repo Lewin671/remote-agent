@@ -425,6 +425,16 @@ public struct PBCoreUsageHeroView: @unchecked Sendable {
   /// Clears the value of `sublineText`. Subsequent reads from it will return its default value.
   public mutating func clearSublineText() {_uniqueStorage()._sublineText = nil}
 
+  /// Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+  public var deltaText: PBCoreText {
+    get {return _storage._deltaText ?? PBCoreText()}
+    set {_uniqueStorage()._deltaText = newValue}
+  }
+  /// Returns true if `deltaText` has been explicitly set.
+  public var hasDeltaText: Bool {return _storage._deltaText != nil}
+  /// Clears the value of `deltaText`. Subsequent reads from it will return its default value.
+  public mutating func clearDeltaText() {_uniqueStorage()._deltaText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1384,7 +1394,7 @@ extension PBCoreUsageCompositionView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageHeroView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scrubbing\0\u{3}scrub_bucket_index\0\u{4}\u{3}has_selected_model\0\u{3}selected_agent\0\u{3}selected_agent_name\0\u{3}selected_model\0\u{3}selected_series_key\0\u{3}total_model_count\0\u{3}total_tokens\0\u{3}request_count\0\u{3}has_share_percent\0\u{3}share_ratio\0\u{3}has_tokens_delta\0\u{3}tokens_delta_percent\0\u{3}previous_backfilling\0\u{1}composition\0\u{3}period_composition_rows\0\u{3}total_tokens_text\0\u{3}scope_text\0\u{3}subline_text\0\u{b}scrub_start_ms\0\u{b}scrub_end_ms\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scrubbing\0\u{3}scrub_bucket_index\0\u{4}\u{3}has_selected_model\0\u{3}selected_agent\0\u{3}selected_agent_name\0\u{3}selected_model\0\u{3}selected_series_key\0\u{3}total_model_count\0\u{3}total_tokens\0\u{3}request_count\0\u{3}has_share_percent\0\u{3}share_ratio\0\u{3}has_tokens_delta\0\u{3}tokens_delta_percent\0\u{3}previous_backfilling\0\u{1}composition\0\u{3}period_composition_rows\0\u{3}total_tokens_text\0\u{3}scope_text\0\u{3}subline_text\0\u{3}delta_text\0\u{b}scrub_start_ms\0\u{b}scrub_end_ms\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _scrubbing: Bool = false
@@ -1407,6 +1417,7 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _totalTokensText: PBCoreText? = nil
     var _scopeText: PBCoreText? = nil
     var _sublineText: PBCoreText? = nil
+    var _deltaText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1437,6 +1448,7 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _totalTokensText = source._totalTokensText
       _scopeText = source._scopeText
       _sublineText = source._sublineText
+      _deltaText = source._deltaText
     }
   }
 
@@ -1475,6 +1487,7 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._totalTokensText) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._scopeText) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._sublineText) }()
+        case 23: try { try decoder.decodeSingularMessageField(value: &_storage._deltaText) }()
         default: break
         }
       }
@@ -1547,6 +1560,9 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       try { if let v = _storage._sublineText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
       } }()
+      try { if let v = _storage._deltaText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1576,6 +1592,7 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._totalTokensText != rhs_storage._totalTokensText {return false}
         if _storage._scopeText != rhs_storage._scopeText {return false}
         if _storage._sublineText != rhs_storage._sublineText {return false}
+        if _storage._deltaText != rhs_storage._deltaText {return false}
         return true
       }
       if !storagesAreEqual {return false}

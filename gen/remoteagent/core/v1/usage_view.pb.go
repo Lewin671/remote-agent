@@ -488,8 +488,10 @@ type UsageHeroView struct {
 	TotalTokensText       *Text                  `protobuf:"bytes,20,opt,name=total_tokens_text,json=totalTokensText,proto3" json:"total_tokens_text,omitempty"`
 	ScopeText             *Text                  `protobuf:"bytes,21,opt,name=scope_text,json=scopeText,proto3" json:"scope_text,omitempty"`
 	SublineText           *Text                  `protobuf:"bytes,22,opt,name=subline_text,json=sublineText,proto3" json:"subline_text,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+	DeltaText     *Text `protobuf:"bytes,23,opt,name=delta_text,json=deltaText,proto3" json:"delta_text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UsageHeroView) Reset() {
@@ -658,6 +660,13 @@ func (x *UsageHeroView) GetScopeText() *Text {
 func (x *UsageHeroView) GetSublineText() *Text {
 	if x != nil {
 		return x.SublineText
+	}
+	return nil
+}
+
+func (x *UsageHeroView) GetDeltaText() *Text {
+	if x != nil {
+		return x.DeltaText
 	}
 	return nil
 }
@@ -2110,7 +2119,7 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"\voutput_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"outputText\x12M\n" +
 	"\x15reasoning_output_text\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\x13reasoningOutputText\"\x8c\b\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\x13reasoningOutputText\"\xc6\b\n" +
 	"\rUsageHeroView\x12\x1c\n" +
 	"\tscrubbing\x18\x01 \x01(\bR\tscrubbing\x12,\n" +
 	"\x12scrub_bucket_index\x18\x02 \x01(\x05R\x10scrubBucketIndex\x12,\n" +
@@ -2134,7 +2143,9 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"\x11total_tokens_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\x0ftotalTokensText\x128\n" +
 	"\n" +
 	"scope_text\x18\x15 \x01(\v2\x19.remoteagent.core.v1.TextR\tscopeText\x12<\n" +
-	"\fsubline_text\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\vsublineTextJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x0escrub_start_msR\fscrub_end_ms\"l\n" +
+	"\fsubline_text\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\vsublineText\x128\n" +
+	"\n" +
+	"delta_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\tdeltaTextJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x0escrub_start_msR\fscrub_end_ms\"l\n" +
 	"\x11UsageAxisTickView\x12\x10\n" +
 	"\x03pct\x18\x01 \x01(\x01R\x03pct\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12\x14\n" +
@@ -2372,50 +2383,51 @@ var file_remoteagent_core_v1_usage_view_proto_depIdxs = []int32{
 	23, // 11: remoteagent.core.v1.UsageHeroView.total_tokens_text:type_name -> remoteagent.core.v1.Text
 	23, // 12: remoteagent.core.v1.UsageHeroView.scope_text:type_name -> remoteagent.core.v1.Text
 	23, // 13: remoteagent.core.v1.UsageHeroView.subline_text:type_name -> remoteagent.core.v1.Text
-	23, // 14: remoteagent.core.v1.UsageAxisTickView.label:type_name -> remoteagent.core.v1.Text
-	8,  // 15: remoteagent.core.v1.UsageBarChartView.buckets:type_name -> remoteagent.core.v1.UsageBarBucketView
-	23, // 16: remoteagent.core.v1.UsageBarChartView.y_max_text:type_name -> remoteagent.core.v1.Text
-	23, // 17: remoteagent.core.v1.UsageBarChartView.y_mid_text:type_name -> remoteagent.core.v1.Text
-	7,  // 18: remoteagent.core.v1.UsageBarChartView.ticks:type_name -> remoteagent.core.v1.UsageAxisTickView
-	10, // 19: remoteagent.core.v1.UsageMetricStripView.all_points:type_name -> remoteagent.core.v1.UsageStripPointView
-	10, // 20: remoteagent.core.v1.UsageMetricStripView.selected_points:type_name -> remoteagent.core.v1.UsageStripPointView
-	23, // 21: remoteagent.core.v1.UsageMetricStripView.current_value_text:type_name -> remoteagent.core.v1.Text
-	23, // 22: remoteagent.core.v1.UsageMetricStripView.min_value_text:type_name -> remoteagent.core.v1.Text
-	23, // 23: remoteagent.core.v1.UsageMetricStripView.max_value_text:type_name -> remoteagent.core.v1.Text
-	24, // 24: remoteagent.core.v1.UsageModelRowView.agent:type_name -> remoteagent.v1.Agent
-	23, // 25: remoteagent.core.v1.UsageModelRowView.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	23, // 26: remoteagent.core.v1.UsageModelRowView.cache_hit_text:type_name -> remoteagent.core.v1.Text
-	23, // 27: remoteagent.core.v1.UsageModelRowView.speed_text:type_name -> remoteagent.core.v1.Text
-	23, // 28: remoteagent.core.v1.UsageModelRowView.ttft_text:type_name -> remoteagent.core.v1.Text
-	23, // 29: remoteagent.core.v1.UsageModelRowView.delta_text:type_name -> remoteagent.core.v1.Text
-	23, // 30: remoteagent.core.v1.UsageViewModel.error_text:type_name -> remoteagent.core.v1.Text
-	25, // 31: remoteagent.core.v1.UsageViewModel.preset:type_name -> remoteagent.v1.UsageRangePreset
-	0,  // 32: remoteagent.core.v1.UsageViewModel.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
-	6,  // 33: remoteagent.core.v1.UsageViewModel.hero:type_name -> remoteagent.core.v1.UsageHeroView
-	9,  // 34: remoteagent.core.v1.UsageViewModel.bar_chart:type_name -> remoteagent.core.v1.UsageBarChartView
-	11, // 35: remoteagent.core.v1.UsageViewModel.cache_hit_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
-	11, // 36: remoteagent.core.v1.UsageViewModel.output_speed_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
-	11, // 37: remoteagent.core.v1.UsageViewModel.ttft_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
-	12, // 38: remoteagent.core.v1.UsageViewModel.rows:type_name -> remoteagent.core.v1.UsageModelRowView
-	23, // 39: remoteagent.core.v1.UsageViewModel.unsupported_footnote:type_name -> remoteagent.core.v1.Text
-	23, // 40: remoteagent.core.v1.UsageViewModel.subtitle:type_name -> remoteagent.core.v1.Text
-	1,  // 41: remoteagent.core.v1.UsageViewModel.empty_kind:type_name -> remoteagent.core.v1.UsageEmptyKind
-	23, // 42: remoteagent.core.v1.UsageViewModel.empty_title:type_name -> remoteagent.core.v1.Text
-	23, // 43: remoteagent.core.v1.UsageViewModel.empty_body:type_name -> remoteagent.core.v1.Text
-	3,  // 44: remoteagent.core.v1.UsageViewModel.banners:type_name -> remoteagent.core.v1.UsageBannerView
-	23, // 45: remoteagent.core.v1.UsageViewModel.charts_a11y_label:type_name -> remoteagent.core.v1.Text
-	23, // 46: remoteagent.core.v1.UsageViewModel.custom_range_text:type_name -> remoteagent.core.v1.Text
-	23, // 47: remoteagent.core.v1.UsageViewModel.sort_header_texts:type_name -> remoteagent.core.v1.Text
-	25, // 48: remoteagent.core.v1.UsageScreenOpenEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
-	24, // 49: remoteagent.core.v1.UsageScreenOpenEvent.focus_agent:type_name -> remoteagent.v1.Agent
-	0,  // 50: remoteagent.core.v1.UsageScreenSelectSortEvent.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
-	25, // 51: remoteagent.core.v1.UsageCacheLoadedEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
-	25, // 52: remoteagent.core.v1.UsageCacheWriteEffect.preset:type_name -> remoteagent.v1.UsageRangePreset
-	53, // [53:53] is the sub-list for method output_type
-	53, // [53:53] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	23, // 14: remoteagent.core.v1.UsageHeroView.delta_text:type_name -> remoteagent.core.v1.Text
+	23, // 15: remoteagent.core.v1.UsageAxisTickView.label:type_name -> remoteagent.core.v1.Text
+	8,  // 16: remoteagent.core.v1.UsageBarChartView.buckets:type_name -> remoteagent.core.v1.UsageBarBucketView
+	23, // 17: remoteagent.core.v1.UsageBarChartView.y_max_text:type_name -> remoteagent.core.v1.Text
+	23, // 18: remoteagent.core.v1.UsageBarChartView.y_mid_text:type_name -> remoteagent.core.v1.Text
+	7,  // 19: remoteagent.core.v1.UsageBarChartView.ticks:type_name -> remoteagent.core.v1.UsageAxisTickView
+	10, // 20: remoteagent.core.v1.UsageMetricStripView.all_points:type_name -> remoteagent.core.v1.UsageStripPointView
+	10, // 21: remoteagent.core.v1.UsageMetricStripView.selected_points:type_name -> remoteagent.core.v1.UsageStripPointView
+	23, // 22: remoteagent.core.v1.UsageMetricStripView.current_value_text:type_name -> remoteagent.core.v1.Text
+	23, // 23: remoteagent.core.v1.UsageMetricStripView.min_value_text:type_name -> remoteagent.core.v1.Text
+	23, // 24: remoteagent.core.v1.UsageMetricStripView.max_value_text:type_name -> remoteagent.core.v1.Text
+	24, // 25: remoteagent.core.v1.UsageModelRowView.agent:type_name -> remoteagent.v1.Agent
+	23, // 26: remoteagent.core.v1.UsageModelRowView.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	23, // 27: remoteagent.core.v1.UsageModelRowView.cache_hit_text:type_name -> remoteagent.core.v1.Text
+	23, // 28: remoteagent.core.v1.UsageModelRowView.speed_text:type_name -> remoteagent.core.v1.Text
+	23, // 29: remoteagent.core.v1.UsageModelRowView.ttft_text:type_name -> remoteagent.core.v1.Text
+	23, // 30: remoteagent.core.v1.UsageModelRowView.delta_text:type_name -> remoteagent.core.v1.Text
+	23, // 31: remoteagent.core.v1.UsageViewModel.error_text:type_name -> remoteagent.core.v1.Text
+	25, // 32: remoteagent.core.v1.UsageViewModel.preset:type_name -> remoteagent.v1.UsageRangePreset
+	0,  // 33: remoteagent.core.v1.UsageViewModel.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
+	6,  // 34: remoteagent.core.v1.UsageViewModel.hero:type_name -> remoteagent.core.v1.UsageHeroView
+	9,  // 35: remoteagent.core.v1.UsageViewModel.bar_chart:type_name -> remoteagent.core.v1.UsageBarChartView
+	11, // 36: remoteagent.core.v1.UsageViewModel.cache_hit_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
+	11, // 37: remoteagent.core.v1.UsageViewModel.output_speed_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
+	11, // 38: remoteagent.core.v1.UsageViewModel.ttft_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
+	12, // 39: remoteagent.core.v1.UsageViewModel.rows:type_name -> remoteagent.core.v1.UsageModelRowView
+	23, // 40: remoteagent.core.v1.UsageViewModel.unsupported_footnote:type_name -> remoteagent.core.v1.Text
+	23, // 41: remoteagent.core.v1.UsageViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	1,  // 42: remoteagent.core.v1.UsageViewModel.empty_kind:type_name -> remoteagent.core.v1.UsageEmptyKind
+	23, // 43: remoteagent.core.v1.UsageViewModel.empty_title:type_name -> remoteagent.core.v1.Text
+	23, // 44: remoteagent.core.v1.UsageViewModel.empty_body:type_name -> remoteagent.core.v1.Text
+	3,  // 45: remoteagent.core.v1.UsageViewModel.banners:type_name -> remoteagent.core.v1.UsageBannerView
+	23, // 46: remoteagent.core.v1.UsageViewModel.charts_a11y_label:type_name -> remoteagent.core.v1.Text
+	23, // 47: remoteagent.core.v1.UsageViewModel.custom_range_text:type_name -> remoteagent.core.v1.Text
+	23, // 48: remoteagent.core.v1.UsageViewModel.sort_header_texts:type_name -> remoteagent.core.v1.Text
+	25, // 49: remoteagent.core.v1.UsageScreenOpenEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
+	24, // 50: remoteagent.core.v1.UsageScreenOpenEvent.focus_agent:type_name -> remoteagent.v1.Agent
+	0,  // 51: remoteagent.core.v1.UsageScreenSelectSortEvent.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
+	25, // 52: remoteagent.core.v1.UsageCacheLoadedEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
+	25, // 53: remoteagent.core.v1.UsageCacheWriteEffect.preset:type_name -> remoteagent.v1.UsageRangePreset
+	54, // [54:54] is the sub-list for method output_type
+	54, // [54:54] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_usage_view_proto_init() }

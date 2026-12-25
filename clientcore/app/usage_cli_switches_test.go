@@ -889,6 +889,7 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 							HasTtft:             true,
 							TtftP50Ms:           400,
 						},
+						Previous: &v1.UsagePeriodSummary{UncachedInputTokens: 60_000, UsageRequestCount: 5},
 						Buckets: []*v1.UsageBucketPoint{
 							{StartMs: 1_791_590_400_000, EndMs: 1_791_594_000_000, UncachedInputTokens: 100_000, OutputTokens: 20_000, UsageRequestCount: 5, SpeedRequestCount: 5, SpeedP50: 120, TtftP50Ms: 400},
 							{StartMs: 1_791_594_000_000, EndMs: 1_791_597_600_000},
@@ -930,6 +931,15 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	if !vm2.GetUsage().GetHero().GetHasSelectedModel() || vm2.GetUsage().GetHero().GetSelectedModel() != "gpt-5.4" || vm2.GetUsage().GetHero().GetTotalTokens() != 120_000 {
 		t.Fatalf("expected selected gpt-5.4 hero, got %+v", vm2.GetUsage().GetHero())
 	}
+	// What it took and how that compares are two texts: a narrow screen puts one under the other.
+	hero := vm2.GetUsage().GetHero()
+	took, compared := hero.GetSublineText().GetJoin(), hero.GetDeltaText().GetJoin()
+	if len(took) != 2 || took[0].GetKey() != "usage.hero_reqs" || took[1].GetKey() != "usage.hero_share" {
+		t.Fatalf("subline of the selected model = %v", hero.GetSublineText())
+	}
+	if len(compared) != 2 || compared[0].GetLiteral() != "▲100%" || compared[1].GetKey() != "usage.vs_yesterday" {
+		t.Fatalf("delta of the selected model = %v", hero.GetDeltaText())
+	}
 
 	// Scrub bucket 0, then clear scrub.
 	c.Dispatch(&corev1.Event{
@@ -944,6 +954,9 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 	vm3, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY}}})
 	if !vm3.GetUsage().GetHero().GetScrubbing() || vm3.GetUsage().GetHero().GetTotalTokens() != 120_000 || vm3.GetUsage().GetOutputSpeedStrip().GetCurrentValue() != 120 {
 		t.Fatalf("unexpected scrub state: hero=%+v speed=%+v", vm3.GetUsage().GetHero(), vm3.GetUsage().GetOutputSpeedStrip())
+	}
+	if h := vm3.GetUsage().GetHero(); h.GetSublineText() != nil || h.GetDeltaText() != nil {
+		t.Fatalf("under a finger the hero still says %v %v of the period", h.GetSublineText(), h.GetDeltaText())
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1_791_633_600_100,

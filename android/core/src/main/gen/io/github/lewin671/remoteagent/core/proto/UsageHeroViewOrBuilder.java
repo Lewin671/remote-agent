@@ -172,4 +172,23 @@ public interface UsageHeroViewOrBuilder extends
    * @return The sublineText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSublineText();
+
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   * @return Whether the deltaText field is set.
+   */
+  boolean hasDeltaText();
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   * @return The deltaText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDeltaText();
 }

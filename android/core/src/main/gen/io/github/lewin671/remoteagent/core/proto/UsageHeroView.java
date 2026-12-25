@@ -710,6 +710,74 @@ public  final class UsageHeroView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
+  public static final int DELTA_TEXT_FIELD_NUMBER = 23;
+  private io.github.lewin671.remoteagent.core.proto.Text deltaText_;
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeltaText() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDeltaText() {
+    return deltaText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deltaText_;
+  }
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeltaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    deltaText_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeltaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (deltaText_ != null &&
+        deltaText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      deltaText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deltaText_).mergeFrom(value).buildPartial();
+    } else {
+      deltaText_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <pre>
+   * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+   */
+  private void clearDeltaText() {
+    deltaText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.UsageHeroView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1524,6 +1592,77 @@ public  final class UsageHeroView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeltaText() {
+      return instance.hasDeltaText();
+    }
+    /**
+     * <pre>
+     * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDeltaText() {
+      return instance.getDeltaText();
+    }
+    /**
+     * <pre>
+     * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+     */
+    public Builder setDeltaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDeltaText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+     */
+    public Builder setDeltaText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeltaText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+     */
+    public Builder mergeDeltaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDeltaText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Against the period before. It follows subline_text on the line, or stands under it when both do not fit.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text delta_text = 23 [json_name = "deltaText"];</code>
+     */
+    public Builder clearDeltaText() {  copyOnWrite();
+      instance.clearDeltaText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UsageHeroView)
   }
   @java.lang.Override
@@ -1561,12 +1700,13 @@ public  final class UsageHeroView extends
             "totalTokensText_",
             "scopeText_",
             "sublineText_",
+            "deltaText_",
           };
           java.lang.String info =
-              "\u0000\u0014\u0000\u0001\u0001\u0016\u0014\u0000\u0000\u0000\u0001\u0007\u0002\u0004" +
+              "\u0000\u0015\u0000\u0001\u0001\u0017\u0015\u0000\u0000\u0000\u0001\u0007\u0002\u0004" +
               "\u0005\u0007\u0006\f\u0007\u0208\b\u0208\t\u0208\n\u0004\u000b\u0003\f\u0003\r\u0007" +
               "\u000e\u0000\u000f\u0007\u0010\u0000\u0011\u0007\u0012\u1009\u0000\u0013\u0004\u0014" +
-              "\u1009\u0001\u0015\u1009\u0002\u0016\u1009\u0003";
+              "\u1009\u0001\u0015\u1009\u0002\u0016\u1009\u0003\u0017\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -379,7 +379,8 @@ func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal li
 			} else {
 				vm.Hero.ScopeText = text.Msg(text.KeyUsageScopeAllModels, text.Int("count", int64(vm.Hero.TotalModelCount)))
 			}
-			vm.Hero.SublineText = buildUsageHeroSubline(vm, vm.Hero)
+			vm.Hero.SublineText = buildUsageHeroSubline(vm.Hero)
+			vm.Hero.DeltaText = buildUsageHeroDelta(vm, vm.Hero)
 		}
 		vm.ChartsA11YLabel = text.Msg(
 			text.KeyUsageChartsA11Y,
@@ -390,10 +391,7 @@ func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal li
 	}
 }
 
-func buildUsageHeroSubline(vm *corev1.UsageViewModel, hero *corev1.UsageHeroView) *corev1.Text {
-	if hero == nil || hero.Scrubbing {
-		return nil
-	}
+func buildUsageHeroSubline(hero *corev1.UsageHeroView) *corev1.Text {
 	parts := []*corev1.Text{
 		text.Msg(
 			text.KeyUsageHeroReqs,
@@ -408,20 +406,21 @@ func buildUsageHeroSubline(vm *corev1.UsageViewModel, hero *corev1.UsageHeroView
 		}
 		parts = append(parts, text.Msg(text.KeyUsageHeroShare, text.Str("pct", shareStr)))
 	}
-	if hero.PreviousBackfilling {
-		parts = append(parts, text.Msg(text.KeyUsageBackfillingCell))
-	} else if hero.HasTokensDelta {
-		if math.IsNaN(hero.TokensDeltaPercent) || math.IsInf(hero.TokensDeltaPercent, 0) || math.Abs(hero.TokensDeltaPercent) < 0.5 {
-			parts = append(parts, text.Msg(text.KeyUsageFlat))
-		} else {
-			var period *corev1.Text
-			if vm.RangeDays <= 1 {
-				period = text.Msg(text.KeyUsageVsYesterday)
-			} else {
-				period = text.Msg(text.KeyUsageVsPrevDays, text.Int("days", int64(vm.RangeDays)))
-			}
-			parts = append(parts, text.JoinLiteral(" ", usage.FormatDeltaTriangle(hero.TokensDeltaPercent), period))
-		}
-	}
 	return text.JoinLiteral(" · ", parts...)
+}
+
+func buildUsageHeroDelta(vm *corev1.UsageViewModel, hero *corev1.UsageHeroView) *corev1.Text {
+	switch {
+	case hero.PreviousBackfilling:
+		return text.Msg(text.KeyUsageBackfillingCell)
+	case !hero.HasTokensDelta:
+		return nil
+	case math.IsNaN(hero.TokensDeltaPercent) || math.IsInf(hero.TokensDeltaPercent, 0) || math.Abs(hero.TokensDeltaPercent) < 0.5:
+		return text.Msg(text.KeyUsageFlat)
+	}
+	period := text.Msg(text.KeyUsageVsYesterday)
+	if vm.RangeDays > 1 {
+		period = text.Msg(text.KeyUsageVsPrevDays, text.Int("days", int64(vm.RangeDays)))
+	}
+	return text.JoinLiteral(" ", usage.FormatDeltaTriangle(hero.TokensDeltaPercent), period)
 }
