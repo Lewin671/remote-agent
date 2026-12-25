@@ -258,6 +258,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 .home-note { padding: 14px 8px 0; font-size: 17px; line-height: 1.45; color: var(--ink2); text-wrap: balance; }
 .home-note .btn { margin-top: 20px; flex: none; }
+.home-note > .ic { margin-right: 6px; }
 .home-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: clamp(20px, 34dvh - 100px, 124px) 28px 32px; }
 .home-empty b { display: block; font-size: 24px; line-height: 1.25; font-weight: var(--w6); color: var(--ink); text-wrap: balance; }
 .home-empty p { margin: 8px 0 0; font-size: 16.5px; line-height: 1.55; color: var(--ink2); text-wrap: balance; max-width: 320px; }
@@ -1728,7 +1729,7 @@ input.field { margin: 0; }
 .sd-nav-ttl > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .sd-nav-right { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 @media (max-width: 899px) {
-  .schedule-detail > .navbar .title { visibility: hidden; height: 0; overflow: hidden; }
+  .schedule-detail:has(> .schedule-detail-body) > .navbar .title { visibility: hidden; height: 0; overflow: hidden; }
   .schedule-detail .sd-run-mini { display: none; }
 }
 .sd-head { padding: 2px 24px 10px; }
@@ -1817,6 +1818,7 @@ input.field { margin: 0; }
 .schedule-body > .gf > p { margin: 0; }
 .schedule-body > .gf > p + p { margin-top: 6px; }
 .schedule-body > .banner { margin: 0 16px 12px; }
+.schedule-body > .home-note { padding-inline: 24px; }
 .schedule-body > .grp { margin-bottom: 12px; }
 /* What to do: the message, and under a line the task's name, written at the row's end. */
 .schedule-what > textarea { display: block; width: 100%; min-height: 102px; max-height: 226px; overflow-y: auto; border: 0; outline: none; background: none; resize: none; padding: 14px 16px; font-size: 17px; line-height: 1.45; color: var(--ink); }
