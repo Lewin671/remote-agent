@@ -373,7 +373,7 @@ func (c *Core) submitGetSettings(ctx *sync.StepContext, machineID string) {
 		se = &screens.SettingsCacheEntry{}
 		c.m.state.MachineSettings[machineID] = se
 	}
-	se.Loading = true
+	se.Loading, se.Error, se.ErrorText = true, "", nil
 	reqID, ok := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{
 		MachineID: machineID,
 		Command: &v1.Command{
@@ -589,7 +589,9 @@ func (c *Core) applyMachineStatusWatch(
 	effects := c.reconcilePollFeed(ctx, machineID, feed, prevMode != mode)
 	if visible {
 		c.maybeHydrateUsageCache(machineID, &effects)
-		c.maybeFetchUsage(ctx, machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
+		c.readForPage(ctx, openedPage{pageMachineStatus, machineID})
+	} else {
+		delete(c.m.waitingPages, openedPage{pageMachineStatus, machineID})
 	}
 	return effects
 }
@@ -805,17 +807,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			c.m.settingsDirty.Devices = true
 			c.m.settingsDirty.ClientDetail = true
 		}
-		if mac := c.m.findMachine(id); mac != nil {
-			installed := lists.MachineInstalledAgents(mac.Meta)
-			for _, ag := range installed {
-				c.m.maybeFetchMachineConfig(ctx, id, ag)
-			}
-		}
-		if se := c.m.state.MachineSettings[id]; se == nil || (!se.Loading && !se.Loaded) {
-			c.submitGetSettings(ctx, id)
-		}
 		c.maybeHydrateUsageCache(id, &effects)
-		c.maybeFetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
+		c.readForPage(ctx, openedPage{pageMachineSettings, id})
 		c.m.settingsDirty.MachineSettings = true
 
 	case *corev1.SettingsEvent_MachineSettingsSelectAgent:

@@ -279,7 +279,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		c.m.usageActive = true
 		var effects []*corev1.Effect
 		c.maybeHydrateUsageCache(u.MachineId, &effects)
-		c.fetchUsage(ctx, u.MachineId, u.Preset, u.CustomStartMs, u.CustomEndMs)
+		c.readForPage(ctx, openedPage{pageUsage, u.MachineId})
 		c.m.usageDirty = true
 		return effects
 
@@ -292,6 +292,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 			c.m.usageActive = false
 			c.m.usageSkeletonVisible = false
 			c.m.usageSkeletonKey = screens.UsageCacheKey{}
+			delete(c.m.waitingPages, openedPage{pageUsage, c.m.activeUsageMachineID})
 		}
 
 	case *corev1.SettingsEvent_UsageScreenRetry:
@@ -301,19 +302,14 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		id := k.UsageScreenRetry.MachineId
 		c.m.usageActive = true
 		params := c.m.lastUsageParams[id]
-		if params != nil {
-			if cal := c.m.sync.Calendar(); hasUsageCalendar(cal) && params.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
-				win := resolveUsageWindow(cal, params.Preset, params.CustomStartMs, params.CustomEndMs)
-				refreshed := proto.CloneOf(params)
-				refreshed.CustomStartMs = win.customStartMs
-				refreshed.CustomEndMs = win.customEndMs
-				params = refreshed
-				c.m.lastUsageParams[id] = params
-			}
-			c.fetchUsage(ctx, id, params.Preset, params.CustomStartMs, params.CustomEndMs)
-		} else {
-			c.fetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0)
+		if cal := c.m.sync.Calendar(); hasUsageCalendar(cal) && params.GetPreset() == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+			win := resolveUsageWindow(cal, params.Preset, params.CustomStartMs, params.CustomEndMs)
+			refreshed := proto.CloneOf(params)
+			refreshed.CustomStartMs = win.customStartMs
+			refreshed.CustomEndMs = win.customEndMs
+			c.m.lastUsageParams[id] = refreshed
 		}
+		c.readForPage(ctx, openedPage{pageUsage, id})
 		c.m.usageDirty = true
 
 	case *corev1.SettingsEvent_UsageScreenSelectSort:
@@ -576,6 +572,11 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 			c.runSyncStep(&out, dirty, func(ctx *sync.StepContext) {
 				c.maybeFetchUsage(ctx, meta.machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS)
 			})
+		}
+	} else if !c.m.canAsk(meta.machineID) {
+		// Not an answer: an open page asks again once the computer can be reached.
+		if c.m.usageActive && c.m.activeUsageMachineID == meta.machineID {
+			c.m.waitingPages[openedPage{pageUsage, meta.machineID}] = true
 		}
 	} else {
 		entry.ErrorText = screens.ReasonText(sc.ErrorReason)

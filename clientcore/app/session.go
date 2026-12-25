@@ -190,6 +190,7 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 		} else if store := c.m.sessions; store != nil {
 			delete(store.watched, sid)
 			delete(store.opened, sid)
+			delete(c.m.waitingPages, openedPage{pageSession, sid})
 			store.deadlineWatchDirty = true
 			store.openingWatchDirty = true
 			if ui := store.uiBySession[sid]; ui != nil {
@@ -1141,18 +1142,14 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		var effects []*corev1.Effect
 		c.m.sync.LookupSessionIfMissing(ctx, sid)
 		if sess := c.m.sync.SessionEntry(sid); sess != nil && sess.MachineID != "" {
-			agent := lists.DefaultAgent
-			if sess.Info != nil && sess.Info.Agent != v1.Agent_AGENT_UNSPECIFIED {
-				agent = sess.Info.Agent
-			}
-			if k.SessionOpen.RefreshModels {
-				delete(c.m.state.MachineModels, screens.MachineAgentKey{MachineID: sess.MachineID, Agent: agent})
+			// A list that cannot be read again now is still the one to show.
+			if k.SessionOpen.RefreshModels && c.m.canAsk(sess.MachineID) {
+				delete(c.m.state.MachineModels, screens.MachineAgentKey{MachineID: sess.MachineID, Agent: lists.EffectiveAgent(sess.Info.GetAgent())})
 				c.m.stateDirty |= domMachineModels
 			}
 			c.maybeHydrateUsageCache(sess.MachineID, &effects)
-			c.m.maybeFetchMachineConfig(ctx, sess.MachineID, agent)
-			c.maybeFetchUsage(ctx, sess.MachineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
 		}
+		c.readForPage(ctx, openedPage{pageSession, sid})
 		store.pendingDirty = true
 		return effects
 
@@ -1176,15 +1173,8 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 			c.m.sync.LookupSessionIfMissing(ctx, sid)
 		} else {
 			c.m.sync.RetrySessionHistory(ctx, sid)
-			if sess.MachineID != "" {
-				agent := lists.DefaultAgent
-				if sess.Info != nil && sess.Info.Agent != v1.Agent_AGENT_UNSPECIFIED {
-					agent = sess.Info.Agent
-				}
-				c.m.maybeFetchMachineConfig(ctx, sess.MachineID, agent)
-				c.maybeFetchUsage(ctx, sess.MachineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
-			}
 		}
+		c.readForPage(ctx, openedPage{pageSession, sid})
 		store.pendingDirty = true
 		return nil
 

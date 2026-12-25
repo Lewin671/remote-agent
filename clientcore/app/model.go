@@ -87,6 +87,7 @@ type Model struct {
 	lastUsageFetchedMs    map[screens.UsageCacheKey]int64
 	activeUsageReq        *corev1.UsageScreenRequest
 	lastUsageParams       map[string]*corev1.UsageScreenOpenEvent
+	waitingPages          map[openedPage]bool
 	homeEndedLimit        int
 	activeToolTickSID     string
 	toolTickDirty         bool
@@ -111,6 +112,7 @@ func newModel() *Model {
 		frozenSchedOps:     make(map[string]frozenSchedOp),
 		lastUsageFetchedMs: make(map[screens.UsageCacheKey]int64),
 		lastUsageParams:    make(map[string]*corev1.UsageScreenOpenEvent),
+		waitingPages:       make(map[openedPage]bool),
 
 		usageCacheRequested: make(map[string]bool),
 	}
@@ -214,11 +216,7 @@ func (m *Model) resolveDraftConfig(key string, d *screens.NewSessionDraft) lists
 }
 
 func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string, agent v1.Agent) {
-	if machineID == "" || m.state.World.Connection != lists.ConnConnected {
-		return
-	}
-	mac := m.findMachine(machineID)
-	if !lists.MachineReachable(mac) {
+	if !m.canAsk(machineID) {
 		return
 	}
 

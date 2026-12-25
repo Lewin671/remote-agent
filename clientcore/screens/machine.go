@@ -399,10 +399,12 @@ func lookupUsageSnapshot(st *State, machineID string, preset v1.UsageRangePreset
 		CustomStartMs: cStart,
 		CustomEndMs:   cEnd,
 	}]
+	// A page that opens before the connection is there asks as soon as it is.
+	connecting := online && st.World.Connection != lists.ConnConnected
 	if entry == nil {
-		return nil, false, 0, false
+		return nil, false, 0, connecting
 	}
-	loading = entry.Loading
+	loading = entry.Loading || connecting && entry.Live == nil
 	if online {
 		if entry.Live != nil {
 			return entry.Live, false, entry.LiveAtMs, loading

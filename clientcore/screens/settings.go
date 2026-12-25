@@ -1454,8 +1454,10 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 
 	// Daemon Settings & Cache (needed before building per-CLI defaults summaries)
 	sEntry := st.MachineSettings[machineID]
+	// A page that opens before the connection is there asks as soon as it is.
+	vm.SettingsLoading = vm.Online && !onlineWorld && (sEntry == nil || !sEntry.Loaded)
 	if sEntry != nil {
-		vm.SettingsLoading = sEntry.Loading
+		vm.SettingsLoading = vm.SettingsLoading || sEntry.Loading
 		if sEntry.ErrorText != nil {
 			vm.SettingsError = sEntry.ErrorText
 		} else if sEntry.Error != "" {

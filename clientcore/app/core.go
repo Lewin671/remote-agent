@@ -577,6 +577,9 @@ func (c *Core) handleSettledBatch(batch []sync.SettledCommand, effects *[]*corev
 					}
 					*effects = append(*effects, c.onGetSettingsSettled(sc, meta)...)
 				}
+			} else if !c.m.canAsk(meta.machineID) {
+				// Not an answer: it is asked again once the computer can be reached.
+				c.m.waitingPages[openedPage{pageMachineSettings, meta.machineID}] = true
 			} else {
 				se.ErrorText = screens.ReasonText(sc.ErrorReason)
 				se.Error = sc.ErrorCode
@@ -849,6 +852,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		}
 	}
 
+	c.readForWaitingPages(&effects, &dirty)
 	c.reconcileDirPickers(&effects, &dirty)
 	c.processSchedulesSyncStep(res, &effects, &dirty)
 	c.reconcilePendingNotifTap(&effects, &dirty)
