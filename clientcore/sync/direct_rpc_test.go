@@ -1118,48 +1118,59 @@ func TestDirectDcMessageReceivedRejectsWrongKindOrSender(t *testing.T) {
 	}
 }
 
-// F12 (DNS): NotForwarded + errCodeUnresolvedHost must settle with errCodeUnresolvedHost
-// and ReasonNoServer (matching classifyTransportError) rather than errCodeNetwork/ReasonNoNetwork.
-func TestUnresolvedHostTransportErrorReportsNoServer(t *testing.T) {
-	h := newDirectSyncHarness(t)
-	h.connectMainAndList("s-dns")
-	h.driveDirectHandshake()
-	// Clear relayEpoch and force relay so Forward must probe /healthz first; healthz
-	// DNS failure produces OUTCOME_SOURCE_TRANSPORT + NotForwarded=true + errCodeUnresolvedHost.
-	h.eng.relayEpoch = ""
-	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
-		MachineID:  h.daemon.id,
-		ForceRelay: true,
-		Command:    &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
-	})
-	if !ok {
-		t.Fatal("submit failed")
-	}
-	var rpcEff *corev1.RelayRpcEffect
-	for _, eff := range effs {
-		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
-			rpcEff = r
-			break
-		}
-	}
-	if rpcEff == nil {
-		t.Fatal("expected RelayRpcEffect(HEALTHZ)")
-	}
-	res := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-			RelayRpcResult: &corev1.RelayRpcResultEvent{
-				OpId:               rpcEff.OpId,
-				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED,
-				DiagnosticMessage:  "no such host",
-			},
-		}}},
-	})
-	if len(res.Settled) != 1 {
-		t.Fatalf("expected 1 settled command for %s, got %+v", reqID, res.Settled)
-	}
-	got := res.Settled[0]
-	if got.Category != outcome.NotSent || got.ErrorCode != errCodeUnresolvedHost || got.ErrorReason.Kind != world.ReasonNoServer {
-		t.Fatalf("expected NotSent/%s/ReasonNoServer, got %+v", errCodeUnresolvedHost, got)
+// F12: a command that never got to the server settles as not sent. That the server was not reached is all a transport
+// error tells: whether this device has a network is for the platform to say.
+func TestTransportErrorReportsNoServer(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		kind     corev1.RelayTransportErrorKind
+		wantCode string
+	}{
+		{"host not resolved", corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_DNS_UNRESOLVED, errCodeUnresolvedHost},
+		{"connection refused", corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK, errCodeNetwork},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newDirectSyncHarness(t)
+			h.connectMainAndList("s-dns")
+			h.driveDirectHandshake()
+			// Clear relayEpoch and force relay so Forward must probe /healthz first; its failure produces
+			// OUTCOME_SOURCE_TRANSPORT + NotForwarded=true.
+			h.eng.relayEpoch = ""
+			reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+				MachineID:  h.daemon.id,
+				ForceRelay: true,
+				Command:    &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
+			})
+			if !ok {
+				t.Fatal("submit failed")
+			}
+			var rpcEff *corev1.RelayRpcEffect
+			for _, eff := range effs {
+				if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_HEALTHZ {
+					rpcEff = r
+					break
+				}
+			}
+			if rpcEff == nil {
+				t.Fatal("expected RelayRpcEffect(HEALTHZ)")
+			}
+			res := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{
+						OpId:               rpcEff.OpId,
+						TransportErrorKind: tc.kind,
+						DiagnosticMessage:  tc.name,
+					},
+				}}},
+			})
+			if len(res.Settled) != 1 {
+				t.Fatalf("expected 1 settled command for %s, got %+v", reqID, res.Settled)
+			}
+			got := res.Settled[0]
+			if got.Category != outcome.NotSent || got.ErrorCode != tc.wantCode || got.ErrorReason.Kind != world.ReasonNoServer {
+				t.Fatalf("expected NotSent/%s/ReasonNoServer, got %+v", tc.wantCode, got)
+			}
+		})
 	}
 }
 

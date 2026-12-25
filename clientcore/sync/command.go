@@ -1283,10 +1283,8 @@ func classifyServerRefusal(ev *cmdOutcome) world.Reason {
 
 func classifyTransportError(ev *cmdOutcome) world.Reason {
 	switch ev.TransportCode {
-	case errCodeUnresolvedHost:
+	case errCodeUnresolvedHost, errCodeNetwork:
 		return world.Reason{Kind: world.ReasonNoServer}
-	case errCodeNetwork:
-		return world.Reason{Kind: world.ReasonNoNetwork}
 	case errCodeUnauthenticated, "permission_denied":
 		return world.Reason{Kind: world.ReasonDeviceUnrecognized}
 	case errCodeUnavailable:
