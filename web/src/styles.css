@@ -2089,7 +2089,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .btn.sm { min-height: 30px; padding: 0 14px; border-radius: 15px; font-size: 13px; }
 .desk .ichip { font-size: 12px; }
 
-.desk .cp { top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 8px; }
+/* Level with the first line of the block it copies. */
+.desk .cp { top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 8px; }
 .desk .cp > .ic { top: 8px; right: 8px; }
 /* A path gives way in the middle: its start and its last piece stay. */
 .desk .pth { display: inline-flex; max-width: 100%; min-width: 0; vertical-align: bottom; }
