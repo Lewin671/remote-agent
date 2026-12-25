@@ -44,7 +44,7 @@ it.each([
   expect(bg(".side")).toBe(token("--side"));
   expect(bg(".dm .grp")).toBe(token("--card"));
   expect(bg(".dm .me > .bub")).toBe(token("--soft"));
-  expect(bg(".desk .sheet")).toBe(token("--pop"));
+  expect(bg(".desk .sheet")).toBe(token("--sheet"));
   // Phone pages carry their own opaque base + wall-home or wall-read backdrop.
   expect(bg(".phone .page.home-page")).toBe(token("--base"));
   expect(bgImg(".phone .page.home-page")).toContain("gradient");

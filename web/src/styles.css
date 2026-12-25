@@ -877,12 +877,12 @@ h1, h2, h3 { font-weight: var(--w7); }
    screen's edge, their rows 16 from the card's, and the words beside the cards 8. */
 .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; background: var(--sheet); border-radius: 34px 34px 0 0;
   padding: 8px 16px max(24px, env(safe-area-inset-bottom)); box-shadow: var(--drop); }
-/* In a wide window a sheet is a centered --pop dialog of radius 20; against the control it was opened from, a menu. */
+/* In a wide window a sheet is a centered dialog of radius 20 on the same ground; against the control it was opened from, a --pop menu. */
 @media (min-width: 900px) {
   body { background-image: var(--noise), var(--wall-wide); }
-  .sheet { left: 50%; right: auto; width: 460px; transform: translate(-50%, -50%); bottom: auto; top: 50%; background: var(--pop); border-radius: 20px; max-height: 76%; padding: 16px; }
+  .sheet { left: 50%; right: auto; width: 460px; transform: translate(-50%, -50%); bottom: auto; top: 50%; border-radius: 20px; max-height: 76%; padding: 16px; }
   .sheet > .grab { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-  .sheet.anchored { transform: none; width: auto; min-width: 240px; max-width: 320px; max-height: 68%; }
+  .sheet.anchored { transform: none; background: var(--pop); width: auto; min-width: 240px; max-width: 320px; max-height: 68%; }
   .sheet.anchored:not(.with-head) > .sheet-head { display: none; }
   .overlay:has(> .sheet.anchored) > .dim { background: none; }
 }

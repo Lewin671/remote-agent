@@ -504,7 +504,7 @@ private fun Grab() {
  * Unified modal sheet:
  * - Phones (`< 840dp`): bottom sheet on `sheet` ground, top corners `34dp`, same-hue scrim, scrolling
  *   flush to the bottom edge with bottom navigation bar inset inside content padding.
- * - Wide/tablet (`>= 840dp`): centered floating dialog (`<= maxWidth`) on `pop` ground (`Radii.R20`),
+ * - Wide/tablet (`>= 840dp`): centered floating dialog (`<= maxWidth`) on the same ground (`Radii.R20`),
  *   same-hue scrim edge-to-edge, clearing system bars via `safeDrawingPadding()`.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -549,7 +549,7 @@ fun Sheet(
                             .fillMaxWidth()
                             .floating(p, Radii.R20)
                             .clip(Radii.R20)
-                            .background(p.pop)
+                            .background(p.sheet)
                             .rim(p.dark, Radii.R20)
                             .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                             .then(if (scroll) Modifier.verticalScrollFaded() else Modifier)
