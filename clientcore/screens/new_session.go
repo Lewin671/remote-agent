@@ -309,21 +309,22 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
 		})
 	}
-	if !res.Settled && !offline && !frozen {
+	cutOff := !st.DisplayGrace && lists.CutOff(&st.World)
+	if !res.Settled && !offline && !cutOff && !frozen {
 		notices = append(notices, &corev1.NewSessionNoticeView{
 			Kind:     corev1.NoticeKind_NOTICE_KIND_READING_PREVIOUS,
 			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_INFO,
 			Text:     text.Msg(text.KeyNewSessionReadingPrevious),
 		})
 	}
-	if offline {
+	if offline || cutOff {
 		n := &corev1.NewSessionNoticeView{
 			Kind:     corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
 			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_INFO,
 			Text:     text.Msg(text.KeyNewSessionMachineOffline, text.Str("name", machineName)),
 			Action:   corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE,
 		}
-		if !st.DisplayGrace && lists.WorldUnlinked(&st.World) {
+		if cutOff || !st.DisplayGrace && lists.WorldUnlinked(&st.World) {
 			// This device is the one cut off, and another computer is no way out.
 			n.Text, n.Action = linkDownText(st.World.Connection), corev1.NoticeActionKind_NOTICE_ACTION_KIND_UNSPECIFIED
 		} else if drafting {

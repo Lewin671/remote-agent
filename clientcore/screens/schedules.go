@@ -1990,11 +1990,19 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	supported := schedule.Supported(mac, st.World.ClientVersion)
 	writable := schedule.Writable(&st.World, effMachineID)
 
+	cutOff := !st.DisplayGrace && lists.CutOff(&st.World)
+
 	var notices []*corev1.ScheduleFormNoticeView
 	if effMachineID != "" && !supported {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
 			Text:     text.Msg(text.KeyScheduleUpdateRemoteAgentOnThisComputerToUseScheduled),
+		})
+	} else if cutOff {
+		// This device is the one cut off, whatever the computer is.
+		notices = append(notices, &corev1.ScheduleFormNoticeView{
+			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
+			Text:     linkDownText(st.World.Connection),
 		})
 	} else if effMachineID != "" && !writable && !linkSettling(st, mac) {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
@@ -2002,7 +2010,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			Text:     text.Msg(text.KeyScheduleTheComputerIsOfflineConnectToCreateTasks),
 		})
 	}
-	if isNewSessionConfig && !startSettled {
+	if isNewSessionConfig && !startSettled && !cutOff {
 		notices = append(notices, &corev1.ScheduleFormNoticeView{
 			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_INFO,
 			Text:     text.Msg(text.KeyNewSessionReadingPrevious),

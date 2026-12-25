@@ -1703,6 +1703,25 @@ func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
 				wantText: text.KeyConnectionNoNetwork,
 			},
 			{
+				name: "so it does while the computers are those of an earlier run",
+				mutate: func(st *screens.State) {
+					st.World.MachinesListed = false
+					st.World.Connection = lists.ConnOffline
+				},
+				wantKind: corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantText: text.KeyConnectionServerRetrying,
+			},
+			{
+				name: "with nothing ever listed, being cut off is not reading the last settings",
+				mutate: func(st *screens.State) {
+					st.World.Machines, st.World.MachinesListed, st.World.Prefs = nil, false, nil
+					delete(st.NewSessions, "/repo")
+					st.World.Connection = lists.ConnOffline
+				},
+				wantKind: corev1.NoticeKind_NOTICE_KIND_MACHINE_OFFLINE,
+				wantText: text.KeyConnectionServerRetrying,
+			},
+			{
 				name:       "abandon start uses new_session.abandon_start",
 				mutate:     func(st *screens.State) { st.NewSessions["/repo"].Frozen = true },
 				wantKind:   corev1.NoticeKind_NOTICE_KIND_UNKNOWN_START,
