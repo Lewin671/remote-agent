@@ -255,6 +255,22 @@ func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {
 	}
 }
 
+// The page's middle says that the status cannot be read; the line under the name says how the computer is.
+func TestUnreadableMachineStatusSaysHowTheComputerIs(t *testing.T) {
+	for _, tc := range []struct {
+		online bool
+		badge  string
+	}{{true, text.KeyCommonOnline}, {false, text.KeySettingsOffline}} {
+		st := NewState(nil)
+		st.World.Connection, st.World.MachinesListed = lists.ConnConnected, true
+		st.World.Machines = []*lists.Machine{{ID: "m", Online: tc.online, Meta: &v1.MachineMeta{Capabilities: &v1.MachineCapabilities{MachineStatus: true}}}}
+		vm := BuildMachineStatus(st, &MachinePollFeed{State: corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE}, "m")
+		if vm.GetUnavailableTitle().GetKey() != text.KeyMachineStatusUnavailable || vm.GetStatusBadge().GetKey() != tc.badge || vm.GetShowRetry() != tc.online {
+			t.Fatalf("online=%v: title=%v badge=%v retry=%v", tc.online, vm.GetUnavailableTitle(), vm.GetStatusBadge(), vm.GetShowRetry())
+		}
+	}
+}
+
 func ptrF64(v float64) *float64 { return &v }
 
 func TestSettingsRedesignProjections(t *testing.T) {

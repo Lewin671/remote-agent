@@ -2360,6 +2360,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* The page: a title, a live line, then cards on the page colour. */
 .ms-title { margin: 0; padding: 6px 24px 0; font-size: 2.125rem; line-height: 1.14; font-weight: var(--w7); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .ms-live { display: flex; align-items: center; gap: 6px; padding: 2px 24px 0; font-size: 0.9375rem; color: var(--ink2); }
+.ms-fail { display: flex; flex-direction: column; }
+.ms-fail > .center { flex-direction: column; gap: 2px; height: auto; font-size: 17px; color: var(--ink2); }
 .ms-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); animation: ms-breathe var(--ms-breathe) ease-in-out infinite; }
 .ms-dot.off { animation: none; background: var(--wait-b); box-shadow: none; }
 .ms-dot.err { animation: none; background: var(--red); box-shadow: none; }

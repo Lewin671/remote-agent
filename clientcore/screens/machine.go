@@ -98,8 +98,8 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		} else {
 			vm.PollState = corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE
 			vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE
-			vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
-			vm.StatusBadge = text.Msg(text.KeyMachineStatusUnavailable)
+			vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+			vm.StatusBadge = text.Msg(text.KeySettingsOffline)
 			vm.UnavailableTitle = text.Msg(text.KeyMachineStatusUnavailable)
 		}
 		vm.Rings = machine.BuildRings(false, nil)
@@ -151,8 +151,13 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC
 		vm.StatusBadge = machine.StaleAge(receivedAt, st.Cal.NowMs)
 	case corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE:
-		vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
-		vm.StatusBadge = text.Msg(text.KeyMachineStatusUnavailable)
+		// The middle of the page says that the status cannot be read; the line under the name says how the computer is.
+		vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+		vm.StatusBadge = text.Msg(text.KeySettingsOffline)
+		if online {
+			vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
+			vm.StatusBadge = text.Msg(text.KeyCommonOnline)
+		}
 		vm.UnavailableTitle = text.Msg(text.KeyMachineStatusUnavailable)
 		vm.ShowRetry = online && supported
 	default:

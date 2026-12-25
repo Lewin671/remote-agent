@@ -438,7 +438,11 @@ export function MachineStatusScreenView({ id, vm, visible = true, reduced = fals
     return (
       <div className="page set ms-page">
         <NavBar onBack={onBack} />
-        <div className="center ms-fail"><div><div className="et">{unavailableTitle}</div>{vm.showRetry && <div className="big"><button className="link" onClick={onRetry}>{t("common.retry")}</button></div>}</div></div>
+        <div className="body ms-body ms-fail">
+          <h1 className="ms-title">{name}</h1>
+          <div className="ms-live"><span className={DOT_CLS[vm.statusDot] ?? "ms-dot idle"} /><span>{statusBadge}</span></div>
+          <div className="center"><span>{unavailableTitle}</span>{vm.showRetry && <button type="button" className="link" onClick={onRetry}>{t("common.retry")}</button>}</div>
+        </div>
       </div>
     );
   }
