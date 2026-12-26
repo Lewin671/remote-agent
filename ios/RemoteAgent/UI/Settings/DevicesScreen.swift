@@ -90,7 +90,10 @@ struct DevicesScreen: View {
                 renameSubmitToken = nil
                 if !oldID.isEmpty {
                     let host = context.coreHost
-                    Task { await host.clearClientRenameError(deviceID: oldID) }
+                    Task {
+                        await host.clearClientRenameError(deviceID: oldID)
+                        await host.closeClientDetail(deviceID: oldID)
+                    }
                 }
             }
         }
@@ -117,7 +120,14 @@ struct DevicesScreen: View {
             openDetailTask?.cancel()
             openDetailTask = nil
             let host = context.coreHost
-            Task { await host.clearDeviceAction() }
+            let renamingID = renaming?.deviceID ?? ""
+            Task {
+                await host.clearDeviceAction()
+                if !renamingID.isEmpty {
+                    await host.closeClientDetail(deviceID: renamingID)
+                }
+                await host.closeDevices()
+            }
         }
         .onAppear {
             #if DEBUG

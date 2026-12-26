@@ -361,6 +361,7 @@ final class CipherStore: CipherCache {
             try db.execute(sql: "DELETE FROM sessions WHERE machineId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM machines WHERE id = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["schedules/" + id])
+            try db.execute(sql: "DELETE FROM blobs WHERE name LIKE ?", arguments: ["usage/" + id + "/%"])
             self.trimState.withLock { state in
                 state.eventBytesEpoch &+= 1
                 if let current = state.trackedEventBytes {

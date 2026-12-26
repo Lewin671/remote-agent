@@ -97,7 +97,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             defaults: UserDefaults(suiteName: suite)!,
             sharedFileStore: store,
             sharedFileQueue: SharedFileStorageQueue(),
-            demoMode: true
+            demo: CoreHostDemoOptions(mode: true)
         )
         let opened = Opened()
         let center = SharedFileCenter(store: store, coreHost: host, allowMissingReports: true, open: { opened.record($0) })
@@ -248,7 +248,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             defaults: defaults,
             sharedFileStore: store,
             sharedFileQueue: SharedFileStorageQueue(),
-            demoMode: true
+            demo: CoreHostDemoOptions(mode: true)
         )
         try await withAsyncCleanup({ await host.closeAsync() }) {
             await host.setNavigateSuspendHookForTesting {
@@ -374,7 +374,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
                 defaults: UserDefaults(suiteName: suite)!,
                 sharedFileStore: store,
                 sharedFileQueue: sharedQueue,
-                demoMode: true
+                demo: CoreHostDemoOptions(mode: true)
             )
             return (host, screens)
         }

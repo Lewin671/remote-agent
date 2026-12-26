@@ -21,7 +21,7 @@ import UIKit
             allowPlainHttp: true,
             screens: CoreScreens(),
             defaults: UserDefaults(suiteName: "ra-viewer-center-\(UUID().uuidString)")!,
-            demoMode: true
+            demo: CoreHostDemoOptions(mode: true)
         )
         return ImageCenter.install(remote: remote, coreHost: host, pending: PendingStore.ephemeral().scoped())
     }

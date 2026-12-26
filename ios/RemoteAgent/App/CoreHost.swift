@@ -33,14 +33,14 @@ final class CoreScreens {
     /// Monotonic edit sequence settled back from Core for onboarding fields (pairing code/server).
     var settledOnboardingEditSeq: UInt64 = 0
     var manageProjects = PBCoreManageProjectsView()
-    var dirPickers: [String: PBCoreDirPickerView] = [:]
+    @ObservationIgnored let dirPickers = KeyedObservableMap<String, PBCoreDirPickerView>()
     var newSession = PBCoreNewSessionViewModel()
-    var sessions: [String: PBSessionViewModel] = [:]
-    var sessionDrafts: [String: PBAttachmentDraftView] = [:]
+    @ObservationIgnored let sessions = KeyedObservableMap<String, PBSessionViewModel>()
+    @ObservationIgnored let sessionDrafts = KeyedObservableMap<String, PBAttachmentDraftView>()
     var schedules = PBSchedulesViewModel()
     var scheduleDetail = PBScheduleDetailViewModel()
     var scheduleForm = PBScheduleFormViewModel()
-    var scheduleStrips: [String: PBScheduleSessionStripViewModel] = [:]
+    @ObservationIgnored let scheduleStrips = KeyedObservableMap<String, PBScheduleSessionStripViewModel>()
     var settings = PBSettingsViewModel()
     var machineStatus = PBMachineStatusViewModel()
     var machineSettings = PBMachineSettingsViewModel()
@@ -174,24 +174,31 @@ struct CoreHostDemoOptions: Sendable {
 }
 
 actor CoreHost {
-    struct TimerKey: Hashable {
-        let kind: PBCoreTimerKind
-        let key: String
-    }
-
-    struct ScheduledTimer {
-        let id: UInt64
-        let task: Task<Void, Never>
-    }
+    typealias TimerKey = CoreHostTimerScheduler.TimerKey
+    typealias ScheduledTimer = CoreHostTimerScheduler.ScheduledTimer
+    typealias SessionWatchEntry = ScreenRegistry.SessionWatchEntry
 
     final class WeakHost: @unchecked Sendable {
         weak var host: CoreHost?
     }
 
-    struct SessionWatchEntry {
-        let token: UUID
-        let sessionID: String
-        var window: PBSessionWindowRequest
+    struct Config: Sendable {
+        var sharedSecurityExecutor: SecurityExecutor? = nil
+        var closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false)
+        var securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks()
+        var defaults: ScopeDefaults = ScopeDefaults()
+        var scopeHmacKey: Data = Data()
+        var sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot)
+        var sharedFileQueue: SharedFileStorageQueue = .shared
+        var pendingStore: PendingScope = PendingStore.ephemeral().scoped()
+        var draftStorageQueue: DraftStorageQueue = .shared
+        var connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles()
+        var clock: @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+        var monoClock: @Sendable () -> Int64 = hostMonoMs
+        var sleep: Sleeper = realSleep
+        var demo: CoreHostDemoOptions = .none
+        var onNavigate: @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in }
+        var onScheduleNavigate: @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
     }
 
     let client: CoreClient
@@ -215,7 +222,9 @@ actor CoreHost {
     var sharedFileHandlers: SharedFileHandlers?
     var pendingStore: PendingScope
     let draftStorageQueue: DraftStorageQueue
-    let connQualityFiles: ConnectionQualityFiles
+    nonisolated let cacheBridge: CoreHostCacheBridge
+    nonisolated var cacheChain: SerialChain { cacheBridge.cacheChain }
+    nonisolated var connQualityFiles: ConnectionQualityFiles { cacheBridge.connQualityFiles }
     var attachmentHandlers: AttachmentHandlers?
     var attachmentConfigured = false
     var lastDraftClearError: (any Error)?
@@ -243,29 +252,11 @@ actor CoreHost {
     var started = false
     var foregrounded = false
 
-    var activeNewSessionProjectKey = ""
-    var activeManageMachineID = ""
-    var manageSubscribers = 0
-    var activeMachineStatusID = ""
-    var liveMachineWatchers: [(token: UUID, machineID: String)] = []
-    var activeMachineSettingsID = ""
-    var activeQuotaMachineID = ""
-    var activeQuotaFilterAgent: PBAgent = .unspecified
-    var activeClientDetailID = ""
-    var usageMachineID = ""
-    var usageFocusAgent: PBAgent = .unspecified
-    var usageFocusModel = ""
+    var screenRegistry = ScreenRegistry()
+    var activeMachineStatusID: String { screenRegistry.activeMachineStatusID }
     var usageHydratedMachines: Set<String> = []
     let calendarMonthHistory: Int
     let calendarDayHistory: Int
-    var sessionWatches: [UUID: SessionWatchEntry] = [:]
-    var sessionWatchOrder: [UUID] = []
-    var activeScheduleDetail: (machineID: String, taskID: String)?
-    var scheduleStripWatches: [UUID: String] = [:]
-    var activeDirPickers: [UUID: String] = [:]
-    var activeDirectDiagnosticsID = ""
-    var activeSubscreens: Set<PBCoreScreenTarget> = []
-    var accountDeletionOpen = false
     var pendingRenderTargets: Set<PBCoreScreenTarget> = []
     var renderInFlight = false
     var renderWaiters: [CheckedContinuation<Void, Never>] = []
@@ -289,17 +280,18 @@ actor CoreHost {
     var demoMachineStatusCalls = 0
     private var debugEventObserver: (@Sendable (PBCoreEvent) -> Void)?
     private var navigateSuspendHookForTesting: (@Sendable () async -> Void)?
+    private var viewFetchCountsForTesting: [CoreScreens.RenderSlot: Int] = [:]
     #endif
 
     var randomIdPool: [String] = []
     var unitFloatPool: [Double] = []
-    var timers: [TimerKey: ScheduledTimer] = [:]
-    var machinePollTimers: [String: ScheduledTimer] = [:]
-    var ioTasks: [UUID: Task<Void, Never>] = [:]
-    nonisolated let cacheChain = SerialChain()
+    var timerScheduler = CoreHostTimerScheduler()
+    var mediaRunner = CoreHostMediaRunner()
     var accountGeneration: UInt64 = 0
-    var clockTask: Task<Void, Never>?
     var renderSeq: UInt64 = 0
+    var publishedViewBytes: [CoreScreens.RenderSlot: Data] = [:]
+    var publishedSessionDrafts: [String: PBAttachmentDraftView] = [:]
+    var publishedRawAttachmentDraftBytes: [String: Data] = [:]
 
     func nextRenderSeq() -> UInt64 {
         renderSeq &+= 1
@@ -308,117 +300,11 @@ actor CoreHost {
 
     nonisolated var account: Account { accountBox.withLock { $0 } }
 
-    #if DEBUG
     init(
         client: CoreClient,
         executor: (any CoreHostExecutor)?,
-        sharedSecurityExecutor: SecurityExecutor? = nil,
-        closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false),
-        securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
         screens: CoreScreens,
-        defaults: ScopeDefaults = ScopeDefaults(),
-        scopeHmacKey: Data = Data(),
-        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
-        sharedFileQueue: SharedFileStorageQueue = .shared,
-        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
-        draftStorageQueue: DraftStorageQueue = .shared,
-        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
-        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-        monoClock: @escaping @Sendable () -> Int64 = hostMonoMs,
-        sleep: @escaping Sleeper = realSleep,
-        demoDirectories: DirectorySource? = nil,
-        demoModels: [String: PBListModelsResponse] = [:],
-        demoMode: Bool = false,
-        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
-        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
-    ) {
-        self.init(
-            client: client,
-            executor: executor,
-            sharedSecurityExecutor: sharedSecurityExecutor,
-            closedFlag: closedFlag,
-            securityCallbacks: securityCallbacks,
-            screens: screens,
-            defaults: defaults,
-            scopeHmacKey: scopeHmacKey,
-            sharedFileStore: sharedFileStore,
-            sharedFileQueue: sharedFileQueue,
-            pendingStore: pendingStore,
-            draftStorageQueue: draftStorageQueue,
-            connQualityFiles: connQualityFiles,
-            clock: clock,
-            monoClock: monoClock,
-            sleep: sleep,
-            demo: CoreHostDemoOptions(directories: demoDirectories, models: demoModels, mode: demoMode),
-            onNavigate: onNavigate,
-            onScheduleNavigate: onScheduleNavigate
-        )
-    }
-    #else
-    init(
-        client: CoreClient,
-        executor: (any CoreHostExecutor)?,
-        sharedSecurityExecutor: SecurityExecutor? = nil,
-        closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false),
-        securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
-        screens: CoreScreens,
-        defaults: ScopeDefaults = ScopeDefaults(),
-        scopeHmacKey: Data = Data(),
-        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
-        sharedFileQueue: SharedFileStorageQueue = .shared,
-        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
-        draftStorageQueue: DraftStorageQueue = .shared,
-        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
-        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-        monoClock: @escaping @Sendable () -> Int64 = hostMonoMs,
-        sleep: @escaping Sleeper = realSleep,
-        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
-        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
-    ) {
-        self.init(
-            client: client,
-            executor: executor,
-            sharedSecurityExecutor: sharedSecurityExecutor,
-            closedFlag: closedFlag,
-            securityCallbacks: securityCallbacks,
-            screens: screens,
-            defaults: defaults,
-            scopeHmacKey: scopeHmacKey,
-            sharedFileStore: sharedFileStore,
-            sharedFileQueue: sharedFileQueue,
-            pendingStore: pendingStore,
-            draftStorageQueue: draftStorageQueue,
-            connQualityFiles: connQualityFiles,
-            clock: clock,
-            monoClock: monoClock,
-            sleep: sleep,
-            demo: .none,
-            onNavigate: onNavigate,
-            onScheduleNavigate: onScheduleNavigate
-        )
-    }
-    #endif
-
-    init(
-        client: CoreClient,
-        executor: (any CoreHostExecutor)?,
-        sharedSecurityExecutor: SecurityExecutor? = nil,
-        closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false),
-        securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
-        screens: CoreScreens,
-        defaults: ScopeDefaults = ScopeDefaults(),
-        scopeHmacKey: Data = Data(),
-        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
-        sharedFileQueue: SharedFileStorageQueue = .shared,
-        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
-        draftStorageQueue: DraftStorageQueue = .shared,
-        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
-        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-        monoClock: @escaping @Sendable () -> Int64 = hostMonoMs,
-        sleep: @escaping Sleeper = realSleep,
-        demo: CoreHostDemoOptions,
-        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
-        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
+        config: Config = Config()
     ) {
         self.client = client
         let shellReqs = (try? client.view(PBCoreScreen.with { $0.appRoot = PBAppRootScreenRequest() }).appRoot)?.shellRequirements
@@ -426,33 +312,33 @@ actor CoreHost {
         self.calendarDayHistory = Int(shellReqs?.calendarDayHistory ?? 0)
         self.executor = executor
         self.accountBox = OSAllocatedUnfairLock(initialState: executor?.account ?? Account(server: "", deviceId: "", accountId: ""))
-        self.sharedSecurityExecutor = sharedSecurityExecutor
-        self.closedFlag = closedFlag
-        self.securityCallbacks = securityCallbacks
+        self.sharedSecurityExecutor = config.sharedSecurityExecutor
+        self.closedFlag = config.closedFlag
+        self.securityCallbacks = config.securityCallbacks
         self.screens = screens
-        self.defaults = defaults
-        self.scopeHmacKey = scopeHmacKey
-        self.sharedFileStore = sharedFileStore
-        self.sharedFileQueue = sharedFileQueue
-        self.pendingStore = pendingStore
-        self.draftStorageQueue = draftStorageQueue
-        self.connQualityFiles = connQualityFiles
-        self.clock = clock
-        self.monoClock = monoClock
-        self.sleep = sleep
+        self.defaults = config.defaults
+        self.scopeHmacKey = config.scopeHmacKey
+        self.sharedFileStore = config.sharedFileStore
+        self.sharedFileQueue = config.sharedFileQueue
+        self.pendingStore = config.pendingStore
+        self.draftStorageQueue = config.draftStorageQueue
+        self.cacheBridge = CoreHostCacheBridge(connQualityFiles: config.connQualityFiles)
+        self.clock = config.clock
+        self.monoClock = config.monoClock
+        self.sleep = config.sleep
         #if DEBUG
-        self.demoDirectories = demo.directories
-        self.demoModels = demo.models
-        self.demoMode = demo.mode
+        self.demoDirectories = config.demo.directories
+        self.demoModels = config.demo.models
+        self.demoMode = config.demo.mode
         #endif
-        self.onNavigate = onNavigate
-        self.onScheduleNavigate = onScheduleNavigate
+        self.onNavigate = config.onNavigate
+        self.onScheduleNavigate = config.onScheduleNavigate
         self.randomIdPool = (0..<16).map { _ in newRequestId() }
         self.unitFloatPool = (0..<16).map { _ in Double.random(in: 0..<1) }
     }
 
     deinit {
-        clockTask?.cancel()
+        timerScheduler.stopClockTicker()
     }
 
     @discardableResult
@@ -488,7 +374,6 @@ actor CoreHost {
         started = false
         hooksInstalled = false
         attachmentConfigured = false
-        accountDeletionOpen = false
         bumpAccountGeneration()
         let leavingExecutor = executor
         executor = nil
@@ -505,22 +390,10 @@ actor CoreHost {
         onNavigate = { _ in }
         onScheduleNavigate = { _ in }
         usageHydratedMachines.removeAll()
-        sessionWatches.removeAll()
-        sessionWatchOrder.removeAll()
-        scheduleStripWatches.removeAll()
-        activeDirPickers.removeAll()
-        activeNewSessionProjectKey = ""
-        activeManageMachineID = ""
-        manageSubscribers = 0
-        activeMachineStatusID = ""
-        liveMachineWatchers.removeAll()
-        activeMachineSettingsID = ""
-        activeQuotaMachineID = ""
-        activeClientDetailID = ""
-        usageMachineID = ""
-        activeScheduleDetail = nil
-        activeDirectDiagnosticsID = ""
-        activeSubscreens.removeAll()
+        screenRegistry.reset()
+        publishedViewBytes = publishedViewBytes.filter { !$0.key.isAccountScoped }
+        publishedSessionDrafts.removeAll()
+        publishedRawAttachmentDraftBytes.removeAll()
         pendingRenderTargets.removeAll()
         terminalReopenListeners.removeAll()
         terminalHistoryRequestListeners.removeAll()
@@ -532,6 +405,7 @@ actor CoreHost {
         }
         await sharedFileQueue.drain()
         await draftStorageQueue.drain()
+        await cacheBridge.connQualityChain.drain()
         await cacheChain.cancelPendingAndDrain()
         if let old = leavingExecutor {
             old.detachDirectStreams()
@@ -685,10 +559,7 @@ actor CoreHost {
         guard !closed else { return }
         started = false
         foregrounded = false
-        clockTask?.cancel()
-        clockTask = nil
-        cancelAllTimers()
-        cancelAllMachinePollTimers()
+        timerScheduler.cancelAll()
         #if DEBUG
         cancelAllDemoRelayRpcTasks()
         #endif
@@ -738,10 +609,7 @@ actor CoreHost {
         bumpAccountGeneration()
         let leavingExecutor = executor
         executor = nil
-        clockTask?.cancel()
-        clockTask = nil
-        cancelAllTimers()
-        cancelAllMachinePollTimers()
+        timerScheduler.cancelAll()
         #if DEBUG
         cancelAllDemoRelayRpcTasks()
         #endif
@@ -768,6 +636,7 @@ actor CoreHost {
         terminalReopenListeners.removeAll()
         terminalHistoryRequestListeners.removeAll()
         terminalHistoryUpdatedListeners.removeAll()
+        await cacheBridge.connQualityChain.drain()
         await cacheChain.cancelPendingAndDrain()
         leavingExecutor?.detachDirectStreams()
         await leavingExecutor?.close()
@@ -803,6 +672,22 @@ actor CoreHost {
         enqueueSharedFileStorageEffects(effects)
         enqueueDraftStorageEffects(effects)
         await handleEffects(effects)
+    }
+
+    func drainConnectionQualityForTesting() async {
+        await cacheBridge.connQualityChain.drain()
+    }
+
+    func resetViewFetchCountsForTesting() {
+        viewFetchCountsForTesting.removeAll()
+    }
+
+    func viewFetchCountForTesting(_ slot: CoreScreens.RenderSlot) -> Int {
+        viewFetchCountsForTesting[slot, default: 0]
+    }
+
+    var scheduleStripWatchCountForTesting: Int {
+        screenRegistry.scheduleStripWatches.count
     }
     #endif
 
@@ -845,7 +730,7 @@ actor CoreHost {
             // Core rejects malformed events; keep host loop alive.
         }
         if isScheduleFormClose {
-            activeSubscreens.remove(.scheduleForm)
+            screenRegistry.activeSubscreens.remove(.scheduleForm)
         }
     }
 
@@ -961,7 +846,28 @@ actor CoreHost {
     }
 
     private func shouldRenderLazy(_ target: PBCoreScreenTarget, active: Bool, fromRender: Bool) -> Bool {
-        !(fromRender && !active)
+        screenRegistry.shouldRenderLazy(target, active: active, fromRender: fromRender)
+    }
+
+    private func fetchView<T>(
+        _ slot: CoreScreens.RenderSlot,
+        _ build: (inout PBCoreScreen) -> Void,
+        extract: (PBCoreViewModel) -> T?
+    ) -> T? {
+        var req = PBCoreScreen()
+        build(&req)
+        #if DEBUG
+        viewFetchCountsForTesting[slot, default: 0] += 1
+        #endif
+        guard let raw = try? client.viewBytes(req) else { return nil }
+        if publishedViewBytes[slot] == raw {
+            return nil
+        }
+        guard let view = raw.isEmpty ? PBCoreViewModel() : (try? PBCoreViewModel(serializedBytes: raw)),
+              let extracted = extract(view)
+        else { return nil }
+        publishedViewBytes[slot] = raw
+        return extracted
     }
 
     private static func isDemoAllowedTimer(_ kind: PBCoreTimerKind) -> Bool {
@@ -1010,146 +916,185 @@ actor CoreHost {
         var scheduleStripVMs: [String: PBScheduleSessionStripViewModel] = [:]
 
         if targets.contains(.home) {
-            homeVM = try? client.view(PBCoreScreen.with { $0.home = PBCoreHomeScreenRequest() }).home
+            homeVM = fetchView(.home, { $0.home = PBCoreHomeScreenRequest() }) { $0.home }
         }
         if targets.contains(.project) {
-            if manageSubscribers > 0 {
-                projectVM = try? client.view(PBCoreScreen.with { $0.project.machineID = activeManageMachineID }).project
+            if screenRegistry.manageSubscribers > 0 {
+                let mid = screenRegistry.activeManageMachineID
+                projectVM = fetchView(.manageProjects, { $0.project.machineID = mid }) { $0.project }
             }
-            for pickerKey in Set(activeDirPickers.values) {
-                if let vm = try? client.view(PBCoreScreen.with {
+            for pickerKey in Set(screenRegistry.activeDirPickers.values) {
+                let mid = screenRegistry.activeManageMachineID
+                if let vm = fetchView(.dirPicker(pickerKey), {
                     $0.project = .with {
-                        $0.machineID = activeManageMachineID; $0.pickerKey = pickerKey
+                        $0.machineID = mid; $0.pickerKey = pickerKey
                     }
-                }).project, vm.hasManage {
-                    dirPickerVMs[pickerKey] = vm.manage.dirPicker
+                }, extract: { $0.project.hasManage ? $0.project.manage.dirPicker : nil }) {
+                    dirPickerVMs[pickerKey] = vm
                 }
             }
         }
-        if targets.contains(.newSession) || (targets.contains(.attachmentDraft) && !activeNewSessionProjectKey.isEmpty) {
-            if shouldRenderLazy(.newSession, active: !activeNewSessionProjectKey.isEmpty, fromRender: fromRender) {
-                newSessionVM = try? client.view(PBCoreScreen.with {
-                    $0.newSession = .with { $0.projectKey = activeNewSessionProjectKey }
-                }).newSession
+        if targets.contains(.newSession) || (targets.contains(.attachmentDraft) && !screenRegistry.activeNewSessionProjectKey.isEmpty) {
+            let key = screenRegistry.activeNewSessionProjectKey
+            if shouldRenderLazy(.newSession, active: !key.isEmpty, fromRender: fromRender) {
+                newSessionVM = fetchView(.newSession, {
+                    $0.newSession = .with { $0.projectKey = key }
+                }) { $0.newSession }
             }
         }
         if targets.contains(.schedules) {
-            schedulesVM = try? client.view(PBCoreScreen.with { $0.schedules = PBSchedulesScreenRequest() }).schedules
+            if shouldRenderLazy(.schedules, active: screenRegistry.scheduleListOpen, fromRender: fromRender) {
+                schedulesVM = fetchView(.schedules, { $0.schedules = PBSchedulesScreenRequest() }) { $0.schedules }
+            }
         }
-        if targets.contains(.scheduleDetail), let active = activeScheduleDetail {
-            scheduleDetailVM = try? client.view(PBCoreScreen.with {
+        if targets.contains(.scheduleDetail), let active = screenRegistry.activeScheduleDetail {
+            scheduleDetailVM = fetchView(.scheduleDetail, {
                 $0.scheduleDetail = .with { $0.machineID = active.machineID; $0.taskID = active.taskID }
-            }).scheduleDetail
+            }) { $0.scheduleDetail }
         }
         if targets.contains(.scheduleForm) {
-            if shouldRenderLazy(.scheduleForm, active: activeSubscreens.contains(.scheduleForm), fromRender: fromRender) {
-                scheduleFormVM = try? client.view(PBCoreScreen.with {
+            if shouldRenderLazy(.scheduleForm, active: screenRegistry.activeSubscreens.contains(.scheduleForm), fromRender: fromRender) {
+                scheduleFormVM = fetchView(.scheduleForm, {
                     $0.scheduleForm = PBScheduleFormScreenRequest()
-                }).scheduleForm
+                }) { $0.scheduleForm }
             }
         }
         if targets.contains(.scheduleSessionStrip) {
-            for sid in Set(scheduleStripWatches.values) {
-                if let vm = try? client.view(PBCoreScreen.with {
+            for sid in Set(screenRegistry.scheduleStripWatches.values) {
+                if let vm = fetchView(.scheduleStrip(sid), {
                     $0.scheduleSessionStrip = .with { $0.sessionID = sid }
-                }).scheduleSessionStrip {
+                }) { $0.scheduleSessionStrip } {
                     scheduleStripVMs[sid] = vm
                 }
             }
         }
         if targets.contains(.connection) {
-            connectionVM = try? client.view(PBCoreScreen.with { $0.connection = PBConnectionScreenRequest() }).connection
+            connectionVM = fetchView(.connection, { $0.connection = PBConnectionScreenRequest() }) { $0.connection }
         }
         if targets.contains(.appRoot) {
-            appRootVM = try? client.view(PBCoreScreen.with { $0.appRoot = PBAppRootScreenRequest() }).appRoot
+            appRootVM = fetchView(.appRoot, { $0.appRoot = PBAppRootScreenRequest() }) { $0.appRoot }
         }
         if targets.contains(.onboarding) {
-            onboardingVM = try? client.view(PBCoreScreen.with { $0.onboarding = PBOnboardingScreenRequest() }).onboarding
+            onboardingVM = fetchView(.onboarding, { $0.onboarding = PBOnboardingScreenRequest() }) { $0.onboarding }
         }
         if targets.contains(.addDevice) {
-            if shouldRenderLazy(.addDevice, active: activeSubscreens.contains(.addDevice), fromRender: fromRender) {
-                addDeviceVM = try? client.view(PBCoreScreen.with { $0.addDevice = PBAddDeviceScreenRequest() }).addDevice
+            if shouldRenderLazy(.addDevice, active: screenRegistry.activeSubscreens.contains(.addDevice), fromRender: fromRender) {
+                addDeviceVM = fetchView(.addDevice, { $0.addDevice = PBAddDeviceScreenRequest() }) { $0.addDevice }
             }
         }
         if targets.contains(.accountSecurity) {
-            if shouldRenderLazy(.accountSecurity, active: activeSubscreens.contains(.accountSecurity) || accountDeletionOpen, fromRender: fromRender) {
-                accountSecurityVM = try? client.view(PBCoreScreen.with { $0.accountSecurity = PBAccountSecurityScreenRequest() }).accountSecurity
+            if shouldRenderLazy(.accountSecurity, active: screenRegistry.activeSubscreens.contains(.accountSecurity) || screenRegistry.accountDeletionOpen, fromRender: fromRender) {
+                accountSecurityVM = fetchView(.accountSecurity, { $0.accountSecurity = PBAccountSecurityScreenRequest() }) { $0.accountSecurity }
             }
         }
         if targets.contains(.handoff) {
-            if shouldRenderLazy(.handoff, active: activeSubscreens.contains(.handoff), fromRender: fromRender) {
-                handoffVM = try? client.view(PBCoreScreen.with { $0.handoff = PBHandoffScreenRequest() }).handoff
+            if shouldRenderLazy(.handoff, active: screenRegistry.activeSubscreens.contains(.handoff), fromRender: fromRender) {
+                handoffVM = fetchView(.handoff, { $0.handoff = PBHandoffScreenRequest() }) { $0.handoff }
             }
         }
         if targets.contains(.exitConfirm) {
-            exitConfirmVM = try? client.view(PBCoreScreen.with { $0.exitConfirm = PBExitConfirmScreenRequest() }).exitConfirm
+            exitConfirmVM = fetchView(.exitConfirm, { $0.exitConfirm = PBExitConfirmScreenRequest() }) { $0.exitConfirm }
         }
         if targets.contains(.settings) {
-            settingsVM = try? client.view(PBCoreScreen.with { $0.settings = PBSettingsScreenRequest() }).settings
+            settingsVM = fetchView(.settings, { $0.settings = PBSettingsScreenRequest() }) { $0.settings }
         }
         if targets.contains(.devices) {
-            if shouldRenderLazy(.devices, active: activeSubscreens.contains(.devices), fromRender: fromRender) {
-                devicesVM = try? client.view(PBCoreScreen.with { $0.devices = PBDevicesScreenRequest() }).devices
+            if shouldRenderLazy(.devices, active: screenRegistry.activeSubscreens.contains(.devices), fromRender: fromRender) {
+                devicesVM = fetchView(.devices, { $0.devices = PBDevicesScreenRequest() }) { $0.devices }
             }
         }
-        if targets.contains(.machineStatus), !activeMachineStatusID.isEmpty {
-            machineStatusVM = try? client.view(PBCoreScreen.with {
-                $0.machineStatus = .with { $0.machineID = activeMachineStatusID }
-            }).machineStatus
+        if targets.contains(.machineStatus), !screenRegistry.activeMachineStatusID.isEmpty {
+            let mid = screenRegistry.activeMachineStatusID
+            machineStatusVM = fetchView(.machineStatus, {
+                $0.machineStatus = .with { $0.machineID = mid }
+            }) { $0.machineStatus }
         }
-        if targets.contains(.machineSettings), !activeMachineSettingsID.isEmpty {
-            machineSettingsVM = try? client.view(PBCoreScreen.with {
-                $0.machineSettings = .with { $0.machineID = activeMachineSettingsID }
-            }).machineSettings
+        if targets.contains(.machineSettings), !screenRegistry.activeMachineSettingsID.isEmpty {
+            let mid = screenRegistry.activeMachineSettingsID
+            machineSettingsVM = fetchView(.machineSettings, {
+                $0.machineSettings = .with { $0.machineID = mid }
+            }) { $0.machineSettings }
         }
-        if targets.contains(.quota), !activeQuotaMachineID.isEmpty {
-            quotaVM = try? client.view(PBCoreScreen.with {
-                $0.quota = .with { $0.machineID = activeQuotaMachineID; $0.filterAgent = activeQuotaFilterAgent }
-            }).quota
+        if targets.contains(.quota), !screenRegistry.activeQuotaMachineID.isEmpty {
+            let mid = screenRegistry.activeQuotaMachineID
+            let agent = screenRegistry.activeQuotaFilterAgent
+            quotaVM = fetchView(.quota, {
+                $0.quota = .with { $0.machineID = mid; $0.filterAgent = agent }
+            }) { $0.quota }
         }
-        if targets.contains(.usage), !usageMachineID.isEmpty {
-            usageVM = try? client.view(PBCoreScreen.with {
+        if targets.contains(.usage), !screenRegistry.usageMachineID.isEmpty {
+            let mid = screenRegistry.usageMachineID
+            let fAgent = screenRegistry.usageFocusAgent
+            let fModel = screenRegistry.usageFocusModel
+            usageVM = fetchView(.usageView, {
                 $0.usage = .with {
-                    $0.machineID = usageMachineID; $0.focusAgent = usageFocusAgent; $0.focusModel = usageFocusModel
+                    $0.machineID = mid; $0.focusAgent = fAgent; $0.focusModel = fModel
                 }
-            }).usage
+            }) { $0.usage }
         }
-        if targets.contains(.clientDetail), !activeClientDetailID.isEmpty {
-            clientDetailVM = try? client.view(PBCoreScreen.with {
-                $0.clientDetail = .with { $0.deviceID = activeClientDetailID }
-            }).clientDetail
+        if targets.contains(.clientDetail), !screenRegistry.activeClientDetailID.isEmpty {
+            let did = screenRegistry.activeClientDetailID
+            clientDetailVM = fetchView(.clientDetail, {
+                $0.clientDetail = .with { $0.deviceID = did }
+            }) { $0.clientDetail }
         }
-        if targets.contains(.directDiagnostics), !activeDirectDiagnosticsID.isEmpty {
-            directDiagnosticsVM = try? client.view(PBCoreScreen.with {
-                $0.directDiagnostics = .with { $0.machineID = activeDirectDiagnosticsID }
-            }).directDiagnostics
+        if targets.contains(.directDiagnostics), !screenRegistry.activeDirectDiagnosticsID.isEmpty {
+            let mid = screenRegistry.activeDirectDiagnosticsID
+            directDiagnosticsVM = fetchView(.directDiagnostics, {
+                $0.directDiagnostics = .with { $0.machineID = mid }
+            }) { $0.directDiagnostics }
         }
         if targets.contains(.session) {
-            let watchedIDs = Set(sessionWatches.values.map(\.sessionID))
+            let watchedIDs = Set(screenRegistry.sessionWatches.values.map(\.sessionID))
             for sid in watchedIDs {
                 guard let window = effectiveSessionWindow(for: sid) else { continue }
-                if let vm = try? client.view(PBCoreScreen.with {
+                if let vm = fetchView(.session(sid), {
                     $0.session = .with { $0.sessionID = sid; $0.window = window }
-                }).session, !vm.sessionID.isEmpty {
+                }, extract: { !$0.session.sessionID.isEmpty ? $0.session : nil }) {
                     sessionVMs[sid] = vm
                     if vm.composer.hasDraft {
-                        sessionDraftVMs[sid] = vm.composer.draft
+                        let draft = vm.composer.draft
+                        if publishedSessionDrafts[sid] != draft {
+                            publishedSessionDrafts[sid] = draft
+                            publishedRawAttachmentDraftBytes.removeValue(forKey: sid)
+                            sessionDraftVMs[sid] = draft
+                        }
                     }
                 }
             }
         }
-        if targets.contains(.attachmentDraft), !sessionWatches.isEmpty {
-            let watchedIDs = Set(sessionWatches.values.map(\.sessionID))
+        if targets.contains(.attachmentDraft), !screenRegistry.sessionWatches.isEmpty {
+            let watchedIDs = Set(screenRegistry.sessionWatches.values.map(\.sessionID))
             for sid in watchedIDs where sessionDraftVMs[sid] == nil {
-                if let vm = try? client.view(PBCoreScreen.with {
-                    $0.attachmentDraft = .with { $0.scope = .session(sid) }
-                }).attachmentDraft, vm.hasDraft {
-                    sessionDraftVMs[sid] = vm.draft
+                var req = PBCoreScreen()
+                req.attachmentDraft = .with { $0.scope = .session(sid) }
+                #if DEBUG
+                viewFetchCountsForTesting[.sessionDraft(sid), default: 0] += 1
+                #endif
+                guard let raw = try? client.viewBytes(req) else { continue }
+                if publishedRawAttachmentDraftBytes[sid] == raw { continue }
+                guard let view = raw.isEmpty ? PBCoreViewModel() : (try? PBCoreViewModel(serializedBytes: raw)),
+                      view.attachmentDraft.hasDraft
+                else { continue }
+                publishedRawAttachmentDraftBytes[sid] = raw
+                let draft = view.attachmentDraft.draft
+                if publishedSessionDrafts[sid] != draft {
+                    publishedSessionDrafts[sid] = draft
+                    sessionDraftVMs[sid] = draft
                 }
             }
         }
 
-        guard !closed, accountGeneration == gen else { return }
+        let hasAnyUpdate = appRootVM != nil || onboardingVM != nil || exitConfirmVM != nil
+            || homeVM != nil || connectionVM != nil || addDeviceVM != nil
+            || accountSecurityVM != nil || handoffVM != nil || projectVM != nil
+            || !dirPickerVMs.isEmpty || newSessionVM != nil || schedulesVM != nil
+            || scheduleDetailVM != nil || scheduleFormVM != nil || settingsVM != nil
+            || machineStatusVM != nil || machineSettingsVM != nil || quotaVM != nil
+            || usageVM != nil || devicesVM != nil || clientDetailVM != nil
+            || directDiagnosticsVM != nil || !sessionVMs.isEmpty
+            || !sessionDraftVMs.isEmpty || !scheduleStripVMs.isEmpty
+        guard hasAnyUpdate, !closed, accountGeneration == gen else { return }
         let seq = nextRenderSeq()
 
         await MainActor.run { [
@@ -1159,87 +1104,77 @@ actor CoreHost {
             settingsVM, machineStatusVM, machineSettingsVM, quotaVM, usageVM, devicesVM, clientDetailVM,
             directDiagnosticsVM, sessionVMs, sessionDraftVMs, scheduleStripVMs
         ] in
-            if let appRootVM, screens.acceptRender(.appRoot, seq: seq), screens.appRoot != appRootVM { screens.appRoot = appRootVM }
-            if let onboardingVM, screens.acceptRender(.onboarding, seq: seq), screens.onboarding != onboardingVM { screens.onboarding = onboardingVM }
-            if let exitConfirmVM, screens.acceptRender(.exitConfirm, seq: seq), screens.exitConfirm != exitConfirmVM { screens.exitConfirm = exitConfirmVM }
+            if let appRootVM, screens.acceptRender(.appRoot, seq: seq) { screens.appRoot = appRootVM }
+            if let onboardingVM, screens.acceptRender(.onboarding, seq: seq) { screens.onboarding = onboardingVM }
+            if let exitConfirmVM, screens.acceptRender(.exitConfirm, seq: seq) { screens.exitConfirm = exitConfirmVM }
             guard accountGenLock.withLock({ $0 == gen }) else { return }
-            if let homeVM, screens.acceptRender(.home, seq: seq), screens.home != homeVM { screens.home = homeVM }
-            if let connectionVM, screens.acceptRender(.connection, seq: seq), screens.connection != connectionVM { screens.connection = connectionVM }
-            if let addDeviceVM, screens.acceptRender(.addDevice, seq: seq), screens.addDevice != addDeviceVM { screens.addDevice = addDeviceVM }
-            if let accountSecurityVM, screens.acceptRender(.accountSecurity, seq: seq), screens.accountSecurity != accountSecurityVM { screens.accountSecurity = accountSecurityVM }
-            if let handoffVM, screens.acceptRender(.handoff, seq: seq), screens.handoff != handoffVM { screens.handoff = handoffVM }
-            if let projectVM, screens.acceptRender(.manageProjects, seq: seq), screens.manageProjects != projectVM.manage { screens.manageProjects = projectVM.manage }
+            if let homeVM, screens.acceptRender(.home, seq: seq) { screens.home = homeVM }
+            if let connectionVM, screens.acceptRender(.connection, seq: seq) { screens.connection = connectionVM }
+            if let addDeviceVM, screens.acceptRender(.addDevice, seq: seq) { screens.addDevice = addDeviceVM }
+            if let accountSecurityVM, screens.acceptRender(.accountSecurity, seq: seq) { screens.accountSecurity = accountSecurityVM }
+            if let handoffVM, screens.acceptRender(.handoff, seq: seq) { screens.handoff = handoffVM }
+            if let projectVM, screens.acceptRender(.manageProjects, seq: seq) { screens.manageProjects = projectVM.manage }
             for (pk, vm) in dirPickerVMs where screens.acceptRender(.dirPicker(pk), seq: seq) {
-                if screens.dirPickers[pk] != vm { screens.dirPickers[pk] = vm }
+                screens.dirPickers[pk] = vm
             }
-            if let newSessionVM, screens.acceptRender(.newSession, seq: seq), screens.newSession != newSessionVM { screens.newSession = newSessionVM }
-            if let schedulesVM, screens.acceptRender(.schedules, seq: seq), screens.schedules != schedulesVM { screens.schedules = schedulesVM }
-            if let scheduleDetailVM, screens.acceptRender(.scheduleDetail, seq: seq), screens.scheduleDetail != scheduleDetailVM { screens.scheduleDetail = scheduleDetailVM }
-            if let scheduleFormVM, screens.acceptRender(.scheduleForm, seq: seq), screens.scheduleForm != scheduleFormVM { screens.scheduleForm = scheduleFormVM }
-            if let settingsVM, screens.acceptRender(.settings, seq: seq), screens.settings != settingsVM { screens.settings = settingsVM }
-            if let machineStatusVM, screens.acceptRender(.machineStatus, seq: seq), screens.machineStatus != machineStatusVM { screens.machineStatus = machineStatusVM }
-            if let machineSettingsVM, screens.acceptRender(.machineSettings, seq: seq), screens.machineSettings != machineSettingsVM { screens.machineSettings = machineSettingsVM }
-            if let quotaVM, screens.acceptRender(.quota, seq: seq), screens.quota != quotaVM { screens.quota = quotaVM }
-            if let usageVM, screens.acceptRender(.usageView, seq: seq), screens.usageView != usageVM { screens.usageView = usageVM }
-            if let devicesVM, screens.acceptRender(.devices, seq: seq), screens.devices != devicesVM { screens.devices = devicesVM }
-            if let clientDetailVM, screens.acceptRender(.clientDetail, seq: seq), screens.clientDetail != clientDetailVM { screens.clientDetail = clientDetailVM }
-            if let directDiagnosticsVM, screens.acceptRender(.directDiagnostics, seq: seq), screens.directDiagnostics != directDiagnosticsVM { screens.directDiagnostics = directDiagnosticsVM }
+            if let newSessionVM, screens.acceptRender(.newSession, seq: seq) { screens.newSession = newSessionVM }
+            if let schedulesVM, screens.acceptRender(.schedules, seq: seq) { screens.schedules = schedulesVM }
+            if let scheduleDetailVM, screens.acceptRender(.scheduleDetail, seq: seq) { screens.scheduleDetail = scheduleDetailVM }
+            if let scheduleFormVM, screens.acceptRender(.scheduleForm, seq: seq) { screens.scheduleForm = scheduleFormVM }
+            if let settingsVM, screens.acceptRender(.settings, seq: seq) { screens.settings = settingsVM }
+            if let machineStatusVM, screens.acceptRender(.machineStatus, seq: seq) { screens.machineStatus = machineStatusVM }
+            if let machineSettingsVM, screens.acceptRender(.machineSettings, seq: seq) { screens.machineSettings = machineSettingsVM }
+            if let quotaVM, screens.acceptRender(.quota, seq: seq) { screens.quota = quotaVM }
+            if let usageVM, screens.acceptRender(.usageView, seq: seq) { screens.usageView = usageVM }
+            if let devicesVM, screens.acceptRender(.devices, seq: seq) { screens.devices = devicesVM }
+            if let clientDetailVM, screens.acceptRender(.clientDetail, seq: seq) { screens.clientDetail = clientDetailVM }
+            if let directDiagnosticsVM, screens.acceptRender(.directDiagnostics, seq: seq) { screens.directDiagnostics = directDiagnosticsVM }
             for (sid, vm) in sessionVMs where screens.acceptRender(.session(sid), seq: seq) {
-                if screens.sessions[sid] != vm { screens.sessions[sid] = vm }
+                screens.sessions[sid] = vm
             }
             for (sid, vm) in sessionDraftVMs where screens.acceptRender(.sessionDraft(sid), seq: seq) {
-                if screens.sessionDrafts[sid] != vm { screens.sessionDrafts[sid] = vm }
+                screens.sessionDrafts[sid] = vm
             }
             for (sid, vm) in scheduleStripVMs where screens.acceptRender(.scheduleStrip(sid), seq: seq) {
-                if screens.scheduleStrips[sid] != vm { screens.scheduleStrips[sid] = vm }
+                screens.scheduleStrips[sid] = vm
             }
         }
     }
 
     func effectiveSessionWindow(for sid: String) -> PBSessionWindowRequest? {
-        let entries = sessionWatchOrder.compactMap { sessionWatches[$0] }.filter { $0.sessionID == sid }
-        guard !entries.isEmpty else { return nil }
-        var merged = PBSessionWindowRequest()
-        var maxLimit: Int32 = 0
-        var expanded: [String] = []
-        var seenExpanded = Set<String>()
-        for entry in entries {
-            let w = entry.window
-            if w.limit > maxLimit { maxLimit = w.limit }
-            if w.beforeSeq > 0 { merged.beforeSeq = w.beforeSeq }
-            if w.aroundSeq > 0 { merged.aroundSeq = w.aroundSeq }
-            if w.revealSeq > 0 { merged.revealSeq = w.revealSeq }
-            if !w.revealRunID.isEmpty { merged.revealRunID = w.revealRunID }
-            for gid in w.expandedGroupIds where seenExpanded.insert(gid).inserted {
-                expanded.append(gid)
-            }
-        }
-        merged.limit = maxLimit
-        merged.expandedGroupIds = expanded
-        return merged
+        screenRegistry.effectiveSessionWindow(for: sid)
     }
 
     func refreshSessionViews(for sessionIDs: Set<String>) async {
         guard !closed else { return }
         let gen = accountGeneration
         var updates: [String: PBSessionViewModel] = [:]
+        var draftUpdates: [String: PBAttachmentDraftView] = [:]
         for sid in sessionIDs {
             guard let window = effectiveSessionWindow(for: sid) else { continue }
-            if let vm = try? client.view(PBCoreScreen.with {
+            if let vm = fetchView(.session(sid), {
                 $0.session = .with { $0.sessionID = sid; $0.window = window }
-            }).session, !vm.sessionID.isEmpty {
+            }, extract: { !$0.session.sessionID.isEmpty ? $0.session : nil }) {
                 updates[sid] = vm
+                if vm.composer.hasDraft {
+                    let draft = vm.composer.draft
+                    if publishedSessionDrafts[sid] != draft {
+                        publishedSessionDrafts[sid] = draft
+                        publishedRawAttachmentDraftBytes.removeValue(forKey: sid)
+                        draftUpdates[sid] = draft
+                    }
+                }
             }
         }
-        guard !updates.isEmpty, !closed, accountGeneration == gen else { return }
+        guard (!updates.isEmpty || !draftUpdates.isEmpty), !closed, accountGeneration == gen else { return }
         let seq = nextRenderSeq()
-        await MainActor.run { [screens, seq, gen, accountGenLock, updates] in
+        await MainActor.run { [screens, seq, gen, accountGenLock, updates, draftUpdates] in
             guard accountGenLock.withLock({ $0 == gen }) else { return }
             for (sid, vm) in updates where screens.acceptRender(.session(sid), seq: seq) {
-                if screens.sessions[sid] != vm { screens.sessions[sid] = vm }
-                if vm.composer.hasDraft, screens.acceptRender(.sessionDraft(sid), seq: seq), screens.sessionDrafts[sid] != vm.composer.draft {
-                    screens.sessionDrafts[sid] = vm.composer.draft
-                }
+                screens.sessions[sid] = vm
+            }
+            for (sid, draft) in draftUpdates where screens.acceptRender(.sessionDraft(sid), seq: seq) {
+                screens.sessionDrafts[sid] = draft
             }
         }
     }
@@ -1247,14 +1182,10 @@ actor CoreHost {
     // MARK: - Clock, Timers, Entropy, Task Tracking
 
     func startClockTicker() {
-        clockTask?.cancel()
-        let sleeper = self.sleep
-        clockTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await sleeper(60_000)
-                guard !Task.isCancelled, let self else { return }
-                await self.dispatchClockUpdated()
-            }
+        timerScheduler.startClockTicker(sleep: sleep) { [weak self] in
+            guard let self else { return false }
+            await self.dispatchClockUpdated()
+            return true
         }
     }
 
@@ -1295,34 +1226,18 @@ actor CoreHost {
     }
 
     func scheduleTimer(timerId: UInt64, kind: PBCoreTimerKind, key: String, delayMs: Int64) {
-        let mapKey = TimerKey(kind: kind, key: key)
-        if let existing = timers[mapKey] {
-            existing.task.cancel()
-        }
-        let sleep = self.sleep
-        let task = Task { [weak self] in
-            if delayMs > 0 {
-                try? await sleep(delayMs)
-            }
-            guard let self, !Task.isCancelled else { return }
+        timerScheduler.scheduleTimer(timerId: timerId, kind: kind, key: key, delayMs: delayMs, sleep: sleep) { [weak self] in
+            guard let self else { return }
             await self.handleTimerFired(timerId: timerId, kind: kind, key: key)
         }
-        timers[mapKey] = ScheduledTimer(id: timerId, task: task)
     }
 
     func cancelTimer(timerId: UInt64, kind: PBCoreTimerKind, key: String) {
-        let mapKey = TimerKey(kind: kind, key: key)
-        guard let existing = timers[mapKey] else { return }
-        if timerId == 0 || existing.id == timerId {
-            existing.task.cancel()
-            timers.removeValue(forKey: mapKey)
-        }
+        timerScheduler.cancelTimer(timerId: timerId, kind: kind, key: key)
     }
 
     func handleTimerFired(timerId: UInt64, kind: PBCoreTimerKind, key: String) async {
-        let mapKey = TimerKey(kind: kind, key: key)
-        guard let existing = timers[mapKey], existing.id == timerId else { return }
-        timers.removeValue(forKey: mapKey)
+        guard timerScheduler.consumeTimerFire(timerId: timerId, kind: kind, key: key) else { return }
         guard !closed else { return }
         await dispatch {
             $0.lifecycle.timerFired = .with { $0.timerID = timerId; $0.kind = kind; $0.key = key }
@@ -1330,10 +1245,7 @@ actor CoreHost {
     }
 
     func cancelAllTimers() {
-        for entry in timers.values {
-            entry.task.cancel()
-        }
-        timers.removeAll()
+        timerScheduler.cancelAllTimers()
     }
 
     func spawnIO(_ work: @escaping @Sendable (CoreHost) async -> Void) {
@@ -1343,17 +1255,14 @@ actor CoreHost {
             await work(self)
             await self.finishIOTask(id)
         }
-        ioTasks[id] = task
+        mediaRunner.register(id: id, task: task)
     }
 
     func finishIOTask(_ id: UUID) {
-        ioTasks.removeValue(forKey: id)
+        mediaRunner.finish(id)
     }
 
     func cancelIOTasks() {
-        for task in ioTasks.values {
-            task.cancel()
-        }
-        ioTasks.removeAll()
+        mediaRunner.cancelAll()
     }
 }

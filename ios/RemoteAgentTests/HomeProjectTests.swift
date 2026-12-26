@@ -114,8 +114,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             sharedFileStore: SharedFileStore(root: sharedFileRoot),
             sharedFileQueue: SharedFileStorageQueue(),
             draftStorageQueue: DraftStorageQueue(),
-            demoModels: ["mac/\(PBAgent.codex.rawValue)": models],
-            demoMode: true,
+            demo: CoreHostDemoOptions(models: ["mac/\(PBAgent.codex.rawValue)": models], mode: true),
             scopeHmacKey: key,
             sleep: { _ in },
             onNavigate: { eff in navRecorder.record(eff) }
@@ -195,7 +194,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             sharedFileStore: SharedFileStore(root: sharedFileRoot),
             sharedFileQueue: SharedFileStorageQueue(),
             draftStorageQueue: DraftStorageQueue(),
-            demoMode: true,
+            demo: CoreHostDemoOptions(mode: true),
             sleep: { _ in }
         )
 

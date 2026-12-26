@@ -38,7 +38,6 @@ final class AccountContext {
     /// This client's device ID.
     var me: String { account.deviceId }
 
-    #if DEBUG
     convenience init(
         account: Account,
         remote: Remote,
@@ -47,9 +46,7 @@ final class AccountContext {
         sharedFileRoot: URL = SharedFileCenter.defaultRoot,
         sharedFileQueue: SharedFileStorageQueue = .shared,
         draftStorageQueue: DraftStorageQueue = .shared,
-        demoDirectories: DirectorySource? = nil,
-        demoModels: [String: PBListModelsResponse] = [:],
-        demoMode: Bool = false,
+        demo: CoreHostDemoOptions = .none,
         core: CoreScreens? = nil,
         coreHost: CoreHost? = nil
     ) {
@@ -64,9 +61,7 @@ final class AccountContext {
             sharedFileQueue: sharedFileQueue,
             pendingStore: pendingStore,
             draftStorageQueue: draftStorageQueue,
-            demoDirectories: demoDirectories,
-            demoModels: demoModels,
-            demoMode: demoMode,
+            demo: demo,
             scopeHmacKey: RACore.scopeHmacKey(localKey: account.localKey)
         ))
         self.init(
@@ -77,40 +72,6 @@ final class AccountContext {
             coreHost: resolvedHost
         )
     }
-    #else
-    convenience init(
-        account: Account,
-        remote: Remote,
-        preferenceDefaults: UserDefaults = .standard,
-        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
-        sharedFileRoot: URL = SharedFileCenter.defaultRoot,
-        sharedFileQueue: SharedFileStorageQueue = .shared,
-        draftStorageQueue: DraftStorageQueue = .shared,
-        core: CoreScreens? = nil,
-        coreHost: CoreHost? = nil
-    ) {
-        let screens = core ?? CoreScreens()
-        let resolvedHost = coreHost ?? (try! CoreHost.singleCore(
-            store: MemorySecurityStoreV4(),
-            http: AppModel.http,
-            allowPlainHttp: true,
-            screens: screens,
-            defaults: preferenceDefaults,
-            sharedFileStore: SharedFileStore(root: sharedFileRoot),
-            sharedFileQueue: sharedFileQueue,
-            pendingStore: pendingStore,
-            draftStorageQueue: draftStorageQueue,
-            scopeHmacKey: RACore.scopeHmacKey(localKey: account.localKey)
-        ))
-        self.init(
-            account: account,
-            remote: remote,
-            pendingStore: pendingStore,
-            core: screens,
-            coreHost: resolvedHost
-        )
-    }
-    #endif
 
     private init(
         account: Account,
@@ -785,9 +746,7 @@ final class AppModel {
                 sharedFileRoot: demoSharedRoot,
                 sharedFileQueue: parts.sharedFileQueue,
                 draftStorageQueue: parts.draftStorageQueue,
-                demoDirectories: Demo.directories,
-                demoModels: models,
-                demoMode: true,
+                demo: CoreHostDemoOptions(directories: Demo.directories, models: models, mode: true),
                 core: screens
             )
             let imageCenter = ImageCenter.install(remote: remote, coreHost: ctx.coreHost, pending: demoPending, live: false)

@@ -45,9 +45,9 @@ struct UsageScreen: View {
             )
         }
         .onDisappear {
-            context.dispatch {
-                $0.settings.usageScreenClose = .with { $0.machineID = machineID }
-            }
+            let host = context.coreHost
+            let id = machineID
+            Task { await host.closeUsageScreen(machineID: id) }
         }
     }
 

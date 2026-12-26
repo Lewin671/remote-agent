@@ -1541,6 +1541,175 @@ func withHarness<T>(
         #expect(weakHost == nil)
         releaseSleeper.signal()
     }
+
+    @Test func closedScreensDoNotFetchCoreViewsOnSubsequentRenders() async throws {
+        let screens = CoreScreens()
+        let suite = "ra-screen-close-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let host = try CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(),
+            allowPlainHttp: true,
+            screens: screens,
+            defaults: defaults
+        )
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            // Open every tracked screen once.
+            await host.showNewSession(projectKey: "proj-1")
+            await host.openMachineSettings(machineID: "m1")
+            await host.openQuota(machineID: "m1")
+            await host.openUsageScreen(machineID: "m1")
+            await host.openDevices()
+            _ = await host.openClientDetail(deviceID: "dev-1")
+            await host.handoffAction(.open)
+            await host.openScheduleList(true)
+
+            // Close every screen cleanly.
+            await host.hideNewSession(projectKey: "proj-1")
+            await host.closeMachineSettings(machineID: "m1")
+            await host.closeQuota(machineID: "m1")
+            await host.closeUsageScreen(machineID: "m1")
+            await host.closeDevices()
+            await host.closeClientDetail(deviceID: "dev-1")
+            await host.closeHandoff()
+            await host.openScheduleList(false)
+
+            // Reset fetch counters and fire a broadcast render for all lazy/active targets.
+            await host.resetViewFetchCountsForTesting()
+            await host.renderTargets([
+                .newSession, .attachmentDraft, .machineSettings, .quota,
+                .usage, .devices, .clientDetail, .handoff, .schedules,
+            ], fromRender: true)
+
+            #expect(await host.viewFetchCountForTesting(.newSession) == 0)
+            #expect(await host.viewFetchCountForTesting(.machineSettings) == 0)
+            #expect(await host.viewFetchCountForTesting(.quota) == 0)
+            #expect(await host.viewFetchCountForTesting(.usageView) == 0)
+            #expect(await host.viewFetchCountForTesting(.devices) == 0)
+            #expect(await host.viewFetchCountForTesting(.clientDetail) == 0)
+            #expect(await host.viewFetchCountForTesting(.handoff) == 0)
+            #expect(await host.viewFetchCountForTesting(.schedules) == 0)
+        }
+    }
+
+    @Test func coreScreensKeyedObservationIsolatesSessionsByKey() {
+        let screens = CoreScreens()
+        let invalidations = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let draftInvalidations = OSAllocatedUnfairLock<Int>(initialState: 0)
+
+        withObservationTracking {
+            _ = screens.sessions["A"]
+        } onChange: {
+            invalidations.withLock { $0 += 1 }
+        }
+        withObservationTracking {
+            _ = screens.sessionDrafts["A"]
+        } onChange: {
+            draftInvalidations.withLock { $0 += 1 }
+        }
+
+        // Updating session "B" must NOT invalidate observers of session "A".
+        screens.sessions["B"] = .with { $0.sessionID = "B" }
+        screens.sessionDrafts["B"] = .with { $0.text = "hello B" }
+        #expect(invalidations.withLock { $0 } == 0)
+        #expect(draftInvalidations.withLock { $0 } == 0)
+
+        // Updating session "A" MUST invalidate observers of session "A".
+        screens.sessions["A"] = .with { $0.sessionID = "A" }
+        screens.sessionDrafts["A"] = .with { $0.text = "hello A" }
+        #expect(invalidations.withLock { $0 } == 1)
+        #expect(draftInvalidations.withLock { $0 } == 1)
+    }
+
+    @Test func usageCachePersistsInCipherStoreAndMigratesLegacyUserDefaultsOnce() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ra-usage-cache-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let suite = "ra-usage-cache-\(UUID().uuidString)"
+        let ud = UserDefaults(suiteName: suite)!
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            ud.removePersistentDomain(forName: suite)
+        }
+
+        let account = Account(server: "http://127.0.0.1:1", deviceId: "dev-usage-1", accountId: "acct-usage-1")
+        let cache = try CipherStore.open(
+            root: root,
+            account: CipherStore.accountKey(server: account.server, deviceId: account.deviceId)
+        )
+        let remote = try Remote(account: account, http: HTTP(), cache: cache, allowPlainHttp: true)
+        let screens = CoreScreens()
+        let scopeDefaults = ScopeDefaults(ud, scope: [account.server, account.deviceId])
+        let legacyRaw = Data([0xde, 0xad, 0xbe, 0xef])
+        scopeDefaults.saveUsageCache(machineID: "m1", preset: .sevenDays, raw: legacyRaw)
+        #expect(scopeDefaults.loadUsageCache(machineID: "m1").count == 1)
+
+        let host = try CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(),
+            allowPlainHttp: true,
+            screens: screens,
+            defaults: ud
+        )
+        try await withAsyncCleanup({
+            await host.closeAsync()
+            try? cache.close()
+        }) {
+            await host.attachAccount(
+                executor: remote,
+                account: account,
+                defaults: scopeDefaults,
+                pendingStore: PendingStore.ephemeral().scoped(),
+                sharedFileStore: SharedFileStore(root: root.appending(path: "sf"))
+            )
+
+            let loaded = OSAllocatedUnfairLock<[(PBUsageRangePreset, Data)]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                if case .settings(let s)? = ev.domain, case .usageCacheLoaded(let u)? = s.event {
+                    loaded.withLock { $0.append((u.preset, u.rawSnapshot)) }
+                }
+            }
+            defer { Task { await host.setDebugEventObserver(nil) } }
+
+            // 1. Hydrating migrates legacy UserDefaults entry into CipherStore and deletes legacy key.
+            await host.processEffectBatchForTesting([
+                .with {
+                    $0.storage.usageCacheRequest = .with {
+                        $0.machineID = "m1"
+                        $0.deleteCache = false
+                    }
+                }
+            ])
+            await host.cacheChain.drain()
+
+            #expect(scopeDefaults.loadUsageCache(machineID: "m1").isEmpty)
+            let migrated = try await remote.readUsageCacheBlobs("m1")
+            #expect(migrated.count == 1 && migrated[0].preset == .sevenDays && migrated[0].raw == legacyRaw)
+            #expect(loaded.withLock { $0.count == 1 && $0[0].0 == .sevenDays && $0[0].1 == legacyRaw })
+
+            // 2. Writing a new preset stores ONLY in CipherStore, never in UserDefaults.
+            let fresh30 = Data([0x11, 0x22, 0x33])
+            await host.processEffectBatchForTesting([
+                .with {
+                    $0.storage.usageCacheWrite = .with {
+                        $0.machineID = "m1"
+                        $0.preset = .thirtyDays
+                        $0.rawSnapshot = fresh30
+                    }
+                }
+            ])
+            await host.cacheChain.drain()
+
+            #expect(scopeDefaults.loadUsageCache(machineID: "m1").isEmpty)
+            let allBlobs = try await remote.readUsageCacheBlobs("m1")
+            #expect(allBlobs.count == 2)
+            #expect(allBlobs.first(where: { $0.preset == .thirtyDays })?.raw == fresh30)
+
+            // 3. Removing machine from CipherStore deletes usage cache blobs as well.
+            await cache.removeMachine(id: "m1")
+            #expect(try await remote.readUsageCacheBlobs("m1").isEmpty)
+        }
+    }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct StorageQueuePriorityTests {

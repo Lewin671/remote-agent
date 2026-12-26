@@ -139,4 +139,34 @@ extension Remote {
     public func deleteScheduleCache(_ machineID: String) async {
         await cache?.removeBlob(name: "schedules/" + machineID)
     }
+
+    private static func usageCacheBlobName(_ machineID: String, preset: PBUsageRangePreset) -> String {
+        "usage/\(machineID)/\(preset.rawValue)"
+    }
+
+    /// Reads persisted opaque usage cache blobs for `machineID` from the encrypted cache database.
+    public func readUsageCacheBlobs(_ machineID: String) async throws -> [(preset: PBUsageRangePreset, raw: Data)] {
+        let presets: [PBUsageRangePreset] = [.today, .sevenDays, .thirtyDays]
+        var out: [(preset: PBUsageRangePreset, raw: Data)] = []
+        for preset in presets {
+            if let data = try await cache?.blob(name: Self.usageCacheBlobName(machineID, preset: preset)), !data.isEmpty {
+                out.append((preset, data))
+            }
+        }
+        return out
+    }
+
+    /// Persists an opaque usage cache blob for `machineID` and `preset` into the encrypted cache database.
+    public func writeUsageCacheBlob(_ machineID: String, preset: PBUsageRangePreset, raw: Data) async {
+        guard preset == .today || preset == .sevenDays || preset == .thirtyDays, !raw.isEmpty else { return }
+        await cache?.putBlob(name: Self.usageCacheBlobName(machineID, preset: preset), data: raw)
+    }
+
+    /// Deletes all persisted usage cache blobs for `machineID`.
+    public func deleteUsageCache(_ machineID: String) async {
+        let presets: [PBUsageRangePreset] = [.today, .sevenDays, .thirtyDays]
+        for preset in presets {
+            await cache?.removeBlob(name: Self.usageCacheBlobName(machineID, preset: preset))
+        }
+    }
 }

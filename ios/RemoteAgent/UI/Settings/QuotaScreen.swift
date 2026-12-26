@@ -11,6 +11,11 @@ struct QuotaScreen: View {
         let vm = context.core.quota
         QuotaScreenContent(vm: vm.machineID == machine ? vm : PBQuotaViewModel())
             .task(id: machine) { await context.coreHost.openQuota(machineID: machine) }
+            .onDisappear {
+                let host = context.coreHost
+                let machineID = machine
+                Task { await host.closeQuota(machineID: machineID) }
+            }
     }
 }
 

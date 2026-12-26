@@ -303,6 +303,11 @@ struct WideEmpty: View {
                         })
                     }
                 }
+                .onDisappear {
+                    let host = context.coreHost
+                    let key = resolvedKey
+                    Task { await host.hideNewSession(projectKey: key) }
+                }
             } else {
                 wideFallbackEmpty(home: home)
             }

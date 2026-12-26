@@ -2,112 +2,6 @@ import Foundation
 import RACore
 import RAProto
 
-/// Local-only connection quality JSON file in `Library/Application Support/Diagnostics/connection-quality.json`,
-/// sharing the diagnostics directory and privacy/backup attributes with `ChatStallFiles`.
-struct ConnectionQualityFiles: Sendable {
-    static let fileName = "connection-quality.json"
-    let directory: URL
-    var fileURL: URL { directory.appendingPathComponent(Self.fileName, isDirectory: false) }
-
-    init(directory: URL = ChatStallFiles().directory) {
-        self.directory = directory
-    }
-
-    func load() -> Data {
-        (try? Data(contentsOf: fileURL)) ?? Data()
-    }
-
-    func save(_ payload: Data) throws {
-        let manager = FileManager.default
-        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
-        var excludedDir = directory
-        var resources = URLResourceValues()
-        resources.isExcludedFromBackup = true
-        try excludedDir.setResourceValues(resources)
-        #if os(iOS)
-        try manager.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: directory.path)
-        try payload.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        #else
-        try payload.write(to: fileURL, options: .atomic)
-        #endif
-        var excludedFile = fileURL
-        try excludedFile.setResourceValues(resources)
-    }
-
-    func delete() throws {
-        try removeItemIfPresent(at: fileURL)
-    }
-}
-
-struct ScopeDefaults: @unchecked Sendable {
-    let raw: UserDefaults
-    let scope: [String]
-    init(_ raw: UserDefaults = .standard, scope: [String] = []) {
-        self.raw = raw
-        self.scope = scope
-    }
-    func homeScopeToken() -> String { raw.string(forKey: AccountDefaults.key("homeScopeToken")) ?? "" }
-    func setHomeScopeToken(_ token: String) { raw.set(token, forKey: AccountDefaults.key("homeScopeToken")) }
-
-    private func scheduleSeenKey(_ machineID: String) -> String {
-        let arr = scope + [machineID]
-        let encoded = (try? JSONEncoder().encode(arr)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        return AccountDefaults.key("scheduleSeen:" + encoded)
-    }
-
-    func loadScheduleSeen(machineID: String) -> [PBScheduleSeenToken]? {
-        guard let list = raw.stringArray(forKey: scheduleSeenKey(machineID)) else { return nil }
-        return list.compactMap { entry in
-            guard let data = entry.data(using: .utf8),
-                  let pair = try? JSONDecoder().decode([String].self, from: data),
-                  pair.count >= 2
-            else { return nil }
-            return PBScheduleSeenToken.with {
-                $0.taskID = pair[0]
-                $0.runID = pair[1]
-            }
-        }
-    }
-
-    func saveScheduleSeen(machineID: String, tokens: [PBScheduleSeenToken]) {
-        let encoded = tokens.compactMap { tok -> String? in
-            guard let data = try? JSONEncoder().encode([tok.taskID, tok.runID]) else { return nil }
-            return String(data: data, encoding: .utf8)
-        }
-        raw.set(encoded, forKey: scheduleSeenKey(machineID))
-    }
-
-    func deleteScheduleSeen(machineID: String) {
-        raw.removeObject(forKey: scheduleSeenKey(machineID))
-    }
-
-    private func usageCacheKey(machineID: String, preset: PBUsageRangePreset) -> String {
-        let arr = scope + [machineID, String(preset.rawValue)]
-        let encoded = (try? JSONEncoder().encode(arr)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        return AccountDefaults.key("usageCache:" + encoded)
-    }
-
-    func loadUsageCache(machineID: String) -> [(preset: PBUsageRangePreset, raw: Data)] {
-        let presets: [PBUsageRangePreset] = [.today, .sevenDays, .thirtyDays]
-        return presets.compactMap { preset in
-            guard let data = raw.data(forKey: usageCacheKey(machineID: machineID, preset: preset)), !data.isEmpty else { return nil }
-            return (preset, data)
-        }
-    }
-
-    func saveUsageCache(machineID: String, preset: PBUsageRangePreset, raw data: Data) {
-        guard preset == .today || preset == .sevenDays || preset == .thirtyDays, !data.isEmpty else { return }
-        raw.set(data, forKey: usageCacheKey(machineID: machineID, preset: preset))
-    }
-
-    func deleteUsageCache(machineID: String) {
-        let presets: [PBUsageRangePreset] = [.today, .sevenDays, .thirtyDays]
-        for preset in presets {
-            raw.removeObject(forKey: usageCacheKey(machineID: machineID, preset: preset))
-        }
-    }
-}
-
 extension CoreHost {
     static func makeScheduleLocalContext(nowMs: Int64, timeZone: TimeZone = .current) -> PBScheduleLocalContextEvent {
         var cal = Calendar(identifier: .gregorian)
@@ -203,13 +97,14 @@ extension CoreHost {
 
     func showNewSession(projectKey: String) async {
         guard !closed else { return }
-        activeNewSessionProjectKey = projectKey
+        screenRegistry.openNewSession(projectKey: projectKey)
         await dispatch { $0.navigation.newSessionOpen.projectKey = projectKey }
         await renderTargets([.newSession])
     }
 
     func hideNewSession(projectKey: String) async {
         guard !closed else { return }
+        screenRegistry.closeNewSession(projectKey: projectKey)
         await dispatch { $0.navigation.newSessionClose.projectKey = projectKey }
     }
 
@@ -304,47 +199,111 @@ extension CoreHost {
 
     func openDevices() async {
         guard !closed else { return }
-        activeSubscreens.insert(.devices)
+        screenRegistry.openDevices()
         await renderTargets([.devices])
+    }
+
+    func closeDevices() async {
+        screenRegistry.closeDevices()
     }
 
     @discardableResult
     func openClientDetail(deviceID: String) async -> PBClientDetailViewModel? {
         guard !closed, !deviceID.isEmpty else { return nil }
-        activeClientDetailID = deviceID
+        screenRegistry.openClientDetail(deviceID: deviceID)
         await renderTargets([.clientDetail])
-        guard !closed, activeClientDetailID == deviceID else { return nil }
+        guard !closed, screenRegistry.activeClientDetailID == deviceID else { return nil }
         return try? client.view(PBCoreScreen.with {
             $0.clientDetail = .with { $0.deviceID = deviceID }
         }).clientDetail
     }
 
+    func closeClientDetail(deviceID: String = "") async {
+        screenRegistry.closeClientDetail(deviceID: deviceID)
+    }
+
     func openQuota(machineID: String, filterAgent: PBAgent = .unspecified) async {
         guard !closed, !machineID.isEmpty else { return }
-        activeQuotaMachineID = machineID
-        activeQuotaFilterAgent = filterAgent
+        screenRegistry.openQuota(machineID: machineID, filterAgent: filterAgent)
         await renderTargets([.quota])
+    }
+
+    func closeQuota(machineID: String = "") async {
+        screenRegistry.closeQuota(machineID: machineID)
     }
 
     func openMachineSettings(machineID: String) async {
         guard !closed, !machineID.isEmpty else { return }
-        activeMachineSettingsID = machineID
+        screenRegistry.openMachineSettings(machineID: machineID)
         await dispatch { $0.settings.machineSettingsOpen.machineID = machineID }
         await renderTargets([.machineSettings])
     }
 
+    func acquireMachineSettingsWatch(machineID: String) async -> UUID? {
+        guard !closed, !machineID.isEmpty else { return nil }
+        let token = screenRegistry.acquireMachineSettingsWatch(machineID: machineID)
+        await dispatch { $0.settings.machineSettingsOpen.machineID = machineID }
+        await renderTargets([.machineSettings])
+        return token
+    }
+
+    func releaseMachineSettingsWatch(_ token: UUID?) async {
+        guard let token else { return }
+        screenRegistry.releaseMachineSettingsWatch(token)
+    }
+
+    func closeMachineSettings(machineID: String = "") async {
+        screenRegistry.closeMachineSettings(machineID: machineID)
+    }
+
     func hydrateUsageCache(machineID: String) async {
         guard !machineID.isEmpty, usageHydratedMachines.insert(machineID).inserted else { return }
-        let entries = defaults.loadUsageCache(machineID: machineID)
-        for item in entries {
-            await dispatch {
-                $0.settings.usageCacheLoaded = .with {
-                    $0.machineID = machineID
-                    $0.preset = item.preset
-                    $0.rawSnapshot = item.raw
+        let legacyEntries = defaults.consumeLegacyUsageCache(machineID: machineID)
+        if demoMode {
+            for item in legacyEntries {
+                await dispatch {
+                    $0.settings.usageCacheLoaded = .with {
+                        $0.machineID = machineID
+                        $0.preset = item.preset
+                        $0.rawSnapshot = item.raw
+                    }
                 }
             }
+            return
         }
+        let gen = accountGeneration
+        enqueueCacheOp({ [weak self] executor in
+            let stored = (try? await executor.readUsageCacheBlobs(machineID)) ?? []
+            var merged = stored
+            let storedPresets = Set(stored.map(\.preset))
+            for legacy in legacyEntries where !storedPresets.contains(legacy.preset) {
+                await executor.writeUsageCacheBlob(machineID, preset: legacy.preset, raw: legacy.raw)
+                merged.append(legacy)
+            }
+            guard let self else { return }
+            for item in merged {
+                await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                    $0.settings.usageCacheLoaded = .with {
+                        $0.machineID = machineID
+                        $0.preset = item.preset
+                        $0.rawSnapshot = item.raw
+                    }
+                })
+            }
+        }, onSkip: { [weak self] in
+            guard let self, !legacyEntries.isEmpty else { return }
+            Task {
+                for item in legacyEntries {
+                    await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                        $0.settings.usageCacheLoaded = .with {
+                            $0.machineID = machineID
+                            $0.preset = item.preset
+                            $0.rawSnapshot = item.raw
+                        }
+                    })
+                }
+            }
+        })
     }
 
     func openUsageScreen(
@@ -356,9 +315,7 @@ extension CoreHost {
         customEndMs: Int64 = 0
     ) async {
         guard !closed, !machineID.isEmpty else { return }
-        usageMachineID = machineID
-        usageFocusAgent = focusAgent
-        usageFocusModel = focusModel
+        screenRegistry.openUsage(machineID: machineID, focusAgent: focusAgent, focusModel: focusModel)
         await dispatchUsageScreenOpen(
             preset: preset,
             customStartMs: customStartMs,
@@ -368,6 +325,7 @@ extension CoreHost {
     }
 
     func closeUsageScreen(machineID: String = "") async {
+        screenRegistry.closeUsage(machineID: machineID)
         guard !closed else { return }
         await dispatch {
             $0.settings.usageScreenClose = .with {
@@ -377,7 +335,7 @@ extension CoreHost {
     }
 
     func usageSelectRange(_ preset: PBUsageRangePreset) async {
-        guard !closed, !usageMachineID.isEmpty else { return }
+        guard !closed, !screenRegistry.usageMachineID.isEmpty else { return }
         await dispatchUsageScreenOpen(
             preset: preset,
             customStartMs: 0,
@@ -387,7 +345,7 @@ extension CoreHost {
     }
 
     func usageSelectCustomDates(startMs: Int64, endMs: Int64) async {
-        guard !closed, !usageMachineID.isEmpty else { return }
+        guard !closed, !screenRegistry.usageMachineID.isEmpty else { return }
         await dispatchUsageScreenOpen(
             preset: .custom,
             customStartMs: startMs,
@@ -439,10 +397,10 @@ extension CoreHost {
         customEndMs: Int64,
         applyFocus: Bool
     ) async {
-        guard !usageMachineID.isEmpty else { return }
-        let machineID = usageMachineID
-        let fAgent = usageFocusAgent
-        let fModel = usageFocusModel
+        guard !screenRegistry.usageMachineID.isEmpty else { return }
+        let machineID = screenRegistry.usageMachineID
+        let fAgent = screenRegistry.usageFocusAgent
+        let fModel = screenRegistry.usageFocusModel
         await dispatch {
             $0.settings.usageScreenOpen = .with {
                 $0.machineID = machineID
@@ -459,7 +417,7 @@ extension CoreHost {
 
     func renameClient(deviceID: String, name: String, restoreDefault: Bool = false) async {
         guard !closed, !deviceID.isEmpty else { return }
-        activeClientDetailID = deviceID
+        screenRegistry.openClientDetail(deviceID: deviceID)
         await dispatch {
             $0.settings.updateClientName = .with {
                 $0.deviceID = deviceID
@@ -508,35 +466,36 @@ extension CoreHost {
 
     func setManageActive(_ active: Bool, machineID: String? = nil) async {
         guard !closed else { return }
-        manageSubscribers = max(0, manageSubscribers + (active ? 1 : -1))
+        screenRegistry.manageSubscribers = max(0, screenRegistry.manageSubscribers + (active ? 1 : -1))
         if active {
             if let machineID {
-                activeManageMachineID = machineID
+                screenRegistry.activeManageMachineID = machineID
             }
             await renderTargets([.project])
-        } else if manageSubscribers == 0 {
-            activeManageMachineID = ""
+        } else if screenRegistry.manageSubscribers == 0 {
+            screenRegistry.activeManageMachineID = ""
         }
     }
 
     func selectProjectsMachine(_ machineID: String) async {
         guard !closed else { return }
-        activeManageMachineID = machineID
+        screenRegistry.activeManageMachineID = machineID
         await renderTargets([.project])
     }
 
     func acquireDirPicker(key: String) async -> UUID? {
         guard !closed, !key.isEmpty else { return nil }
         let token = UUID()
-        activeDirPickers[token] = key
+        screenRegistry.activeDirPickers[token] = key
         await renderTargets([.project])
         return token
     }
 
     func releaseDirPicker(_ token: UUID?) async {
-        guard let token, let key = activeDirPickers.removeValue(forKey: token) else { return }
+        guard let token, let key = screenRegistry.activeDirPickers.removeValue(forKey: token) else { return }
         guard !closed else { return }
-        if !activeDirPickers.values.contains(key) {
+        if !screenRegistry.activeDirPickers.values.contains(key) {
+            publishedViewBytes.removeValue(forKey: .dirPicker(key))
             let screens = self.screens
             let seq = nextRenderSeq()
             await MainActor.run {
@@ -549,13 +508,16 @@ extension CoreHost {
 
     func openScheduleList(_ open: Bool = true) async {
         guard !closed else { return }
+        screenRegistry.scheduleListOpen = open
         await dispatch { $0.schedules.scheduleListOpen = .with { $0.value = open } }
-        await renderTargets([.schedules])
+        if open {
+            await renderTargets([.schedules])
+        }
     }
 
     func openScheduleDetail(machineID: String, taskID: String) async {
         guard !closed, !machineID.isEmpty, !taskID.isEmpty else { return }
-        activeScheduleDetail = (machineID, taskID)
+        screenRegistry.activeScheduleDetail = (machineID, taskID)
         await dispatch {
             $0.schedules.scheduleDetailOpen = .with {
                 $0.machineID = machineID
@@ -577,8 +539,8 @@ extension CoreHost {
 
     func closeScheduleDetail(machineID: String, taskID: String) async {
         guard !closed, !machineID.isEmpty, !taskID.isEmpty else { return }
-        if activeScheduleDetail?.machineID == machineID && activeScheduleDetail?.taskID == taskID {
-            activeScheduleDetail = nil
+        if screenRegistry.activeScheduleDetail?.machineID == machineID && screenRegistry.activeScheduleDetail?.taskID == taskID {
+            screenRegistry.activeScheduleDetail = nil
         }
         await dispatch {
             $0.schedules.scheduleDetailClose = .with {
@@ -596,7 +558,7 @@ extension CoreHost {
         projectKey: String = ""
     ) async {
         guard !closed else { return }
-        activeSubscreens.insert(.scheduleForm)
+        screenRegistry.activeSubscreens.insert(.scheduleForm)
         let tz = TimeZone.current.identifier
         await dispatch {
             $0.schedules.scheduleFormOpen = .with {
@@ -614,8 +576,8 @@ extension CoreHost {
     func acquireScheduleStripWatch(_ sid: String) async -> UUID? {
         guard !closed, !sid.isEmpty else { return nil }
         let token = UUID()
-        let wasWatched = scheduleStripWatches.values.contains(sid)
-        scheduleStripWatches[token] = sid
+        let wasWatched = screenRegistry.scheduleStripWatches.values.contains(sid)
+        screenRegistry.scheduleStripWatches[token] = sid
         if !wasWatched {
             await renderTargets([.scheduleSessionStrip])
         }
@@ -623,9 +585,10 @@ extension CoreHost {
     }
 
     func releaseScheduleStripWatch(_ token: UUID?) async {
-        guard let token, let sid = scheduleStripWatches.removeValue(forKey: token) else { return }
+        guard let token, let sid = screenRegistry.scheduleStripWatches.removeValue(forKey: token) else { return }
         guard !closed else { return }
-        if !scheduleStripWatches.values.contains(sid) {
+        if !screenRegistry.scheduleStripWatches.values.contains(sid) {
+            publishedViewBytes.removeValue(forKey: .scheduleStrip(sid))
             let seq = nextRenderSeq()
             await MainActor.run { [screens, seq] in
                 if screens.acceptRender(.scheduleStrip(sid), seq: seq) {
@@ -833,9 +796,9 @@ extension CoreHost {
 
         case .scheduleNavigate(let n):
             if n.route == .detail, !n.machineID.isEmpty, !n.taskID.isEmpty {
-                activeScheduleDetail = (n.machineID, n.taskID)
+                screenRegistry.activeScheduleDetail = (n.machineID, n.taskID)
             } else if n.route == .formTiming {
-                activeSubscreens.insert(.scheduleForm)
+                screenRegistry.activeSubscreens.insert(.scheduleForm)
                 pendingRenderTargets.insert(.scheduleForm)
             }
             let handler = onScheduleNavigate
@@ -856,11 +819,27 @@ extension CoreHost {
 
         case .usageCacheWrite(let u):
             guard !demoMode else { return true }
-            if !u.rawSnapshot.isEmpty {
-                defaults.saveUsageCache(machineID: u.machineID, preset: u.preset, raw: u.rawSnapshot)
-            }
-            if !closed {
-                await dispatch { $0.settings.usageCacheWritten.machineID = u.machineID }
+            let mid = u.machineID
+            let preset = u.preset
+            let raw = u.rawSnapshot
+            let gen = accountGeneration
+            if !raw.isEmpty {
+                enqueueCacheOp({ [weak self] executor in
+                    await executor.writeUsageCacheBlob(mid, preset: preset, raw: raw)
+                    guard let self else { return }
+                    await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                        $0.settings.usageCacheWritten.machineID = mid
+                    })
+                }, onSkip: { [weak self] in
+                    guard let self else { return }
+                    Task {
+                        await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                            $0.settings.usageCacheWritten.machineID = mid
+                        })
+                    }
+                })
+            } else if !closed {
+                await dispatch { $0.settings.usageCacheWritten.machineID = mid }
             }
             return true
 
@@ -869,6 +848,12 @@ extension CoreHost {
             if u.deleteCache {
                 usageHydratedMachines.remove(u.machineID)
                 defaults.deleteUsageCache(machineID: u.machineID)
+                if !demoMode {
+                    let mid = u.machineID
+                    enqueueCacheOp { executor in
+                        await executor.deleteUsageCache(mid)
+                    }
+                }
             } else {
                 await hydrateUsageCache(machineID: u.machineID)
             }
@@ -880,19 +865,28 @@ extension CoreHost {
         case .connectionQualityStore(let req):
             switch req.op {
             case 1:
-                let payload = demoMode ? Data() : connQualityFiles.load()
-                if !closed {
-                    await dispatch {
-                        $0.settings.connectionQualityLoaded = .with { $0.payload = payload }
+                if demoMode {
+                    if !closed {
+                        await dispatch {
+                            $0.settings.connectionQualityLoaded = .with { $0.payload = Data() }
+                        }
+                    }
+                } else {
+                    let gen = accountGeneration
+                    cacheBridge.loadConnectionQualityOffActor { [weak self] payload in
+                        guard let self else { return }
+                        await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                            $0.settings.connectionQualityLoaded = .with { $0.payload = payload }
+                        })
                     }
                 }
             case 2:
                 if !demoMode {
-                    try? connQualityFiles.save(req.payload)
+                    cacheBridge.saveConnectionQualityOffActor(req.payload)
                 }
             case 3:
                 if !demoMode {
-                    try? connQualityFiles.delete()
+                    cacheBridge.deleteConnectionQualityOffActor()
                 }
             default:
                 break

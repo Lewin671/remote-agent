@@ -18,6 +18,9 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func readScheduleCacheBlob(_ machineId: String) async throws -> Data?
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async
     func deleteScheduleCache(_ machineId: String) async
+    func readUsageCacheBlobs(_ machineId: String) async throws -> [(preset: PBUsageRangePreset, raw: Data)]
+    func writeUsageCacheBlob(_ machineId: String, preset: PBUsageRangePreset, raw: Data) async
+    func deleteUsageCache(_ machineId: String) async
     func loadDirectPreferences() -> [String: Bool]
     func persistDirectPreference(_ machineId: String, enabled: Bool) throws
     func detachDirectStreams()
@@ -52,6 +55,9 @@ extension CoreHostExecutor {
     func readScheduleCacheBlob(_ machineId: String) async throws -> Data? { nil }
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async {}
     func deleteScheduleCache(_ machineId: String) async {}
+    func readUsageCacheBlobs(_ machineId: String) async throws -> [(preset: PBUsageRangePreset, raw: Data)] { [] }
+    func writeUsageCacheBlob(_ machineId: String, preset: PBUsageRangePreset, raw: Data) async {}
+    func deleteUsageCache(_ machineId: String) async {}
     func loadDirectPreferences() -> [String: Bool] { [:] }
     func persistDirectPreference(_ machineId: String, enabled: Bool) throws {}
     func detachDirectStreams() {}
@@ -86,7 +92,6 @@ extension CoreHost {
         var onPersistLastServer: @Sendable (String) async -> Void = { _ in }
     }
 
-    #if DEBUG
     /// Creates a process-wide single-core host that starts via `ClientInitEvent` before any
     /// account is loaded and keeps one `CoreClient` + `SecurityExecutor` across account lifecycles.
     static func singleCore(
@@ -100,9 +105,7 @@ extension CoreHost {
         pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
         draftStorageQueue: DraftStorageQueue = .shared,
         connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
-        demoDirectories: DirectorySource? = nil,
-        demoModels: [String: PBListModelsResponse] = [:],
-        demoMode: Bool = false,
+        demo: CoreHostDemoOptions = .none,
         scopeHmacKey: Data = Data(),
         clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sleep: @escaping Sleeper = realSleep,
@@ -110,90 +113,6 @@ extension CoreHost {
         callbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
         onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
         onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
-    ) throws -> CoreHost {
-        try singleCoreImpl(
-            store: store,
-            http: http,
-            allowPlainHttp: allowPlainHttp,
-            screens: screens,
-            defaults: defaults,
-            sharedFileStore: sharedFileStore,
-            sharedFileQueue: sharedFileQueue,
-            pendingStore: pendingStore,
-            draftStorageQueue: draftStorageQueue,
-            connQualityFiles: connQualityFiles,
-            demo: CoreHostDemoOptions(directories: demoDirectories, models: demoModels, mode: demoMode),
-            scopeHmacKey: scopeHmacKey,
-            clock: clock,
-            sleep: sleep,
-            relayRpcOverride: relayRpcOverride,
-            callbacks: callbacks,
-            onNavigate: onNavigate,
-            onScheduleNavigate: onScheduleNavigate
-        )
-    }
-    #else
-    static func singleCore(
-        store: any SecurityStoreV4,
-        http: HTTP,
-        allowPlainHttp: Bool,
-        screens: CoreScreens,
-        defaults: UserDefaults = .standard,
-        sharedFileStore: SharedFileStore = SharedFileStore(root: SharedFileCenter.defaultRoot),
-        sharedFileQueue: SharedFileStorageQueue = .shared,
-        pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
-        draftStorageQueue: DraftStorageQueue = .shared,
-        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
-        scopeHmacKey: Data = Data(),
-        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-        sleep: @escaping Sleeper = realSleep,
-        relayRpcOverride: SecurityExecutor.RelayRpcOverride? = nil,
-        callbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
-        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void = { _ in },
-        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void = { _ in }
-    ) throws -> CoreHost {
-        try singleCoreImpl(
-            store: store,
-            http: http,
-            allowPlainHttp: allowPlainHttp,
-            screens: screens,
-            defaults: defaults,
-            sharedFileStore: sharedFileStore,
-            sharedFileQueue: sharedFileQueue,
-            pendingStore: pendingStore,
-            draftStorageQueue: draftStorageQueue,
-            connQualityFiles: connQualityFiles,
-            demo: .none,
-            scopeHmacKey: scopeHmacKey,
-            clock: clock,
-            sleep: sleep,
-            relayRpcOverride: relayRpcOverride,
-            callbacks: callbacks,
-            onNavigate: onNavigate,
-            onScheduleNavigate: onScheduleNavigate
-        )
-    }
-    #endif
-
-    private static func singleCoreImpl(
-        store: any SecurityStoreV4,
-        http: HTTP,
-        allowPlainHttp: Bool,
-        screens: CoreScreens,
-        defaults: UserDefaults,
-        sharedFileStore: SharedFileStore,
-        sharedFileQueue: SharedFileStorageQueue,
-        pendingStore: PendingScope,
-        draftStorageQueue: DraftStorageQueue,
-        connQualityFiles: ConnectionQualityFiles,
-        demo: CoreHostDemoOptions,
-        scopeHmacKey: Data,
-        clock: @escaping @Sendable () -> Int64,
-        sleep: @escaping Sleeper,
-        relayRpcOverride: SecurityExecutor.RelayRpcOverride?,
-        callbacks: SecurityHostCallbacks,
-        onNavigate: @escaping @MainActor @Sendable (PBCoreNavigateEffect) -> Void,
-        onScheduleNavigate: @escaping @MainActor @Sendable (PBScheduleNavigateEffect) -> Void
     ) throws -> CoreHost {
         let client = try CoreClient()
         let holder = WeakHost()
@@ -207,13 +126,10 @@ extension CoreHost {
                 await holder.host?.dispatch(ev)
             }
         )
-        let host = CoreHost(
-            client: client,
-            executor: nil,
+        let config = Config(
             sharedSecurityExecutor: secExec,
             closedFlag: closedFlag,
             securityCallbacks: callbacks,
-            screens: screens,
             defaults: ScopeDefaults(defaults),
             scopeHmacKey: scopeHmacKey,
             sharedFileStore: sharedFileStore,
@@ -228,6 +144,7 @@ extension CoreHost {
             onNavigate: onNavigate,
             onScheduleNavigate: onScheduleNavigate
         )
+        let host = CoreHost(client: client, executor: nil, screens: screens, config: config)
         holder.host = host
         return host
     }
@@ -439,7 +356,7 @@ extension CoreHost {
     }
 
     func addDeviceOpen(replacesDeviceID: String = "", webOrigin: String = "", autoStart: Bool = true) async {
-        activeSubscreens.insert(.addDevice)
+        screenRegistry.activeSubscreens.insert(.addDevice)
         await dispatch {
             $0.security.addDeviceOpen = .with {
                 $0.replacesDeviceID = replacesDeviceID
@@ -451,11 +368,11 @@ extension CoreHost {
 
     func addDeviceClose(replacesDeviceID: String = "") async {
         await dispatch { $0.security.addDeviceClose = .with { $0.replacesDeviceID = replacesDeviceID } }
-        activeSubscreens.remove(.addDevice)
+        screenRegistry.activeSubscreens.remove(.addDevice)
     }
 
     func addDeviceAction(_ kind: PBAddDeviceActionKind, flag: Bool = false, deviceID: String = "") async {
-        activeSubscreens.insert(.addDevice)
+        screenRegistry.activeSubscreens.insert(.addDevice)
         await dispatch {
             $0.security.addDeviceAction = .with {
                 $0.kind = kind
@@ -466,13 +383,13 @@ extension CoreHost {
     }
 
     func accountSecurityOpen(subpage: PBAccountSecuritySubpage = .overview) async {
-        activeSubscreens.insert(.accountSecurity)
+        screenRegistry.activeSubscreens.insert(.accountSecurity)
         await dispatch { $0.security.accountSecurityOpen = .with { $0.subpage = subpage } }
     }
 
     func accountSecurityClose() async {
         await dispatch { $0.security.accountSecurityClose = PBAccountSecurityCloseAction() }
-        activeSubscreens.remove(.accountSecurity)
+        screenRegistry.activeSubscreens.remove(.accountSecurity)
     }
 
     func accountSecurityAction(
@@ -481,7 +398,7 @@ extension CoreHost {
         flag: Bool = false,
         deviceID: String = ""
     ) async {
-        activeSubscreens.insert(.accountSecurity)
+        screenRegistry.activeSubscreens.insert(.accountSecurity)
         await dispatch {
             $0.security.accountSecurityAction = .with {
                 $0.kind = kind
@@ -498,7 +415,7 @@ extension CoreHost {
         flag: Bool = false,
         recoveryCode: String = ""
     ) async {
-        activeSubscreens.insert(.handoff)
+        screenRegistry.openHandoff()
         await dispatch {
             $0.security.handoffAction = .with {
                 $0.kind = kind
@@ -507,6 +424,10 @@ extension CoreHost {
                 $0.recoveryCode = recoveryCode
             }
         }
+    }
+
+    func closeHandoff() async {
+        screenRegistry.closeHandoff()
     }
 
     func exitRequest(intent: PBExitIntentKind, server: String = "") async {
@@ -519,23 +440,23 @@ extension CoreHost {
 
     func openAccountDeletion() async {
         guard !closed else { return }
-        accountDeletionOpen = true
+        screenRegistry.accountDeletionOpen = true
         await dispatch { $0.security.deleteAccount = .with { $0.clearError_p = true } }
         await renderTargets([.accountSecurity])
     }
 
     func closeAccountDeletion() async {
         guard !closed else {
-            accountDeletionOpen = false
+            screenRegistry.accountDeletionOpen = false
             return
         }
         await dispatch { $0.security.deleteAccount = .with { $0.clearError_p = true } }
-        accountDeletionOpen = false
+        screenRegistry.accountDeletionOpen = false
     }
 
     func deleteAccount(clearError: Bool = false) async {
         guard !closed else { return }
-        if !clearError { accountDeletionOpen = true }
+        if !clearError { screenRegistry.accountDeletionOpen = true }
         await dispatch { $0.security.deleteAccount = .with { $0.clearError_p = clearError } }
     }
 

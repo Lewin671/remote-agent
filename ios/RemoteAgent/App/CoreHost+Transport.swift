@@ -7,7 +7,7 @@ extension CoreHost {
 
     func openDirectDiagnostics(machineID: String) async {
         guard !closed, !machineID.isEmpty else { return }
-        activeDirectDiagnosticsID = machineID
+        screenRegistry.activeDirectDiagnosticsID = machineID
         if !demoMode {
             await dispatch {
                 $0.transport.directDiagnosticsWatch = .with {
@@ -21,9 +21,10 @@ extension CoreHost {
 
     func closeDirectDiagnostics(machineID: String) async {
         guard !machineID.isEmpty else { return }
-        let isCurrent = activeDirectDiagnosticsID == machineID
+        let isCurrent = screenRegistry.activeDirectDiagnosticsID == machineID
         if isCurrent {
-            activeDirectDiagnosticsID = ""
+            screenRegistry.activeDirectDiagnosticsID = ""
+            publishedViewBytes.removeValue(forKey: .directDiagnostics)
         }
         if !closed, !demoMode {
             await dispatch {
@@ -134,8 +135,8 @@ extension CoreHost {
         guard !closed, !machineID.isEmpty, mode != .off, mode != .unspecified else { return nil }
         let token = UUID()
         if mode == .live {
-            liveMachineWatchers.append((token: token, machineID: machineID))
-            activeMachineStatusID = machineID
+            screenRegistry.liveMachineWatchers.append((token: token, machineID: machineID))
+            screenRegistry.activeMachineStatusID = machineID
         }
         await dispatch {
             $0.settings.machineStatusWatch = .with {
@@ -153,9 +154,9 @@ extension CoreHost {
 
     func releaseMachineStatusWatch(_ token: UUID?) async {
         guard let token, !closed else { return }
-        if let idx = liveMachineWatchers.firstIndex(where: { $0.token == token }) {
-            liveMachineWatchers.remove(at: idx)
-            activeMachineStatusID = liveMachineWatchers.last?.machineID ?? ""
+        if let idx = screenRegistry.liveMachineWatchers.firstIndex(where: { $0.token == token }) {
+            screenRegistry.liveMachineWatchers.remove(at: idx)
+            screenRegistry.activeMachineStatusID = screenRegistry.liveMachineWatchers.last?.machineID ?? ""
         }
         await dispatch {
             $0.settings.machineStatusWatch = .with {
@@ -168,27 +169,15 @@ extension CoreHost {
 
     func scheduleMachinePoll(_ eff: PBScheduleMachinePollEffect) {
         let id = eff.machineID
-        if eff.cancel || id.isEmpty {
-            machinePollTimers.removeValue(forKey: id)?.task.cancel()
-            return
-        }
-        machinePollTimers.removeValue(forKey: id)?.task.cancel()
         let gen = eff.generation
-        let delayMs = max(0, eff.delayMs)
-        let sleep = self.sleep
-        let task = Task { [weak self] in
-            if delayMs > 0 {
-                try? await sleep(delayMs)
-            }
-            guard let self, !Task.isCancelled else { return }
+        timerScheduler.scheduleMachinePoll(eff, sleep: sleep) { [weak self] in
+            guard let self else { return }
             await self.handleMachinePollFired(machineID: id, generation: gen)
         }
-        machinePollTimers[id] = ScheduledTimer(id: gen, task: task)
     }
 
     func handleMachinePollFired(machineID: String, generation: UInt64) async {
-        guard let existing = machinePollTimers[machineID], existing.id == generation else { return }
-        machinePollTimers.removeValue(forKey: machineID)
+        guard timerScheduler.consumeMachinePollFire(machineID: machineID, generation: generation) else { return }
         guard !closed else { return }
         await dispatch {
             $0.settings.machineStatusPollTick = .with {
@@ -199,10 +188,7 @@ extension CoreHost {
     }
 
     func cancelAllMachinePollTimers() {
-        for entry in machinePollTimers.values {
-            entry.task.cancel()
-        }
-        machinePollTimers.removeAll()
+        timerScheduler.cancelAllMachinePollTimers()
     }
 
     // MARK: - Transport, Stream, Command, Direct & Terminal Effect Handler

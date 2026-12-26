@@ -612,8 +612,8 @@ extension CoreHost {
                 screens.appRoot = demoRoot
             }
         }
-        if !activeMachineSettingsID.isEmpty {
-            await openMachineSettings(machineID: activeMachineSettingsID)
+        if !screenRegistry.activeMachineSettingsID.isEmpty {
+            await openMachineSettings(machineID: screenRegistry.activeMachineSettingsID)
         }
     }
 
@@ -701,8 +701,8 @@ extension CoreHost {
                 screens.appRoot = demoRoot
             }
         }
-        if !activeMachineSettingsID.isEmpty {
-            await openMachineSettings(machineID: activeMachineSettingsID)
+        if !screenRegistry.activeMachineSettingsID.isEmpty {
+            await openMachineSettings(machineID: screenRegistry.activeMachineSettingsID)
         }
     }
     #endif

@@ -39,7 +39,15 @@ struct MachineStorageScreen: View {
                 }
             }
         )
-        .task(id: id) { await host.openMachineSettings(machineID: id) }
+        .task(id: id) {
+            let token = await host.acquireMachineSettingsWatch(machineID: id)
+            if Task.isCancelled {
+                await host.releaseMachineSettingsWatch(token)
+                return
+            }
+            await waitUntilCancelled()
+            await host.releaseMachineSettingsWatch(token)
+        }
     }
 }
 

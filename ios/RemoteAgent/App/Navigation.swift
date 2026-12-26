@@ -506,9 +506,7 @@ struct MainView: View {
             case .session, .schedule: false
             default: true
             }
-            if viewingOther {
-                Task { await context.coreHost.openScheduleList(true) }
-            }
+            Task { await context.coreHost.openScheduleList(viewingOther) }
         }
         .environment(nav)
         .environment(context)

@@ -37,6 +37,10 @@ struct HandoffScreen: View {
             guard !app.isDemo else { return }
             await context.coreHost.handoffAction(.open)
         }
+        .onDisappear {
+            let host = context.coreHost
+            Task { await host.closeHandoff() }
+        }
         Self.applyTransferConfirm(to: base, vm: vm, coreHost: context.coreHost)
     }
 

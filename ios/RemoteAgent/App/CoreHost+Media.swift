@@ -101,9 +101,9 @@ extension CoreHost {
     ) async -> UUID? {
         guard !closed, !sid.isEmpty else { return nil }
         let token = UUID()
-        let wasWatched = sessionWatches.values.contains { $0.sessionID == sid }
-        sessionWatches[token] = SessionWatchEntry(token: token, sessionID: sid, window: initialWindow)
-        sessionWatchOrder.append(token)
+        let wasWatched = screenRegistry.sessionWatches.values.contains { $0.sessionID == sid }
+        screenRegistry.sessionWatches[token] = SessionWatchEntry(token: token, sessionID: sid, window: initialWindow)
+        screenRegistry.sessionWatchOrder.append(token)
         if !wasWatched {
             await dispatch {
                 $0.session.sessionWatch = .with {
@@ -117,19 +117,19 @@ extension CoreHost {
     }
 
     func updateSessionWindow(token: UUID?, window: PBSessionWindowRequest) async {
-        guard !closed, let token, var entry = sessionWatches[token] else { return }
+        guard !closed, let token, var entry = screenRegistry.sessionWatches[token] else { return }
         if entry.window != window {
             entry.window = window
-            sessionWatches[token] = entry
+            screenRegistry.sessionWatches[token] = entry
         }
         await refreshSessionViews(for: [entry.sessionID])
     }
 
     func releaseSessionWatch(_ token: UUID?) async {
-        guard let token, let entry = sessionWatches.removeValue(forKey: token) else { return }
-        sessionWatchOrder.removeAll { $0 == token }
+        guard let token, let entry = screenRegistry.sessionWatches.removeValue(forKey: token) else { return }
+        screenRegistry.sessionWatchOrder.removeAll { $0 == token }
         guard !closed else { return }
-        let stillWatched = sessionWatches.values.contains { $0.sessionID == entry.sessionID }
+        let stillWatched = screenRegistry.sessionWatches.values.contains { $0.sessionID == entry.sessionID }
         if !stillWatched {
             await dispatch {
                 $0.session.sessionWatch = .with {
@@ -1071,8 +1071,8 @@ extension CoreHost {
     /// and the draft storage queue reach a fixed point with zero pending work.
     func drainAttachmentWorkForTesting() async {
         while true {
-            if !ioTasks.isEmpty {
-                let current = Array(ioTasks.values)
+            if !mediaRunner.isEmpty {
+                let current = mediaRunner.activeTasks
                 for task in current {
                     await task.value
                 }
@@ -1087,30 +1087,11 @@ extension CoreHost {
     }
     #endif
 
-    private static func loadVideoDuration(_ asset: AVURLAsset) async -> (seconds: Double, ms: Int64) {
-        guard let duration = try? await asset.load(.duration) else { return (0, 0) }
-        let seconds = CMTimeGetSeconds(duration)
-        guard seconds.isFinite && seconds > 0 else { return (0, 0) }
-        return (seconds, Int64((seconds * 1000).rounded()))
-    }
-
     static func probeVideoDurationMs(at url: URL, securityScoped: Bool) async -> Int64 {
-        let scoped = securityScoped ? url.startAccessingSecurityScopedResource() : false
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        return await loadVideoDuration(AVURLAsset(url: url)).ms
+        await CoreHostMediaRunner.probeVideoDurationMs(at: url, securityScoped: securityScoped)
     }
 
     static func probeVideoMedia(at url: URL, securityScoped: Bool) async -> (durationMs: Int64, thumbJPEG: Data?) {
-        let scoped = securityScoped ? url.startAccessingSecurityScopedResource() : false
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let asset = AVURLAsset(url: url)
-        let (seconds, durationMs) = await loadVideoDuration(asset)
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 240, height: 240)
-        let at = CMTime(seconds: min(0.5, max(0, seconds / 2)), preferredTimescale: 600)
-        let frame = (try? await generator.image(at: at))?.image
-        let jpeg = frame.flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.78) }
-        return (durationMs, jpeg)
+        await CoreHostMediaRunner.probeVideoMedia(at: url, securityScoped: securityScoped)
     }
 }

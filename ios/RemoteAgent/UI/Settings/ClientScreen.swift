@@ -83,7 +83,10 @@ struct ClientScreen: View {
         .onDisappear {
             let host = context.coreHost
             let deviceID = id
-            Task { await host.clearClientRenameError(deviceID: deviceID) }
+            Task {
+                await host.clearClientRenameError(deviceID: deviceID)
+                await host.closeClientDetail(deviceID: deviceID)
+            }
         }
 
         // What 保存 in the name dialog, 恢复默认名称 and 移除 in the confirmation do (debug builds).

@@ -73,7 +73,7 @@ struct TerminalPane: View {
     @Environment(AccountContext.self) private var context
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var terminal = RemoteTerminal()
-    @State private var coreQueue = SerialMainQueue()
+    @State private var coreQueue = SerialChain()
     @State private var font = TerminalFont.preferred
     @State private var draftCopied = false
     @State private var containerBottomInset: CGFloat = 0
@@ -194,28 +194,28 @@ struct TerminalPane: View {
                 hold: { app.holdTerminal($0) },
                 release: { app.releaseTerminal($0) },
                 reportStream: { event in
-                    queue.enqueue { await host.sendTerminalStream(event) }
+                    queue.run { await host.sendTerminalStream(event) }
                 },
                 subscribeReopen: { id, handler in
                     let token = UUID()
-                    queue.enqueue { await host.registerTerminalReopen(terminalID: id, token: token, handler: handler) }
+                    queue.run { await host.registerTerminalReopen(terminalID: id, token: token, handler: handler) }
                     return {
-                        queue.enqueue { await host.unregisterTerminalReopen(terminalID: id, token: token) }
+                        queue.run { await host.unregisterTerminalReopen(terminalID: id, token: token) }
                     }
                 },
                 sendHistory: { id, kind, rawPage in
-                    queue.enqueue {
+                    queue.run {
                         await host.sendTerminalHistory(terminalID: id, kind: kind, rawPage: rawPage)
                     }
                 },
                 subscribeHistory: { id, onRequest, onUpdated in
                     let token = UUID()
-                    queue.enqueue {
+                    queue.run {
                         await host.registerTerminalHistory(
                             terminalID: id, token: token, onRequest: onRequest, onUpdated: onUpdated)
                     }
                     return {
-                        queue.enqueue {
+                        queue.run {
                             await host.unregisterTerminalHistory(terminalID: id, token: token)
                         }
                     }
@@ -608,19 +608,5 @@ struct TerminalPane: View {
         .overlay(Capsule().strokeBorder(DS.hair, lineWidth: 0.5))
         .shadow(color: DS.pillShadowColor, radius: 10, y: 3)
         .padding(.horizontal, 12)
-    }
-}
-
-/// Preserves FIFO order across fire-and-forget async actor calls from the main actor.
-@MainActor
-private final class SerialMainQueue {
-    private var tail: Task<Void, Never>?
-
-    func enqueue(_ operation: @escaping @Sendable () async -> Void) {
-        let prev = tail
-        tail = Task {
-            await prev?.value
-            await operation()
-        }
     }
 }

@@ -89,24 +89,30 @@ import Testing
 
             // 1. LOAD on missing file replies with empty payload.
             await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            await host.drainConnectionQualityForTesting()
             #expect(loadedPayloads.withLock { $0 } == [Data()])
 
             // 2. SAVE persists payload, subsequent LOAD replies with exact bytes.
             let sample = Data("{\"v\":1,\"days\":[]}".utf8)
             await host.processEffectBatchForTesting([storeEffect(op: 2, payload: sample)])
+            await host.drainConnectionQualityForTesting()
             #expect(try Data(contentsOf: files.fileURL) == sample)
             await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            await host.drainConnectionQualityForTesting()
             #expect(loadedPayloads.withLock { $0 } == [Data(), sample])
 
             // 3. DELETE removes file, subsequent LOAD replies empty.
             await host.processEffectBatchForTesting([storeEffect(op: 3)])
+            await host.drainConnectionQualityForTesting()
             #expect(!FileManager.default.fileExists(atPath: files.fileURL.path))
             await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            await host.drainConnectionQualityForTesting()
             #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data()])
 
             // 4. Read failure (path is a directory) still replies with empty payload.
             try FileManager.default.createDirectory(at: files.fileURL, withIntermediateDirectories: true)
             await host.processEffectBatchForTesting([storeEffect(op: 1)])
+            await host.drainConnectionQualityForTesting()
             #expect(loadedPayloads.withLock { $0 } == [Data(), sample, Data(), Data()])
         }
     }

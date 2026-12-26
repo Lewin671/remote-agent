@@ -21,13 +21,23 @@ struct MachineScreen: View {
         let actionSeq = current.machineID == id ? current.management.action.succeededSeq : 0
         contentView
             .onDeviceActionSucceeded(id: id, seq: actionSeq) { nav.back() }
-            .task(id: id) { await host.openMachineSettings(machineID: id) }
+            .task(id: id) {
+                let token = await host.acquireMachineSettingsWatch(machineID: id)
+                if Task.isCancelled {
+                    await host.releaseMachineSettingsWatch(token)
+                    return
+                }
+                await waitUntilCancelled()
+                await host.releaseMachineSettingsWatch(token)
+            }
             .task(id: watchKey) {
                 guard model.foreground else { return }
                 let token = await host.acquireMachineStatusWatch(id, mode: .overview)
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(3600))
+                if Task.isCancelled {
+                    await host.releaseMachineStatusWatch(token)
+                    return
                 }
+                await waitUntilCancelled()
                 await host.releaseMachineStatusWatch(token)
             }
     }

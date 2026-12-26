@@ -59,16 +59,16 @@ struct DraftTextSync: Equatable, Sendable {
 @Observable
 final class DraftTextRelay {
     private(set) var pendingCount = 0
-    @ObservationIgnored private var tail: Task<Void, Never>?
+    @ObservationIgnored private let chain = SerialChain()
 
     func enqueue(_ action: @escaping @Sendable () async -> Void) {
         pendingCount += 1
-        let prev = tail
-        tail = Task { @MainActor [weak self] in
-            if let prev { await prev.value }
+        chain.run { [weak self] in
             await action()
-            if let self {
-                self.pendingCount = max(0, self.pendingCount - 1)
+            await MainActor.run {
+                if let self {
+                    self.pendingCount = max(0, self.pendingCount - 1)
+                }
             }
         }
     }
@@ -80,18 +80,13 @@ final class DraftTextRelay {
     }
 
     func flushAndRun(_ action: @escaping @Sendable () async -> Void) {
-        let prev = tail
-        tail = Task { @MainActor in
-            if let prev { await prev.value }
+        chain.run {
             await action()
         }
     }
 
     func flush() async {
-        while let current = tail {
-            await current.value
-            if tail == current { break }
-        }
+        await chain.drain()
     }
 }
 

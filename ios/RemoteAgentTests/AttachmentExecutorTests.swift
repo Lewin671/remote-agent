@@ -157,7 +157,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             defaults: UserDefaults(suiteName: "att-test-\(UUID().uuidString)")!,
             pendingStore: scope,
             draftStorageQueue: queue,
-            demoMode: true
+            demo: CoreHostDemoOptions(mode: true)
         )
         let center = ImageCenter.install(remote: remote, coreHost: host, pending: scope)
         await host.setAttachmentHandlers(center.handlers())
@@ -822,7 +822,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             defaults: UserDefaults(suiteName: "att-order-\(UUID().uuidString)")!,
             pendingStore: store.scoped(),
             draftStorageQueue: queue,
-            demoMode: true
+            demo: CoreHostDemoOptions(mode: true)
         )
         await host.setNavigateSuspendHookForTesting {
             navEntered.continuation.yield(())
@@ -885,7 +885,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
                 defaults: UserDefaults(suiteName: "att-cross-\(UUID().uuidString)")!,
                 pendingStore: store.scoped(),
                 draftStorageQueue: sharedQueue,
-                demoMode: true
+                demo: CoreHostDemoOptions(mode: true)
             )
         }
 
@@ -932,7 +932,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             screens: CoreScreens(),
             defaults: UserDefaults(suiteName: "att-render-\(UUID().uuidString)")!,
             pendingStore: store.scoped(),
-            demoMode: true
+            demo: CoreHostDemoOptions(mode: true)
         )
         let center = ImageCenter.install(remote: remote, coreHost: host, pending: store.scoped())
         let thumbRef = try store.storeBlob(samplePNG(.systemGreen), prefix: "thumb")
