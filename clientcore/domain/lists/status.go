@@ -3,6 +3,7 @@ package lists
 import (
 	"cmp"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -16,8 +17,8 @@ func compareUTF16(a, b string) int {
 	}
 	ia, ib := 0, 0
 	for ia < len(a) && ib < len(b) {
-		ra, sa := decodeRuneFast(a[ia:])
-		rb, sb := decodeRuneFast(b[ib:])
+		ra, sa := utf8.DecodeRuneInString(a[ia:])
+		rb, sb := utf8.DecodeRuneInString(b[ib:])
 		if ra != rb {
 			if ra >= 0x10000 || rb >= 0x10000 {
 				return compareUTF16Slices(utf16.Encode([]rune(a[ia:])), utf16.Encode([]rune(b[ib:])))
@@ -28,16 +29,6 @@ func compareUTF16(a, b string) int {
 		ib += sb
 	}
 	return cmp.Compare(len(a)-ia, len(b)-ib)
-}
-
-func decodeRuneFast(s string) (rune, int) {
-	if s[0] < 0x80 {
-		return rune(s[0]), 1
-	}
-	for _, r := range s {
-		return r, len(string(r))
-	}
-	return 0, 0
 }
 
 func compareUTF16Slices(a, b []uint16) int {

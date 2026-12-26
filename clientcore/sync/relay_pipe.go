@@ -1040,13 +1040,8 @@ func (e *Engine) finishAuthRetry(ctx *StepContext, tag uint64, res security.Auth
 	}
 	if e.exitingAccount || res.Error != "" || res.Token == "" || res.Removed {
 		if !e.exitingAccount && res.Removed {
-			e.activeTokenOpID = e.allocOpID()
-			e.handleTokenResult(ctx, tokenResult{
-				OpID:      e.activeTokenOpID,
-				Removed:   true,
-				ErrorCode: res.ErrorCode,
-				Error:     res.Error,
-			})
+			e.activeTokenOpID = 0
+			e.applyDeviceRemoved(ctx)
 		}
 		for _, item := range queue {
 			e.dispatchRelayRpcResult(ctx, item.op, item.origEv)

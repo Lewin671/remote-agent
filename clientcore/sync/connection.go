@@ -433,6 +433,7 @@ func (e *Engine) beginConnect(ctx *StepContext) {
 		e.startConnectAuthToken(ctx, e.activeTokenOpID, e.forceLogin, timeout)
 	}
 	if e.secEngine != nil && e.secEngine.HasWorkflowBootstrapped() && e.cachedToken != "" &&
+		e.activeSecOpID == 0 &&
 		(!e.security.Loaded || e.security.VerifiedNetGen != e.networkGen) {
 		e.requestSyncSecurity(ctx, true)
 	}
@@ -471,36 +472,43 @@ func (e *Engine) RetrySecuritySyncIfStale(ctx *StepContext) {
 	e.requestSyncSecurity(ctx, true)
 }
 
+func (e *Engine) applyDeviceRemoved(ctx *StepContext) {
+	if e.exitingAccount {
+		return
+	}
+	e.removed = true
+	e.pendingRecovery, e.wasBackgrounded, e.fgResumeMonoMs = pendingRecoveryState{}, false, 0
+	e.wasConnectedForPush = false
+	e.clearDisplayGrace(ctx)
+	e.clearColdStartGrace(ctx)
+	e.connecting = false
+	e.w.LivePushConnected = false
+	e.cachedToken = ""
+	e.tokenExpiresMs = 0
+	if e.secEngine != nil {
+		e.secEngine.SetAuthToken("", 0)
+	}
+	e.forceLogin = false
+	e.w.World.Connection = lists.ConnOffline
+	if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
+		e.w.DisconnectedAtMs = e.nowMs
+	}
+	e.connStep = world.ConnectStepNone
+	e.w.ConnectionReason = world.Reason{Kind: world.ReasonDeviceUnrecognized}
+	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, "")
+	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_RECONNECT, "")
+	e.pruneUntrustedCaches(ctx)
+	e.updateLivePollers(ctx)
+	ctx.Dirty.MarkAll()
+}
+
 func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 	if ev.OpID != e.activeTokenOpID || !e.running || e.exitingAccount {
 		return
 	}
 	e.activeTokenOpID = 0
 	if ev.Removed {
-		e.removed = true
-		e.pendingRecovery, e.wasBackgrounded, e.fgResumeMonoMs = pendingRecoveryState{}, false, 0
-		e.wasConnectedForPush = false
-		e.clearDisplayGrace(ctx)
-		e.clearColdStartGrace(ctx)
-		e.connecting = false
-		e.w.LivePushConnected = false
-		e.cachedToken = ""
-		e.tokenExpiresMs = 0
-		if e.secEngine != nil {
-			e.secEngine.SetAuthToken("", 0)
-		}
-		e.forceLogin = false
-		e.w.World.Connection = lists.ConnOffline
-		if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
-			e.w.DisconnectedAtMs = e.nowMs
-		}
-		e.connStep = world.ConnectStepNone
-		e.w.ConnectionReason = world.Reason{Kind: world.ReasonDeviceUnrecognized}
-		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, "")
-		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_RECONNECT, "")
-		e.pruneUntrustedCaches(ctx)
-		e.updateLivePollers(ctx)
-		ctx.Dirty.MarkAll()
+		e.applyDeviceRemoved(ctx)
 		return
 	}
 	if ev.Error != "" || ev.Token == "" {
@@ -513,7 +521,8 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 	e.tokenExpiresMs = ev.ExpiresMs
 	if e.secEngine != nil {
 		e.secEngine.SetAuthToken(ev.Token, ev.ExpiresMs)
-		if e.secEngine.HasWorkflowBootstrapped() && (!e.security.Loaded || e.security.VerifiedNetGen != e.networkGen) {
+		if e.secEngine.HasWorkflowBootstrapped() && e.activeSecOpID == 0 &&
+			(!e.security.Loaded || e.security.VerifiedNetGen != e.networkGen) {
 			e.requestSyncSecurity(ctx, true)
 		}
 	}

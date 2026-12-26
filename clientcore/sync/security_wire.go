@@ -1747,10 +1747,15 @@ func (e *Engine) applyListsDecoded(
 		}
 	}
 
+	var dropMachines []string
 	for id := range e.machines {
 		if !mids[id] && !pushedSince(e.machinePushes, mp, id) {
-			e.dropMachine(ctx, id)
+			dropMachines = append(dropMachines, id)
 		}
+	}
+	slices.Sort(dropMachines)
+	for _, id := range dropMachines {
+		e.dropMachine(ctx, id)
 	}
 
 	knownMachines := make([]string, 0, len(mids)+len(e.machines))

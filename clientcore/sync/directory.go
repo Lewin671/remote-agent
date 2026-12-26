@@ -460,7 +460,14 @@ func (e *Engine) removeSession(ctx *StepContext, sid string, dropFromCache bool)
 	}
 	delete(e.listed, sid)
 	delete(e.buffers, sid)
-	delete(e.livePollInFlight, sid)
+	if reqID := e.livePollInFlight[sid]; reqID != "" {
+		delete(e.livePollInFlight, sid)
+		delete(e.livePollReqToSid, reqID)
+		e.CancelCommand(ctx, reqID)
+	} else {
+		delete(e.livePollInFlight, sid)
+	}
+	delete(e.sessionReplacements, sid)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, sid)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid)
 	if e.cacheOpenSessions[sid] {

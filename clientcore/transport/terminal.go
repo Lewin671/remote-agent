@@ -32,6 +32,7 @@ const (
 	earlyOutputTTLMs        = 5_000
 	inputStatusPageLimit    = 128
 	inputStatusMaxDetails   = 256
+	maxInputStatusPages     = 64
 )
 
 // CoordTerminalSend instructs the shell to transmit the identical sealed
@@ -136,6 +137,8 @@ type clientTermStream struct {
 	queryID                []byte
 	querySentAt            int64
 	queryRetries           int
+	queryFromSeq           uint64
+	queryPages             int
 	querySnapshotToken     []byte
 	pendingDetails         []linkcore.TermFrameStatus
 	barrierInFlight        bool
@@ -650,6 +653,8 @@ func (ct *clientTermStream) clearPendingRecoveryControls() {
 	ct.queryInFlight = false
 	ct.queryID = nil
 	ct.querySentAt = 0
+	ct.queryFromSeq = 0
+	ct.queryPages = 0
 	ct.querySnapshotToken = nil
 	ct.pendingDetails = nil
 	ct.pendingQueryRetry = false
@@ -865,7 +870,10 @@ func (c *Coordinator) sendInputStatusQuery(now int64, r *coordRound, ct *clientT
 	if fromSeq <= 1 {
 		ct.pendingDetails = nil
 		ct.querySnapshotToken = nil
+		ct.queryPages = 0
 	}
+	ct.queryFromSeq = fromSeq
+	ct.queryPages++
 	body := linkcore.EncodeInputStatus(linkcore.InputStatusMsg{
 		Stream:        ct.streamID,
 		QueryID:       ct.queryID,
@@ -1091,6 +1099,8 @@ func (c *Coordinator) stepClientTerminals(now int64) {
 			ct.queryInFlight = false
 			ct.queryID = nil
 			ct.querySentAt = 0
+			ct.queryFromSeq = 0
+			ct.queryPages = 0
 			ct.querySnapshotToken = nil
 			ct.pendingDetails = nil
 			if ct.queryRetries < termQueryMaxRetries && !ct.needsConfirm {
@@ -1284,13 +1294,43 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 			return 0, nil
 		}
 		if len(ct.querySnapshotToken) > 0 && !bytes.Equal(ct.querySnapshotToken, rep.SnapshotToken) {
+			if ct.queryPages >= maxInputStatusPages {
+				ct.clearPendingRecoveryControls()
+				ct.queryRetries = 0
+				ct.disconnectedAll = false
+				ct.stream.OnInstanceChanged()
+				ct.needsConfirm = true
+				c.emit(CoordTerminalState{
+					StreamID:          ct.streamID,
+					State:             TermStateInstanceChange,
+					Reason:            "invalid_status_pagination",
+					NeedsConfirmation: true,
+				})
+				return 0, nil
+			}
 			// Paginated snapshot token changed mid-query: restart from seq 1.
+			pages := ct.queryPages
 			ct.pendingDetails = nil
 			ct.querySnapshotToken = nil
 			c.sendInputStatusQuery(now, r, ct, 1, nil)
+			ct.queryPages = pages + 1
 			return 0, nil
 		}
 		if !rep.Complete && rep.NextSeq > 0 {
+			if rep.NextSeq <= ct.queryFromSeq || ct.queryPages >= maxInputStatusPages {
+				ct.clearPendingRecoveryControls()
+				ct.queryRetries = 0
+				ct.disconnectedAll = false
+				ct.stream.OnInstanceChanged()
+				ct.needsConfirm = true
+				c.emit(CoordTerminalState{
+					StreamID:          ct.streamID,
+					State:             TermStateInstanceChange,
+					Reason:            "invalid_status_pagination",
+					NeedsConfirmation: true,
+				})
+				return 0, nil
+			}
 			if len(ct.querySnapshotToken) == 0 && len(rep.SnapshotToken) > 0 {
 				ct.querySnapshotToken = append([]byte(nil), rep.SnapshotToken...)
 			}
@@ -1306,6 +1346,8 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 		ct.queryID = nil
 		ct.querySentAt = 0
 		ct.queryRetries = 0
+		ct.queryFromSeq = 0
+		ct.queryPages = 0
 		ct.querySnapshotToken = nil
 		if len(ct.pendingDetails) > 0 {
 			merged := append(ct.pendingDetails, rep.State.ToDaemon.Details...)

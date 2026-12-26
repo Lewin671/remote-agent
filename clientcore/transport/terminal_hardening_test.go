@@ -901,3 +901,95 @@ func TestCoordinatorInputStatusQueryMaxRetriesExhaustion(t *testing.T) {
 		}
 	})
 }
+
+func TestInputStatusPaginationRejectsNonAdvancingAndExcessPages(t *testing.T) {
+	t.Run("non_advancing_next_seq_stops_immediately", func(t *testing.T) {
+		coord, client, daemon, now, _, rid, readPC := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		enablePhase3Caps(t, coord, rid, now)
+		coord.engine.freshUntil = now + 60_000
+		r := coord.rounds[rid]
+		sid := "pg01123456789abcdef0123456789abc"
+		_ = coord.TerminalDirectOpen(now, sid, daemon.id, "s-pg1", []byte("relay00000000pg1"))
+		_ = signAndOpenControls(t, coord, client, daemon, rid, now+1, coord.TerminalDirectLeg(now+1, sid, []byte("relay00000000pg1"), false, true, 0))
+		h1 := sha256.Sum256([]byte("cmd"))
+		_ = coord.TerminalDirectInput(now+5, sid, 1, true, uint64(now+60_000), []byte("env-1"), h1[:])
+		_ = coord.TerminalDirectLeg(now+10, sid, nil, true, false, readPC)
+		coord.attachDirectTerminalsForMachine(now+15, daemon.id)
+		_ = coord.take()
+
+		ct := coord.termStreams[sid]
+		if ct == nil || !ct.queryInFlight {
+			t.Fatalf("expected initial status query in flight, ct=%+v", ct)
+		}
+		repBody := linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
+			Stream:        sid,
+			QueryID:       ct.queryID,
+			Available:     true,
+			Complete:      false,
+			NextSeq:       1, // same as queryFromSeq=1 -> non-advancing!
+			SnapshotToken: bytes.Repeat([]byte{0xaa}, 32),
+		})
+		_, _ = coord.decodeControl(now+20, r, linkcore.HandleControl{
+			Frame: peerwire.Opened{
+				Context: peerwire.Context{Class: 2, Seq: 50, Issued: uint64(now + 20), Deadline: uint64(now + 30_000)},
+				Type:    linkcore.ControlInputStatusReply,
+				Payload: repBody,
+				Hash:    bytes.Repeat([]byte{0xd1}, 32),
+			},
+		})
+		effs := coord.take()
+		sawRejected := false
+		for _, e := range effs {
+			if st, ok := e.(CoordTerminalState); ok && st.Reason == "invalid_status_pagination" && st.NeedsConfirmation {
+				sawRejected = true
+			}
+		}
+		if !sawRejected || ct.queryInFlight || !ct.needsConfirm {
+			t.Fatalf("expected non-advancing pagination rejection: sawRejected=%v ct=%+v effs=%+v", sawRejected, ct, effs)
+		}
+	})
+
+	t.Run("max_pages_cap_stops_pagination", func(t *testing.T) {
+		coord, client, daemon, now, _, rid, readPC := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		enablePhase3Caps(t, coord, rid, now)
+		coord.engine.freshUntil = now + 60_000
+		r := coord.rounds[rid]
+		sid := "pg02123456789abcdef0123456789abc"
+		_ = coord.TerminalDirectOpen(now, sid, daemon.id, "s-pg2", []byte("relay00000000pg2"))
+		_ = signAndOpenControls(t, coord, client, daemon, rid, now+1, coord.TerminalDirectLeg(now+1, sid, []byte("relay00000000pg2"), false, true, 0))
+		h1 := sha256.Sum256([]byte("cmd"))
+		_ = coord.TerminalDirectInput(now+5, sid, 1, true, uint64(now+60_000), []byte("env-2"), h1[:])
+		_ = coord.TerminalDirectLeg(now+10, sid, nil, true, false, readPC)
+		coord.attachDirectTerminalsForMachine(now+15, daemon.id)
+		_ = coord.take()
+
+		ct := coord.termStreams[sid]
+		ct.queryPages = maxInputStatusPages
+		repBody := linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
+			Stream:        sid,
+			QueryID:       ct.queryID,
+			Available:     true,
+			Complete:      false,
+			NextSeq:       2, // advancing, but page cap reached
+			SnapshotToken: bytes.Repeat([]byte{0xbb}, 32),
+		})
+		_, _ = coord.decodeControl(now+20, r, linkcore.HandleControl{
+			Frame: peerwire.Opened{
+				Context: peerwire.Context{Class: 2, Seq: 51, Issued: uint64(now + 20), Deadline: uint64(now + 30_000)},
+				Type:    linkcore.ControlInputStatusReply,
+				Payload: repBody,
+				Hash:    bytes.Repeat([]byte{0xd2}, 32),
+			},
+		})
+		effs := coord.take()
+		sawRejected := false
+		for _, e := range effs {
+			if st, ok := e.(CoordTerminalState); ok && st.Reason == "invalid_status_pagination" && st.NeedsConfirmation {
+				sawRejected = true
+			}
+		}
+		if !sawRejected || ct.queryInFlight || !ct.needsConfirm {
+			t.Fatalf("expected max-pages pagination rejection: sawRejected=%v ct=%+v effs=%+v", sawRejected, ct, effs)
+		}
+	})
+}

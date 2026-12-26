@@ -2,6 +2,9 @@ package sync
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -1173,5 +1176,165 @@ func TestHotResumeRefreshFailureMapsReasonAndRetries(t *testing.T) {
 				t.Fatal("expected refreshFailed cleared once retry starts")
 			}
 		})
+	}
+}
+
+func TestFinishAuthRetryRemovedWhenNotRunning(t *testing.T) {
+	now := int64(1_700_000_000_000)
+	e := NewEngine()
+	e.running = false
+	e.nowMs = now
+	e.cachedToken = "stale-tok"
+	e.tokenExpiresMs = now + 60_000
+	e.secEngine.SetAuthToken("stale-tok", now+60_000)
+
+	// Queue a push RPC 401 auth retry while !e.running.
+	op := &pendingRelayRpc{kind: relayRpcPushKey, method: corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_PUSH_KEY, usedToken: "stale-tok"}
+	tag := e.allocSecOp(&pendingSecOp{kind: secOpAuthRetry})
+	e.activeAuthRetryTag = tag
+	e.authRetryInFlight = true
+	e.authRetryQueue = []*pendingAuthRetry{{op: op, origEv: &security.NormalizedRelayRpcResult{ConnectCode: security.ConnectCodeUnauthenticated}}}
+
+	step := e.Run(func(ctx *StepContext) {
+		e.finishAuthRetry(ctx, tag, security.AuthTokenResult{
+			Removed:   true,
+			ErrorCode: "unauthenticated",
+			Error:     "device removed",
+		})
+	})
+	if !e.removed {
+		t.Fatal("expected e.removed == true when finishAuthRetry reports Removed while !e.running")
+	}
+	if e.cachedToken != "" {
+		t.Fatalf("expected cachedToken cleared on removal, got %q", e.cachedToken)
+	}
+	if e.w.ConnectionReason.Kind != world.ReasonDeviceUnrecognized {
+		t.Fatalf("ConnectionReason = %+v, want ReasonDeviceUnrecognized", e.w.ConnectionReason)
+	}
+	if !step.Dirty.Home || !step.Dirty.SyncState {
+		t.Fatalf("expected Home & SyncState dirty on offline device removal, got %+v", step.Dirty)
+	}
+}
+
+func TestApplyListsDecodedDropsMachinesDeterministically(t *testing.T) {
+	for run := 0; run < 20; run++ {
+		e := NewEngine()
+		e.machines["m-zeta"] = &MachineEntry{Machine: lists.Machine{ID: "m-zeta"}}
+		e.machines["m-alpha"] = &MachineEntry{Machine: lists.Machine{ID: "m-alpha"}}
+		e.machines["m-mid"] = &MachineEntry{Machine: lists.Machine{ID: "m-mid"}}
+
+		step := e.Run(func(ctx *StepContext) {
+			e.applyListsDecoded(ctx, nil, nil, nil, nil, nil, nil, nil, nil)
+		})
+		var dropped []string
+		for _, eff := range step.Effects {
+			if cd := eff.GetStorage().GetCacheDelete(); cd != nil {
+				if mid := cd.GetRemoveMachineId(); mid != "" {
+					dropped = append(dropped, mid)
+				}
+			}
+		}
+		want := []string{"m-alpha", "m-mid", "m-zeta"}
+		if !slices.Equal(dropped, want) {
+			t.Fatalf("run %d: CacheDelete order = %v, want sorted %v", run, dropped, want)
+		}
+	}
+}
+
+func TestBeginConnectFreshTokenIssuesSingleSecuritySync(t *testing.T) {
+	initialRaw, err := os.ReadFile(filepath.Join("testdata", "pq_client_record.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, err := security.DecodePersistedRecord(initialRaw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := rec.FloorMs + 1_000
+	e := NewEngine()
+	e.nowMs = now
+	e.HandleEvent(&corev1.Event{
+		NowMs: now,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{Account: rec.Pin.Account, DeviceId: rec.MemberID, Server: rec.Server, InlineCrypto: true, Foreground: true},
+		}}},
+	})
+	_, bootRes := e.HandleEvent(&corev1.Event{
+		NowMs: now,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{
+			SecurityAction: &corev1.SecurityWorkflowActionEvent{
+				ActionId: 1,
+				Action:   &corev1.SecurityWorkflowActionEvent_Bootstrap{Bootstrap: &corev1.SecurityActionEmpty{}},
+			},
+		}}},
+	})
+	var storOp uint64
+	for _, eff := range bootRes.Effects {
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
+			storOp = st.OpId
+		}
+	}
+	if storOp == 0 {
+		t.Fatal("expected bootstrap storage effect")
+	}
+	e.HandleEvent(&corev1.Event{
+		NowMs: now,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+				OpId:        storOp,
+				HasDeviceEd: true,
+				HasDeviceX:  true,
+				Entries: []*corev1.SecurityStorageEntry{{
+					Bucket: corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, Key: "record", Revision: "rev-1", Data: initialRaw,
+				}},
+			},
+		}}},
+	})
+	if !e.secEngine.HasWorkflowBootstrapped() {
+		t.Fatal("expected secEngine workflow bootstrapped")
+	}
+
+	e.running = true
+	e.foreground = true
+	e.networkAvailable = true
+	e.cachedToken = "fresh-tok"
+	e.tokenExpiresMs = now + 48*3_600_000
+	e.secEngine.SetAuthToken("fresh-tok", now+48*3_600_000)
+	e.networkGen = 2
+	e.security.Loaded = false
+	e.activeSecOpID = 0
+
+	e.Run(func(ctx *StepContext) {
+		e.beginConnect(ctx)
+	})
+	syncOps := 0
+	for _, op := range e.secOps {
+		if op != nil && op.kind == secOpSyncStates {
+			syncOps++
+		}
+	}
+	if syncOps != 1 {
+		t.Fatalf("expected exactly 1 secOpSyncStates on beginConnect with fresh token, got %d (pending=%+v)", syncOps, e.secOps)
+	}
+}
+
+func TestRemoveSessionCleansLivePollAndReplacements(t *testing.T) {
+	e := NewEngine()
+	e.sessions["s-rm"] = &SessionEntry{Session: lists.Session{ID: "s-rm", MachineID: "m1"}}
+	e.livePollInFlight["s-rm"] = "req-live-1"
+	e.livePollReqToSid["req-live-1"] = "s-rm"
+	e.sessionReplacements["s-rm"] = []*v1.MachineReplacementProof{{}}
+
+	e.Run(func(ctx *StepContext) {
+		e.removeSession(ctx, "s-rm", false)
+	})
+	if _, ok := e.livePollInFlight["s-rm"]; ok {
+		t.Fatal("livePollInFlight still contains s-rm")
+	}
+	if _, ok := e.livePollReqToSid["req-live-1"]; ok {
+		t.Fatal("livePollReqToSid leaked req-live-1")
+	}
+	if _, ok := e.sessionReplacements["s-rm"]; ok {
+		t.Fatal("sessionReplacements leaked s-rm")
 	}
 }

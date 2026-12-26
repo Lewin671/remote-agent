@@ -967,3 +967,20 @@ func TestEndedGroupForDSTTransitionWeeksLosAngeles(t *testing.T) {
 		t.Fatal("SameLocalDay via DayStartsMs(Fri 23:30 PST, Sat 12:00 PST) must be false")
 	}
 }
+
+func TestCompareUTF16InvalidUTF8DoesNotSkipBytes(t *testing.T) {
+	// Invalid single-byte 0xff followed by 'a' vs 'b': decode must advance by 1 byte,
+	// not 3 bytes (len("\ufffd")), so 'a' < 'b' is preserved without panicking or skipping.
+	a := "\xffa"
+	b := "\xffb"
+	if got := compareUTF16(a, b); got >= 0 {
+		t.Fatalf("compareUTF16(%q, %q) = %d, want < 0", a, b, got)
+	}
+	if got := compareUTF16(b, a); got <= 0 {
+		t.Fatalf("compareUTF16(%q, %q) = %d, want > 0", b, a, got)
+	}
+	// Single invalid byte must not advance past len(s).
+	if got := compareUTF16("\xff", "\xff"); got != 0 {
+		t.Fatalf("compareUTF16 single invalid byte = %d, want 0", got)
+	}
+}
