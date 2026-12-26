@@ -1,4 +1,4 @@
-package io.github.lewin671.remoteagent.ui
+package io.github.lewin671.remoteagent.data
 
 import android.content.Context
 import android.graphics.Bitmap

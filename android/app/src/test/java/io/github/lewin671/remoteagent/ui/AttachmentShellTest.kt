@@ -24,8 +24,13 @@ import io.github.lewin671.remoteagent.core.proto.AttachmentItemState
 import io.github.lewin671.remoteagent.core.proto.DraftImageViewerView
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.core.sessionDraftScope
+import io.github.lewin671.remoteagent.data.ImagePrepareParams
+import io.github.lewin671.remoteagent.data.PrepareImageException
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.data.decodeDownsampledStream
+import io.github.lewin671.remoteagent.data.encodeThumbnailBytes
+import io.github.lewin671.remoteagent.data.prepareImageFromSource
+import io.github.lewin671.remoteagent.data.prepareImageObserved
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

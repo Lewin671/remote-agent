@@ -9,7 +9,6 @@ import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.ui.messageTextForTest
 import android.content.Intent
-import io.github.lewin671.remoteagent.BackgroundRemoteLeaseManager
 import io.github.lewin671.remoteagent.MainActivity
 import io.github.lewin671.remoteagent.parseLaunchMachineStatus
 import io.github.lewin671.remoteagent.parseLaunchSessionTarget

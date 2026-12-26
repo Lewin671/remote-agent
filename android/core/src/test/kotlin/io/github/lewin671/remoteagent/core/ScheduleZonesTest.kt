@@ -75,4 +75,118 @@ class ScheduleZonesTest {
         assertTrue(gap.valid && gap.gap)
         assertNull(gap.ms)
     }
+
+    @Test fun resolvesTimingSheetDisplayZoneChangeAndApplyMath() {
+        val anchorMs = Instant.parse("2026-10-11T06:59:59Z").toEpochMilli()
+
+        // 1. Clean anchor formats into the active zone; invalid zone falls back to lastValid.
+        val dispTokyo = ScheduleZones.resolveDisplayedTiming(
+            isOnce = true,
+            draftDate = "2026-10-10",
+            draftTime = "23:59",
+            draftAtMs = anchorMs,
+            atDirty = false,
+            lastValidOnceDate = "2026-10-10",
+            lastValidOnceTime = "23:59",
+            draftUntilDate = "2026-10-10",
+            draftUntilMs = anchorMs,
+            untilDirty = false,
+            lastValidUntilDate = "2026-10-10",
+            zoneInput = "Asia/Tokyo",
+        )
+        assertEquals("2026-10-11", dispTokyo.onceDate)
+        assertEquals("15:59", dispTokyo.onceTime)
+        assertEquals("2026-10-11", dispTokyo.untilDate)
+
+        val dispInvalid = ScheduleZones.resolveDisplayedTiming(
+            isOnce = true,
+            draftDate = "2026-10-10",
+            draftTime = "23:59",
+            draftAtMs = anchorMs,
+            atDirty = false,
+            lastValidOnceDate = "2026-10-11",
+            lastValidOnceTime = "15:59",
+            draftUntilDate = "2026-10-10",
+            draftUntilMs = anchorMs,
+            untilDirty = false,
+            lastValidUntilDate = "2026-10-11",
+            zoneInput = "Not/AZone",
+        )
+        assertEquals("2026-10-11", dispInvalid.onceDate)
+        assertEquals("15:59", dispInvalid.onceTime)
+        assertEquals("2026-10-11", dispInvalid.untilDate)
+
+        // 2. Zone change converts end date from current zone wall clock when draftUntilMs is 0.
+        val zoneChange = ScheduleZones.resolveZoneChange(
+            hasEndDate = true,
+            nextZoneRaw = " Asia/Tokyo ",
+            currentZone = "America/Los_Angeles",
+            draftUntilMs = 0L,
+            displayedUntilDate = "2026-10-10",
+            untilDefaultTime = "23:59",
+            untilDefaultSecond = 59,
+        )
+        assertEquals("Asia/Tokyo", zoneChange.nextZone)
+        assertEquals(anchorMs, zoneChange.anchorMs)
+        assertEquals("2026-10-11", zoneChange.convertedUntilDate)
+
+        // 3. Apply preserves clean once anchor and flags dirty DST gap cleanly.
+        val cleanApply = ScheduleZones.resolveTimingApply(
+            isOnce = true,
+            hasEndDate = false,
+            zoneInput = "UTC",
+            draftZone = "UTC",
+            draftAtMs = anchorMs,
+            atDirty = false,
+            displayedOnceDate = "2026-10-11",
+            displayedOnceTime = "06:59",
+            draftUntilMs = 0L,
+            untilDirty = false,
+            displayedUntilDate = "",
+            untilDefaultTime = "23:59",
+            untilDefaultSecond = 59,
+        )
+        assertTrue(cleanApply.zoneValid)
+        assertEquals(anchorMs, cleanApply.resolvedAtMs)
+        assertFalse(cleanApply.atDstGap)
+
+        val gapApply = ScheduleZones.resolveTimingApply(
+            isOnce = true,
+            hasEndDate = false,
+            zoneInput = "America/New_York",
+            draftZone = "America/New_York",
+            draftAtMs = 0L,
+            atDirty = true,
+            displayedOnceDate = "2026-03-08",
+            displayedOnceTime = "02:30",
+            draftUntilMs = 0L,
+            untilDirty = false,
+            displayedUntilDate = "",
+            untilDefaultTime = "23:59",
+            untilDefaultSecond = 59,
+        )
+        assertTrue(gapApply.zoneValid)
+        assertTrue(gapApply.atDstGap)
+        assertNull(gapApply.resolvedAtMs)
+
+        // 4. Clean recurring end-date reformats when switching zones.
+        val recurringSwitch = ScheduleZones.resolveTimingApply(
+            isOnce = false,
+            hasEndDate = true,
+            zoneInput = "Asia/Tokyo",
+            draftZone = "America/Los_Angeles",
+            draftAtMs = 0L,
+            atDirty = false,
+            displayedOnceDate = "",
+            displayedOnceTime = "09:00",
+            draftUntilMs = anchorMs,
+            untilDirty = false,
+            displayedUntilDate = "2026-10-10",
+            untilDefaultTime = "23:59",
+            untilDefaultSecond = 59,
+        )
+        assertEquals(anchorMs, recurringSwitch.resolvedUntilMs)
+        assertEquals("2026-10-11", recurringSwitch.resolvedUntilDate)
+        assertFalse(recurringSwitch.untilDstGap)
+    }
 }

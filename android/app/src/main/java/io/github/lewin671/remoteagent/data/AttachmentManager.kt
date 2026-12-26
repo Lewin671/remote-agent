@@ -31,11 +31,7 @@ import io.github.lewin671.remoteagent.core.proto.AttachmentPrepareImageEffect
 import io.github.lewin671.remoteagent.core.proto.AttachmentReadChunkEffect
 import io.github.lewin671.remoteagent.core.randomBytes
 import io.github.lewin671.remoteagent.core.sha256
-import io.github.lewin671.remoteagent.ui.ImagePrepareParams
-import io.github.lewin671.remoteagent.ui.PrepareImageException
 import io.github.lewin671.remoteagent.ui.VideoFrames
-import io.github.lewin671.remoteagent.ui.encodeThumbnailBytes
-import io.github.lewin671.remoteagent.ui.prepareImageFromSource
 import java.io.Closeable
 import java.io.File
 import java.io.FileDescriptor

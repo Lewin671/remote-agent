@@ -2616,55 +2616,49 @@ internal fun ScheduleTimeSheet(
     fun pickedOrToday(date: String) = runCatching { LocalDate.parse(date) }.getOrElse { LocalDate.now() }
 
     val effectiveZone = zoneInput.trim()
-    val formattedOnce = if (!atDirty && draft.atMs > 0L) ScheduleZones.formatDateTime(draft.atMs, effectiveZone) else null
-    LaunchedEffect(formattedOnce) {
-        if (formattedOnce != null) {
-            lastValidOnceDate = formattedOnce.first
-            lastValidOnceTime = formattedOnce.second
+    val display = ScheduleZones.resolveDisplayedTiming(
+        isOnce = draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE,
+        draftDate = draft.date,
+        draftTime = draft.time,
+        draftAtMs = draft.atMs,
+        atDirty = atDirty,
+        lastValidOnceDate = lastValidOnceDate,
+        lastValidOnceTime = lastValidOnceTime,
+        draftUntilDate = draft.untilDate,
+        draftUntilMs = draft.untilMs,
+        untilDirty = untilDirty,
+        lastValidUntilDate = lastValidUntilDate,
+        zoneInput = zoneInput,
+    )
+    LaunchedEffect(display.formattedOnce) {
+        display.formattedOnce?.let { (d, t) ->
+            lastValidOnceDate = d
+            lastValidOnceTime = t
         }
     }
-    val displayedOnceDate = when {
-        atDirty || draft.atMs <= 0L -> draft.date
-        formattedOnce != null -> formattedOnce.first
-        lastValidOnceDate.isNotEmpty() -> lastValidOnceDate
-        else -> draft.date
+    LaunchedEffect(display.formattedUntil) {
+        display.formattedUntil?.let { lastValidUntilDate = it }
     }
-    val displayedOnceTime = when {
-        draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE -> draft.time
-        atDirty || draft.atMs <= 0L -> draft.time
-        formattedOnce != null -> formattedOnce.second
-        lastValidOnceTime.isNotEmpty() -> lastValidOnceTime
-        else -> draft.time
-    }
-    val formattedUntil = if (!untilDirty && draft.untilMs > 0L) ScheduleZones.formatDate(draft.untilMs, effectiveZone) else null
-    LaunchedEffect(formattedUntil) {
-        if (formattedUntil != null) lastValidUntilDate = formattedUntil
-    }
-    val displayedUntilDate = when {
-        untilDirty || draft.untilMs <= 0L -> draft.untilDate
-        formattedUntil != null -> formattedUntil
-        lastValidUntilDate.isNotEmpty() -> lastValidUntilDate
-        else -> draft.untilDate
-    }
+    val displayedOnceDate = display.onceDate
+    val displayedOnceTime = display.onceTime
+    val displayedUntilDate = display.untilDate
 
     fun changeZone(nextRaw: String) {
         onZone(nextRaw)
-        val nextZone = nextRaw.trim()
-        if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
-            val anchorMs = if (draft.untilMs > 0L) {
-                draft.untilMs
-            } else {
-                ScheduleZones.resolveWall(displayedUntilDate, draft.untilDefaultTime, draft.untilDefaultSecond, draft.zone).ms
-            }
-            val convertedDate = if (anchorMs != null) ScheduleZones.formatDate(anchorMs, nextZone) else null
-            if (convertedDate != null) untilDirty = false
-            update {
-                setZone(nextZone)
-                if (anchorMs != null) setUntilMs(anchorMs)
-                if (convertedDate != null) setUntilDate(convertedDate)
-            }
-        } else {
-            update { setZone(nextZone) }
+        val change = ScheduleZones.resolveZoneChange(
+            hasEndDate = draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE,
+            nextZoneRaw = nextRaw,
+            currentZone = draft.zone,
+            draftUntilMs = draft.untilMs,
+            displayedUntilDate = displayedUntilDate,
+            untilDefaultTime = draft.untilDefaultTime,
+            untilDefaultSecond = draft.untilDefaultSecond,
+        )
+        if (change.convertedUntilDate != null) untilDirty = false
+        update {
+            setZone(change.nextZone)
+            change.anchorMs?.let { setUntilMs(it) }
+            change.convertedUntilDate?.let { setUntilDate(it) }
         }
     }
 
@@ -2678,43 +2672,30 @@ internal fun ScheduleTimeSheet(
 
     fun applyNow() {
         if (!draft.timingDoneEnabled) return
-        val zone = zoneInput.trim()
-        val zoneValid = ScheduleZones.isValidZone(zone)
-        var resolvedAtMs: Long? = null
-        var atDstGap = false
-        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
-            if (!atDirty && draft.atMs > 0L) {
-                resolvedAtMs = draft.atMs
-            } else {
-                val atRes = ScheduleZones.resolveWall(displayedOnceDate, displayedOnceTime, 0, zone)
-                resolvedAtMs = atRes.ms
-                atDstGap = atRes.gap
-            }
-        }
-        var resolvedUntilMs: Long? = null
-        var untilDstGap = false
-        var resolvedUntilDate: String? = null
-        if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE && draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
-            if (untilDirty || draft.untilMs <= 0L) {
-                val res = ScheduleZones.resolveWall(displayedUntilDate, draft.untilDefaultTime, draft.untilDefaultSecond, zone)
-                untilDstGap = res.gap
-                resolvedUntilMs = res.ms
-            } else {
-                resolvedUntilMs = draft.untilMs
-                if (zoneValid && zone != draft.zone) {
-                    resolvedUntilDate = ScheduleZones.formatDate(draft.untilMs, zone)
-                }
-            }
-        }
+        val res = ScheduleZones.resolveTimingApply(
+            isOnce = draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE,
+            hasEndDate = draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE,
+            zoneInput = zoneInput,
+            draftZone = draft.zone,
+            draftAtMs = draft.atMs,
+            atDirty = atDirty,
+            displayedOnceDate = displayedOnceDate,
+            displayedOnceTime = displayedOnceTime,
+            draftUntilMs = draft.untilMs,
+            untilDirty = untilDirty,
+            displayedUntilDate = displayedUntilDate,
+            untilDefaultTime = draft.untilDefaultTime,
+            untilDefaultSecond = draft.untilDefaultSecond,
+        )
         update {
             setExpectedRevision(draft.timingRevision)
-            if (zone != draft.zone) setZone(zone)
-            if (draft.showTimezone) setZoneValid(zoneValid)
-            if (resolvedAtMs != null) setAtMs(resolvedAtMs)
-            setAtDstGap(atDstGap)
-            if (resolvedUntilDate != null) setUntilDate(resolvedUntilDate)
-            if (resolvedUntilMs != null) setUntilMs(resolvedUntilMs)
-            setUntilDstGap(untilDstGap)
+            if (res.zone != draft.zone) setZone(res.zone)
+            if (draft.showTimezone) setZoneValid(res.zoneValid)
+            res.resolvedAtMs?.let { setAtMs(it) }
+            setAtDstGap(res.atDstGap)
+            res.resolvedUntilDate?.let { setUntilDate(it) }
+            res.resolvedUntilMs?.let { setUntilMs(it) }
+            setUntilDstGap(res.untilDstGap)
             setApply(true)
             if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) setInterval(intervalInput)
             if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_COUNT) setCount(countInput)

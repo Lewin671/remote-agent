@@ -12,6 +12,30 @@ data class ZonedWallResolution(
     val gap: Boolean = false,
 )
 
+data class ScheduleTimingDisplay(
+    val onceDate: String,
+    val onceTime: String,
+    val untilDate: String,
+    val formattedOnce: Pair<String, String>?,
+    val formattedUntil: String?,
+)
+
+data class ScheduleZoneChangeResolution(
+    val nextZone: String,
+    val anchorMs: Long? = null,
+    val convertedUntilDate: String? = null,
+)
+
+data class ScheduleTimingApplyResolution(
+    val zone: String,
+    val zoneValid: Boolean,
+    val resolvedAtMs: Long? = null,
+    val atDstGap: Boolean = false,
+    val resolvedUntilMs: Long? = null,
+    val untilDstGap: Boolean = false,
+    val resolvedUntilDate: String? = null,
+)
+
 /**
  * Platform IANA timezone & DST resolver for schedule timing drafts.
  * Reuses the Web Intl delegation contract so clientcore omits embedded time/tzdata.
@@ -53,6 +77,132 @@ object ScheduleZones {
         val date = parseStrictYmd(dateStr) ?: return ZonedWallResolution(valid = false)
         val time = parseStrictHm(timeStr) ?: return ZonedWallResolution(valid = false)
         return resolveLocalDateTime(LocalDateTime.of(date, time.withSecond(second)), zid)
+    }
+
+    /** Projects displayed civil date/time fields for the timing sheet given dirty flags and zone input. */
+    fun resolveDisplayedTiming(
+        isOnce: Boolean,
+        draftDate: String,
+        draftTime: String,
+        draftAtMs: Long,
+        atDirty: Boolean,
+        lastValidOnceDate: String,
+        lastValidOnceTime: String,
+        draftUntilDate: String,
+        draftUntilMs: Long,
+        untilDirty: Boolean,
+        lastValidUntilDate: String,
+        zoneInput: String,
+    ): ScheduleTimingDisplay {
+        val effectiveZone = zoneInput.trim()
+        val formattedOnce = if (!atDirty && draftAtMs > 0L) formatDateTime(draftAtMs, effectiveZone) else null
+        val displayedOnceDate = when {
+            atDirty || draftAtMs <= 0L -> draftDate
+            formattedOnce != null -> formattedOnce.first
+            lastValidOnceDate.isNotEmpty() -> lastValidOnceDate
+            else -> draftDate
+        }
+        val displayedOnceTime = when {
+            !isOnce -> draftTime
+            atDirty || draftAtMs <= 0L -> draftTime
+            formattedOnce != null -> formattedOnce.second
+            lastValidOnceTime.isNotEmpty() -> lastValidOnceTime
+            else -> draftTime
+        }
+        val formattedUntil = if (!untilDirty && draftUntilMs > 0L) formatDate(draftUntilMs, effectiveZone) else null
+        val displayedUntilDate = when {
+            untilDirty || draftUntilMs <= 0L -> draftUntilDate
+            formattedUntil != null -> formattedUntil
+            lastValidUntilDate.isNotEmpty() -> lastValidUntilDate
+            else -> draftUntilDate
+        }
+        return ScheduleTimingDisplay(
+            onceDate = displayedOnceDate,
+            onceTime = displayedOnceTime,
+            untilDate = displayedUntilDate,
+            formattedOnce = formattedOnce,
+            formattedUntil = formattedUntil,
+        )
+    }
+
+    /** Converts the end-date anchor when the user edits the timezone input in the timing sheet. */
+    fun resolveZoneChange(
+        hasEndDate: Boolean,
+        nextZoneRaw: String,
+        currentZone: String,
+        draftUntilMs: Long,
+        displayedUntilDate: String,
+        untilDefaultTime: String,
+        untilDefaultSecond: Int,
+    ): ScheduleZoneChangeResolution {
+        val nextZone = nextZoneRaw.trim()
+        if (!hasEndDate) return ScheduleZoneChangeResolution(nextZone = nextZone)
+        val anchorMs = if (draftUntilMs > 0L) {
+            draftUntilMs
+        } else {
+            resolveWall(displayedUntilDate, untilDefaultTime, untilDefaultSecond, currentZone).ms
+        }
+        val convertedDate = if (anchorMs != null) formatDate(anchorMs, nextZone) else null
+        return ScheduleZoneChangeResolution(
+            nextZone = nextZone,
+            anchorMs = anchorMs,
+            convertedUntilDate = convertedDate,
+        )
+    }
+
+    /** Resolves once/end-date wall instants and DST gaps when applying the timing sheet. */
+    fun resolveTimingApply(
+        isOnce: Boolean,
+        hasEndDate: Boolean,
+        zoneInput: String,
+        draftZone: String,
+        draftAtMs: Long,
+        atDirty: Boolean,
+        displayedOnceDate: String,
+        displayedOnceTime: String,
+        draftUntilMs: Long,
+        untilDirty: Boolean,
+        displayedUntilDate: String,
+        untilDefaultTime: String,
+        untilDefaultSecond: Int,
+    ): ScheduleTimingApplyResolution {
+        val zone = zoneInput.trim()
+        val zoneValid = isValidZone(zone)
+        var resolvedAtMs: Long? = null
+        var atDstGap = false
+        if (isOnce) {
+            if (!atDirty && draftAtMs > 0L) {
+                resolvedAtMs = draftAtMs
+            } else {
+                val atRes = resolveWall(displayedOnceDate, displayedOnceTime, 0, zone)
+                resolvedAtMs = atRes.ms
+                atDstGap = atRes.gap
+            }
+        }
+        var resolvedUntilMs: Long? = null
+        var untilDstGap = false
+        var resolvedUntilDate: String? = null
+        if (!isOnce && hasEndDate) {
+            if (untilDirty || draftUntilMs <= 0L) {
+                val res = resolveWall(displayedUntilDate, untilDefaultTime, untilDefaultSecond, zone)
+                untilDstGap = res.gap
+                resolvedUntilMs = res.ms
+            } else {
+                resolvedUntilMs = draftUntilMs
+                if (zoneValid && zone != draftZone) {
+                    resolvedUntilDate = formatDate(draftUntilMs, zone)
+                }
+            }
+        }
+        return ScheduleTimingApplyResolution(
+            zone = zone,
+            zoneValid = zoneValid,
+            resolvedAtMs = resolvedAtMs,
+            atDstGap = atDstGap,
+            resolvedUntilMs = resolvedUntilMs,
+            untilDstGap = untilDstGap,
+            resolvedUntilDate = resolvedUntilDate,
+        )
     }
 
     private fun resolveLocalDateTime(ldt: LocalDateTime, zid: ZoneId): ZonedWallResolution {

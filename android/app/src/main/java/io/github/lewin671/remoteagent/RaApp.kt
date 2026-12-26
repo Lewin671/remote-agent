@@ -27,9 +27,12 @@ import io.github.lewin671.remoteagent.data.CacheDao
 import io.github.lewin671.remoteagent.data.CacheDb
 import io.github.lewin671.remoteagent.data.Prefs
 import io.github.lewin671.remoteagent.data.RoomCache
+import io.github.lewin671.remoteagent.data.SharedPrefsScheduleSeenStore
 import io.github.lewin671.remoteagent.data.Vault
 import io.github.lewin671.remoteagent.data.everyStep
 import io.github.lewin671.remoteagent.data.finishAccountChange
+import io.github.lewin671.remoteagent.push.BackgroundRemoteLease
+import io.github.lewin671.remoteagent.push.BackgroundRemoteLeaseManager
 import io.github.lewin671.remoteagent.push.Push
 import io.github.lewin671.remoteagent.ui.AccountMemory
 import io.github.lewin671.remoteagent.ui.sessionText
@@ -441,7 +444,7 @@ class RaApp : Application() {
         runCatching { sharedFiles.clearAllOnDisk() }
         runCatching { directPrefs.clear() }
         runCatching { io.github.lewin671.remoteagent.ui.HomeScopes.clear(this@RaApp) }
-        runCatching { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() }
+        runCatching { SharedPrefsScheduleSeenStore.clearAll(this@RaApp) }
         runCatching { connectionQualityStore.delete() }
     }
 
@@ -581,7 +584,7 @@ class RaApp : Application() {
                         { sharedFiles.clearAllOnDisk() },
                         { prefs.clear() },
                         { directPrefs.clear() },
-                        { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() },
+                        { SharedPrefsScheduleSeenStore.clearAll(this@RaApp) },
                         { connectionQualityStore.delete() },
                     )
                 }
@@ -619,50 +622,7 @@ class RaApp : Application() {
                 deviceDescription = androidDeviceDescription(this),
                 directLog = { msg -> Log.i("RemoteAgentDirect", msg) },
                 securityStore = foregroundGatedSecurityStore,
-                scheduleSeenStore = object : io.github.lewin671.remoteagent.core.ScheduleSeenStore {
-                    private fun keyFor(machineId: String): String =
-                        "ra-schedule-seen:" + org.json.JSONArray()
-                            .put(acct.server)
-                            .put(acct.deviceId)
-                            .put(machineId)
-                            .toString()
-
-                    override fun load(machineId: String): List<io.github.lewin671.remoteagent.core.proto.ScheduleSeenToken>? {
-                        val raw = getSharedPreferences("schedule-seen", MODE_PRIVATE)
-                            .getString(keyFor(machineId), null) ?: return null
-                        return try {
-                            val arr = org.json.JSONArray(raw)
-                            (0 until arr.length()).mapNotNull { i ->
-                                val pair = arr.optJSONArray(i) ?: return@mapNotNull null
-                                if (pair.length() < 2 || pair.isNull(0) || pair.isNull(1)) return@mapNotNull null
-                                val task = pair.optString(0)
-                                val run = pair.optString(1)
-                                io.github.lewin671.remoteagent.core.proto.ScheduleSeenToken.newBuilder()
-                                    .setTaskId(task)
-                                    .setRunId(run)
-                                    .build()
-                            }
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
-                    }
-
-                    override fun save(
-                        machineId: String,
-                        tokens: List<io.github.lewin671.remoteagent.core.proto.ScheduleSeenToken>,
-                    ) {
-                        val json = org.json.JSONArray().apply {
-                            for (tok in tokens) {
-                                put(org.json.JSONArray().put(tok.taskId).put(tok.runId))
-                            }
-                        }.toString()
-                        getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().putString(keyFor(machineId), json).apply()
-                    }
-
-                    override fun delete(machineId: String) {
-                        getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().remove(keyFor(machineId)).apply()
-                    }
-                },
+                scheduleSeenStore = SharedPrefsScheduleSeenStore(this@RaApp, acct),
                 onDismissScheduleNotifications = { runs ->
                     io.github.lewin671.remoteagent.push.Notifier.dismissScheduled(this@RaApp, runs)
                 },
@@ -703,104 +663,4 @@ class RaApp : Application() {
         /** The app instance, or null outside the app (pure JVM tests). */
         fun instanceOrNull(): RaApp? = if (::instance.isInitialized) instance else null
     }
-}
-
-internal interface BackgroundRemoteLease : AutoCloseable {
-    fun release()
-    override fun close() = release()
-}
-
-/**
- * Thread-safe reference-counted lease manager coordinating foreground lifecycle transitions with
- * concurrent background workers (e.g. multiple [io.github.lewin671.remoteagent.push.ApprovalWorker]s)
- * sharing a single [Remote].
- *
- * Calls [start] only on `0 -> 1` while backgrounded, and calls [stop] only on `1 -> 0` (or when
- * entering background with count `0`) while backgrounded.
- */
-internal class BackgroundRemoteLeaseManager<T : Any>(
-    private val start: (T) -> Unit,
-    private val stop: (T) -> Unit,
-) {
-    private val lock = Any()
-    @Volatile var isForeground: Boolean = false
-        private set
-    private val counts = java.util.IdentityHashMap<T, Int>()
-
-    fun <R> withLock(block: () -> R): R = synchronized(lock) { block() }
-
-    fun setForeground(foreground: Boolean) {
-        synchronized(lock) {
-            isForeground = foreground
-        }
-    }
-
-    fun onForegroundStop(currentProvider: () -> T?, onBackgrounded: (T) -> Unit = {}) {
-        synchronized(lock) {
-            isForeground = false
-            val current = currentProvider()
-            if (current != null) {
-                onBackgrounded(current)
-                if ((counts[current] ?: 0) == 0) {
-                    stop(current)
-                }
-            }
-        }
-    }
-
-    fun acquire(target: T, isActive: () -> Boolean = { true }): BackgroundRemoteLease {
-        val acquired = synchronized(lock) {
-            if (!isActive()) {
-                false
-            } else {
-                val prev = counts[target] ?: 0
-                counts[target] = prev + 1
-                if (prev == 0 && !isForeground) {
-                    try {
-                        start(target)
-                    } catch (t: Throwable) {
-                        counts.remove(target)
-                        throw t
-                    }
-                }
-                true
-            }
-        }
-        if (!acquired) {
-            return object : BackgroundRemoteLease {
-                override fun release() {}
-            }
-        }
-        val released = java.util.concurrent.atomic.AtomicBoolean(false)
-        return object : BackgroundRemoteLease {
-            override fun release() {
-                if (!released.compareAndSet(false, true)) return
-                synchronized(lock) {
-                    val prev = counts[target] ?: 0
-                    if (prev <= 1) {
-                        counts.remove(target)
-                        if (prev == 1 && !isForeground && isActive()) {
-                            stop(target)
-                        }
-                    } else {
-                        counts[target] = prev - 1
-                    }
-                }
-            }
-        }
-    }
-
-    fun detach(target: T) {
-        synchronized(lock) {
-            counts.remove(target)
-        }
-    }
-
-    fun clear() {
-        synchronized(lock) {
-            counts.clear()
-        }
-    }
-
-    fun activeCount(target: T): Int = synchronized(lock) { counts[target] ?: 0 }
 }
