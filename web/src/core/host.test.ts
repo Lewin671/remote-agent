@@ -2040,3 +2040,127 @@ test("localCalendar memoizes month/day/DST boundary arrays across same-day minut
     tzSpy.mockRestore();
   }
 });
+
+test("HostViewCache caches single/keyed views per version, scopes session eviction, and flushes dirty targets", async () => {
+  const { HostViewCache } = await import("./host-view-cache");
+  let queryCount = 0;
+  const cache = new HostViewCache({
+    queryView: <T>(screen: { case?: string; value?: unknown } | undefined) => {
+      queryCount++;
+      if (screen?.case === "connection") return { connected: true, seq: queryCount } as unknown as T;
+      if (screen?.case === "session") {
+        const sid = (screen.value as { sessionId: string }).sessionId;
+        return { header: { found: true, machineId: `m-${sid}-${queryCount}` } } as unknown as T;
+      }
+      throw new Error(`unexpected case: ${screen?.case}`);
+    },
+  });
+
+  // Single-entry cache hit until invalidated.
+  const conn1 = cache.viewConnection();
+  const conn2 = cache.viewConnection();
+  expect(conn2).toBe(conn1);
+  expect(queryCount).toBe(1);
+
+  // Keyed session cache hit + header reuse across windowed entries.
+  const s1 = cache.viewSession("s1", { limit: 40 });
+  const s2 = cache.viewSession("s2", { limit: 40 });
+  expect(cache.viewSessionHeader("s1")).toBe(s1.header);
+  expect(queryCount).toBe(3);
+
+  // clearSessionCacheFor evicts only s1 without affecting s2 or CONNECTION.
+  cache.clearSessionCacheFor("s1");
+  expect(cache.viewConnection()).toBe(conn1);
+  expect(cache.viewSession("s2", { limit: 40 })).toBe(s2);
+  expect(cache.viewSession("s1", { limit: 40 })).not.toBe(s1);
+  expect(queryCount).toBe(4);
+
+  // Subscription notification flushes only dirty targets once and clears dirtyTargets.
+  const onConn = vi.fn();
+  const onHome = vi.fn();
+  cache.subscribe(ScreenTarget.CONNECTION, onConn);
+  cache.subscribe(ScreenTarget.HOME, onHome);
+  const verBefore = cache.version(ScreenTarget.CONNECTION);
+  cache.invalidateTarget(ScreenTarget.CONNECTION);
+  cache.dirtyTargets.add(ScreenTarget.CONNECTION);
+  expect(cache.version(ScreenTarget.CONNECTION)).toBe(verBefore + 1);
+  cache.flushRenders();
+  expect(onConn).toHaveBeenCalledTimes(1);
+  expect(onHome).not.toHaveBeenCalled();
+  expect(cache.dirtyTargets.size).toBe(0);
+  expect(cache.viewConnection()).not.toBe(conn1);
+
+  // dispose clears subscribers and dirty targets.
+  cache.dirtyTargets.add(ScreenTarget.CONNECTION);
+  cache.dispose();
+  cache.dirtyTargets.add(ScreenTarget.CONNECTION);
+  cache.flushRenders();
+  expect(onConn).toHaveBeenCalledTimes(1);
+});
+
+test("HostLifecycle manages timer replacement/cancellation, fireActiveTimer, and remote detachment tracking", async () => {
+  vi.useFakeTimers();
+  const { HostLifecycle } = await import("./host-lifecycle");
+  const { TimerKind } = await import("../gen/remoteagent/core/v1/app_pb");
+  const fired: Array<{ timerId: bigint; kind: number; key: string }> = [];
+  let closed = false;
+  let clearedPollTimers = 0;
+  const lifecycle = new HostLifecycle(
+    {
+      isClosed: () => closed,
+      isStarted: () => true,
+      dispatchEvent: () => {},
+      dispatchLifecycle: (ev) => {
+        if (ev.case === "timerFired") {
+          fired.push({ timerId: ev.value.timerId, kind: ev.value.kind, key: ev.value.key });
+        }
+      },
+      dispatchSchedules: () => {},
+      clearMachinePollTimers: () => { clearedPollTimers++; },
+    },
+    0,
+    0,
+  );
+
+  // Replacing a timer with the same (kind, key) supersedes the earlier handle.
+  lifecycle.scheduleTimer(1n, TimerKind.RECONNECT, "main", 50);
+  lifecycle.scheduleTimer(2n, TimerKind.RECONNECT, "main", 100);
+  await vi.advanceTimersByTimeAsync(60);
+  expect(fired).toEqual([]);
+  await vi.advanceTimersByTimeAsync(50);
+  expect(fired).toEqual([{ timerId: 2n, kind: TimerKind.RECONNECT, key: "main" }]);
+
+  // cancelTimer ignores mismatched IDs and honors exact or wildcard (0n) cancellation.
+  fired.length = 0;
+  lifecycle.scheduleTimer(3n, TimerKind.RECONNECT, "a", 50);
+  lifecycle.cancelTimer(99n, TimerKind.RECONNECT, "a");
+  expect(lifecycle.hasActiveTimers).toBe(true);
+  lifecycle.cancelTimer(0n, TimerKind.RECONNECT, "a");
+  expect(lifecycle.hasActiveTimers).toBe(false);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(fired).toEqual([]);
+
+  // fireActiveTimer dispatches immediately and returns false once consumed.
+  lifecycle.scheduleTimer(4n, TimerKind.RECONNECT, "b", 1_000);
+  expect(lifecycle.fireActiveTimer(TimerKind.RECONNECT, "b")).toBe(true);
+  expect(lifecycle.fireActiveTimer(TimerKind.RECONNECT, "b")).toBe(false);
+  expect(fired).toEqual([{ timerId: 4n, kind: TimerKind.RECONNECT, key: "b" }]);
+
+  // Remote generation subscriptions and detachment WeakSet tracking.
+  const remoteListener = vi.fn();
+  const unsub = lifecycle.subscribeRemote(remoteListener);
+  const fakeRemote = {} as import("../remote").Remote;
+  expect(lifecycle.isRemoteDetached(fakeRemote)).toBe(false);
+  lifecycle.markRemoteDetached(fakeRemote);
+  expect(lifecycle.isRemoteDetached(fakeRemote)).toBe(true);
+  const v0 = lifecycle.remoteVersion;
+  lifecycle.notifyRemoteChanged();
+  expect(lifecycle.remoteVersion).toBe(v0 + 1);
+  expect(remoteListener).toHaveBeenCalledTimes(1);
+  unsub();
+
+  // dispose clears timers, machine poll timers, and remote listeners.
+  closed = true;
+  lifecycle.dispose();
+  expect(clearedPollTimers).toBeGreaterThanOrEqual(1);
+});
