@@ -127,11 +127,6 @@ func fitEvent(e *pb.Event) *pb.Event {
 
 // cutUTF8 shortens s to at most n bytes without splitting a character.
 func cutUTF8(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	for n > 0 && s[n]&0xC0 == 0x80 {
-		n--
-	}
-	return s[:n]
+	out, _ := agent.TruncateUTF8(s, n)
+	return out
 }

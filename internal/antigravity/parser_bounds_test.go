@@ -20,14 +20,14 @@ func TestParserMapsAreBoundedWithFIFOEviction(t *testing.T) {
 		p.notePlanMessage(fmt.Sprintf("[Approved] file-%04d.md", i))
 	}
 
-	if len(p.reported) != parserMapLimit {
-		t.Fatalf("reported len=%d, want %d", len(p.reported), parserMapLimit)
+	if p.reported.Len() != parserMapLimit {
+		t.Fatalf("reported len=%d, want %d", p.reported.Len(), parserMapLimit)
 	}
-	if len(p.answeredPlans) != parserMapLimit {
-		t.Fatalf("answeredPlans len=%d, want %d", len(p.answeredPlans), parserMapLimit)
+	if p.answeredPlans.Len() != parserMapLimit {
+		t.Fatalf("answeredPlans len=%d, want %d", p.answeredPlans.Len(), parserMapLimit)
 	}
-	if len(p.artifacts) != parserMapLimit || len(p.artifactDecisions) != parserMapLimit {
-		t.Fatalf("artifacts=%d artifactDecisions=%d, want %d", len(p.artifacts), len(p.artifactDecisions), parserMapLimit)
+	if p.artifacts.Len() != parserMapLimit || len(p.artifactDecisions) != parserMapLimit {
+		t.Fatalf("artifacts=%d artifactDecisions=%d, want %d", p.artifacts.Len(), len(p.artifactDecisions), parserMapLimit)
 	}
 	if len(p.planMessages) != parserMapLimit {
 		t.Fatalf("planMessages len=%d, want %d", len(p.planMessages), parserMapLimit)
@@ -49,7 +49,7 @@ func TestParserMapsAreBoundedWithFIFOEviction(t *testing.T) {
 	if _, ok := p.artifactDecisions[newestPath]; !ok {
 		t.Fatal("expected newest artifactDecision to be retained")
 	}
-	if p.answeredPlans["id-0000"] || !p.answeredPlans[fmt.Sprintf("id-%04d", total-1)] {
+	if p.answeredPlans.Has("id-0000") || !p.answeredPlans.Has(fmt.Sprintf("id-%04d", total-1)) {
 		t.Fatal("unexpected answeredPlans FIFO retention")
 	}
 }

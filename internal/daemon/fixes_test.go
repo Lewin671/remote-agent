@@ -1079,7 +1079,21 @@ func TestTornBatchIsReadAgainOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	forked := &pb.Event{Kind: &pb.Event_SessionForked{SessionForked: &pb.SessionForked{SourceSessionId: m.ID}}}
-	if err := log.Append("fork", append(forkHistory(h.events()), forked), "", 0); err != nil {
+	stage, err := eventlog.Open(filepath.Join(t.TempDir(), "stage.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := copyForkHistory(h.s.log, h.s.log.LastSeq(), stage, "fork"); err != nil {
+		stage.Close()
+		t.Fatal(err)
+	}
+	var copied []*pb.Event
+	if err := stage.Each(func(e *pb.Event) { copied = append(copied, e) }); err != nil {
+		stage.Close()
+		t.Fatal(err)
+	}
+	stage.Close()
+	if err := log.Append("fork", append(copied, forked), "", 0); err != nil {
 		t.Fatal(err)
 	}
 	n := log.LastSeq()

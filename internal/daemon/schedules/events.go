@@ -228,11 +228,8 @@ func finishNotificationSpec(taskID string, run *schedule.Run) (FinishNotificatio
 	if !PendingFinishNotification(run) {
 		return FinishNotificationSpec{}, false
 	}
-	if run.TargetType != "new_session" && run.TargetType != "resume_session" {
-		// Preserve exact existing behavior: missing session still resolves to
-		// undeliverable, while an existing session with invalid target type
-		// skips appending without marking notified.
-	}
+	// Missing session still resolves to undeliverable, while an existing
+	// session with an invalid target type skips appending without marking notified.
 	text := run.FinalSummary
 	switch run.Status {
 	case "failed":

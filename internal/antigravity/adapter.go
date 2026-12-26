@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -23,15 +22,14 @@ var TestedVersions = []string{"1.4.12", "1.5.0", "1.6.1", "1.6.2", "1.6.3"}
 
 // Adapter is Antigravity's agent.Adapter implementation.
 type Adapter struct {
+	agent.BaseCLI
 	mu           sync.Mutex // guards mutable fields
 	probeMu      sync.Mutex // serializes /usage quota probes
-	bin          string
 	commandEnv   []string
 	home         string
 	history      string
 	usageTimeout time.Duration // defaults to usageProbeTimeout when zero
 
-	version           agent.BinVersion
 	models            *ModelCache
 	disableModelFetch bool // test seam to prevent invoking external agy binary
 
@@ -56,7 +54,7 @@ func New(bin, home string) *Adapter {
 	}
 	history := filepath.Join(home, "history.jsonl")
 	return &Adapter{
-		bin:     bin,
+		BaseCLI: agent.NewBaseCLI(bin),
 		home:    home,
 		history: history,
 		models:  NewModelCache(10 * time.Minute),
@@ -75,30 +73,9 @@ func (a *Adapter) LogDir() string {
 	return filepath.Join(a.home, "log")
 }
 
-func (a *Adapter) Bin() string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.bin
-}
-
-func (a *Adapter) SetBin(bin string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.bin = bin
-}
-
 func (a *Adapter) Version() string {
-	bin := a.Bin()
-	return a.version.Get(bin, func() string {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		cmd := exec.CommandContext(ctx, bin, "--version")
-		cmd.Env = a.execEnv()
-		out, err := cmd.Output()
-		if err != nil {
-			return ""
-		}
-		s := strings.TrimSpace(string(out))
+	return a.ReadVersion(a.execEnv(), func(out string) string {
+		s := strings.TrimSpace(out)
 		s = strings.TrimPrefix(s, "Antigravity CLI ")
 		return strings.TrimSpace(s)
 	})

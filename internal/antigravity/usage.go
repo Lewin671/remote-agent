@@ -550,7 +550,7 @@ func usageProbeEnv(base []string, shimDir, browserPath string) []string {
 }
 
 func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "'\"'\"'") + "'"
+	return agent.ShellQuote(s)
 }
 
 type limitedBuffer struct {

@@ -28,35 +28,13 @@ const MaxOutput = 16 * 1024
 // generated-image records while retaining a useful late-record window.
 const parserSeenLimit = 512
 
-type idWindow struct {
-	set   map[string]bool
-	order []string
-}
-
-func newIDWindow() idWindow { return idWindow{set: map[string]bool{}} }
-
-func (w *idWindow) Has(id string) bool { return w.set[id] }
-
-func (w *idWindow) Add(id string) {
-	if w.set[id] {
-		return
-	}
-	w.set[id] = true
-	w.order = append(w.order, id)
-	if len(w.order) > parserSeenLimit {
-		delete(w.set, w.order[0])
-		copy(w.order, w.order[1:])
-		w.order = w.order[:parserSeenLimit]
-	}
-}
-
 // Parser turns rollout lines into unified events. It keeps a little state
 // to drop duplicates and to pair calls; Replay and Restore rebuild that
 // after a restart.
 type Parser struct {
 	usage *pb.TokenUsage // last token counters, also for quota-only reports
 
-	questions idWindow // call IDs of request_user_input calls
+	questions agent.BoundedSet // call IDs of request_user_input calls
 	// userImages are the images of the user message just recorded as a
 	// response item; the UserMessage item that follows takes them.
 	userImages []agent.FoundImage
@@ -64,7 +42,7 @@ type Parser struct {
 	// its image.
 	views []*pb.ToolCall
 	// generated are image generation calls already reported.
-	generated idWindow
+	generated agent.BoundedSet
 	// found are the images of the last Parse.
 	found []agent.FoundImage
 	// unread names the conversation content the last Parse could not read.
@@ -93,7 +71,13 @@ type openCall struct {
 
 // NewParser returns a Parser.
 func NewParser() *Parser {
-	return &Parser{questions: newIDWindow(), generated: newIDWindow(), calls: map[string]*openCall{}, cells: map[string]string{}, waits: map[string]string{}}
+	return &Parser{
+		questions: agent.NewBoundedSet(parserSeenLimit),
+		generated: agent.NewBoundedSet(parserSeenLimit),
+		calls:     map[string]*openCall{},
+		cells:     map[string]string{},
+		waits:     map[string]string{},
+	}
 }
 
 var _ agent.UnreadSource = (*Parser)(nil)
@@ -898,17 +882,8 @@ func commandTitle(raw json.RawMessage) string {
 }
 
 func truncate(s string) (string, bool) {
-	if len(s) <= MaxOutput {
-		return s, false
-	}
-	cut := MaxOutput
-	for cut > 0 && !utf8Start(s[cut]) {
-		cut--
-	}
-	return strings.Clone(s[:cut]), true
+	return agent.TruncateUTF8(s, MaxOutput)
 }
-
-func utf8Start(b byte) bool { return b&0xC0 != 0x80 }
 
 // execCmd finds the shell command in Codex's exec tool call, which is a
 // small program like `tools.exec_command({cmd:"go test ./..."})`.

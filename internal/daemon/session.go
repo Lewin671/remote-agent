@@ -324,7 +324,7 @@ func initSession(d *Daemon, dir string, m meta, term terminal, log *eventlog.Log
 		}
 	}
 	// Rebuild derived state from the events already logged in one streaming pass.
-	seen := newLogged(q, nil)
+	seen := newLogged(q)
 	visit := func(e *pb.Event) error {
 		s.observe(e)
 		if !m.Exited {

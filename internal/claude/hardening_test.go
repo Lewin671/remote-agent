@@ -71,13 +71,13 @@ func TestParserReportedFIFOAndPlanCleanupOnTurnEnd(t *testing.T) {
 	for i := 0; i < 1005; i++ {
 		p.report(fmt.Sprintf("id-%04d", i))
 	}
-	if len(p.reported) != 1000 {
-		t.Fatalf("reported size = %d, want 1000", len(p.reported))
+	if p.reported.Len() != 1000 {
+		t.Fatalf("reported size = %d, want 1000", p.reported.Len())
 	}
-	if p.reported["id-0000"] || p.reported["id-0004"] {
+	if p.reported.Has("id-0000") || p.reported.Has("id-0004") {
 		t.Fatal("oldest reported entries were not evicted")
 	}
-	if !p.reported["id-0005"] || !p.reported["id-1004"] {
+	if !p.reported.Has("id-0005") || !p.reported.Has("id-1004") {
 		t.Fatal("recent reported entries were lost on eviction")
 	}
 

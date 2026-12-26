@@ -27,9 +27,19 @@ func WriteFileSync(path string, data []byte) error {
 	return WriteFileSyncDir(path, data, SyncDir)
 }
 
+// WriteFileSyncMode atomically replaces path with permissions mode and syncs
+// its parent directory.
+func WriteFileSyncMode(path string, data []byte, mode os.FileMode) error {
+	return writeFileSyncDirMode(path, data, mode, SyncDir)
+}
+
 // WriteFileSyncDir atomically replaces path and calls sync on its parent
 // directory (defaulting to SyncDir when nil).
 func WriteFileSyncDir(path string, data []byte, sync func(string) error) error {
+	return writeFileSyncDirMode(path, data, 0, sync)
+}
+
+func writeFileSyncDirMode(path string, data []byte, mode os.FileMode, sync func(string) error) error {
 	if sync == nil {
 		sync = SyncDir
 	}
@@ -39,6 +49,12 @@ func WriteFileSyncDir(path string, data []byte, sync func(string) error) error {
 	}
 	tmp := f.Name()
 	defer os.Remove(tmp)
+	if mode != 0 {
+		if err := f.Chmod(mode); err != nil {
+			f.Close()
+			return err
+		}
+	}
 	if _, err := f.Write(data); err != nil {
 		f.Close()
 		return err

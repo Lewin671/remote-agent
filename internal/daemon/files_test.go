@@ -531,7 +531,7 @@ func TestHeldFilesRequeueAndLateRecoveryKeepComposedText(t *testing.T) {
 	}
 	// A submitting request whose event record arrives only after restart can
 	// reconstruct file lines from the first shared queue event.
-	l := newLogged(&queueState{}, []string{"late"})
+	l := newLogged(&queueState{})
 	l.note(&pb.Event{Seq: 1, Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: "late", Status: pb.InputStatus_INPUT_STATUS_QUEUED, Text: in.Text, Files: sentFiles(files)}}})
 	l.note(&pb.Event{Seq: 2, Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: "late", Status: pb.InputStatus_INPUT_STATUS_QUEUED, Stage: pb.InputStage_INPUT_STAGE_SUBMITTING}}})
 	l.note(&pb.Event{Seq: 3, Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: "late", Status: pb.InputStatus_INPUT_STATUS_SUBMITTED}}})

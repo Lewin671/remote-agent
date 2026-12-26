@@ -221,41 +221,6 @@ func (d *Daemon) forkContext(ctx context.Context, id string, origin *pb.Origin) 
 	return s, nil
 }
 
-// forkHistory is the part of a source's events a fork starts with: the
-// conversation, without what described the source's own process and
-// queue. Requests nobody answered are left out, as nobody can answer them
-// in the fork; a turn the source never saw the end of (it exited in it)
-// ends here. Images keep their previews only: the display copies are
-// stored under the source session, sealed with its key.
-func forkHistory(evs []*pb.Event) []*pb.Event {
-	resolved := map[string]bool{}
-	answered := map[string]bool{}
-	for _, e := range evs {
-		rememberForkResolution(resolved, answered, e)
-	}
-	var out []*pb.Event
-	running := false
-	for _, e := range evs {
-		if e.GetTurnStarted() != nil {
-			running = true
-		}
-		if e.GetTurnEnded() != nil {
-			running = false
-		}
-		if c := forkEvent(e, resolved, answered); c != nil {
-			out = append(out, c)
-		}
-	}
-	if running {
-		end := &pb.Event{Kind: &pb.Event_TurnEnded{TurnEnded: &pb.TurnEnded{Outcome: pb.TurnOutcome_TURN_OUTCOME_ABORTED}}}
-		if n := len(out); n > 0 {
-			end.Time, end.TurnId = out[n-1].Time, out[n-1].TurnId
-		}
-		out = append(out, end)
-	}
-	return out
-}
-
 func rememberForkResolution(resolved, answered map[string]bool, e *pb.Event) {
 	switch k := e.Kind.(type) {
 	case *pb.Event_ApprovalResolved:

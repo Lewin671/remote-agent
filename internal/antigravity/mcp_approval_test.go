@@ -171,7 +171,7 @@ func TestDirectScheduleAndNotifyMCPApproval(t *testing.T) {
 				t.Fatalf("missing direct %s approval: ok=%v req=%+v", tc.tool, ok, req)
 			}
 			// Cross-tool mismatch or unapproved direct MCP tool must still fall back to terminal.
-			wrongScreen := strings.ReplaceAll(base, nativeSendFileTitle, managedMCPTitlePrefix+"schedule_pause")
+			wrongScreen := strings.ReplaceAll(base, nativeSendFileTitle, managedMCPTitlePrefix+"schedule_cancel")
 			if _, ok := a.MatchApproval(wrongScreen, h); ok {
 				t.Fatalf("%s matched another tool's menu", tc.tool)
 			}

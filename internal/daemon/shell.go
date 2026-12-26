@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+
+	"github.com/Lewin671/remote-agent/internal/agent"
 )
 
 // A session a client created starts like a new terminal tab on the
@@ -212,7 +214,7 @@ exec $_ra_bin $argv[2..-1]
 
 // shellQuote makes s safe to put in a script as one word.
 func shellQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+	return agent.ShellQuote(s)
 }
 
 // shellReport reads what a login-shell launch left in the session

@@ -126,8 +126,8 @@ func TestParserSeenWindowsAreBoundedAndIndependent(t *testing.T) {
 		p.Replay(e)
 		history = append(history, e)
 	}
-	if len(p.generated.set) != parserSeenLimit || len(p.questions.set) != 1 || !p.questions.Has("question-late") {
-		t.Fatalf("dedupe windows grew or crossed: generated=%d questions=%d", len(p.generated.set), len(p.questions.set))
+	if p.generated.Len() != parserSeenLimit || p.questions.Len() != 1 || !p.questions.Has("question-late") {
+		t.Fatalf("dedupe windows grew or crossed: generated=%d questions=%d", p.generated.Len(), p.questions.Len())
 	}
 
 	// Replay after a restart reconstructs the same recent dedupe window.
@@ -152,8 +152,8 @@ func TestParserSeenWindowsAreBoundedAndIndependent(t *testing.T) {
 	for i := 0; i < parserSeenLimit*2; i++ {
 		questions.RememberQuestion(fmt.Sprintf("q-%04d", i))
 	}
-	if len(questions.questions.set) != parserSeenLimit || !questions.questions.Has(fmt.Sprintf("q-%04d", parserSeenLimit*2-1)) {
-		t.Fatalf("question window has %d IDs or lost its newest ID", len(questions.questions.set))
+	if questions.questions.Len() != parserSeenLimit || !questions.questions.Has(fmt.Sprintf("q-%04d", parserSeenLimit*2-1)) {
+		t.Fatalf("question window has %d IDs or lost its newest ID", questions.questions.Len())
 	}
 }
 

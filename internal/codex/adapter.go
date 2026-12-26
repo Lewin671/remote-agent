@@ -6,13 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
-	"sync"
-	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
@@ -21,12 +18,9 @@ import (
 
 // Adapter is Codex's agent.Adapter.
 type Adapter struct {
-	mu      sync.Mutex // guards bin
-	bin     string
+	agent.BaseCLI
 	home    string
 	history string
-
-	version agent.BinVersion
 }
 
 var _ agent.Adapter = (*Adapter)(nil)
@@ -38,7 +32,7 @@ func New(bin, home, history string) *Adapter {
 	if history == "" && home != "" {
 		history = filepath.Join(home, "history.jsonl")
 	}
-	return &Adapter{bin: bin, home: home, history: history}
+	return &Adapter{BaseCLI: agent.NewBaseCLI(bin), home: home, history: history}
 }
 
 func (a *Adapter) ID() string     { return "codex" }
@@ -79,30 +73,12 @@ func (a *Adapter) ExactScheduleMode(info *pb.Session) string {
 
 func (a *Adapter) RestoredPrompt(styled, prompt string) bool { return false }
 
-func (a *Adapter) Bin() string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.bin
-}
-
-func (a *Adapter) SetBin(bin string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.bin = bin
-}
-
 // Version is `codex --version` without the program name, read again when
 // the executable changes.
 func (a *Adapter) Version() string {
-	bin := a.Bin()
-	return a.version.Get(bin, func() string {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		out, err := exec.CommandContext(ctx, bin, "--version").Output()
-		if err == nil {
-			if f := strings.Fields(string(out)); len(f) > 0 {
-				return f[len(f)-1]
-			}
+	return a.ReadVersion(nil, func(out string) string {
+		if f := strings.Fields(out); len(f) > 0 {
+			return f[len(f)-1]
 		}
 		return ""
 	})

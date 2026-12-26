@@ -111,7 +111,7 @@ func TestFailedPauseSaveRetainsSafeStateAndRetriesOnRestore(t *testing.T) {
 			if path == "after-turn" {
 				h.s.afterTurn()
 			} else {
-				logged := newLogged(h.s.queue, nil)
+				logged := newLogged(h.s.queue)
 				if err := h.s.log.Each(logged.note); err != nil {
 					t.Fatal(err)
 				}

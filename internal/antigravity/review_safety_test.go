@@ -291,7 +291,7 @@ func TestCompositeNativeReviewInputIsNotHuman(t *testing.T) {
 	p := NewParser()
 	for _, name := range []string{"one.md", "two.md"} {
 		path := "/workspace/" + name
-		p.artifacts[path] = true
+		p.artifacts.Add(path)
 		p.plans[path] = &agent.PlanFacts{Path: path, CallID: name}
 		p.planMessages["[Approved] "+name] = true
 		p.planMessages["[Rejected] "+name] = true

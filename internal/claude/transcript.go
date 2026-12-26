@@ -33,12 +33,11 @@ type Parser struct {
 	plans     map[string]bool // ExitPlanMode calls
 	// reported are AskUserQuestion and ExitPlanMode calls already turned
 	// into events, from the transcript or a PreToolUse hook.
-	reported      map[string]bool
-	reportedOrder []string
-	ctx           *pb.TurnContext // last context emitted
-	usage         *pb.TokenUsage  // running totals
-	lastMsgID     string          // assistant message whose usage was counted
-	found         []agent.FoundImage
+	reported  agent.BoundedSet
+	ctx       *pb.TurnContext // last context emitted
+	usage     *pb.TokenUsage  // running totals
+	lastMsgID string          // assistant message whose usage was counted
+	found     []agent.FoundImage
 	// unread names, by record or block type, what the last Parse could not
 	// read of the conversation (see Unread).
 	unread []string
@@ -102,7 +101,7 @@ type call struct {
 
 // NewParser returns a Parser.
 func NewParser() *Parser {
-	return &Parser{calls: map[string]call{}, questions: map[string]*pb.QuestionAsked{}, plans: map[string]bool{}, reported: map[string]bool{}}
+	return &Parser{calls: map[string]call{}, questions: map[string]*pb.QuestionAsked{}, plans: map[string]bool{}, reported: agent.NewBoundedSet(1000)}
 }
 
 var (
@@ -223,19 +222,7 @@ func (p *Parser) SkipLine() {}
 // report records that a question or plan call has its event, evicting the
 // oldest entry once the bounded window fills instead of clearing everything.
 func (p *Parser) report(id string) {
-	if id == "" || p.reported[id] {
-		return
-	}
-	const reportedLimit = 1000
-	p.reported[id] = true
-	p.reportedOrder = append(p.reportedOrder, id)
-	if len(p.reportedOrder) > reportedLimit {
-		evicted := p.reportedOrder[0]
-		copy(p.reportedOrder, p.reportedOrder[1:])
-		p.reportedOrder[len(p.reportedOrder)-1] = ""
-		p.reportedOrder = p.reportedOrder[:reportedLimit]
-		delete(p.reported, evicted)
-	}
+	p.reported.Add(id)
 }
 
 // Reported tells whether the question or plan in e, reported by a hook,
@@ -243,9 +230,9 @@ func (p *Parser) report(id string) {
 func (p *Parser) Reported(e *pb.Event) bool {
 	switch k := e.Kind.(type) {
 	case *pb.Event_QuestionAsked:
-		return p.reported[k.QuestionAsked.QuestionId]
+		return p.reported.Has(k.QuestionAsked.QuestionId)
 	case *pb.Event_PlanProposed:
-		return k.PlanProposed.CallId != "" && p.reported[k.PlanProposed.CallId]
+		return k.PlanProposed.CallId != "" && p.reported.Has(k.PlanProposed.CallId)
 	}
 	return false
 }
@@ -723,7 +710,7 @@ func field(msg []byte, num protowire.Number) ([]byte, bool) {
 func (p *Parser) toolUse(b block) []*pb.Event {
 	switch b.Name {
 	case "AskUserQuestion":
-		if p.reported[b.ID] {
+		if p.reported.Has(b.ID) {
 			return nil // reported by the PreToolUse hook
 		}
 		q, err := ParseQuestions(b.ID, b.Input)
@@ -735,7 +722,7 @@ func (p *Parser) toolUse(b block) []*pb.Event {
 		return []*pb.Event{{Kind: &pb.Event_QuestionAsked{QuestionAsked: q}}}
 	case "ExitPlanMode":
 		p.plans[b.ID] = true
-		if p.reported[b.ID] {
+		if p.reported.Has(b.ID) {
 			return nil
 		}
 		p.report(b.ID)
@@ -1038,14 +1025,7 @@ func splitAnswer(item *pb.Question, a string) []string {
 }
 
 func truncate(s string) (string, bool) {
-	if len(s) <= MaxOutput {
-		return s, false
-	}
-	cut := MaxOutput
-	for cut > 0 && s[cut]&0xC0 == 0x80 {
-		cut--
-	}
-	return strings.Clone(s[:cut]), true
+	return agent.TruncateUTF8(s, MaxOutput)
 }
 
 // background tells from a tool's structured result whether it went on in

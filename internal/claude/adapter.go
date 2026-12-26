@@ -12,13 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
-	"sync"
-	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
@@ -39,11 +36,8 @@ const SettingsFile = "claude-settings.json"
 
 // Adapter is Claude Code's agent.Adapter.
 type Adapter struct {
-	mu   sync.Mutex // guards bin
-	bin  string
+	agent.BaseCLI
 	home string // ~/.claude
-
-	version agent.BinVersion
 }
 
 var (
@@ -53,7 +47,7 @@ var (
 
 // New returns the adapter for the claude executable bin (empty if Claude
 // Code is not installed). home is its settings directory, ~/.claude.
-func New(bin, home string) *Adapter { return &Adapter{bin: bin, home: home} }
+func New(bin, home string) *Adapter { return &Adapter{BaseCLI: agent.NewBaseCLI(bin), home: home} }
 
 func (a *Adapter) ID() string     { return "claude" }
 func (a *Adapter) Kind() pb.Agent { return pb.Agent_AGENT_CLAUDE }
@@ -101,30 +95,12 @@ func (a *Adapter) RestoredPrompt(styled, prompt string) bool {
 	return RestoredPrompt(styled, prompt)
 }
 
-func (a *Adapter) Bin() string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.bin
-}
-
-func (a *Adapter) SetBin(bin string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.bin = bin
-}
-
 // Version is the first word of `claude --version` ("2.1.284 (Claude
 // Code)"), read again when the executable changes.
 func (a *Adapter) Version() string {
-	bin := a.Bin()
-	return a.version.Get(bin, func() string {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		out, err := exec.CommandContext(ctx, bin, "--version").Output()
-		if err == nil {
-			if f := strings.Fields(string(out)); len(f) > 0 {
-				return f[0]
-			}
+	return a.ReadVersion(nil, func(out string) string {
+		if f := strings.Fields(out); len(f) > 0 {
+			return f[0]
 		}
 		return ""
 	})

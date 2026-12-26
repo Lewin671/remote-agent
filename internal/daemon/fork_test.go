@@ -33,10 +33,29 @@ func TestForkHistory(t *testing.T) {
 		ev(&pb.Event{Seq: 8, Kind: &pb.Event_QuestionAsked{QuestionAsked: &pb.QuestionAsked{QuestionId: "q1"}}}),
 		ev(&pb.Event{Seq: 9, Kind: &pb.Event_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "done"}}}),
 	}
-	out := forkHistory(in)
+	srcLog, err := eventlog.Open(filepath.Join(t.TempDir(), "src.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srcLog.Close()
+	if err := srcLog.Append("src", in, "", 0); err != nil {
+		t.Fatal(err)
+	}
+	dstLog, err := eventlog.Open(filepath.Join(t.TempDir(), "dst.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dstLog.Close()
+	if err := copyForkHistory(srcLog, srcLog.LastSeq(), dstLog, "fork"); err != nil {
+		t.Fatal(err)
+	}
+	var out []*pb.Event
+	if err := dstLog.Each(func(e *pb.Event) { out = append(out, e) }); err != nil {
+		t.Fatal(err)
+	}
 	var kinds []string
-	for _, e := range out {
-		if e.Seq != 0 || e.SessionId != "" {
+	for i, e := range out {
+		if e.Seq != uint64(i+1) || e.SessionId != "fork" {
 			t.Fatalf("a copy keeps the source's place: %v", e)
 		}
 		switch e.Kind.(type) {

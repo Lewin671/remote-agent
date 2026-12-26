@@ -77,16 +77,14 @@ type Parser struct {
 	answeringChoice       pb.PlanChoice
 	planAcknowledgement   *pb.Event
 	artifactRoot          string
-	artifacts             map[string]bool
-	artifactOrder         []string
+	artifacts             agent.BoundedSet
 	artifactIndexComplete bool
 	pendingOutcome        *pb.TurnEnded
 	pendingLine           int
 	attachLines           int
 	pendingTime           string
 	plans                 map[string]*agent.PlanFacts
-	answeredPlans         map[string]bool
-	answeredPlanOrder     []string
+	answeredPlans         agent.BoundedSet
 	lastPlanID            string
 	planMessages          map[string]bool
 	planMessageOrder      []string
@@ -101,8 +99,7 @@ type Parser struct {
 	turnID                string
 	pendingCalls          map[int64]pendingCall
 	questions             map[string]*pb.QuestionAsked
-	reported              map[string]bool
-	reportedOrder         []string
+	reported              agent.BoundedSet
 	ctx                   *pb.TurnContext
 	usage                 *pb.TokenUsage
 	found                 []agent.FoundImage
@@ -112,7 +109,17 @@ type Parser struct {
 var _ agent.Parser = (*Parser)(nil)
 
 func NewParser() *Parser {
-	return &Parser{artifactDecisions: map[string]string{}, artifacts: map[string]bool{}, artifactIndexComplete: true, planMessages: map[string]bool{}, plans: map[string]*agent.PlanFacts{}, answeredPlans: map[string]bool{}, pendingCalls: map[int64]pendingCall{}, questions: map[string]*pb.QuestionAsked{}, reported: map[string]bool{}}
+	return &Parser{
+		artifactDecisions:     map[string]string{},
+		artifacts:             agent.NewBoundedSet(parserMapLimit),
+		artifactIndexComplete: true,
+		planMessages:          map[string]bool{},
+		plans:                 map[string]*agent.PlanFacts{},
+		answeredPlans:         agent.NewBoundedSet(parserMapLimit),
+		pendingCalls:          map[int64]pendingCall{},
+		questions:             map[string]*pb.QuestionAsked{},
+		reported:              agent.NewBoundedSet(parserMapLimit),
+	}
 }
 func (p *Parser) SetTranscriptPath(path string) {
 	p.transcriptPath = path
@@ -190,9 +197,8 @@ func (p *Parser) Reset() {
 	p.pendingOutcome = nil
 	p.pendingTime = ""
 	p.pendingLine = 0
-	clear(p.artifacts)
+	p.artifacts.Reset()
 	clear(p.artifactDecisions)
-	p.artifactOrder = nil
 	p.artifactIndexComplete = true
 	p.fullOffset = 0
 	p.fullLine = 0
@@ -220,9 +226,8 @@ func (p *Parser) Restore(path string, end int64) error {
 		p.lastPlanID = ""
 		p.pendingOutcome = nil
 		p.pendingTime = ""
-		clear(p.artifacts)
+		p.artifacts.Reset()
 		clear(p.artifactDecisions)
-		p.artifactOrder = nil
 		p.artifactIndexComplete = true
 		p.fullOffset = 0
 		p.fullLine = 0
@@ -264,13 +269,12 @@ read:
 	p.fullOffset, p.fullLine = rebuilt.fullOffset, rebuilt.fullLine
 	p.plans = rebuilt.plans
 	p.artifacts = rebuilt.artifacts
-	p.artifactOrder = rebuilt.artifactOrder
 	p.artifactDecisions = rebuilt.artifactDecisions
 	p.artifactIndexComplete = rebuilt.artifactIndexComplete
 	p.planMessages = rebuilt.planMessages
 	p.planMessageOrder = rebuilt.planMessageOrder
 	for planPath, plan := range p.plans {
-		if p.answeredPlans[plan.CallID] {
+		if p.answeredPlans.Has(plan.CallID) {
 			delete(p.plans, planPath)
 		}
 	}
@@ -289,36 +293,19 @@ read:
 	return nil
 }
 
-func addBoundedKey(set map[string]bool, order *[]string, key string, limit int) (string, bool) {
-	if key == "" || set[key] {
-		return "", false
-	}
-	set[key] = true
-	*order = append(*order, key)
-	if len(*order) > limit {
-		evicted := (*order)[0]
-		copy(*order, (*order)[1:])
-		(*order)[len(*order)-1] = ""
-		*order = (*order)[:limit]
-		delete(set, evicted)
-		return evicted, true
-	}
-	return "", false
-}
-
 func (p *Parser) report(id string) {
-	addBoundedKey(p.reported, &p.reportedOrder, id, parserMapLimit)
+	p.reported.Add(id)
 }
 
 func (p *Parser) noteAnsweredPlan(id string) {
-	addBoundedKey(p.answeredPlans, &p.answeredPlanOrder, id, parserMapLimit)
+	p.answeredPlans.Add(id)
 }
 
 func (p *Parser) noteArtifact(path string, isPlan bool) {
 	if path == "" {
 		return
 	}
-	if evicted, ok := addBoundedKey(p.artifacts, &p.artifactOrder, path, parserMapLimit); ok {
+	if evicted, ok := p.artifacts.Add(path); ok {
 		delete(p.artifactDecisions, evicted)
 	}
 	if isPlan {
@@ -363,10 +350,10 @@ func (p *Parser) notePlanMessage(msg string) {
 }
 func (p *Parser) Reported(e *pb.Event) bool {
 	if q := e.GetQuestionAsked(); q != nil {
-		return p.reported[q.QuestionId]
+		return p.reported.Has(q.QuestionId)
 	}
 	if plan := e.GetPlanProposed(); plan != nil {
-		return p.reported[plan.CallId]
+		return p.reported.Has(plan.CallId)
 	}
 	return false
 }
@@ -464,7 +451,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 				}
 				pending := false
 				remote := false
-				for path := range p.artifacts {
+				for _, path := range p.artifacts.Keys() {
 					if filepath.Base(path) == name {
 						p.artifactDecisions[path] = status
 					}
@@ -552,7 +539,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 			switch {
 			case tc.Name == "ask_question":
 				if q, err := parseQuestionsFromRaw(id, args); err == nil {
-					if !p.reported[id] {
+					if !p.reported.Has(id) {
 						emit(q)
 						p.report(id)
 					}
@@ -625,7 +612,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 				name := filepath.Base(call.plan.Path)
 				p.notePlanMessage("[Approved] " + name)
 				p.notePlanMessage("[Rejected] " + name)
-				if !p.reported[call.id] {
+				if !p.reported.Has(call.id) {
 					emit(&pb.PlanProposed{Text: call.plan.Text, CallId: call.id})
 					p.report(call.id)
 				}
@@ -659,14 +646,7 @@ func (p *Parser) Parse(raw []byte) ([]*pb.Event, error) {
 }
 
 func truncateUTF8(s string, maxBytes int) (string, bool) {
-	if len(s) <= maxBytes {
-		return s, false
-	}
-	cut := maxBytes
-	for cut > 0 && s[cut]&0xc0 == 0x80 {
-		cut--
-	}
-	return strings.Clone(s[:cut]), true
+	return agent.TruncateUTF8(s, maxBytes)
 }
 
 func (p *Parser) resolveTruncated(r *transcriptRecord, line int) error {
@@ -742,7 +722,7 @@ func (p *Parser) Plan() *agent.PlanFacts {
 	}
 	for _, plan := range p.plans {
 		count := 0
-		for path := range p.artifacts {
+		for _, path := range p.artifacts.Keys() {
 			if filepath.Base(path) == filepath.Base(plan.Path) {
 				count++
 			}
@@ -752,7 +732,7 @@ func (p *Parser) Plan() *agent.PlanFacts {
 		}
 		copy := *plan
 		copy.Decisions = map[string]string{}
-		for path := range p.artifacts {
+		for _, path := range p.artifacts.Keys() {
 			copy.Decisions[filepath.Base(path)] = p.artifactDecisions[path]
 		}
 		return &copy

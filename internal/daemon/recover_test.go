@@ -35,21 +35,13 @@ func TestRestoreRecentKeepsUnmatchedLateInputPastMatchedHistory(t *testing.T) {
 	if err := log.Append("session", events, "", 0); err != nil {
 		t.Fatal(err)
 	}
-	ids, err := recentWrittenIDs(log)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(ids) != 1 || ids[0] != "late" {
-		t.Fatalf("unmatched late window = %v, want [late]", ids)
-	}
-
 	q := &queueState{Queue: []input{{RequestID: "queued", Text: "still queued"}}}
-	seen := newLogged(q, ids)
+	seen := newLogged(q)
 	if err := log.Each(func(e *pb.Event) { seen.note(e) }); err != nil {
 		t.Fatal(err)
 	}
-	if len(seen.wanted) != 2 || len(seen.input) != 2 || len(seen.sent) != 2 {
-		t.Fatalf("recovery retained historical IDs: wanted=%d input=%d sent=%d", len(seen.wanted), len(seen.input), len(seen.sent))
+	if len(seen.wanted) != 1 || len(seen.written) != 1 || seen.written[0] != "late" || len(seen.input) != 1 || len(seen.sent) != 2 {
+		t.Fatalf("recovery retained historical IDs: wanted=%d written=%v input=%d sent=%d", len(seen.wanted), seen.written, len(seen.input), len(seen.sent))
 	}
 	s := &session{queue: q, unproven: map[string]bool{}}
 	s.restoreRecent(seen)

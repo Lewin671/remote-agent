@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Lewin671/remote-agent/internal/buildinfo"
+	"github.com/Lewin671/remote-agent/internal/fsutil"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 )
@@ -164,36 +165,10 @@ type transaction struct {
 }
 
 func atomicFile(path string, b []byte, mode os.FileMode) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".update-write-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	if err = f.Chmod(mode); err == nil {
-		_, err = f.Write(b)
-	}
-	if err == nil {
-		err = f.Sync()
-	}
-	ce := f.Close()
-	if err == nil {
-		err = ce
-	}
-	if err != nil {
-		return err
-	}
-	if err = os.Rename(f.Name(), path); err != nil {
-		return err
-	}
-	return syncDir(filepath.Dir(path))
+	return fsutil.WriteFileSyncMode(path, b, mode)
 }
 func syncDir(path string) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	return f.Sync()
+	return fsutil.SyncDir(path)
 }
 func writeJSON(path string, v any) error {
 	b, err := json.MarshalIndent(v, "", "  ")

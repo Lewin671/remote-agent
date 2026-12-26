@@ -30,11 +30,6 @@ var managedMCPTools = map[string]bool{
 	"schedule_update": true,
 	"schedule_cancel": true,
 	"schedule_run":    true,
-	// Sessions opened before the tools were merged into schedule_list and
-	// schedule_update still call these until they exit.
-	"schedule_get":    true,
-	"schedule_pause":  true,
-	"schedule_resume": true,
 }
 
 func managedMCPTool(name string) (string, bool) {

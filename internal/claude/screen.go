@@ -410,16 +410,7 @@ func busy(lines []line, top int) bool {
 // prompt, the cursor cell and dim placeholder text. ok is false when no
 // input box shows.
 func ComposerText(styled string) (string, bool) {
-	var lines []line
-	for _, l := range strings.Split(strings.TrimRight(styled, "\n"), "\n") {
-		lines = append(lines, line{styled: l, plain: plainText(l)})
-	}
-	for len(lines) > 0 && strings.TrimSpace(lines[len(lines)-1].plain) == "" {
-		lines = lines[:len(lines)-1]
-	}
-	if len(lines) > bottomLines {
-		lines = lines[len(lines)-bottomLines:]
-	}
+	lines := screenLines(styled)
 	top, bottom := composer(lines)
 	if top < 0 {
 		return "", false

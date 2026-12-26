@@ -69,7 +69,7 @@ type sentInput struct {
 	lastAt  time.Time
 }
 
-func newLogged(q *queueState, recent []string) *logged {
+func newLogged(q *queueState) *logged {
 	l := &logged{wanted: map[string]bool{}, input: map[string]loggedInput{}, sent: map[string]*sentInput{}, received: map[string]bool{}, approvals: map[string]bool{}}
 	for _, in := range q.Queue {
 		if in.RequestID != "" {
@@ -81,59 +81,7 @@ func newLogged(q *queueState, recent []string) *logged {
 			l.wanted[in.RequestID] = true
 		}
 	}
-	for _, id := range recent {
-		if id != "" {
-			l.wanted[id] = true
-		}
-	}
 	return l
-}
-
-// recentWrittenIDs finds the late-record window without retaining each
-// historical request. Only one message can be in the terminal-writing
-// stage at a time; the last recentInputs completed IDs are enough because
-// restoreRecent truncates to the same window.
-func recentWrittenIDs(log *eventlog.Log) ([]string, error) {
-	var writing string
-	var recent []string
-	err := log.Each(func(e *pb.Event) {
-		if msg := e.GetUserMessage(); msg != nil {
-			if msg.RequestId == writing {
-				writing = ""
-			}
-			for i := 0; i < len(recent); {
-				if recent[i] == msg.RequestId {
-					copy(recent[i:], recent[i+1:])
-					recent = recent[:len(recent)-1]
-					continue
-				}
-				i++
-			}
-		}
-		st := e.GetInputState()
-		if st == nil {
-			return
-		}
-		if st.Status == pb.InputStatus_INPUT_STATUS_QUEUED && st.Stage == pb.InputStage_INPUT_STAGE_SUBMITTING {
-			writing = st.RequestId
-			return
-		}
-		if st.RequestId != writing {
-			return
-		}
-		switch st.Status {
-		case pb.InputStatus_INPUT_STATUS_SUBMITTED, pb.InputStatus_INPUT_STATUS_UNCONFIRMED:
-			recent = append(recent, st.RequestId)
-			if len(recent) > recentInputs {
-				recent = append(recent[:0], recent[1:]...)
-			}
-			writing = ""
-		case pb.InputStatus_INPUT_STATUS_HELD_BY_CLI, pb.InputStatus_INPUT_STATUS_CANCELED,
-			pb.InputStatus_INPUT_STATUS_FAILED, pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL:
-			writing = ""
-		}
-	})
-	return recent, err
 }
 
 const maxUnwrittenSent = 256
