@@ -37,6 +37,7 @@ type Signal struct {
 	PendingAt                                                                          map[uint64]uint64
 	GapDeadline                                                                        uint64
 	CacheUntil                                                                         map[string]uint64
+	nextCacheExpiry                                                                    uint64
 	SDKCalls, Duplicates, Conflicts, Rejected, Unsupported, StaleChallenges            int
 }
 
@@ -82,6 +83,14 @@ func (s *Signal) NextGeneration(gen uint64) error {
 	s.Ended = false
 	return nil
 }
+func (s *Signal) recordCache(key string, hash []byte, until uint64) {
+	s.Seen[key] = hash
+	s.CacheUntil[key] = until
+	if s.nextCacheExpiry == 0 || until < s.nextCacheExpiry {
+		s.nextCacheExpiry = until
+	}
+}
+
 func (s *Signal) Receive(packet []byte, now uint64) ([]Action, error) {
 	s.Tick(now)
 	opened, e := s.Codec.Open(packet, s.Peer, s.Self, s.Shared, s.Clock)
@@ -89,15 +98,20 @@ func (s *Signal) Receive(packet []byte, now uint64) ([]Action, error) {
 		s.Rejected++
 		return nil, e
 	}
-	return s.Accept(opened, now)
+	return s.acceptOpened(opened, now, true)
 }
 func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 	s.Tick(now)
-	fresh, e := s.Codec.Open(o.Raw, s.Peer, s.Self, s.Shared, s.Clock)
-	if e != nil {
-		return nil, e
+	return s.acceptOpened(o, now, false)
+}
+func (s *Signal) acceptOpened(o Opened, now uint64, alreadyOpened bool) ([]Action, error) {
+	var e error
+	if !alreadyOpened {
+		o, e = s.Codec.Open(o.Raw, s.Peer, s.Self, s.Shared, s.Clock)
+		if e != nil {
+			return nil, e
+		}
 	}
-	o = fresh
 	c := o.Context
 	if !s.authorized() {
 		return nil, ErrSignal
@@ -139,12 +153,10 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 		// ACK/Unsupported are idempotent controls, never ACKed back.
 		if o.Type != 4 && o.Type != 10 {
 			s.Unsupported++
-			s.Seen[key] = o.Hash
-			s.CacheUntil[key] = c.Deadline + 300000
+			s.recordCache(key, o.Hash, c.Deadline+300000)
 			return []Action{{2, 10, UnsupportedPayload(o), c.Generation, o.Raw}}, nil
 		}
-		s.Seen[key] = o.Hash
-		s.CacheUntil[key] = c.Deadline + 300000
+		s.recordCache(key, o.Hash, c.Deadline+300000)
 		return []Action{{2, o.Type, o.Payload, c.Generation, o.Raw}}, nil
 	}
 	if o.Type == 1 || o.Type == 2 {
@@ -179,8 +191,7 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 		}
 		s.Peer.Instance = append([]byte(nil), c.SenderInstance...)
 		s.Peer.Boot = append([]byte(nil), c.SenderBoot...)
-		s.Seen[key] = o.Hash
-		s.CacheUntil[key] = c.Deadline + 300000
+		s.recordCache(key, o.Hash, c.Deadline+300000)
 		if o.Type == 2 {
 			s.BootReady = true
 			if f[5].U == 1 {
@@ -235,13 +246,22 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 		return nil, nil
 	}
 	var actions []Action
+	first := true
 	for {
-		live, e := s.Codec.Open(o.Raw, s.Peer, s.Self, s.Shared, s.Clock)
-		if e != nil || live.Context.Generation != s.Generation || live.Context.Use != s.Use || !bytes.Equal(live.Context.Connection, s.Connection) {
-			s.retire(true)
-			return nil, ErrSignal
+		if first {
+			first = false
+			if o.Context.Generation != s.Generation || o.Context.Use != s.Use || !bytes.Equal(o.Context.Connection, s.Connection) {
+				s.retire(true)
+				return nil, ErrSignal
+			}
+		} else {
+			live, e := s.Codec.Open(o.Raw, s.Peer, s.Self, s.Shared, s.Clock)
+			if e != nil || live.Context.Generation != s.Generation || live.Context.Use != s.Use || !bytes.Equal(live.Context.Connection, s.Connection) {
+				s.retire(true)
+				return nil, ErrSignal
+			}
+			o = live
 		}
-		o = live
 		key = Key(o.Context)
 		if e := s.preflight(&o); e != nil {
 			s.refreshGap()
@@ -254,8 +274,7 @@ func (s *Signal) Accept(o Opened, now uint64) ([]Action, error) {
 			return actions, e
 		}
 		key = Key(o.Context)
-		s.Seen[key] = o.Hash
-		s.CacheUntil[key] = o.Context.Deadline + 300000
+		s.recordCache(key, o.Hash, o.Context.Deadline+300000)
 		s.Next++
 		if action.Type != 0 {
 			actions = append(actions, action)
@@ -366,11 +385,17 @@ func (s *Signal) Tick(now uint64) bool {
 		s.retire(false)
 		return true
 	}
-	for key, until := range s.CacheUntil {
-		if now > until {
-			delete(s.Seen, key)
-			delete(s.CacheUntil, key)
+	if len(s.CacheUntil) > 0 && (s.nextCacheExpiry == 0 || now > s.nextCacheExpiry) {
+		var next uint64
+		for key, until := range s.CacheUntil {
+			if now > until {
+				delete(s.Seen, key)
+				delete(s.CacheUntil, key)
+			} else if next == 0 || until < next {
+				next = until
+			}
 		}
+		s.nextCacheExpiry = next
 	}
 	if s.GapDeadline != 0 && now >= s.GapDeadline {
 		s.Closed = true
@@ -637,12 +662,19 @@ func (s *Signal) ReplyAllowed(raw []byte, now uint64) bool {
 // establishment deadline, so a long-lived or retired connection stays bounded.
 func (s *Signal) Prune(now uint64) {
 	s.Clock = max(s.Clock, now)
+	if len(s.CacheUntil) == 0 || (s.nextCacheExpiry != 0 && s.Clock <= s.nextCacheExpiry) {
+		return
+	}
+	var next uint64
 	for key, until := range s.CacheUntil {
 		if s.Clock > until {
 			delete(s.CacheUntil, key)
 			delete(s.Seen, key)
 			delete(s.Allowed, key)
 			delete(s.Dispatched, key)
+		} else if next == 0 || until < next {
+			next = until
 		}
 	}
+	s.nextCacheExpiry = next
 }

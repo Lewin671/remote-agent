@@ -56,9 +56,11 @@ type Session struct {
 	pcs                         [2]sessionPC
 	controlSeq                  uint64
 	challenge                   []byte
+	challengeMeta               *sentMeta
 	challengePending            bool
 	receipts                    map[string]*cached
 	controlSeen                 map[string]cached
+	sentMeta                    map[string]*sentMeta
 	peerScope                   PeerScope
 	nextOp, nextPC              uint64
 	signing                     map[uint64]*sealJob
@@ -74,8 +76,24 @@ type pendingSeal struct {
 	job  *sealJob
 }
 
+type sentMeta struct {
+	frameID          []byte
+	class            uint64
+	typ              uint64
+	use              uint64
+	gen              uint64
+	seq              uint64
+	issued           uint64
+	deadline         uint64
+	recipientUnknown uint64
+	receiverInstance []byte
+	receiverBoot     []byte
+	payload          []byte
+}
+
 type cached struct {
 	bytes []byte // nil while a receipt waits for its signature
+	meta  *sentMeta
 	until uint64
 }
 
@@ -132,6 +150,7 @@ const (
 type sealJob struct {
 	kind     jobKind
 	unsigned peerwire.Unsigned
+	meta     *sentMeta
 	pc       int
 	sender   *peerwire.Sender // jobSignal: the sender of the generation that prepared it
 	typ      uint64
@@ -151,7 +170,7 @@ func NewSession(cfg SessionConfig, initiate bool, now uint64) (*Session, []Effec
 	if cfg.Deadline <= now || cfg.Deadline > now+10000 {
 		return nil, nil, ErrSession
 	}
-	s := &Session{cfg: cfg, retainUntil: cfg.Deadline + 300000, boot: peerwire.NewSender(cfg.Deadline), receipts: map[string]*cached{}, controlSeen: map[string]cached{}, signing: map[uint64]*sealJob{}, controls: map[uint64]peerwire.Opened{}}
+	s := &Session{cfg: cfg, retainUntil: cfg.Deadline + 300000, boot: peerwire.NewSender(cfg.Deadline), receipts: map[string]*cached{}, controlSeen: map[string]cached{}, sentMeta: map[string]*sentMeta{}, signing: map[uint64]*sealJob{}, controls: map[uint64]peerwire.Opened{}}
 	for i := range s.pcs {
 		g := peerwire.NewSignal(cfg.Codec, cfg.Self, cfg.Peer, cfg.Shared, cfg.Connection, uint64(i+1), now)
 		g.RoundDeadline = cfg.Deadline
@@ -388,6 +407,7 @@ func (s *Session) end(reason string) {
 	}
 	s.finishRound()
 	s.waitingEntropy = nil
+	clear(s.sentMeta)
 	s.ended = true
 	s.emit(SessionEnd{reason})
 }
@@ -470,6 +490,11 @@ func (s *Session) pruneControl(now uint64) {
 	for key, item := range s.receipts {
 		if now > item.until {
 			delete(s.receipts, key)
+		}
+	}
+	for key, meta := range s.sentMeta {
+		if now >= meta.deadline {
+			delete(s.sentMeta, key)
 		}
 	}
 }
@@ -596,6 +621,20 @@ func (s *Session) prepareSeal(item *pendingSeal) (ok bool, needEntropy bool) {
 	}
 	s.nextOp++
 	item.job.unsigned = u
+	item.job.meta = &sentMeta{
+		frameID:          append([]byte(nil), entropy[:16]...),
+		class:            item.ctx.Class,
+		typ:              item.typ,
+		use:              item.ctx.Use,
+		gen:              item.ctx.Generation,
+		seq:              item.ctx.Seq,
+		issued:           item.ctx.Issued,
+		deadline:         item.ctx.Deadline,
+		recipientUnknown: item.ctx.RecipientUnknown,
+		receiverInstance: append([]byte(nil), item.ctx.ReceiverInstance...),
+		receiverBoot:     append([]byte(nil), item.ctx.ReceiverBoot...),
+		payload:          item.body,
+	}
 	s.signing[s.nextOp] = item.job
 	s.emit(SignFrame{s.nextOp, u.Message})
 	return true, false
@@ -636,6 +675,26 @@ func (s *Session) openSent(raw []byte, now uint64) (peerwire.Opened, error) {
 	return s.cfg.Codec.OpenSent(raw, s.cfg.Self, s.pcs[0].signal.Peer, s.cfg.Shared, now)
 }
 
+func (s *Session) sentMetaValid(meta *sentMeta, now uint64) bool {
+	if meta == nil || now >= meta.deadline || meta.issued > now+300000 {
+		return false
+	}
+	if meta.recipientUnknown == 1 {
+		return true
+	}
+	peer := s.pcs[0].signal.Peer
+	return len(peer.Instance) == 16 && len(peer.Boot) == 32 &&
+		bytes.Equal(meta.receiverInstance, peer.Instance) &&
+		bytes.Equal(meta.receiverBoot, peer.Boot)
+}
+
+func (s *Session) recordSentMeta(raw []byte, meta *sentMeta) {
+	if meta == nil {
+		return
+	}
+	s.sentMeta[string(peerwire.Hash(raw))] = meta
+}
+
 // signed completes a prepared frame and puts it where it was meant to go.
 func (s *Session) signed(e FrameSigned, now uint64) {
 	job := s.signing[e.Op]
@@ -644,6 +703,9 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 	}
 	delete(s.signing, e.Op)
 	raw, err := job.unsigned.Finish(e.Signature)
+	if err == nil && !job.unsigned.Verify(s.cfg.Self.Sign, e.Signature) {
+		err = peerwire.ErrPacket
+	}
 	switch job.kind {
 	case jobProbe:
 		if err == nil {
@@ -660,13 +722,13 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 			s.end("probe_failed")
 			return
 		}
+		s.recordSentMeta(raw, job.meta)
 		s.send(s.boot, now)
 	case jobChallenge:
 		s.challengePending = false
 		if err != nil {
 			return
 		}
-		s.challenge = raw
 		sent, err := s.openSent(raw, now)
 		if err != nil {
 			return
@@ -676,6 +738,9 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 				return
 			}
 		}
+		s.challenge = raw
+		s.challengeMeta = job.meta
+		s.recordSentMeta(raw, job.meta)
 		s.boot.Enqueue(raw, now, job.expiry, 1)
 		s.send(s.boot, now)
 	case jobSignal:
@@ -695,6 +760,7 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 		if !ok {
 			return
 		}
+		s.recordSentMeta(raw, job.meta)
 		if job.typ == 7 {
 			s.maybeReady(job.pc, now)
 		}
@@ -706,17 +772,18 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 					delete(s.receipts, job.key)
 				} else {
 					job.entry.bytes = raw
+					job.entry.meta = job.meta
 				}
 			}
 		} else if err == nil {
-			s.receipts[job.key] = &cached{bytes: raw, until: job.until}
+			s.receipts[job.key] = &cached{bytes: raw, meta: job.meta, until: job.until}
 		}
 		if err == nil && s.cfg.Allow() && now < job.deadline {
-			s.transmit(raw, now)
+			s.transmitWithMeta(raw, job.meta, now)
 		}
 	case jobOneShot:
 		if err == nil && s.active() && s.cfg.Allow() && now < job.deadline {
-			s.transmit(raw, now)
+			s.transmitWithMeta(raw, job.meta, now)
 		}
 	case jobControl:
 		if err != nil || !s.active() {
@@ -726,6 +793,7 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 			for k, p := range s.controlWindow.Pending {
 				if now >= p.Expiry {
 					delete(s.controlWindow.Pending, k)
+					delete(s.sentMeta, k)
 				}
 			}
 		}
@@ -735,6 +803,7 @@ func (s *Session) signed(e FrameSigned, now uint64) {
 			s.controlWindow.Deadline = max(s.controlWindow.Deadline, job.expiry)
 			s.controlWindow.LeaseUntil = max(s.controlWindow.LeaseUntil, job.expiry)
 		}
+		s.recordSentMeta(raw, job.meta)
 		s.controlWindow.Enqueue(raw, now, job.expiry, 1)
 		for _, raw := range s.controlWindow.Tick(now) {
 			s.transmit(raw, now)
@@ -789,24 +858,38 @@ func (s *Session) acknowledge(o peerwire.Opened, now uint64) {
 		return // sent once signed
 	}
 	if entry.bytes != nil && s.cfg.Allow() && now < o.Context.Deadline {
-		s.transmit(entry.bytes, now)
+		s.transmitWithMeta(entry.bytes, entry.meta, now)
 	}
 }
 
 // resend transmits the cached receipt for hash, if it is signed and current.
 func (s *Session) resend(hash []byte, deadline, now uint64) {
 	if r, ok := s.receipts[string(hash)]; ok && r.bytes != nil && now < deadline && s.cfg.Allow() {
-		s.transmit(r.bytes, now)
+		s.transmitWithMeta(r.bytes, r.meta, now)
 	}
 }
 
 func (s *Session) transmit(raw []byte, now uint64) {
+	if !s.cfg.Allow() {
+		return
+	}
+	if meta := s.sentMeta[string(peerwire.Hash(raw))]; meta != nil {
+		s.transmitWithMeta(raw, meta, now)
+		return
+	}
 	original, err := s.openSent(raw, now)
-	if err != nil || !s.cfg.Allow() {
+	if err != nil {
 		return
 	}
 	c := original.Context
 	s.emit(TransmitFrame{Raw: raw, Deadline: c.Deadline, Critical: c.Class == 2 || original.Type != 5 && original.Type != 6, Class: c.Class, Type: original.Type, Use: c.Use, Generation: c.Generation})
+}
+
+func (s *Session) transmitWithMeta(raw []byte, meta *sentMeta, now uint64) {
+	if !s.cfg.Allow() || !s.sentMetaValid(meta, now) {
+		return
+	}
+	s.emit(TransmitFrame{Raw: raw, Deadline: meta.deadline, Critical: meta.class == 2 || meta.typ != 5 && meta.typ != 6, Class: meta.class, Type: meta.typ, Use: meta.use, Generation: meta.gen})
 }
 
 func (s *Session) senders() []*peerwire.Sender {
@@ -819,10 +902,17 @@ func (s *Session) senders() []*peerwire.Sender {
 
 func (s *Session) delivered(r DeliveryResult, now uint64) {
 	for _, sender := range s.senders() {
-		for _, pending := range sender.Pending {
-			fields, err := peerwire.Parse(pending.Raw, 5)
-			if err != nil || !bytes.Equal(fields[4].B, r.ID) {
-				continue
+		for k, pending := range sender.Pending {
+			meta := s.sentMeta[k]
+			if meta != nil {
+				if !bytes.Equal(meta.frameID, r.ID) {
+					continue
+				}
+			} else {
+				fields, err := peerwire.Parse(pending.Raw, 5)
+				if err != nil || !bytes.Equal(fields[4].B, r.ID) {
+					continue
+				}
 			}
 			if r.Status == 3 {
 				sender.Limited(pending.Hash, now, r.Retry)
@@ -874,7 +964,7 @@ func (s *Session) receive(raw []byte, now uint64) {
 			if s.pcs[i].signal.ReplyAllowed(raw, now) {
 				if c.Class == 1 && o.Type == 1 {
 					if s.challenge != nil {
-						s.transmit(s.challenge, now)
+						s.transmitWithMeta(s.challenge, s.challengeMeta, now)
 					}
 				} else {
 					s.acknowledge(o, now)
@@ -945,6 +1035,7 @@ func (s *Session) ackAll(hash []byte) {
 	for i := range s.pcs {
 		s.pcs[i].sender.Ack(hash)
 	}
+	delete(s.sentMeta, string(hash))
 }
 
 func (s *Session) receiveACK(raw []byte, o peerwire.Opened, now uint64) {
@@ -960,9 +1051,21 @@ func (s *Session) receiveACK(raw []byte, o peerwire.Opened, now uint64) {
 		return
 	}
 	hash := f[6].B
+	hashKey := string(hash)
 	matched, bootstrap := false, false
 	for _, sender := range s.senders() {
-		if pending := sender.Pending[string(hash)]; pending != nil {
+		if pending := sender.Pending[hashKey]; pending != nil {
+			meta := s.sentMeta[hashKey]
+			if meta != nil {
+				if !s.sentMetaValid(meta, now) || meta.seq != f[5].U || meta.class != f[4].U || meta.gen != f[7].U || meta.use != f[8].U {
+					continue
+				}
+				matched = true
+				if meta.typ == 2 && meta.class == 1 && meta.gen == 0 {
+					bootstrap = true
+				}
+				continue
+			}
 			original, err := s.openSent(pending.Raw, now)
 			if err != nil || original.Context.Seq != f[5].U || original.Context.Class != f[4].U || original.Context.Generation != f[7].U || original.Context.Use != f[8].U {
 				continue
@@ -1003,6 +1106,7 @@ func (s *Session) receiveBootstrap(raw []byte, o peerwire.Opened, now uint64) {
 	if o.Type == 2 {
 		if probe := s.pcs[0].signal.Probe; probe != nil {
 			s.boot.Ack(probe.Hash)
+			delete(s.sentMeta, string(probe.Hash))
 		}
 		s.acknowledge(o, now)
 		for i := range s.pcs {
@@ -1017,7 +1121,7 @@ func (s *Session) receiveBootstrap(raw []byte, o peerwire.Opened, now uint64) {
 		body := peerwire.PB(peerwire.B(1, s.cfg.Connection), peerwire.B(2, s.cfg.Self.Instance), peerwire.B(3, s.cfg.Self.Boot), peerwire.B(4, peer.Boot), peerwire.B(6, o.Hash))
 		s.challengePending = s.seal(peer, c, 2, body, &sealJob{kind: jobChallenge, expiry: c.Deadline})
 	} else if s.challenge != nil && s.pcs[0].signal.ReplyAllowed(raw, now) {
-		s.transmit(s.challenge, now)
+		s.transmitWithMeta(s.challenge, s.challengeMeta, now)
 	}
 }
 
@@ -1074,12 +1178,21 @@ func (s *Session) ackMatchingControlReply(replyType uint64, payload []byte, now 
 	}
 	stream, id := rf[1].B, rf[2].B
 	var matched [][]byte
-	for _, pending := range s.controlWindow.Pending {
-		orig, err := s.openSent(pending.Raw, now)
-		if err != nil || orig.Context.Class != 2 || orig.Type != reqType {
-			continue
+	for k, pending := range s.controlWindow.Pending {
+		var origPayload []byte
+		if meta := s.sentMeta[k]; meta != nil {
+			if !s.sentMetaValid(meta, now) || meta.class != 2 || meta.typ != reqType {
+				continue
+			}
+			origPayload = meta.payload
+		} else {
+			orig, err := s.openSent(pending.Raw, now)
+			if err != nil || orig.Context.Class != 2 || orig.Type != reqType {
+				continue
+			}
+			origPayload = orig.Payload
 		}
-		of, err := peerwire.ParseMessage(orig.Payload, reqName)
+		of, err := peerwire.ParseMessage(origPayload, reqName)
 		if err != nil {
 			continue
 		}
@@ -1098,29 +1211,40 @@ func (s *Session) receiveUnsupported(o peerwire.Opened, now uint64) {
 		return
 	}
 	hash := f[4].B
+	hashKey := string(hash)
 	var matchedUse uint64
 	var matchedStream string
 	matched := false
 	for _, sender := range s.senders() {
-		if pending := sender.Pending[string(hash)]; pending != nil {
-			original, err := s.openSent(pending.Raw, now)
-			if err != nil || original.Context.Class != f[1].U || original.Type != f[2].U || original.Context.Seq != f[3].U {
-				continue
+		if pending := sender.Pending[hashKey]; pending != nil {
+			var origClass, origType, origUse uint64
+			var origPayload []byte
+			if meta := s.sentMeta[hashKey]; meta != nil {
+				if !s.sentMetaValid(meta, now) || meta.class != f[1].U || meta.typ != f[2].U || meta.seq != f[3].U {
+					continue
+				}
+				origClass, origType, origUse, origPayload = meta.class, meta.typ, meta.use, meta.payload
+			} else {
+				original, err := s.openSent(pending.Raw, now)
+				if err != nil || original.Context.Class != f[1].U || original.Type != f[2].U || original.Context.Seq != f[3].U {
+					continue
+				}
+				origClass, origType, origUse, origPayload = original.Context.Class, original.Type, original.Context.Use, original.Payload
 			}
 			matched = true
-			matchedUse = original.Context.Use
-			if original.Context.Class == 2 {
-				switch original.Type {
+			matchedUse = origUse
+			if origClass == 2 {
+				switch origType {
 				case ControlAttachPath:
-					if ap, err := DecodeAttachPath(original.Payload); err == nil {
+					if ap, err := DecodeAttachPath(origPayload); err == nil {
 						matchedStream = ap.Stream
 					}
 				case ControlInputStatus:
-					if is, err := DecodeInputStatus(original.Payload); err == nil {
+					if is, err := DecodeInputStatus(origPayload); err == nil {
 						matchedStream = is.Stream
 					}
 				case ControlBarrier:
-					if b, err := DecodeBarrier(original.Payload); err == nil {
+					if b, err := DecodeBarrier(origPayload); err == nil {
 						matchedStream = b.Stream
 					}
 				}
@@ -1500,6 +1624,11 @@ func (s *Session) resetPC(i int) {
 	p.retryCreateAt, p.createRetries = 0, 0
 	p.generation = p.signal.Generation
 	p.seq = 0
+	if p.sender != nil {
+		for k := range p.sender.Pending {
+			delete(s.sentMeta, k)
+		}
+	}
 	p.sender = peerwire.NewSender(s.cfg.Deadline)
 	p.batch = peerwire.CandidateBatcher{Generation: p.signal.Generation, Deadline: s.cfg.Deadline, Binding: 1}
 	p.business = false

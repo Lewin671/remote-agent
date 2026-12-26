@@ -214,3 +214,57 @@ func BenchmarkReducerSnapshot(b *testing.B) {
 		b.Fatal("unexpected empty snapshot")
 	}
 }
+
+func TestReducerCurrentActionsSuppressesAnsweredPlan(t *testing.T) {
+	hash32 := make([]byte, 32)
+	hash32[0] = 0x55
+	live := &v1.LiveSnapshot{
+		Session:        &v1.Session{LastSeq: 2, PlanOpen: true},
+		PlanEventSeq:   2,
+		PlanScreenHash: hash32,
+		PlanScreen:     "screen plan",
+	}
+
+	events := []*v1.Event{
+		{Seq: 1, Kind: &v1.Event_TurnStarted{TurnStarted: &v1.TurnStarted{}}},
+		{Seq: 2, Kind: &v1.Event_PlanProposed{PlanProposed: &v1.PlanProposed{Text: "# Proposed Plan"}}},
+	}
+	r := NewReducer(v1.Agent_AGENT_CLAUDE)
+	r.Append(events)
+
+	// Before PlanAnswered, both free-function and Reducer.CurrentActions expose the plan.
+	if got := r.CurrentActions(live); got.Plan == nil {
+		t.Fatal("expected active plan before PlanAnswered")
+	}
+
+	// After PlanAnswered at seq > live.PlanEventSeq, both must suppress the stale live plan.
+	answered := append(events, &v1.Event{Seq: 3, Kind: &v1.Event_PlanAnswered{PlanAnswered: &v1.PlanAnswered{}}})
+	r.AppendOne(answered[len(answered)-1])
+	freeOut := CurrentActions(r.Snapshot(), live, answered)
+	methodOut := r.CurrentActions(live)
+	if freeOut.Plan != nil {
+		t.Fatalf("free CurrentActions kept stale plan: %+v", freeOut.Plan)
+	}
+	if methodOut.Plan != nil {
+		t.Fatalf("Reducer.CurrentActions kept stale plan: %+v", methodOut.Plan)
+	}
+
+	// A newer live snapshot for a later plan proposed after seq 3 is NOT suppressed.
+	r.AppendOne(&v1.Event{Seq: 4, Kind: &v1.Event_PlanProposed{PlanProposed: &v1.PlanProposed{Text: "# Plan 2"}}})
+	live2 := &v1.LiveSnapshot{
+		Session:        &v1.Session{LastSeq: 4, PlanOpen: true},
+		PlanEventSeq:   4,
+		PlanScreenHash: hash32,
+		PlanScreen:     "screen plan 2",
+	}
+	if got := r.CurrentActions(live2); got.Plan == nil || got.Plan.Text != "# Plan 2" {
+		t.Fatalf("newer plan suppressed unexpectedly: %+v", got.Plan)
+	}
+
+	// Reset clears lastPlanAnsweredSeq.
+	r.Reset(v1.Agent_AGENT_CLAUDE)
+	r.Append(events)
+	if got := r.CurrentActions(live); got.Plan == nil {
+		t.Fatal("Reset did not clear lastPlanAnsweredSeq")
+	}
+}

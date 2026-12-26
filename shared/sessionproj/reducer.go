@@ -61,12 +61,13 @@ type Reducer struct {
 	scheduledClosed bool
 	idleClosed      bool
 
-	usage              *v1.TokenUsage
-	compactions        map[uint64]compactionState
-	plan               *v1.PlanProposed
-	activePlanSeq      uint64
-	activePlanMarkdown string
-	plansBySeq         map[uint64]string
+	usage               *v1.TokenUsage
+	compactions         map[uint64]compactionState
+	plan                *v1.PlanProposed
+	activePlanSeq       uint64
+	activePlanMarkdown  string
+	plansBySeq          map[uint64]string
+	lastPlanAnsweredSeq uint64
 
 	prevInputTokens       int64
 	prevOutputTokens      int64
@@ -159,6 +160,7 @@ func (r *Reducer) Reset(agent v1.Agent) {
 	r.activePlanSeq = 0
 	r.activePlanMarkdown = ""
 	r.plansBySeq = nil
+	r.lastPlanAnsweredSeq = 0
 
 	r.prevInputTokens = 0
 	r.prevOutputTokens = 0
@@ -598,6 +600,11 @@ func (r *Reducer) reduceOne(e *v1.Event) {
 			r.endOpenState(e.Seq)
 		}
 
+	case *v1.Event_PlanAnswered:
+		if k.PlanAnswered != nil && e.Seq > r.lastPlanAnsweredSeq {
+			r.lastPlanAnsweredSeq = e.Seq
+		}
+
 	case *v1.Event_SessionForked:
 		if sf := k.SessionForked; sf != nil && !skeleton && sf.SourceSessionId != "" && sf.SourceTitle != "" {
 			if _, exists := r.forkSourceTitles[sf.SourceSessionId]; !exists {
@@ -906,10 +913,14 @@ func (r *Reducer) Snapshot() *State {
 
 // CurrentActions overlays a fresh owner LiveSnapshot onto the reducer's historical snapshot.
 func (r *Reducer) CurrentActions(live *v1.LiveSnapshot) *State {
-	return applyLiveSnapshot(r.Snapshot(), live, func(seq uint64) (string, bool) {
+	out := applyLiveSnapshot(r.Snapshot(), live, func(seq uint64) (string, bool) {
 		txt, ok := r.plansBySeq[seq]
 		return txt, ok
 	})
+	if out.Plan != nil && live != nil && r.lastPlanAnsweredSeq > live.PlanEventSeq {
+		out.Plan = nil
+	}
+	return out
 }
 
 // Derive runs a full replay over events for agent and returns the resulting ProjectionState.

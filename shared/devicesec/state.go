@@ -128,7 +128,7 @@ func (c Core) Member(id string) (Member, bool) {
 	}
 	return c.Members[i], true
 }
-func (c Core) validate() error {
+func (c Core) validateCommon(requireCommit bool) error {
 	ver := c.EffectiveVersion()
 	if ver == 0 {
 		return ErrInvalid
@@ -137,7 +137,7 @@ func (c Core) validate() error {
 		return ErrInvalid
 	}
 	if ver == StateVersionPQ {
-		if c.AuthorityPQHash == (Hash{}) || c.RecoveryPQHash == (Hash{}) || c.ContentCommit == (Hash{}) {
+		if c.AuthorityPQHash == (Hash{}) || c.RecoveryPQHash == (Hash{}) || (requireCommit && c.ContentCommit == (Hash{})) {
 			return ErrInvalid
 		}
 	} else {
@@ -158,10 +158,7 @@ func (c Core) validate() error {
 		if !deviceID(id) || i > 0 && c.Removed[i-1] >= id {
 			return ErrInvalid
 		}
-		if _, ok := c.Member(id); ok {
-			return ErrInvalid
-		}
-		if id == c.AuthorityID {
+		if _, ok := c.Member(id); ok || id == c.AuthorityID {
 			return ErrInvalid
 		}
 	}
@@ -171,34 +168,14 @@ func (c Core) validate() error {
 	return nil
 }
 
-func (c Core) marshalPQBody() ([]byte, error) {
-	if c.EffectiveVersion() != StateVersionPQ {
-		return nil, ErrInvalid
-	}
-	if !deviceID(c.Account) || c.Domain == (Hash{}) || !deviceID(c.AuthorityID) || c.AuthorityPQHash == (Hash{}) || c.RecoveryEd == [32]byte{} || c.RecoveryPQHash == (Hash{}) || c.Epoch == 0 || c.ContentEpoch == 0 || c.ContentEpoch > c.Epoch || c.IssuedAt == 0 || len(c.Members) == 0 || len(c.Members) > MaxMembers || len(c.Removed) > MaxMembers {
-		return nil, ErrInvalid
-	}
-	for i, m := range c.Members {
-		if m.validateVersion(StateVersionPQ) != nil || i > 0 && c.Members[i-1].ID >= m.ID {
-			return nil, ErrInvalid
-		}
-	}
-	a, ok := c.Member(c.AuthorityID)
-	if !ok || a.Kind != Client {
-		return nil, ErrInvalid
-	}
-	for i, id := range c.Removed {
-		if !deviceID(id) || i > 0 && c.Removed[i-1] >= id {
-			return nil, ErrInvalid
-		}
-		if _, ok := c.Member(id); ok || id == c.AuthorityID {
-			return nil, ErrInvalid
-		}
-	}
-	if c.Epoch == 1 && (c.Parent != (Hash{}) || len(c.Members) != 1 || len(c.Removed) != 0 || c.ContentEpoch != 1) || c.Epoch > 1 && c.Parent == (Hash{}) {
-		return nil, ErrInvalid
-	}
-	e := Encoder{}
+func (c Core) validate() error {
+	return c.validateCommon(true)
+}
+
+func (c Core) encodePQBody(extraCap int) []byte {
+	// Pre-size buffer for PQ header + members + removed + optional ContentCommit tail.
+	est := 256 + len(c.Members)*140 + len(c.Removed)*36 + extraCap
+	e := Encoder{B: make([]byte, 0, est)}
 	e.U32(StateVersionPQ)
 	e.Str(c.Account)
 	e.Raw(c.Domain[:])
@@ -222,7 +199,17 @@ func (c Core) marshalPQBody() ([]byte, error) {
 	for _, id := range c.Removed {
 		e.Str(id)
 	}
-	return e.B, nil
+	return e.B
+}
+
+func (c Core) marshalPQBody() ([]byte, error) {
+	if c.EffectiveVersion() != StateVersionPQ {
+		return nil, ErrInvalid
+	}
+	if err := c.validateCommon(false); err != nil {
+		return nil, err
+	}
+	return c.encodePQBody(0), nil
 }
 
 // BodyHash returns the PQ core body hash ("ra-pq/core-body\x00" || CoreBodyBytes),
@@ -236,18 +223,12 @@ func (c Core) BodyHash() (Hash, error) {
 }
 
 func (c Core) MarshalBinary() ([]byte, error) {
-	if err := c.validate(); err != nil {
+	if err := c.validateCommon(true); err != nil {
 		return nil, err
 	}
 	if c.IsPQ() {
-		body, err := c.marshalPQBody()
-		if err != nil {
-			return nil, err
-		}
-		out := make([]byte, len(body)+32)
-		copy(out, body)
-		copy(out[len(body):], c.ContentCommit[:])
-		return out, nil
+		body := c.encodePQBody(32)
+		return append(body, c.ContentCommit[:]...), nil
 	}
 	e := Encoder{}
 	e.U32(StateVersionV3)
@@ -562,9 +543,6 @@ func ParseState(b []byte) (s State, err error) {
 		if d.done() != nil || !validPrevSecret(s.PrevSecret) || len(s.Signature) != 64 {
 			return s, ErrInvalid
 		}
-	}
-	if _, err = s.Hash(); err != nil {
-		return s, err
 	}
 	canonical, err := s.MarshalBinary()
 	if err != nil || !bytes.Equal(canonical, b) {

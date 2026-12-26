@@ -327,6 +327,11 @@ func (w *Codec) Prepare(from, to Public, shared []byte, c Context, typ uint64, p
 	return Unsigned{sigInput(ad, nonceC, ec, nonceB, eb), from.ID, to.ID, frameID, nonceC, ec, nonceB, eb, c.Class}, nil
 }
 
+// Verify checks that sig is a valid Ed25519 signature by signPub over u.Message.
+func (u Unsigned) Verify(signPub, sig []byte) bool {
+	return len(signPub) == ed25519.PublicKeySize && len(sig) == ed25519.SignatureSize && u.Message != nil && ed25519.Verify(signPub, u.Message, sig)
+}
+
 // Finish attaches the signature over Message and enforces the frame limit.
 func (u Unsigned) Finish(sig []byte) ([]byte, error) {
 	if len(sig) != ed25519.SignatureSize || u.Message == nil {
@@ -452,7 +457,8 @@ func (w *Codec) openShared(raw []byte, from, to Public, shared []byte, now uint6
 	if c.RecipientUnknown == 1 && (!boot || class != 1 || t[1].U != 1) {
 		return fail()
 	}
-	return Opened{c, t[1].U, t[2].B, f[4].B, Hash(raw), append([]byte(nil), raw...)}, nil
+	frameID := append([]byte(nil), f[4].B...)
+	return Opened{c, t[1].U, t[2].B, frameID, Hash(raw), raw}, nil
 }
 
 // Key identifies a frame's sequence slot: hex sender, instance and connection,
