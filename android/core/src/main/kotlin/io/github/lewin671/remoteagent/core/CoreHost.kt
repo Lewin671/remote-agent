@@ -19,7 +19,6 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-private val DEFAULT_SESSION_WINDOW: SessionWindowRequest = SessionWindowRequest.getDefaultInstance()
 private const val WORKER_BARRIER_TIMEOUT_SECONDS = 60L
 private val LAZY_SUBSCREENS = setOf(
     ScreenTarget.SCREEN_TARGET_PROJECT,
@@ -72,7 +71,7 @@ class CoreHost(
     internal val zone: () -> ZoneId = ZoneId::systemDefault,
     internal val random: SecureRandom = SecureRandom(),
     internal val initialLocale: String = "zh-CN",
-) : CoreHostLifecycleOps, CoreHostStorageOps, CoreHostMediaOps, CoreHostTransportOps, CoreHostSecurityOps {
+) : CoreHostLifecycleOps, CoreHostWatcherOps, CoreHostStorageOps, CoreHostMediaOps, CoreHostTransportOps, CoreHostSecurityOps {
     private val ownsScope = externalScope == null
     private val dispatcher: CoroutineDispatcher = workerDispatcher ?: Dispatchers.IO.limitedParallelism(1)
     internal val scope: CoroutineScope = externalScope ?: CoroutineScope(SupervisorJob() + dispatcher)
@@ -92,12 +91,6 @@ class CoreHost(
     internal val machinePollTimers = HashMap<String, Job>()
     internal val liveMachineWatchers = LinkedHashMap<String, MutableSet<String>>()
     private var lazySubJob: Job? = null
-
-    private class KeyedWatcher<V, K>(
-        val flow: MutableStateFlow<V>,
-        var meta: K,
-        var refCount: Int = 0,
-    )
 
     internal class ScreenSlot<V>(
         initial: V,
@@ -123,13 +116,7 @@ class CoreHost(
         extract: (ViewModel) -> V?,
     ): ScreenSlot<V> = ScreenSlot(initial, build, extract, lazy = target in LAZY_SUBSCREENS).also { screenSlots[target] = it }
 
-    private val sessionWatchers = LinkedHashMap<String, KeyedWatcher<SessionViewModel, SessionWindowRequest>>()
-    private val testSessionViews = HashMap<String, SessionViewModel>()
-    private val scheduleStripWatchers = HashMap<String, KeyedWatcher<ScheduleSessionStripViewModel, Unit>>()
-    private val testScheduleStripViews = HashMap<String, ScheduleSessionStripViewModel>()
-    private val dirPickerWatchers = HashMap<String, KeyedWatcher<DirPickerView, Unit>>()
-    private val draftWatchers = HashMap<String, KeyedWatcher<AttachmentDraftView, DraftScope>>()
-    private val testDraftViews = HashMap<String, AttachmentDraftView>()
+    internal val watchers = CoreHostWatcherState()
 
     @Volatile var onOpenStream: (OpenStreamEffect) -> Unit = {}
     @Volatile var onCloseStream: (CloseStreamEffect) -> Unit = {}
@@ -237,6 +224,7 @@ class CoreHost(
     @Volatile internal var scheduleDetailMachineId: String = ""
     @Volatile internal var scheduleDetailTaskId: String = ""
     @Volatile private var testOverrideViews = false
+    internal val isTestOverrideViews: Boolean get() = testOverrideViews
     private val testOverriddenTargets = java.util.Collections.synchronizedSet(HashSet<ScreenTarget>())
 
     private val homeSlot = registerScreen(
@@ -412,69 +400,6 @@ class CoreHost(
 
     internal val _prepareCleanupEvents = Channel<PrepareCleanupSessionEffect>(capacity = 8)
     val prepareCleanupEvents: Flow<PrepareCleanupSessionEffect> = _prepareCleanupEvents.receiveAsFlow()
-
-    private class RestoreComposerSlot(
-        val channel: Channel<SessionRestoreComposerEffect> = Channel(capacity = 4),
-        var collectors: Int = 0,
-        var pending: Int = 0,
-    )
-
-    private val restoreComposerLock = Any()
-    private val restoreComposerSlots = LinkedHashMap<String, RestoreComposerSlot>()
-
-    internal fun emitRestoreComposer(effect: SessionRestoreComposerEffect) {
-        val sid = effect.sessionId
-        if (sid.isEmpty()) return
-        synchronized(restoreComposerLock) {
-            if (closed.get()) return
-            var slot = restoreComposerSlots[sid]
-            if (slot == null) {
-                if (restoreComposerSlots.size >= 64) {
-                    val evictKey = restoreComposerSlots.entries.firstOrNull { it.value.collectors == 0 }?.key
-                    if (evictKey != null) {
-                        restoreComposerSlots.remove(evictKey)?.channel?.close()
-                    }
-                }
-                slot = RestoreComposerSlot()
-                restoreComposerSlots[sid] = slot
-            }
-            if (slot.channel.trySend(effect).isSuccess) {
-                slot.pending++
-            }
-        }
-    }
-
-    fun restoreComposerEvents(sessionId: String): Flow<SessionRestoreComposerEffect> = flow {
-        val slot = synchronized(restoreComposerLock) {
-            if (closed.get()) return@flow
-            restoreComposerSlots.getOrPut(sessionId) { RestoreComposerSlot() }.also { it.collectors++ }
-        }
-        try {
-            for (ev in slot.channel) {
-                synchronized(restoreComposerLock) {
-                    if (slot.pending > 0) slot.pending--
-                }
-                emit(ev)
-            }
-        } finally {
-            synchronized(restoreComposerLock) {
-                slot.collectors--
-                if (slot.collectors == 0 && slot.pending == 0 && restoreComposerSlots[sessionId] === slot) {
-                    restoreComposerSlots.remove(sessionId)
-                    slot.channel.close()
-                }
-            }
-        }
-    }
-
-    internal fun clearRestoreComposerEvents() {
-        val slots = synchronized(restoreComposerLock) {
-            restoreComposerSlots.values.toList().also { restoreComposerSlots.clear() }
-        }
-        for (slot in slots) {
-            slot.channel.close()
-        }
-    }
 
     init {
         if (!closed.get()) {
@@ -716,12 +641,20 @@ class CoreHost(
         }
     }
 
+    internal fun enqueueRenderOrRun(target: ScreenTarget, immediate: () -> Unit) {
+        if (coalescingRenders) {
+            synchronized(pendingRenders) { pendingRenders.add(target) }
+        } else {
+            immediate()
+        }
+    }
+
     fun refreshScreenOnWorker(target: ScreenTarget, fromRender: Boolean = false) {
         if (closed.get() || testOverrideViews || target in testOverriddenTargets) return
         when (target) {
-            ScreenTarget.SCREEN_TARGET_SESSION -> refreshAllKeyed(sessionWatchers, ::refreshSessionOnWorker)
-            ScreenTarget.SCREEN_TARGET_SCHEDULE_SESSION_STRIP -> refreshAllKeyed(scheduleStripWatchers, ::refreshScheduleStripOnWorker)
-            ScreenTarget.SCREEN_TARGET_ATTACHMENT_DRAFT -> refreshAllKeyed(draftWatchers, ::refreshDraftOnWorker)
+            ScreenTarget.SCREEN_TARGET_SESSION -> refreshSessionsOnWorker()
+            ScreenTarget.SCREEN_TARGET_SCHEDULE_SESSION_STRIP -> refreshScheduleStripsOnWorker()
+            ScreenTarget.SCREEN_TARGET_ATTACHMENT_DRAFT -> refreshDraftsOnWorker()
             ScreenTarget.SCREEN_TARGET_PROJECT -> {
                 val slot = screenSlots[target]
                 if (slot != null) {
@@ -736,7 +669,7 @@ class CoreHost(
                         }
                     }
                 }
-                refreshAllKeyed(dirPickerWatchers, ::refreshDirPickerOnWorker)
+                refreshDirPickersOnWorker()
             }
             else -> {
                 val slot = screenSlots[target] ?: return
@@ -761,62 +694,6 @@ class CoreHost(
         }
     }
 
-    private fun refreshDirPickerOnWorker(pickerKey: String) {
-        if (pickerKey.isEmpty() || closed.get() || testOverrideViews) return
-        val watcher = synchronized(dirPickerWatchers) { dirPickerWatchers[pickerKey] ?: return }
-        val screen = Screen.newBuilder()
-            .setProject(ProjectScreenRequest.newBuilder().setPickerKey(pickerKey))
-            .build()
-        val vm = viewOnWorker(screen) ?: return
-        if (vm.viewCase == ViewModel.ViewCase.PROJECT && vm.project.hasManage()) {
-            watcher.flow.value = vm.project.manage.dirPicker
-        }
-    }
-
-    private fun <V, K> refreshAllKeyed(
-        watchers: HashMap<String, KeyedWatcher<V, K>>,
-        refresh: (String) -> Unit,
-    ) {
-        for (id in synchronized(watchers) { watchers.keys.toList() }) refresh(id)
-    }
-
-    private fun refreshScheduleStripOnWorker(sessionId: String) {
-        if (sessionId.isEmpty() || closed.get() || testOverrideViews) return
-        if (synchronized(scheduleStripWatchers) { sessionId in testScheduleStripViews }) return
-        val watcher = synchronized(scheduleStripWatchers) { scheduleStripWatchers[sessionId] ?: return }
-        val screen = Screen.newBuilder().setScheduleSessionStrip(ScheduleSessionStripScreenRequest.newBuilder().setSessionId(sessionId)).build()
-        val vm = viewOnWorker(screen) ?: return
-        if (vm.viewCase == ViewModel.ViewCase.SCHEDULE_SESSION_STRIP) watcher.flow.value = vm.scheduleSessionStrip
-    }
-
-    private fun refreshSessionOnWorker(sessionId: String) {
-        if (sessionId.isEmpty() || closed.get() || testOverrideViews) return
-        if (synchronized(sessionWatchers) { sessionId in testSessionViews }) return
-        val (watcher, window) = synchronized(sessionWatchers) {
-            val w = sessionWatchers[sessionId] ?: return
-            w to w.meta
-        }
-        val screen = Screen.newBuilder()
-            .setSession(SessionScreenRequest.newBuilder().setSessionId(sessionId).setWindow(window))
-            .build()
-        val vm = viewOnWorker(screen) ?: return
-        if (vm.viewCase == ViewModel.ViewCase.SESSION) watcher.flow.value = vm.session
-    }
-
-    private fun refreshDraftOnWorker(scopeKey: String) {
-        if (scopeKey.isEmpty() || closed.get() || testOverrideViews) return
-        if (synchronized(draftWatchers) { scopeKey in testDraftViews }) return
-        val (watcher, scope) = synchronized(draftWatchers) {
-            val w = draftWatchers[scopeKey] ?: return
-            w to w.meta
-        }
-        val screen = Screen.newBuilder()
-            .setAttachmentDraft(AttachmentDraftScreenRequest.newBuilder().setScope(scope))
-            .build()
-        val vm = viewOnWorker(screen) ?: return
-        if (vm.viewCase == ViewModel.ViewCase.ATTACHMENT_DRAFT) watcher.flow.value = vm.attachmentDraft.draft
-    }
-
     @Volatile internal var onViewCallForTest: ((Screen, Thread) -> Unit)? = null
 
     internal fun viewOnWorker(screen: Screen): ViewModel? {
@@ -835,114 +712,6 @@ class CoreHost(
         dispatchAction { refreshScreenOnWorker(target) }
     }
 
-    private class KeyedWatchFlow<V, K>(
-        private val lock: Any,
-        private val key: Any,
-        private val acquire: () -> KeyedWatcher<V, K>,
-        private val release: () -> Unit,
-    ) : Flow<V> {
-        override suspend fun collect(collector: FlowCollector<V>) {
-            val watcher = acquire()
-            try {
-                watcher.flow.collect { collector.emit(it) }
-            } finally {
-                release()
-            }
-        }
-
-        override fun equals(other: Any?): Boolean =
-            other is KeyedWatchFlow<*, *> && lock === other.lock && key == other.key
-
-        override fun hashCode(): Int = 31 * System.identityHashCode(lock) + key.hashCode()
-    }
-
-    fun watchSession(sessionId: String, initialWindow: SessionWindowRequest? = null): Flow<SessionViewModel> =
-        KeyedWatchFlow(sessionWatchers, sessionId to initialWindow, { acquireSessionWatcher(sessionId, initialWindow) }) {
-            releaseSessionWatcher(sessionId)
-        }
-
-    fun watchScheduleSessionStrip(sessionId: String): Flow<ScheduleSessionStripViewModel> =
-        KeyedWatchFlow(scheduleStripWatchers, sessionId, { acquireScheduleStripWatcher(sessionId) }) {
-            synchronized(scheduleStripWatchers) {
-                val existing = scheduleStripWatchers[sessionId] ?: return@synchronized
-                if (--existing.refCount <= 0) scheduleStripWatchers.remove(sessionId)
-            }
-        }
-
-    fun watchDirPicker(pickerKey: String): Flow<DirPickerView> {
-        require(pickerKey.isNotEmpty()) { "pickerKey must not be empty" }
-        return KeyedWatchFlow(dirPickerWatchers, pickerKey, { acquireDirPickerWatcher(pickerKey) }) {
-            synchronized(dirPickerWatchers) {
-                val existing = dirPickerWatchers[pickerKey] ?: return@synchronized
-                if (--existing.refCount <= 0) dirPickerWatchers.remove(pickerKey)
-            }
-        }
-    }
-
-    fun watchAttachmentDraft(scope: DraftScope): Flow<AttachmentDraftView> {
-        val key = draftScopeStorageKey(scope)
-        require(key.isNotEmpty()) { "draft scope must not be empty" }
-        return KeyedWatchFlow(draftWatchers, key, { acquireDraftWatcher(key, scope) }) {
-            synchronized(draftWatchers) {
-                val existing = draftWatchers[key] ?: return@synchronized
-                if (--existing.refCount <= 0) draftWatchers.remove(key)
-            }
-        }
-    }
-
-    fun snapshotAttachmentDraft(scope: DraftScope): AttachmentDraftView {
-        val key = draftScopeStorageKey(scope)
-        if (key.isEmpty() || closed.get()) return AttachmentDraftView.getDefaultInstance()
-        synchronized(draftWatchers) {
-            draftWatchers[key]?.flow?.value?.let { return it }
-        }
-        val vm = viewOnWorker(
-            Screen.newBuilder()
-                .setAttachmentDraft(AttachmentDraftScreenRequest.newBuilder().setScope(scope))
-                .build(),
-        )
-        return if (vm != null && vm.viewCase == ViewModel.ViewCase.ATTACHMENT_DRAFT) vm.attachmentDraft.draft
-        else AttachmentDraftView.getDefaultInstance()
-    }
-
-    fun updateSessionWindow(sessionId: String, window: SessionWindowRequest) {
-        val updated = synchronized(sessionWatchers) {
-            val w = sessionWatchers[sessionId] ?: return@synchronized false
-            if (w.meta == window) return@synchronized false
-            w.meta = window
-            true
-        }
-        if (updated) dispatchAction { refreshSessionOnWorker(sessionId) }
-    }
-
-    fun cachedSessionView(sessionId: String): SessionViewModel? = synchronized(sessionWatchers) {
-        sessionWatchers[sessionId]?.flow?.value ?: testSessionViews[sessionId]
-    }
-
-    fun currentSessionView(sessionId: String): SessionViewModel? =
-        currentSessionView(sessionId, initialWindow = null)
-
-    fun currentSessionView(sessionId: String, initialWindow: SessionWindowRequest?): SessionViewModel? {
-        synchronized(sessionWatchers) {
-            sessionWatchers[sessionId]?.flow?.value?.let { return it }
-            testSessionViews[sessionId]?.let { return it }
-        }
-        return computeSessionView(sessionId, initialWindow)
-    }
-
-    private fun computeSessionView(sessionId: String, initialWindow: SessionWindowRequest?): SessionViewModel? {
-        if (testOverrideViews || closed.get()) return null
-        val screen = Screen.newBuilder()
-            .setSession(
-                SessionScreenRequest.newBuilder()
-                    .setSessionId(sessionId)
-                    .setWindow(initialWindow ?: DEFAULT_SESSION_WINDOW),
-            )
-            .build()
-        val vm = viewOnWorker(screen) ?: return null
-        return if (vm.viewCase == ViewModel.ViewCase.SESSION) vm.session else null
-    }
-
     internal fun <V> snapshotSlot(
         target: ScreenTarget,
         slot: ScreenSlot<V>,
@@ -959,118 +728,6 @@ class CoreHost(
             slot.flow.value = res
         }
         return res
-    }
-
-    private fun acquireSessionWatcher(sessionId: String, initialWindow: SessionWindowRequest?): KeyedWatcher<SessionViewModel, SessionWindowRequest> {
-        var needsWindowRefresh = false
-        val (watcher, becameActive) = synchronized(sessionWatchers) {
-            val existing = sessionWatchers[sessionId]
-            if (existing != null) {
-                existing.refCount++
-                if (initialWindow != null && existing.meta != initialWindow) {
-                    existing.meta = initialWindow
-                    needsWindowRefresh = true
-                }
-                existing to false
-            } else {
-                val created = KeyedWatcher(
-                    MutableStateFlow(testSessionViews[sessionId] ?: SessionViewModel.getDefaultInstance()),
-                    initialWindow ?: DEFAULT_SESSION_WINDOW,
-                    refCount = 1,
-                )
-                sessionWatchers[sessionId] = created
-                created to true
-            }
-        }
-        if (becameActive) dispatchAction {
-            sendOnWorker { setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(true))) }
-            if (coalescingRenders) {
-                synchronized(pendingRenders) { pendingRenders.add(ScreenTarget.SCREEN_TARGET_SESSION) }
-            } else {
-                refreshSessionOnWorker(sessionId)
-            }
-        } else if (needsWindowRefresh) dispatchAction {
-            if (coalescingRenders) {
-                synchronized(pendingRenders) { pendingRenders.add(ScreenTarget.SCREEN_TARGET_SESSION) }
-            } else {
-                refreshSessionOnWorker(sessionId)
-            }
-        }
-        return watcher
-    }
-
-    private fun releaseSessionWatcher(sessionId: String) {
-        val becameIdle = synchronized(sessionWatchers) {
-            val existing = sessionWatchers[sessionId] ?: return
-            existing.refCount--
-            if (existing.refCount <= 0) {
-                sessionWatchers.remove(sessionId)
-                true
-            } else false
-        }
-        if (becameIdle) send { setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(false))) }
-    }
-
-    private fun acquireScheduleStripWatcher(sessionId: String): KeyedWatcher<ScheduleSessionStripViewModel, Unit> {
-        val (watcher, becameActive) = synchronized(scheduleStripWatchers) {
-            val existing = scheduleStripWatchers[sessionId]
-            if (existing != null) {
-                existing.refCount++
-                existing to false
-            } else {
-                val created = KeyedWatcher(
-                    MutableStateFlow(testScheduleStripViews[sessionId] ?: ScheduleSessionStripViewModel.getDefaultInstance()),
-                    Unit,
-                    refCount = 1,
-                )
-                scheduleStripWatchers[sessionId] = created
-                created to true
-            }
-        }
-        if (becameActive) dispatchAction { refreshScheduleStripOnWorker(sessionId) }
-        return watcher
-    }
-
-    private fun acquireDirPickerWatcher(pickerKey: String): KeyedWatcher<DirPickerView, Unit> {
-        val (watcher, becameActive) = synchronized(dirPickerWatchers) {
-            val existing = dirPickerWatchers[pickerKey]
-            if (existing != null) {
-                existing.refCount++
-                existing to false
-            } else {
-                val created = KeyedWatcher(MutableStateFlow(DirPickerView.getDefaultInstance()), Unit, refCount = 1)
-                dirPickerWatchers[pickerKey] = created
-                created to true
-            }
-        }
-        if (becameActive) dispatchAction { refreshDirPickerOnWorker(pickerKey) }
-        return watcher
-    }
-
-    private fun acquireDraftWatcher(scopeKey: String, scope: DraftScope): KeyedWatcher<AttachmentDraftView, DraftScope> {
-        val (watcher, becameActive) = synchronized(draftWatchers) {
-            val existing = draftWatchers[scopeKey]
-            if (existing != null) {
-                existing.refCount++
-                existing to false
-            } else {
-                val created = KeyedWatcher(
-                    MutableStateFlow(testDraftViews[scopeKey] ?: AttachmentDraftView.getDefaultInstance()),
-                    scope,
-                    refCount = 1,
-                )
-                draftWatchers[scopeKey] = created
-                created to true
-            }
-        }
-        if (becameActive) dispatchAction {
-            if (coalescingRenders) {
-                synchronized(pendingRenders) { pendingRenders.add(ScreenTarget.SCREEN_TARGET_ATTACHMENT_DRAFT) }
-            } else {
-                refreshDraftOnWorker(scopeKey)
-            }
-        }
-        return watcher
     }
 
     private fun <V> overrideSlot(target: ScreenTarget, slot: ScreenSlot<V>, v: V?) {
@@ -1130,27 +787,7 @@ class CoreHost(
             overrideSlot(ScreenTarget.SCREEN_TARGET_DEVICES, devicesSlot, devices)
             clientDetail?.let { clientDetailSlot.flow.value = it }
             usage?.let { overrideSlot(ScreenTarget.SCREEN_TARGET_USAGE, usageSlot, it) }
-            if (scheduleStrips.isNotEmpty()) {
-                synchronized(scheduleStripWatchers) {
-                    testScheduleStripViews.putAll(scheduleStrips)
-                    for ((sid, vm) in scheduleStrips) scheduleStripWatchers[sid]?.flow?.value = vm
-                }
-            }
-            if (sessions.isNotEmpty()) {
-                synchronized(sessionWatchers) {
-                    testSessionViews.putAll(sessions)
-                    for ((sid, vm) in sessions) sessionWatchers[sid]?.flow?.value = vm
-                }
-                synchronized(draftWatchers) {
-                    for ((sid, vm) in sessions) {
-                        if (vm.hasComposer() && vm.composer.hasDraft()) {
-                            val sk = draftScopeStorageKey(sessionDraftScope(sid))
-                            testDraftViews[sk] = vm.composer.draft
-                            draftWatchers[sk]?.flow?.value = vm.composer.draft
-                        }
-                    }
-                }
-            }
+            watchers.overrideTestViews(scheduleStrips, sessions)
         }
     }
 }
