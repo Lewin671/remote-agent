@@ -111,12 +111,12 @@ func TestStableUsageHysteresisAndChartFallback(t *testing.T) {
 			{TimeMs: 40_000, CpuPercent: 10},
 		},
 	}
-	chart := BuildChart(st, true, 45_000, false, 0, true)
+	chart, scrubAge := BuildChart(st, true, 45_000, false, 0, true)
 	if len(chart.Points) != 1 || chart.Points[0].TimeMs != 50_000 || chart.Points[0].Value != 42 {
 		t.Fatalf("expected single recovery fallback point, got %+v", chart.Points)
 	}
-	if !chart.HasScrub || keyOf(chart.ScrubAge) != text.KeyMachineStatusAxisNow {
-		t.Fatalf("expected scrub on single latest point to show axis_now, got %+v", chart)
+	if !chart.HasScrub || keyOf(scrubAge) != text.KeyMachineStatusAxisNow {
+		t.Fatalf("expected scrub on single latest point to show axis_now, got %+v age=%+v", chart, scrubAge)
 	}
 }
 
@@ -515,7 +515,7 @@ func TestBuildChartScrubFormattedParts(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ch := BuildChart(status, true, 0, tc.memory, tc.scrubIdx, tc.hasScrub)
+			ch, _ := BuildChart(status, true, 0, tc.memory, tc.scrubIdx, tc.hasScrub)
 			if ch.ScrubValueText != tc.wantText || ch.ScrubUnit != tc.wantUnit {
 				t.Fatalf("got (%q, %q), want (%q, %q)", ch.ScrubValueText, ch.ScrubUnit, tc.wantText, tc.wantUnit)
 			}

@@ -155,7 +155,7 @@ func BenchmarkViewHome1000Sessions(b *testing.B) {
 		if err != nil {
 			b.Fatal(err)
 		}
-		if vm.GetHome().GetTimelineTotal() == 0 {
+		if len(vm.GetHome().GetRunning()) == 0 && len(vm.GetHome().GetEndedGroups()) == 0 {
 			b.Fatal("expected timeline items")
 		}
 	}

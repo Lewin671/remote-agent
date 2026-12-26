@@ -15,13 +15,11 @@ enum ConnState {
 }
 
 message ConnectionStatusView {
-  reserved 5;
-  reserved "reason";
+  reserved 4, 5, 6;
+  reserved "live_push_connected", "reason", "disconnected_at_ms";
   ConnState state = 1;
   Text badge_text = 2;
   Text detail_text = 3;
-  bool live_push_connected = 4;
-  int64 disconnected_at_ms = 6;
   Text sidebar_badge_text = 7;
 }
 
@@ -71,11 +69,11 @@ enum HeadlineKind {
 }
 
 message HomeHeadlineView {
+  reserved 3, 5;
+  reserved "highlight_count", "sub_error";
   HeadlineKind kind = 1;
   Text title = 2;
-  int32 highlight_count = 3;
   Text sub = 4;
-  bool sub_error = 5;
   bool sub_path = 6;
   bool details_action = 7;
   bool unlinked = 8;
@@ -131,6 +129,8 @@ enum SessionCommandStatus {
 
 // SessionCommandState captures the sync.SubmitCommand lifecycle for one action slot.
 message SessionCommandState {
+  reserved 13;
+  reserved "submitted_summary";
   string slot_key = 1;
   string request_id = 2;
   SessionCommandStatus status = 3;
@@ -143,7 +143,6 @@ message SessionCommandState {
   Text error_text = 10;
   Text status_text = 11;
   uint64 succeeded_seq = 12;
-  Text submitted_summary = 13;
   bool failed = 14;
   Text result_text = 15;
 }
@@ -201,6 +200,8 @@ message SessionMenuItemView {
 }
 
 message HomeTileView {
+  reserved 8;
+  reserved "outside_scope";
   string session_id = 1;
   string machine_id = 2;
   Text title = 3;
@@ -208,21 +209,19 @@ message HomeTileView {
   remoteagent.v1.Agent cli = 5;
   HomeTileState state = 6;
   SessionDisplayStatus status = 7;
-  bool outside_scope = 8;
   bool selected = 9;
   Text a11y_label = 10;
   repeated SessionMenuItemView menu_items = 11;
 }
 
 message AttentionRowView {
-  reserved 8, 14;
-  reserved "promoted_to_top", "disconnected";
+  reserved 6, 8, 14;
+  reserved "outside_scope", "promoted_to_top", "disconnected";
   string session_id = 1;
   string machine_id = 2;
   Text title = 3;
   Text kind_text = 4;
   Text summary = 5;
-  bool outside_scope = 6;
   Text detail = 7;
   remoteagent.v1.Agent cli = 9;
   bool selected = 10;
@@ -233,6 +232,8 @@ message AttentionRowView {
 }
 
 message SessionRowView {
+  reserved 11, 14;
+  reserved "multiple_agents", "pending_action";
   string session_id = 1;
   string machine_id = 2;
   Text title = 3;
@@ -243,10 +244,8 @@ message SessionRowView {
   Text preview = 8;
   Text second_line = 9;
   remoteagent.v1.Agent agent = 10;
-  bool multiple_agents = 11;
   Text meta_line = 12;
   bool selected = 13;
-  bool pending_action = 14;
   repeated SessionMenuItemView menu_items = 15;
 }
 
@@ -346,24 +345,21 @@ message BannerView {
 }
 
 message HomeViewModel {
-  reserved 11, 12, 17, 18, 19, 28, 29, 30, 31, 32, 33, 35, 36;
-  reserved "filter_summary", "no_matches", "top_attention_session_id", "top_attention_actionable",
+  reserved 5, 11, 12, 14, 15, 16, 17, 18, 19, 28, 29, 30, 31, 32, 33, 35, 36;
+  reserved "scope_short_path", "filter_summary", "no_matches", "live_total", "ended_total",
+      "timeline_total", "top_attention_session_id", "top_attention_actionable",
       "top_attention_card", "has_more_ended", "top_attention_question", "list_error_text",
       "clock_skew_banner_text", "prefs_banner", "has_more_sessions", "attention_fold_limit",
       "running_fold_limit";
   bool scope_selectable = 2;
   string scope_key = 3;
   Text scope_title = 4;
-  string scope_short_path = 5;
   ConnectionStatusView connection = 6;
   HomeHeadlineView headline = 7;
   HomeEmptyView empty = 8;
   bool can_filter = 9;
   string filter_query = 10;
   int32 waiting_total = 13;
-  int32 live_total = 14;
-  int32 ended_total = 15;
-  int32 timeline_total = 16;
   repeated AttentionRowView attention = 20;
   repeated SessionRowView running = 21;
   repeated EndedGroupView ended_groups = 22;

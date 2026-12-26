@@ -79,12 +79,6 @@ public interface SessionDirectChipViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getPopoverFoot();
 
   /**
-   * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-   * @return The terminalDirect.
-   */
-  boolean getTerminalDirect();
-
-  /**
    * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
    * @return The canKeepPopoverOpen.
    */

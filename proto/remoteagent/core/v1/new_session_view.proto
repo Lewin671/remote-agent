@@ -30,13 +30,6 @@ message NewSessionConfig {
   OrchestratorConfig orchestrator = 7;
 }
 
-enum AutoIssueKind {
-  AUTO_ISSUE_KIND_UNSPECIFIED = 0;
-  AUTO_ISSUE_KIND_NONE = 1;
-  AUTO_ISSUE_KIND_MODEL = 2;
-  AUTO_ISSUE_KIND_ACCOUNT = 3;
-}
-
 enum NoticeKind {
   reserved 3;
   reserved "NOTICE_KIND_OFFLINE_DRAFT_CHOICES";
@@ -202,13 +195,14 @@ message NewSessionModelPanelView {
 }
 
 message NewSessionViewModel {
-  reserved 19;
-  reserved "location_text";
+  reserved 5, 19, 25, 28, 34, 36, 39, 40, 41, 42;
+  reserved "has_projects", "location_text", "auto_issue", "capabilities_loaded",
+      "image_upload_blocked_reason", "file_upload_blocked_reason", "max_file_name_bytes",
+      "max_file_size_text", "original_image_max_bytes", "original_image_hint";
   bool project_selectable = 1;
   string project_key = 2;
   Text project_name = 3;
   string short_path = 4;
-  bool has_projects = 5;
   string prompt = 6;
   bool drafting = 7;
   bool busy = 8;
@@ -227,24 +221,16 @@ message NewSessionViewModel {
   Text disabled_reason = 22;
   NewSessionModelPanelView model_panel = 23;
   bool project_removed = 24;
-  AutoIssueKind auto_issue = 25;
   bool prefs_blocked = 26;
   Text prefs_blocked_reason = 27;
-  bool capabilities_loaded = 28;
   bool supports_images = 29;
   bool supports_files = 30;
   int32 max_images = 31;
   int32 max_files = 32;
   int64 max_file_bytes = 33;
-  Text image_upload_blocked_reason = 34;
   bool disk_full = 35;
-  Text file_upload_blocked_reason = 36;
   bool gallery_allows_video = 37;
   string gallery_accept_mime = 38;
-  int32 max_file_name_bytes = 39;
-  string max_file_size_text = 40;
-  int64 original_image_max_bytes = 41;
-  Text original_image_hint = 42;
   Text file_metadata_notice = 43;
   AttachmentDraftView draft = 44;
   string orchestrator_summary = 45;

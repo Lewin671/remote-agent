@@ -1370,7 +1370,7 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	if !bSync.Ok || !bSync.Status.IsAuthority {
 		t.Fatalf("expected B to become Authority on SyncNow, got %+v", bSync.Status)
 	}
-	if st := b.eng.BuildWorkflowStatus(); !st.IsAuthority || !st.LeaseValid || st.PendingOp != nil {
+	if st := b.eng.BuildWorkflowStatus(); !st.IsAuthority || b.eng.checkLiveLease(b.nowMs) != nil || st.PendingOp != nil {
 		t.Fatalf("expected B background auto-lease-renewal to complete after SyncNow, got %+v", st)
 	}
 	currentCode := offPrep.RecoveryCode
@@ -1455,7 +1455,7 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 		t.Fatalf("expected READY_TO_COMPLETE after 48h, got %+v", cReady)
 	}
 	cComp := c.runAction(WorkflowRequest{Kind: WorkflowCompleteRecovery})
-	if !cComp.Ok || cComp.AccountAdopted == nil || !cComp.Status.IsAuthority || !cComp.Status.LeaseValid {
+	if !cComp.Ok || cComp.AccountAdopted == nil || !cComp.Status.IsAuthority || c.eng.checkLiveLease(c.nowMs) != nil {
 		t.Fatalf("CompleteRecovery failed: %+v", cComp)
 	}
 	if _, stillOld := c.eng.head.Core.Member(cOldMemberID); stillOld {
@@ -1500,7 +1500,7 @@ func TestWorkflowHandoffAndEmergencyRecovery(t *testing.T) {
 	c.nowMs += 60_000
 	relay.nowMs = c.nowMs
 	renewAfterRec := c.runAction(WorkflowRequest{Kind: WorkflowRenewLease, Force: true})
-	if !renewAfterRec.Ok || !renewAfterRec.Status.LeaseValid {
+	if !renewAfterRec.Ok || c.eng.checkLiveLease(c.nowMs) != nil {
 		t.Fatalf("expected post-recovery RenewLease to succeed, got %+v", renewAfterRec)
 	}
 	rotAfterRec := c.runAction(WorkflowRequest{Kind: WorkflowPrepareRecoveryRotation})

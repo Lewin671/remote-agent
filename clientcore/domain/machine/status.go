@@ -451,7 +451,8 @@ func StepScrub(hasScrub bool, index int32, pointCount int, delta int32) (bool, i
 	return true, max(0, base+delta)
 }
 
-// BuildChart creates ChartView from samples starting at or after curveSinceMs.
+// BuildChart creates ChartView from samples starting at or after curveSinceMs,
+// along with the scrub age label when scrubbing an active sample.
 // When samples has no qualifying points, a single point at observedMs is emitted so the curve starts smoothly.
 func BuildChart(
 	status *v1.MachineStatus,
@@ -460,13 +461,13 @@ func BuildChart(
 	memory bool,
 	scrubIndex int32,
 	hasScrub bool,
-) *corev1.MachineChartView {
+) (*corev1.MachineChartView, *corev1.Text) {
 	out := &corev1.MachineChartView{
 		Visible:        visible && status != nil,
 		GapThresholdMs: ChartGapMs,
 	}
 	if !out.Visible {
-		return out
+		return out, nil
 	}
 
 	pts := make([]*corev1.MachineChartPoint, 0, len(status.Samples)+1)
@@ -502,6 +503,7 @@ func BuildChart(
 		out.Ceiling = 100.0
 	}
 
+	var scrubAge *corev1.Text
 	if len(pts) > 0 {
 		endMs := pts[len(pts)-1].TimeMs
 		out.WindowEndMs = endMs
@@ -530,14 +532,14 @@ func BuildChart(
 			out.ScrubUnit = unit
 			secs := int64(math.Round(float64(endMs-p.TimeMs)/2000.0)) * 2
 			if secs <= 0 {
-				out.ScrubAge = text.Msg(text.KeyMachineStatusAxisNow)
+				scrubAge = text.Msg(text.KeyMachineStatusAxisNow)
 			} else {
-				out.ScrubAge = text.Msg(text.KeyMachineStatusSecondsAgo, text.Int("count", secs))
+				scrubAge = text.Msg(text.KeyMachineStatusSecondsAgo, text.Int("count", secs))
 			}
 			out.ScrubA11YValue = text.Msg(
 				text.KeyMachineStatusA11YScrubValue,
 				text.ArgText("value", full),
-				text.ArgText("age", out.ScrubAge),
+				text.ArgText("age", scrubAge),
 			)
 			out.CanStepPrev = scrubIndex > 0
 			out.CanStepNext = true
@@ -545,7 +547,7 @@ func BuildChart(
 			out.CanStepPrev = len(pts) > 0
 		}
 	}
-	return out
+	return out, scrubAge
 }
 
 func formatChartValue(v float64, memory bool) *corev1.Text {

@@ -60,7 +60,6 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 			MachineId:     machineID,
 			TaskId:        taskID,
 			Connection:    buildConnectionStatus(st),
-			MachineOnline: lists.MachineReachable(mac),
 			ReadOnly:      true,
 			InitialLoaded: st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
 		}
@@ -293,17 +292,16 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		}
 		for _, r := range g.Runs {
 			gv.Runs = append(gv.Runs, &corev1.ScheduleRunRowView{
-				RunId:                  r.ID,
-				SessionId:              r.SessionID,
-				FirstSeq:               r.FirstSeq(),
-				Status:                 mapRunStatus(r.Status),
-				UnreadOnEntry:          entryUnread[r.ID],
-				Manual:                 r.Manual,
-				Notified:               r.Notified,
-				NotificationSourceText: schedule.NotificationSourceText(r.NotificationSource),
-				TimeText:               schedule.WhenText(schedule.NotificationTimeMs(r), bounds),
-				SummaryText:            schedule.RunHistoryRowText(r),
-				CanOpenSession:         r.SessionID != "",
+				RunId:          r.ID,
+				SessionId:      r.SessionID,
+				FirstSeq:       r.FirstSeq(),
+				Status:         mapRunStatus(r.Status),
+				UnreadOnEntry:  entryUnread[r.ID],
+				Manual:         r.Manual,
+				Notified:       r.Notified,
+				TimeText:       schedule.WhenText(schedule.NotificationTimeMs(r), bounds),
+				SummaryText:    schedule.RunHistoryRowText(r),
+				CanOpenSession: r.SessionID != "",
 			})
 		}
 		groupViews = append(groupViews, gv)
@@ -365,7 +363,6 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		Title:                task.Spec.Title,
 		Subtitle:             subtitle,
 		Connection:           buildConnectionStatus(st),
-		MachineOnline:        lists.MachineReachable(mac),
 		ReadOnly:             !writable,
 		ReadOnlyNotice:       readOnlyNotice,
 		MachineError:         machineErr,

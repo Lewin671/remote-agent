@@ -22,7 +22,6 @@ public  final class SessionHeaderView extends
     modelLabel_ = "";
     effort_ = "";
     machineId_ = "";
-    forkedFromId_ = "";
     scheduledTaskId_ = "";
     shortPath_ = "";
   }
@@ -1307,102 +1306,6 @@ public  final class SessionHeaderView extends
     endedAtMs_ = 0L;
   }
 
-  public static final int FORKED_FROM_ID_FIELD_NUMBER = 46;
-  private java.lang.String forkedFromId_;
-  /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   * @return The forkedFromId.
-   */
-  @java.lang.Override
-  public java.lang.String getForkedFromId() {
-    return forkedFromId_;
-  }
-  /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   * @return The bytes for forkedFromId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getForkedFromIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(forkedFromId_);
-  }
-  /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   * @param value The forkedFromId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setForkedFromId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    forkedFromId_ = value;
-  }
-  /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   */
-  private void clearForkedFromId() {
-
-    forkedFromId_ = getDefaultInstance().getForkedFromId();
-  }
-  /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   * @param value The bytes for forkedFromId to set.
-   */
-  private void setForkedFromIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    forkedFromId_ = value.toStringUtf8();
-
-  }
-
-  public static final int FORKED_FROM_TITLE_FIELD_NUMBER = 47;
-  private io.github.lewin671.remoteagent.core.proto.Text forkedFromTitle_;
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   */
-  @java.lang.Override
-  public boolean hasForkedFromTitle() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getForkedFromTitle() {
-    return forkedFromTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : forkedFromTitle_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setForkedFromTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    forkedFromTitle_ = value;
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeForkedFromTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (forkedFromTitle_ != null &&
-        forkedFromTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      forkedFromTitle_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(forkedFromTitle_).mergeFrom(value).buildPartial();
-    } else {
-      forkedFromTitle_ = value;
-    }
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   */
-  private void clearForkedFromTitle() {
-    forkedFromTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
-  }
-
   public static final int IS_SCHEDULED_FIELD_NUMBER = 48;
   private boolean isScheduled_;
   /**
@@ -1484,7 +1387,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasCapabilities() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
@@ -1500,7 +1403,7 @@ public  final class SessionHeaderView extends
   private void setCapabilities(io.github.lewin671.remoteagent.core.proto.SessionCapabilitiesView value) {
     value.getClass();  // minimal bytecode null check
     capabilities_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
@@ -1515,14 +1418,14 @@ public  final class SessionHeaderView extends
     } else {
       capabilities_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
    */
   private void clearCapabilities() {
     capabilities_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int COMPUTER_REACHABILITY_FIELD_NUMBER = 54;
@@ -1574,7 +1477,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasDirectChip() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
@@ -1590,7 +1493,7 @@ public  final class SessionHeaderView extends
   private void setDirectChip(io.github.lewin671.remoteagent.core.proto.SessionDirectChipView value) {
     value.getClass();  // minimal bytecode null check
     directChip_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
@@ -1605,14 +1508,14 @@ public  final class SessionHeaderView extends
     } else {
       directChip_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
    */
   private void clearDirectChip() {
     directChip_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int TASK_OWNED_FIELD_NUMBER = 56;
@@ -1715,58 +1618,6 @@ public  final class SessionHeaderView extends
 
   }
 
-  public static final int TERMINAL_READY_FIELD_NUMBER = 61;
-  private boolean terminalReady_;
-  /**
-   * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-   * @return The terminalReady.
-   */
-  @java.lang.Override
-  public boolean getTerminalReady() {
-    return terminalReady_;
-  }
-  /**
-   * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-   * @param value The terminalReady to set.
-   */
-  private void setTerminalReady(boolean value) {
-    
-    terminalReady_ = value;
-  }
-  /**
-   * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-   */
-  private void clearTerminalReady() {
-
-    terminalReady_ = false;
-  }
-
-  public static final int TERMINAL_WAITING_FIELD_NUMBER = 62;
-  private boolean terminalWaiting_;
-  /**
-   * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-   * @return The terminalWaiting.
-   */
-  @java.lang.Override
-  public boolean getTerminalWaiting() {
-    return terminalWaiting_;
-  }
-  /**
-   * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-   * @param value The terminalWaiting to set.
-   */
-  private void setTerminalWaiting(boolean value) {
-    
-    terminalWaiting_ = value;
-  }
-  /**
-   * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-   */
-  private void clearTerminalWaiting() {
-
-    terminalWaiting_ = false;
-  }
-
   public static final int FROZEN_AT_MS_FIELD_NUMBER = 63;
   private long frozenAtMs_;
   /**
@@ -1842,7 +1693,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasAbsentTitle() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
@@ -1858,7 +1709,7 @@ public  final class SessionHeaderView extends
   private void setAbsentTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     absentTitle_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
@@ -1873,14 +1724,14 @@ public  final class SessionHeaderView extends
     } else {
       absentTitle_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>
    */
   private void clearAbsentTitle() {
     absentTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int ABSENT_BODY_FIELD_NUMBER = 66;
@@ -1890,7 +1741,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasAbsentBody() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
@@ -1906,7 +1757,7 @@ public  final class SessionHeaderView extends
   private void setAbsentBody(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     absentBody_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
@@ -1921,14 +1772,14 @@ public  final class SessionHeaderView extends
     } else {
       absentBody_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text absent_body = 66 [json_name = "absentBody"];</code>
    */
   private void clearAbsentBody() {
     absentBody_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int ABSENT_CAN_RETRY_FIELD_NUMBER = 67;
@@ -3380,102 +3231,6 @@ public  final class SessionHeaderView extends
     }
 
     /**
-     * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-     * @return The forkedFromId.
-     */
-    @java.lang.Override
-    public java.lang.String getForkedFromId() {
-      return instance.getForkedFromId();
-    }
-    /**
-     * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-     * @return The bytes for forkedFromId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getForkedFromIdBytes() {
-      return instance.getForkedFromIdBytes();
-    }
-    /**
-     * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-     * @param value The forkedFromId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setForkedFromId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setForkedFromId(value);
-      return this;
-    }
-    /**
-     * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearForkedFromId() {
-      copyOnWrite();
-      instance.clearForkedFromId();
-      return this;
-    }
-    /**
-     * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-     * @param value The bytes for forkedFromId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setForkedFromIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setForkedFromIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-     */
-    @java.lang.Override
-    public boolean hasForkedFromTitle() {
-      return instance.hasForkedFromTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getForkedFromTitle() {
-      return instance.getForkedFromTitle();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-     */
-    public Builder setForkedFromTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setForkedFromTitle(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-     */
-    public Builder setForkedFromTitle(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setForkedFromTitle(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-     */
-    public Builder mergeForkedFromTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeForkedFromTitle(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-     */
-    public Builder clearForkedFromTitle() {  copyOnWrite();
-      instance.clearForkedFromTitle();
-      return this;
-    }
-
-    /**
      * <code>bool is_scheduled = 48 [json_name = "isScheduled"];</code>
      * @return The isScheduled.
      */
@@ -3798,62 +3553,6 @@ public  final class SessionHeaderView extends
     }
 
     /**
-     * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-     * @return The terminalReady.
-     */
-    @java.lang.Override
-    public boolean getTerminalReady() {
-      return instance.getTerminalReady();
-    }
-    /**
-     * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-     * @param value The terminalReady to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalReady(boolean value) {
-      copyOnWrite();
-      instance.setTerminalReady(value);
-      return this;
-    }
-    /**
-     * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTerminalReady() {
-      copyOnWrite();
-      instance.clearTerminalReady();
-      return this;
-    }
-
-    /**
-     * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-     * @return The terminalWaiting.
-     */
-    @java.lang.Override
-    public boolean getTerminalWaiting() {
-      return instance.getTerminalWaiting();
-    }
-    /**
-     * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-     * @param value The terminalWaiting to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalWaiting(boolean value) {
-      copyOnWrite();
-      instance.setTerminalWaiting(value);
-      return this;
-    }
-    /**
-     * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTerminalWaiting() {
-      copyOnWrite();
-      instance.clearTerminalWaiting();
-      return this;
-    }
-
-    /**
      * <code>int64 frozen_at_ms = 63 [json_name = "frozenAtMs"];</code>
      * @return The frozenAtMs.
      */
@@ -4099,8 +3798,6 @@ public  final class SessionHeaderView extends
             "protocolMismatchText_",
             "exited_",
             "endedAtMs_",
-            "forkedFromId_",
-            "forkedFromTitle_",
             "isScheduled_",
             "scheduledTaskId_",
             "capabilities_",
@@ -4109,8 +3806,6 @@ public  final class SessionHeaderView extends
             "taskOwned_",
             "multipleMachines_",
             "shortPath_",
-            "terminalReady_",
-            "terminalWaiting_",
             "frozenAtMs_",
             "absentStage_",
             "absentTitle_",
@@ -4118,13 +3813,13 @@ public  final class SessionHeaderView extends
             "absentCanRetry_",
           };
           java.lang.String info =
-              "\u00002\u0000\u0001\u0001C2\u0000\u0000\u0000\u0001\u0007\u0003\u0007\u0005\u1009" +
+              "\u0000.\u0000\u0001\u0001C.\u0000\u0000\u0000\u0001\u0007\u0003\u0007\u0005\u1009" +
               "\u0000\u0006\u1009\u0001\u0007\u0208\b\u0208\t\f\n\u0208\u000b\f\f\f\r\u1009\u0002" +
               "\u000f\f\u0011\u1009\u0003\u0013\u0208\u0014\u0208\u0015\u0208\u0016\u1009\u0004" +
               "\u0017\u0007\u0019\u0007\u001a\u0004\u001b\u0002\u001c\u0002\u001d\u1009\u0005\u001e" +
               "\u0007\u001f\u0208 \u1009\u0006!\u0007\"\u0007%\f&\u0004)\u1009\u0007*\u0007+\u0002" +
-              ".\u0208/\u1009\b0\u00071\u02084\u1009\t6\f7\u1009\n8\u0007;\u0007<\u0208=\u0007>" +
-              "\u0007?\u0002@\fA\u1009\u000bB\u1009\fC\u0007";
+              "0\u00071\u02084\u1009\b6\f7\u1009\t8\u0007;\u0007<\u0208?\u0002@\fA\u1009\nB\u1009" +
+              "\u000bC\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

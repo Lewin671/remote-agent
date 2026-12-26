@@ -155,18 +155,6 @@ public interface SecurityPairingInfoOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getReplaceOldHint();
 
   /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   * @return The joinerDescription.
-   */
-  java.lang.String getJoinerDescription();
-  /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   * @return The bytes for joinerDescription.
-   */
-  com.google.protobuf.ByteString
-      getJoinerDescriptionBytes();
-
-  /**
    * <code>.remoteagent.core.v1.Text remove_old_notice = 17 [json_name = "removeOldNotice"];</code>
    * @return Whether the removeOldNotice field is set.
    */

@@ -299,54 +299,6 @@ public  final class MachineChartView extends
     scrubIndex_ = 0;
   }
 
-  public static final int SCRUB_AGE_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text scrubAge_;
-  /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   */
-  @java.lang.Override
-  public boolean hasScrubAge() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getScrubAge() {
-    return scrubAge_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : scrubAge_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScrubAge(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    scrubAge_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeScrubAge(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (scrubAge_ != null &&
-        scrubAge_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      scrubAge_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(scrubAge_).mergeFrom(value).buildPartial();
-    } else {
-      scrubAge_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   */
-  private void clearScrubAge() {
-    scrubAge_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int A11Y_SUMMARY_FIELD_NUMBER = 11;
   private io.github.lewin671.remoteagent.core.proto.Text a11YSummary_;
   /**
@@ -354,7 +306,7 @@ public  final class MachineChartView extends
    */
   @java.lang.Override
   public boolean hasA11YSummary() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_summary = 11 [json_name = "a11ySummary"];</code>
@@ -370,7 +322,7 @@ public  final class MachineChartView extends
   private void setA11YSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     a11YSummary_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_summary = 11 [json_name = "a11ySummary"];</code>
@@ -385,14 +337,14 @@ public  final class MachineChartView extends
     } else {
       a11YSummary_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_summary = 11 [json_name = "a11ySummary"];</code>
    */
   private void clearA11YSummary() {
     a11YSummary_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int CAN_STEP_PREV_FIELD_NUMBER = 12;
@@ -580,7 +532,7 @@ public  final class MachineChartView extends
    */
   @java.lang.Override
   public boolean hasScrubA11YValue() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <pre>
@@ -604,7 +556,7 @@ public  final class MachineChartView extends
   private void setScrubA11YValue(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     scrubA11YValue_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <pre>
@@ -623,7 +575,7 @@ public  final class MachineChartView extends
     } else {
       scrubA11YValue_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <pre>
@@ -634,7 +586,7 @@ public  final class MachineChartView extends
    */
   private void clearScrubA11YValue() {
     scrubA11YValue_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int PLAYBACK_OFFSET_MS_FIELD_NUMBER = 18;
@@ -1103,53 +1055,6 @@ public  final class MachineChartView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-     */
-    @java.lang.Override
-    public boolean hasScrubAge() {
-      return instance.hasScrubAge();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getScrubAge() {
-      return instance.getScrubAge();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-     */
-    public Builder setScrubAge(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setScrubAge(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-     */
-    public Builder setScrubAge(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setScrubAge(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-     */
-    public Builder mergeScrubAge(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeScrubAge(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-     */
-    public Builder clearScrubAge() {  copyOnWrite();
-      instance.clearScrubAge();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text a11y_summary = 11 [json_name = "a11ySummary"];</code>
      */
     @java.lang.Override
@@ -1549,7 +1454,6 @@ public  final class MachineChartView extends
             "ceiling_",
             "hasScrub_",
             "scrubIndex_",
-            "scrubAge_",
             "a11YSummary_",
             "canStepPrev_",
             "canStepNext_",
@@ -1561,10 +1465,10 @@ public  final class MachineChartView extends
             "hasPlaybackOffset_",
           };
           java.lang.String info =
-              "\u0000\u0012\u0000\u0001\u0001\u0013\u0012\u0000\u0001\u0000\u0001\u0007\u0002\u001b" +
-              "\u0003\u0002\u0004\u0002\u0005\u0002\u0006\u0000\u0007\u0007\b\u0004\n\u1009\u0000" +
-              "\u000b\u1009\u0001\f\u0007\r\u0007\u000e\u0000\u000f\u0208\u0010\u0208\u0011\u1009" +
-              "\u0002\u0012\u0002\u0013\u0007";
+              "\u0000\u0011\u0000\u0001\u0001\u0013\u0011\u0000\u0001\u0000\u0001\u0007\u0002\u001b" +
+              "\u0003\u0002\u0004\u0002\u0005\u0002\u0006\u0000\u0007\u0007\b\u0004\u000b\u1009" +
+              "\u0000\f\u0007\r\u0007\u000e\u0000\u000f\u0208\u0010\u0208\u0011\u1009\u0001\u0012" +
+              "\u0002\u0013\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

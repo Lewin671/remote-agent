@@ -844,7 +844,6 @@ type MachineChartView struct {
 	Ceiling           float64                `protobuf:"fixed64,6,opt,name=ceiling,proto3" json:"ceiling,omitempty"`
 	HasScrub          bool                   `protobuf:"varint,7,opt,name=has_scrub,json=hasScrub,proto3" json:"has_scrub,omitempty"`
 	ScrubIndex        int32                  `protobuf:"varint,8,opt,name=scrub_index,json=scrubIndex,proto3" json:"scrub_index,omitempty"`
-	ScrubAge          *Text                  `protobuf:"bytes,10,opt,name=scrub_age,json=scrubAge,proto3" json:"scrub_age,omitempty"`
 	A11YSummary       *Text                  `protobuf:"bytes,11,opt,name=a11y_summary,json=a11ySummary,proto3" json:"a11y_summary,omitempty"`
 	CanStepPrev       bool                   `protobuf:"varint,12,opt,name=can_step_prev,json=canStepPrev,proto3" json:"can_step_prev,omitempty"`
 	CanStepNext       bool                   `protobuf:"varint,13,opt,name=can_step_next,json=canStepNext,proto3" json:"can_step_next,omitempty"`
@@ -946,13 +945,6 @@ func (x *MachineChartView) GetScrubIndex() int32 {
 		return x.ScrubIndex
 	}
 	return 0
-}
-
-func (x *MachineChartView) GetScrubAge() *Text {
-	if x != nil {
-		return x.ScrubAge
-	}
-	return nil
 }
 
 func (x *MachineChartView) GetA11YSummary() *Text {
@@ -1610,7 +1602,6 @@ type MachineModelUsageRow struct {
 	SpeedP50          float64                `protobuf:"fixed64,8,opt,name=speed_p50,json=speedP50,proto3" json:"speed_p50,omitempty"`
 	UsageRequestCount uint64                 `protobuf:"varint,9,opt,name=usage_request_count,json=usageRequestCount,proto3" json:"usage_request_count,omitempty"`
 	SpeedRequestCount uint64                 `protobuf:"varint,10,opt,name=speed_request_count,json=speedRequestCount,proto3" json:"speed_request_count,omitempty"`
-	FewSpeedSamples   bool                   `protobuf:"varint,11,opt,name=few_speed_samples,json=fewSpeedSamples,proto3" json:"few_speed_samples,omitempty"`
 	TitleText         *Text                  `protobuf:"bytes,12,opt,name=title_text,json=titleText,proto3" json:"title_text,omitempty"`
 	TotalTokensText   *Text                  `protobuf:"bytes,13,opt,name=total_tokens_text,json=totalTokensText,proto3" json:"total_tokens_text,omitempty"`
 	MetaText          *Text                  `protobuf:"bytes,14,opt,name=meta_text,json=metaText,proto3" json:"meta_text,omitempty"`
@@ -1718,13 +1709,6 @@ func (x *MachineModelUsageRow) GetSpeedRequestCount() uint64 {
 	return 0
 }
 
-func (x *MachineModelUsageRow) GetFewSpeedSamples() bool {
-	if x != nil {
-		return x.FewSpeedSamples
-	}
-	return false
-}
-
 func (x *MachineModelUsageRow) GetTitleText() *Text {
 	if x != nil {
 		return x.TitleText
@@ -1751,10 +1735,8 @@ type MachineModelUsagePreview struct {
 	Supported           bool                    `protobuf:"varint,1,opt,name=supported,proto3" json:"supported,omitempty"`
 	Loading             bool                    `protobuf:"varint,2,opt,name=loading,proto3" json:"loading,omitempty"`
 	HasData             bool                    `protobuf:"varint,3,opt,name=has_data,json=hasData,proto3" json:"has_data,omitempty"`
-	FallbackThirtyDays  bool                    `protobuf:"varint,4,opt,name=fallback_thirty_days,json=fallbackThirtyDays,proto3" json:"fallback_thirty_days,omitempty"`
 	Backfilling         bool                    `protobuf:"varint,5,opt,name=backfilling,proto3" json:"backfilling,omitempty"`
 	CachedOffline       bool                    `protobuf:"varint,6,opt,name=cached_offline,json=cachedOffline,proto3" json:"cached_offline,omitempty"`
-	CachedAtMs          int64                   `protobuf:"varint,7,opt,name=cached_at_ms,json=cachedAtMs,proto3" json:"cached_at_ms,omitempty"`
 	Rows                []*MachineModelUsageRow `protobuf:"bytes,8,rep,name=rows,proto3" json:"rows,omitempty"`
 	UnsupportedFootnote *Text                   `protobuf:"bytes,9,opt,name=unsupported_footnote,json=unsupportedFootnote,proto3" json:"unsupported_footnote,omitempty"`
 	EmptyText           *Text                   `protobuf:"bytes,10,opt,name=empty_text,json=emptyText,proto3" json:"empty_text,omitempty"`
@@ -1814,13 +1796,6 @@ func (x *MachineModelUsagePreview) GetHasData() bool {
 	return false
 }
 
-func (x *MachineModelUsagePreview) GetFallbackThirtyDays() bool {
-	if x != nil {
-		return x.FallbackThirtyDays
-	}
-	return false
-}
-
 func (x *MachineModelUsagePreview) GetBackfilling() bool {
 	if x != nil {
 		return x.Backfilling
@@ -1833,13 +1808,6 @@ func (x *MachineModelUsagePreview) GetCachedOffline() bool {
 		return x.CachedOffline
 	}
 	return false
-}
-
-func (x *MachineModelUsagePreview) GetCachedAtMs() int64 {
-	if x != nil {
-		return x.CachedAtMs
-	}
-	return 0
 }
 
 func (x *MachineModelUsagePreview) GetRows() []*MachineModelUsageRow {
@@ -3279,7 +3247,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"a11y_label\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\"B\n" +
 	"\x11MachineChartPoint\x12\x17\n" +
 	"\atime_ms\x18\x01 \x01(\x03R\x06timeMs\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x01R\x05value\"\xa7\x06\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value\"\x80\x06\n" +
 	"\x10MachineChartView\x12\x18\n" +
 	"\avisible\x18\x01 \x01(\bR\avisible\x12>\n" +
 	"\x06points\x18\x02 \x03(\v2&.remoteagent.core.v1.MachineChartPointR\x06points\x12&\n" +
@@ -3289,9 +3257,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\aceiling\x18\x06 \x01(\x01R\aceiling\x12\x1b\n" +
 	"\thas_scrub\x18\a \x01(\bR\bhasScrub\x12\x1f\n" +
 	"\vscrub_index\x18\b \x01(\x05R\n" +
-	"scrubIndex\x126\n" +
-	"\tscrub_age\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\bscrubAge\x12<\n" +
+	"scrubIndex\x12<\n" +
 	"\fa11y_summary\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\va11ySummary\x12\"\n" +
 	"\rcan_step_prev\x18\f \x01(\bR\vcanStepPrev\x12\"\n" +
 	"\rcan_step_next\x18\r \x01(\bR\vcanStepNext\x12.\n" +
@@ -3302,7 +3268,8 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x10scrub_a11y_value\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0escrubA11yValue\x12,\n" +
 	"\x12playback_offset_ms\x18\x12 \x01(\x03R\x10playbackOffsetMs\x12.\n" +
 	"\x13has_playback_offset\x18\x13 \x01(\bR\x11hasPlaybackOffsetJ\x04\b\t\x10\n" +
-	"R\vscrub_value\"\xe8\x02\n" +
+	"J\x04\b\n" +
+	"\x10\vR\vscrub_valueR\tscrub_age\"\xe8\x02\n" +
 	"\x11MachineCpuSection\x12\x1b\n" +
 	"\thas_value\x18\x01 \x01(\bR\bhasValue\x121\n" +
 	"\x06detail\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x06detail\x123\n" +
@@ -3376,7 +3343,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\fselected_tab\x18\x01 \x01(\x0e2$.remoteagent.core.v1.MachineUsageTabR\vselectedTab\x128\n" +
 	"\x04rows\x18\x02 \x03(\v2$.remoteagent.core.v1.MachineUsageRowR\x04rows\x128\n" +
 	"\n" +
-	"empty_text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\"\xe4\x04\n" +
+	"empty_text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\"\xd1\x04\n" +
 	"\x14MachineModelUsageRow\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x1d\n" +
 	"\n" +
@@ -3389,27 +3356,23 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\tspeed_p50\x18\b \x01(\x01R\bspeedP50\x12.\n" +
 	"\x13usage_request_count\x18\t \x01(\x04R\x11usageRequestCount\x12.\n" +
 	"\x13speed_request_count\x18\n" +
-	" \x01(\x04R\x11speedRequestCount\x12*\n" +
-	"\x11few_speed_samples\x18\v \x01(\bR\x0ffewSpeedSamples\x128\n" +
+	" \x01(\x04R\x11speedRequestCount\x128\n" +
 	"\n" +
 	"title_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\ttitleText\x12E\n" +
 	"\x11total_tokens_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x0ftotalTokensText\x126\n" +
-	"\tmeta_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\bmetaText\"\x8f\x04\n" +
+	"\tmeta_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\bmetaTextJ\x04\b\v\x10\fR\x11few_speed_samples\"\xeb\x03\n" +
 	"\x18MachineModelUsagePreview\x12\x1c\n" +
 	"\tsupported\x18\x01 \x01(\bR\tsupported\x12\x18\n" +
 	"\aloading\x18\x02 \x01(\bR\aloading\x12\x19\n" +
-	"\bhas_data\x18\x03 \x01(\bR\ahasData\x120\n" +
-	"\x14fallback_thirty_days\x18\x04 \x01(\bR\x12fallbackThirtyDays\x12 \n" +
+	"\bhas_data\x18\x03 \x01(\bR\ahasData\x12 \n" +
 	"\vbackfilling\x18\x05 \x01(\bR\vbackfilling\x12%\n" +
-	"\x0ecached_offline\x18\x06 \x01(\bR\rcachedOffline\x12 \n" +
-	"\fcached_at_ms\x18\a \x01(\x03R\n" +
-	"cachedAtMs\x12=\n" +
+	"\x0ecached_offline\x18\x06 \x01(\bR\rcachedOffline\x12=\n" +
 	"\x04rows\x18\b \x03(\v2).remoteagent.core.v1.MachineModelUsageRowR\x04rows\x12L\n" +
 	"\x14unsupported_footnote\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x13unsupportedFootnote\x128\n" +
 	"\n" +
 	"empty_text\x18\n" +
 	" \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\x12<\n" +
-	"\fwindow_label\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\vwindowLabel\"\xf6\b\n" +
+	"\fwindow_label\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\vwindowLabelJ\x04\b\x04\x10\x05J\x04\b\a\x10\bR\x14fallback_thirty_daysR\fcached_at_ms\"\xf6\b\n" +
 	"\x16MachineStatusViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
@@ -3700,97 +3663,96 @@ var file_remoteagent_core_v1_machine_view_proto_depIdxs = []int32{
 	9,  // 3: remoteagent.core.v1.MachineRingView.tone:type_name -> remoteagent.core.v1.MachineRingTone
 	41, // 4: remoteagent.core.v1.MachineRingView.a11y_label:type_name -> remoteagent.core.v1.Text
 	14, // 5: remoteagent.core.v1.MachineChartView.points:type_name -> remoteagent.core.v1.MachineChartPoint
-	41, // 6: remoteagent.core.v1.MachineChartView.scrub_age:type_name -> remoteagent.core.v1.Text
-	41, // 7: remoteagent.core.v1.MachineChartView.a11y_summary:type_name -> remoteagent.core.v1.Text
-	41, // 8: remoteagent.core.v1.MachineChartView.scrub_a11y_value:type_name -> remoteagent.core.v1.Text
-	41, // 9: remoteagent.core.v1.MachineCpuSection.detail:type_name -> remoteagent.core.v1.Text
-	41, // 10: remoteagent.core.v1.MachineCpuSection.detail2:type_name -> remoteagent.core.v1.Text
-	41, // 11: remoteagent.core.v1.MachineCpuSection.a11y_label:type_name -> remoteagent.core.v1.Text
-	15, // 12: remoteagent.core.v1.MachineCpuSection.chart:type_name -> remoteagent.core.v1.MachineChartView
-	41, // 13: remoteagent.core.v1.MachineMemorySection.caption:type_name -> remoteagent.core.v1.Text
-	4,  // 14: remoteagent.core.v1.MachineMemorySection.pressure:type_name -> remoteagent.core.v1.MachinePressureTone
-	41, // 15: remoteagent.core.v1.MachineMemorySection.pressure_text:type_name -> remoteagent.core.v1.Text
-	41, // 16: remoteagent.core.v1.MachineMemorySection.total_text:type_name -> remoteagent.core.v1.Text
-	41, // 17: remoteagent.core.v1.MachineMemorySection.a11y_label:type_name -> remoteagent.core.v1.Text
-	15, // 18: remoteagent.core.v1.MachineMemorySection.chart:type_name -> remoteagent.core.v1.MachineChartView
-	41, // 19: remoteagent.core.v1.MachineDiskSection.caption:type_name -> remoteagent.core.v1.Text
-	5,  // 20: remoteagent.core.v1.MachineDiskSection.state:type_name -> remoteagent.core.v1.DiskPressureState
-	41, // 21: remoteagent.core.v1.MachineDiskSection.state_badge:type_name -> remoteagent.core.v1.Text
-	41, // 22: remoteagent.core.v1.MachineDiskSection.detail:type_name -> remoteagent.core.v1.Text
-	41, // 23: remoteagent.core.v1.MachineDiskSection.detail2:type_name -> remoteagent.core.v1.Text
-	41, // 24: remoteagent.core.v1.MachineDiskSection.cleanup_action_label:type_name -> remoteagent.core.v1.Text
-	41, // 25: remoteagent.core.v1.MachineDiskSection.agent_usage_label:type_name -> remoteagent.core.v1.Text
-	41, // 26: remoteagent.core.v1.MachineDiskSection.agent_usage_value:type_name -> remoteagent.core.v1.Text
-	41, // 27: remoteagent.core.v1.MachineDiskSection.a11y_label:type_name -> remoteagent.core.v1.Text
-	41, // 28: remoteagent.core.v1.MachineUsageRow.title:type_name -> remoteagent.core.v1.Text
-	41, // 29: remoteagent.core.v1.MachineUsageRow.secondary:type_name -> remoteagent.core.v1.Text
-	42, // 30: remoteagent.core.v1.MachineUsageRow.agent:type_name -> remoteagent.v1.Agent
-	41, // 31: remoteagent.core.v1.MachineUsageRow.value_text:type_name -> remoteagent.core.v1.Text
-	6,  // 32: remoteagent.core.v1.MachineTopUsageSection.selected_tab:type_name -> remoteagent.core.v1.MachineUsageTab
-	19, // 33: remoteagent.core.v1.MachineTopUsageSection.rows:type_name -> remoteagent.core.v1.MachineUsageRow
-	41, // 34: remoteagent.core.v1.MachineTopUsageSection.empty_text:type_name -> remoteagent.core.v1.Text
-	42, // 35: remoteagent.core.v1.MachineModelUsageRow.agent:type_name -> remoteagent.v1.Agent
-	41, // 36: remoteagent.core.v1.MachineModelUsageRow.title_text:type_name -> remoteagent.core.v1.Text
-	41, // 37: remoteagent.core.v1.MachineModelUsageRow.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	41, // 38: remoteagent.core.v1.MachineModelUsageRow.meta_text:type_name -> remoteagent.core.v1.Text
-	21, // 39: remoteagent.core.v1.MachineModelUsagePreview.rows:type_name -> remoteagent.core.v1.MachineModelUsageRow
-	41, // 40: remoteagent.core.v1.MachineModelUsagePreview.unsupported_footnote:type_name -> remoteagent.core.v1.Text
-	41, // 41: remoteagent.core.v1.MachineModelUsagePreview.empty_text:type_name -> remoteagent.core.v1.Text
-	41, // 42: remoteagent.core.v1.MachineModelUsagePreview.window_label:type_name -> remoteagent.core.v1.Text
-	0,  // 43: remoteagent.core.v1.MachineStatusViewModel.poll_state:type_name -> remoteagent.core.v1.MachinePollState
-	3,  // 44: remoteagent.core.v1.MachineStatusViewModel.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	41, // 45: remoteagent.core.v1.MachineStatusViewModel.status_badge:type_name -> remoteagent.core.v1.Text
-	41, // 46: remoteagent.core.v1.MachineStatusViewModel.unavailable_title:type_name -> remoteagent.core.v1.Text
-	13, // 47: remoteagent.core.v1.MachineStatusViewModel.rings:type_name -> remoteagent.core.v1.MachineRingView
-	16, // 48: remoteagent.core.v1.MachineStatusViewModel.cpu:type_name -> remoteagent.core.v1.MachineCpuSection
-	17, // 49: remoteagent.core.v1.MachineStatusViewModel.memory:type_name -> remoteagent.core.v1.MachineMemorySection
-	18, // 50: remoteagent.core.v1.MachineStatusViewModel.disk:type_name -> remoteagent.core.v1.MachineDiskSection
-	20, // 51: remoteagent.core.v1.MachineStatusViewModel.top_usage:type_name -> remoteagent.core.v1.MachineTopUsageSection
-	41, // 52: remoteagent.core.v1.MachineStatusViewModel.uptime_text:type_name -> remoteagent.core.v1.Text
-	41, // 53: remoteagent.core.v1.MachineStatusViewModel.battery_text:type_name -> remoteagent.core.v1.Text
-	22, // 54: remoteagent.core.v1.MachineStatusViewModel.model_usage:type_name -> remoteagent.core.v1.MachineModelUsagePreview
-	1,  // 55: remoteagent.core.v1.MachineStatusViewModel.screen_state:type_name -> remoteagent.core.v1.MachineStatusScreenState
-	7,  // 56: remoteagent.core.v1.MachineStatusViewModel.main_metric:type_name -> remoteagent.core.v1.MachineChartKind
-	41, // 57: remoteagent.core.v1.DiskReminderView.title:type_name -> remoteagent.core.v1.Text
-	41, // 58: remoteagent.core.v1.DiskReminderView.detail:type_name -> remoteagent.core.v1.Text
-	41, // 59: remoteagent.core.v1.DiskReminderView.action_label:type_name -> remoteagent.core.v1.Text
-	42, // 60: remoteagent.core.v1.QuotaScreenRequest.filter_agent:type_name -> remoteagent.v1.Agent
-	11, // 61: remoteagent.core.v1.QuotaBannerView.severity:type_name -> remoteagent.core.v1.QuotaBannerSeverity
-	41, // 62: remoteagent.core.v1.QuotaBannerView.message:type_name -> remoteagent.core.v1.Text
-	42, // 63: remoteagent.core.v1.QuotaBannerView.agent:type_name -> remoteagent.v1.Agent
-	41, // 64: remoteagent.core.v1.QuotaRowView.label:type_name -> remoteagent.core.v1.Text
-	10, // 65: remoteagent.core.v1.QuotaRowView.tone:type_name -> remoteagent.core.v1.QuotaTone
-	41, // 66: remoteagent.core.v1.QuotaRowView.remaining_text:type_name -> remoteagent.core.v1.Text
-	41, // 67: remoteagent.core.v1.QuotaRowView.meta_text:type_name -> remoteagent.core.v1.Text
-	27, // 68: remoteagent.core.v1.QuotaWindowGroupView.rows:type_name -> remoteagent.core.v1.QuotaRowView
-	41, // 69: remoteagent.core.v1.QuotaWindowGroupView.header_text:type_name -> remoteagent.core.v1.Text
-	41, // 70: remoteagent.core.v1.QuotaAccountGroupView.status_text:type_name -> remoteagent.core.v1.Text
-	41, // 71: remoteagent.core.v1.QuotaAccountGroupView.freshness_text:type_name -> remoteagent.core.v1.Text
-	41, // 72: remoteagent.core.v1.QuotaAccountGroupView.error_text:type_name -> remoteagent.core.v1.Text
-	28, // 73: remoteagent.core.v1.QuotaAccountGroupView.groups:type_name -> remoteagent.core.v1.QuotaWindowGroupView
-	41, // 74: remoteagent.core.v1.QuotaAccountGroupView.header_text:type_name -> remoteagent.core.v1.Text
-	41, // 75: remoteagent.core.v1.QuotaAccountGroupView.empty_title:type_name -> remoteagent.core.v1.Text
-	41, // 76: remoteagent.core.v1.QuotaAccountGroupView.empty_detail:type_name -> remoteagent.core.v1.Text
-	42, // 77: remoteagent.core.v1.QuotaCliSection.agent:type_name -> remoteagent.v1.Agent
-	29, // 78: remoteagent.core.v1.QuotaCliSection.accounts:type_name -> remoteagent.core.v1.QuotaAccountGroupView
-	41, // 79: remoteagent.core.v1.QuotaCliSection.summary_primary_text:type_name -> remoteagent.core.v1.Text
-	41, // 80: remoteagent.core.v1.QuotaCliSection.summary_window_text:type_name -> remoteagent.core.v1.Text
-	41, // 81: remoteagent.core.v1.QuotaViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
-	26, // 82: remoteagent.core.v1.QuotaViewModel.banner:type_name -> remoteagent.core.v1.QuotaBannerView
-	30, // 83: remoteagent.core.v1.QuotaViewModel.sections:type_name -> remoteagent.core.v1.QuotaCliSection
-	41, // 84: remoteagent.core.v1.QuotaViewModel.footer_note:type_name -> remoteagent.core.v1.Text
-	41, // 85: remoteagent.core.v1.QuotaViewModel.empty_text:type_name -> remoteagent.core.v1.Text
-	41, // 86: remoteagent.core.v1.QuotaViewModel.subtitle:type_name -> remoteagent.core.v1.Text
-	2,  // 87: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
-	6,  // 88: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
-	7,  // 89: remoteagent.core.v1.MachineStatusMainMetricEvent.metric:type_name -> remoteagent.core.v1.MachineChartKind
-	7,  // 90: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
-	41, // 91: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
-	92, // [92:92] is the sub-list for method output_type
-	92, // [92:92] is the sub-list for method input_type
-	92, // [92:92] is the sub-list for extension type_name
-	92, // [92:92] is the sub-list for extension extendee
-	0,  // [0:92] is the sub-list for field type_name
+	41, // 6: remoteagent.core.v1.MachineChartView.a11y_summary:type_name -> remoteagent.core.v1.Text
+	41, // 7: remoteagent.core.v1.MachineChartView.scrub_a11y_value:type_name -> remoteagent.core.v1.Text
+	41, // 8: remoteagent.core.v1.MachineCpuSection.detail:type_name -> remoteagent.core.v1.Text
+	41, // 9: remoteagent.core.v1.MachineCpuSection.detail2:type_name -> remoteagent.core.v1.Text
+	41, // 10: remoteagent.core.v1.MachineCpuSection.a11y_label:type_name -> remoteagent.core.v1.Text
+	15, // 11: remoteagent.core.v1.MachineCpuSection.chart:type_name -> remoteagent.core.v1.MachineChartView
+	41, // 12: remoteagent.core.v1.MachineMemorySection.caption:type_name -> remoteagent.core.v1.Text
+	4,  // 13: remoteagent.core.v1.MachineMemorySection.pressure:type_name -> remoteagent.core.v1.MachinePressureTone
+	41, // 14: remoteagent.core.v1.MachineMemorySection.pressure_text:type_name -> remoteagent.core.v1.Text
+	41, // 15: remoteagent.core.v1.MachineMemorySection.total_text:type_name -> remoteagent.core.v1.Text
+	41, // 16: remoteagent.core.v1.MachineMemorySection.a11y_label:type_name -> remoteagent.core.v1.Text
+	15, // 17: remoteagent.core.v1.MachineMemorySection.chart:type_name -> remoteagent.core.v1.MachineChartView
+	41, // 18: remoteagent.core.v1.MachineDiskSection.caption:type_name -> remoteagent.core.v1.Text
+	5,  // 19: remoteagent.core.v1.MachineDiskSection.state:type_name -> remoteagent.core.v1.DiskPressureState
+	41, // 20: remoteagent.core.v1.MachineDiskSection.state_badge:type_name -> remoteagent.core.v1.Text
+	41, // 21: remoteagent.core.v1.MachineDiskSection.detail:type_name -> remoteagent.core.v1.Text
+	41, // 22: remoteagent.core.v1.MachineDiskSection.detail2:type_name -> remoteagent.core.v1.Text
+	41, // 23: remoteagent.core.v1.MachineDiskSection.cleanup_action_label:type_name -> remoteagent.core.v1.Text
+	41, // 24: remoteagent.core.v1.MachineDiskSection.agent_usage_label:type_name -> remoteagent.core.v1.Text
+	41, // 25: remoteagent.core.v1.MachineDiskSection.agent_usage_value:type_name -> remoteagent.core.v1.Text
+	41, // 26: remoteagent.core.v1.MachineDiskSection.a11y_label:type_name -> remoteagent.core.v1.Text
+	41, // 27: remoteagent.core.v1.MachineUsageRow.title:type_name -> remoteagent.core.v1.Text
+	41, // 28: remoteagent.core.v1.MachineUsageRow.secondary:type_name -> remoteagent.core.v1.Text
+	42, // 29: remoteagent.core.v1.MachineUsageRow.agent:type_name -> remoteagent.v1.Agent
+	41, // 30: remoteagent.core.v1.MachineUsageRow.value_text:type_name -> remoteagent.core.v1.Text
+	6,  // 31: remoteagent.core.v1.MachineTopUsageSection.selected_tab:type_name -> remoteagent.core.v1.MachineUsageTab
+	19, // 32: remoteagent.core.v1.MachineTopUsageSection.rows:type_name -> remoteagent.core.v1.MachineUsageRow
+	41, // 33: remoteagent.core.v1.MachineTopUsageSection.empty_text:type_name -> remoteagent.core.v1.Text
+	42, // 34: remoteagent.core.v1.MachineModelUsageRow.agent:type_name -> remoteagent.v1.Agent
+	41, // 35: remoteagent.core.v1.MachineModelUsageRow.title_text:type_name -> remoteagent.core.v1.Text
+	41, // 36: remoteagent.core.v1.MachineModelUsageRow.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	41, // 37: remoteagent.core.v1.MachineModelUsageRow.meta_text:type_name -> remoteagent.core.v1.Text
+	21, // 38: remoteagent.core.v1.MachineModelUsagePreview.rows:type_name -> remoteagent.core.v1.MachineModelUsageRow
+	41, // 39: remoteagent.core.v1.MachineModelUsagePreview.unsupported_footnote:type_name -> remoteagent.core.v1.Text
+	41, // 40: remoteagent.core.v1.MachineModelUsagePreview.empty_text:type_name -> remoteagent.core.v1.Text
+	41, // 41: remoteagent.core.v1.MachineModelUsagePreview.window_label:type_name -> remoteagent.core.v1.Text
+	0,  // 42: remoteagent.core.v1.MachineStatusViewModel.poll_state:type_name -> remoteagent.core.v1.MachinePollState
+	3,  // 43: remoteagent.core.v1.MachineStatusViewModel.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	41, // 44: remoteagent.core.v1.MachineStatusViewModel.status_badge:type_name -> remoteagent.core.v1.Text
+	41, // 45: remoteagent.core.v1.MachineStatusViewModel.unavailable_title:type_name -> remoteagent.core.v1.Text
+	13, // 46: remoteagent.core.v1.MachineStatusViewModel.rings:type_name -> remoteagent.core.v1.MachineRingView
+	16, // 47: remoteagent.core.v1.MachineStatusViewModel.cpu:type_name -> remoteagent.core.v1.MachineCpuSection
+	17, // 48: remoteagent.core.v1.MachineStatusViewModel.memory:type_name -> remoteagent.core.v1.MachineMemorySection
+	18, // 49: remoteagent.core.v1.MachineStatusViewModel.disk:type_name -> remoteagent.core.v1.MachineDiskSection
+	20, // 50: remoteagent.core.v1.MachineStatusViewModel.top_usage:type_name -> remoteagent.core.v1.MachineTopUsageSection
+	41, // 51: remoteagent.core.v1.MachineStatusViewModel.uptime_text:type_name -> remoteagent.core.v1.Text
+	41, // 52: remoteagent.core.v1.MachineStatusViewModel.battery_text:type_name -> remoteagent.core.v1.Text
+	22, // 53: remoteagent.core.v1.MachineStatusViewModel.model_usage:type_name -> remoteagent.core.v1.MachineModelUsagePreview
+	1,  // 54: remoteagent.core.v1.MachineStatusViewModel.screen_state:type_name -> remoteagent.core.v1.MachineStatusScreenState
+	7,  // 55: remoteagent.core.v1.MachineStatusViewModel.main_metric:type_name -> remoteagent.core.v1.MachineChartKind
+	41, // 56: remoteagent.core.v1.DiskReminderView.title:type_name -> remoteagent.core.v1.Text
+	41, // 57: remoteagent.core.v1.DiskReminderView.detail:type_name -> remoteagent.core.v1.Text
+	41, // 58: remoteagent.core.v1.DiskReminderView.action_label:type_name -> remoteagent.core.v1.Text
+	42, // 59: remoteagent.core.v1.QuotaScreenRequest.filter_agent:type_name -> remoteagent.v1.Agent
+	11, // 60: remoteagent.core.v1.QuotaBannerView.severity:type_name -> remoteagent.core.v1.QuotaBannerSeverity
+	41, // 61: remoteagent.core.v1.QuotaBannerView.message:type_name -> remoteagent.core.v1.Text
+	42, // 62: remoteagent.core.v1.QuotaBannerView.agent:type_name -> remoteagent.v1.Agent
+	41, // 63: remoteagent.core.v1.QuotaRowView.label:type_name -> remoteagent.core.v1.Text
+	10, // 64: remoteagent.core.v1.QuotaRowView.tone:type_name -> remoteagent.core.v1.QuotaTone
+	41, // 65: remoteagent.core.v1.QuotaRowView.remaining_text:type_name -> remoteagent.core.v1.Text
+	41, // 66: remoteagent.core.v1.QuotaRowView.meta_text:type_name -> remoteagent.core.v1.Text
+	27, // 67: remoteagent.core.v1.QuotaWindowGroupView.rows:type_name -> remoteagent.core.v1.QuotaRowView
+	41, // 68: remoteagent.core.v1.QuotaWindowGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	41, // 69: remoteagent.core.v1.QuotaAccountGroupView.status_text:type_name -> remoteagent.core.v1.Text
+	41, // 70: remoteagent.core.v1.QuotaAccountGroupView.freshness_text:type_name -> remoteagent.core.v1.Text
+	41, // 71: remoteagent.core.v1.QuotaAccountGroupView.error_text:type_name -> remoteagent.core.v1.Text
+	28, // 72: remoteagent.core.v1.QuotaAccountGroupView.groups:type_name -> remoteagent.core.v1.QuotaWindowGroupView
+	41, // 73: remoteagent.core.v1.QuotaAccountGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	41, // 74: remoteagent.core.v1.QuotaAccountGroupView.empty_title:type_name -> remoteagent.core.v1.Text
+	41, // 75: remoteagent.core.v1.QuotaAccountGroupView.empty_detail:type_name -> remoteagent.core.v1.Text
+	42, // 76: remoteagent.core.v1.QuotaCliSection.agent:type_name -> remoteagent.v1.Agent
+	29, // 77: remoteagent.core.v1.QuotaCliSection.accounts:type_name -> remoteagent.core.v1.QuotaAccountGroupView
+	41, // 78: remoteagent.core.v1.QuotaCliSection.summary_primary_text:type_name -> remoteagent.core.v1.Text
+	41, // 79: remoteagent.core.v1.QuotaCliSection.summary_window_text:type_name -> remoteagent.core.v1.Text
+	41, // 80: remoteagent.core.v1.QuotaViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
+	26, // 81: remoteagent.core.v1.QuotaViewModel.banner:type_name -> remoteagent.core.v1.QuotaBannerView
+	30, // 82: remoteagent.core.v1.QuotaViewModel.sections:type_name -> remoteagent.core.v1.QuotaCliSection
+	41, // 83: remoteagent.core.v1.QuotaViewModel.footer_note:type_name -> remoteagent.core.v1.Text
+	41, // 84: remoteagent.core.v1.QuotaViewModel.empty_text:type_name -> remoteagent.core.v1.Text
+	41, // 85: remoteagent.core.v1.QuotaViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	2,  // 86: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
+	6,  // 87: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
+	7,  // 88: remoteagent.core.v1.MachineStatusMainMetricEvent.metric:type_name -> remoteagent.core.v1.MachineChartKind
+	7,  // 89: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
+	41, // 90: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
+	91, // [91:91] is the sub-list for method output_type
+	91, // [91:91] is the sub-list for method input_type
+	91, // [91:91] is the sub-list for extension type_name
+	91, // [91:91] is the sub-list for extension extendee
+	0,  // [0:91] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_machine_view_proto_init() }

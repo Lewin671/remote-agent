@@ -2343,9 +2343,9 @@ func TestAppearanceAndPalettePrefsIndependentAndHydratable(t *testing.T) {
 	initApp := viewAppearance()
 	if initApp.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_AUTO ||
 		initApp.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_MONO ||
-		initApp.GetPaletteLabel().GetKey() != "settings.palette_mono" ||
 		initApp.GetPaletteRowLabel().GetKey() != "settings.palette" ||
-		len(initApp.GetPaletteChoices()) != 5 {
+		len(initApp.GetPaletteChoices()) != 5 ||
+		initApp.GetPaletteChoices()[0].GetLabel().GetKey() != "settings.palette_mono" {
 		t.Fatalf("unexpected default AppearanceView: %+v", initApp)
 	}
 	wantIDs := []string{"mono", "navy", "teal", "green", "wine"}
@@ -2374,7 +2374,8 @@ func TestAppearanceAndPalettePrefsIndependentAndHydratable(t *testing.T) {
 	afterInit := viewAppearance()
 	if afterInit.GetTheme() != corev1.ThemePreference_THEME_PREFERENCE_DARK ||
 		afterInit.GetPalette() != corev1.PalettePreference_PALETTE_PREFERENCE_TEAL ||
-		afterInit.GetPaletteLabel().GetKey() != "settings.palette_teal" {
+		!afterInit.GetPaletteChoices()[2].GetSelected() ||
+		afterInit.GetPaletteChoices()[2].GetLabel().GetKey() != "settings.palette_teal" {
 		t.Fatalf("expected hydrated DARK + TEAL, got %+v", afterInit)
 	}
 

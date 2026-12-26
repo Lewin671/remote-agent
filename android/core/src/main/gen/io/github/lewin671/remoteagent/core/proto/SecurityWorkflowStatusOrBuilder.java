@@ -94,12 +94,6 @@ public interface SecurityWorkflowStatusOrBuilder extends
   long getLeaseEndMs();
 
   /**
-   * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-   * @return The leaseValid.
-   */
-  boolean getLeaseValid();
-
-  /**
    * <code>bool clock_skewed = 12 [json_name = "clockSkewed"];</code>
    * @return The clockSkewed.
    */

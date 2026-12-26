@@ -363,32 +363,6 @@ public  final class SecurityWorkflowStatus extends
     leaseEndMs_ = 0L;
   }
 
-  public static final int LEASE_VALID_FIELD_NUMBER = 11;
-  private boolean leaseValid_;
-  /**
-   * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-   * @return The leaseValid.
-   */
-  @java.lang.Override
-  public boolean getLeaseValid() {
-    return leaseValid_;
-  }
-  /**
-   * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-   * @param value The leaseValid to set.
-   */
-  private void setLeaseValid(boolean value) {
-    
-    leaseValid_ = value;
-  }
-  /**
-   * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-   */
-  private void clearLeaseValid() {
-
-    leaseValid_ = false;
-  }
-
   public static final int CLOCK_SKEWED_FIELD_NUMBER = 12;
   private boolean clockSkewed_;
   /**
@@ -1321,34 +1295,6 @@ public  final class SecurityWorkflowStatus extends
     }
 
     /**
-     * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-     * @return The leaseValid.
-     */
-    @java.lang.Override
-    public boolean getLeaseValid() {
-      return instance.getLeaseValid();
-    }
-    /**
-     * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-     * @param value The leaseValid to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLeaseValid(boolean value) {
-      copyOnWrite();
-      instance.setLeaseValid(value);
-      return this;
-    }
-    /**
-     * <code>bool lease_valid = 11 [json_name = "leaseValid"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLeaseValid() {
-      copyOnWrite();
-      instance.clearLeaseValid();
-      return this;
-    }
-
-    /**
      * <code>bool clock_skewed = 12 [json_name = "clockSkewed"];</code>
      * @return The clockSkewed.
      */
@@ -1860,7 +1806,6 @@ public  final class SecurityWorkflowStatus extends
             "accountId_",
             "headEpoch_",
             "leaseEndMs_",
-            "leaseValid_",
             "clockSkewed_",
             "recoveryPending_",
             "recoveryReadyMs_",
@@ -1876,11 +1821,11 @@ public  final class SecurityWorkflowStatus extends
             "pendingRemoveNotice_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001\u0019\u0018\u0000\u0001\u0000\u0001\f\u0002\u0007" +
+              "\u0000\u0017\u0000\u0001\u0001\u0019\u0017\u0000\u0001\u0000\u0001\f\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0208\b\u0208\t\u0003\n\u0002" +
-              "\u000b\u0007\f\u0007\r\u0007\u000e\u0002\u000f\u0007\u0010\u0007\u0011\u0007\u0012" +
-              "\u0007\u0013\u0007\u0014\u0007\u0015\u1009\u0000\u0017\u1009\u0001\u0018\u021a\u0019" +
-              "\u1009\u0002";
+              "\f\u0007\r\u0007\u000e\u0002\u000f\u0007\u0010\u0007\u0011\u0007\u0012\u0007\u0013" +
+              "\u0007\u0014\u0007\u0015\u1009\u0000\u0017\u1009\u0001\u0018\u021a\u0019\u1009\u0002" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -261,54 +261,6 @@ public  final class ScheduleRunRowView extends
     notified_ = false;
   }
 
-  public static final int NOTIFICATION_SOURCE_TEXT_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.Text notificationSourceText_;
-  /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasNotificationSourceText() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getNotificationSourceText() {
-    return notificationSourceText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : notificationSourceText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setNotificationSourceText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    notificationSourceText_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeNotificationSourceText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (notificationSourceText_ != null &&
-        notificationSourceText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      notificationSourceText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(notificationSourceText_).mergeFrom(value).buildPartial();
-    } else {
-      notificationSourceText_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   */
-  private void clearNotificationSourceText() {
-    notificationSourceText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int TIME_TEXT_FIELD_NUMBER = 9;
   private io.github.lewin671.remoteagent.core.proto.Text timeText_;
   /**
@@ -316,7 +268,7 @@ public  final class ScheduleRunRowView extends
    */
   @java.lang.Override
   public boolean hasTimeText() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text time_text = 9 [json_name = "timeText"];</code>
@@ -332,7 +284,7 @@ public  final class ScheduleRunRowView extends
   private void setTimeText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     timeText_ = value;
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text time_text = 9 [json_name = "timeText"];</code>
@@ -347,14 +299,14 @@ public  final class ScheduleRunRowView extends
     } else {
       timeText_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text time_text = 9 [json_name = "timeText"];</code>
    */
   private void clearTimeText() {
     timeText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int SUMMARY_TEXT_FIELD_NUMBER = 10;
@@ -364,7 +316,7 @@ public  final class ScheduleRunRowView extends
    */
   @java.lang.Override
   public boolean hasSummaryText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 10 [json_name = "summaryText"];</code>
@@ -380,7 +332,7 @@ public  final class ScheduleRunRowView extends
   private void setSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     summaryText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 10 [json_name = "summaryText"];</code>
@@ -395,14 +347,14 @@ public  final class ScheduleRunRowView extends
     } else {
       summaryText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_text = 10 [json_name = "summaryText"];</code>
    */
   private void clearSummaryText() {
     summaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int CAN_OPEN_SESSION_FIELD_NUMBER = 11;
@@ -785,53 +737,6 @@ public  final class ScheduleRunRowView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasNotificationSourceText() {
-      return instance.hasNotificationSourceText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getNotificationSourceText() {
-      return instance.getNotificationSourceText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-     */
-    public Builder setNotificationSourceText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setNotificationSourceText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-     */
-    public Builder setNotificationSourceText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setNotificationSourceText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-     */
-    public Builder mergeNotificationSourceText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeNotificationSourceText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-     */
-    public Builder clearNotificationSourceText() {  copyOnWrite();
-      instance.clearNotificationSourceText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text time_text = 9 [json_name = "timeText"];</code>
      */
     @java.lang.Override
@@ -977,15 +882,14 @@ public  final class ScheduleRunRowView extends
             "unreadOnEntry_",
             "manual_",
             "notified_",
-            "notificationSourceText_",
             "timeText_",
             "summaryText_",
             "canOpenSession_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0003\u0004\f\u0005\u0007\u0006\u0007\u0007\u0007\b\u1009\u0000\t\u1009\u0001" +
-              "\n\u1009\u0002\u000b\u0007";
+              "\u0000\n\u0000\u0001\u0001\u000b\n\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u0003\u0004\f\u0005\u0007\u0006\u0007\u0007\u0007\t\u1009\u0000\n\u1009\u0001\u000b" +
+              "\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

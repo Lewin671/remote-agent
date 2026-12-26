@@ -22,7 +22,6 @@ public  final class ScheduleFormViewModel extends
     projectKey_ = "";
     message_ = "";
     title_ = "";
-    autoTitle_ = "";
     machineName_ = "";
     machineChoices_ = emptyProtobufList();
     agentName_ = "";
@@ -585,54 +584,6 @@ public  final class ScheduleFormViewModel extends
   private void clearTitlePlaceholder() {
     titlePlaceholder_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int AUTO_TITLE_FIELD_NUMBER = 15;
-  private java.lang.String autoTitle_;
-  /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   * @return The autoTitle.
-   */
-  @java.lang.Override
-  public java.lang.String getAutoTitle() {
-    return autoTitle_;
-  }
-  /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   * @return The bytes for autoTitle.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAutoTitleBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(autoTitle_);
-  }
-  /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   * @param value The autoTitle to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAutoTitle(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    autoTitle_ = value;
-  }
-  /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   */
-  private void clearAutoTitle() {
-
-    autoTitle_ = getDefaultInstance().getAutoTitle();
-  }
-  /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   * @param value The bytes for autoTitle to set.
-   */
-  private void setAutoTitleBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    autoTitle_ = value.toStringUtf8();
-
   }
 
   public static final int NOTIFY_ON_FINISH_FIELD_NUMBER = 16;
@@ -1768,54 +1719,6 @@ public  final class ScheduleFormViewModel extends
     bitField0_ = (bitField0_ & ~0x00000100);
   }
 
-  public static final int SUBMIT_DISABLED_REASON_FIELD_NUMBER = 43;
-  private io.github.lewin671.remoteagent.core.proto.Text submitDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSubmitDisabledReason() {
-    return ((bitField0_ & 0x00000200) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSubmitDisabledReason() {
-    return submitDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : submitDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSubmitDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    submitDisabledReason_ = value;
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSubmitDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (submitDisabledReason_ != null &&
-        submitDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      submitDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(submitDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      submitDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   */
-  private void clearSubmitDisabledReason() {
-    submitDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
-  }
-
   public static final int HAS_UNSAVED_CHANGES_FIELD_NUMBER = 44;
   private boolean hasUnsavedChanges_;
   /**
@@ -1946,7 +1849,7 @@ public  final class ScheduleFormViewModel extends
    */
   @java.lang.Override
   public boolean hasMutation() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleMutationView mutation = 46 [json_name = "mutation"];</code>
@@ -1962,7 +1865,7 @@ public  final class ScheduleFormViewModel extends
   private void setMutation(io.github.lewin671.remoteagent.core.proto.ScheduleMutationView value) {
     value.getClass();  // minimal bytecode null check
     mutation_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleMutationView mutation = 46 [json_name = "mutation"];</code>
@@ -1977,14 +1880,14 @@ public  final class ScheduleFormViewModel extends
     } else {
       mutation_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleMutationView mutation = 46 [json_name = "mutation"];</code>
    */
   private void clearMutation() {
     mutation_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int FULL_ACCESS_CONFIRM_TITLE_FIELD_NUMBER = 47;
@@ -1994,7 +1897,7 @@ public  final class ScheduleFormViewModel extends
    */
   @java.lang.Override
   public boolean hasFullAccessConfirmTitle() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
@@ -2010,7 +1913,7 @@ public  final class ScheduleFormViewModel extends
   private void setFullAccessConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fullAccessConfirmTitle_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
@@ -2025,14 +1928,14 @@ public  final class ScheduleFormViewModel extends
     } else {
       fullAccessConfirmTitle_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
    */
   private void clearFullAccessConfirmTitle() {
     fullAccessConfirmTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int FULL_ACCESS_CONFIRM_BODY_FIELD_NUMBER = 48;
@@ -2042,7 +1945,7 @@ public  final class ScheduleFormViewModel extends
    */
   @java.lang.Override
   public boolean hasFullAccessConfirmBody() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
@@ -2058,7 +1961,7 @@ public  final class ScheduleFormViewModel extends
   private void setFullAccessConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fullAccessConfirmBody_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
@@ -2073,14 +1976,14 @@ public  final class ScheduleFormViewModel extends
     } else {
       fullAccessConfirmBody_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
    */
   private void clearFullAccessConfirmBody() {
     fullAccessConfirmBody_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int FULL_ACCESS_CONFIRM_ACTION_FIELD_NUMBER = 49;
@@ -2090,7 +1993,7 @@ public  final class ScheduleFormViewModel extends
    */
   @java.lang.Override
   public boolean hasFullAccessConfirmAction() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
@@ -2106,7 +2009,7 @@ public  final class ScheduleFormViewModel extends
   private void setFullAccessConfirmAction(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fullAccessConfirmAction_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
@@ -2121,14 +2024,14 @@ public  final class ScheduleFormViewModel extends
     } else {
       fullAccessConfirmAction_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
    */
   private void clearFullAccessConfirmAction() {
     fullAccessConfirmAction_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static final int ORCHESTRATOR_SUMMARY_FIELD_NUMBER = 50;
@@ -2840,55 +2743,6 @@ public  final class ScheduleFormViewModel extends
      */
     public Builder clearTitlePlaceholder() {  copyOnWrite();
       instance.clearTitlePlaceholder();
-      return this;
-    }
-
-    /**
-     * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-     * @return The autoTitle.
-     */
-    @java.lang.Override
-    public java.lang.String getAutoTitle() {
-      return instance.getAutoTitle();
-    }
-    /**
-     * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-     * @return The bytes for autoTitle.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getAutoTitleBytes() {
-      return instance.getAutoTitleBytes();
-    }
-    /**
-     * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-     * @param value The autoTitle to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAutoTitle(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setAutoTitle(value);
-      return this;
-    }
-    /**
-     * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAutoTitle() {
-      copyOnWrite();
-      instance.clearAutoTitle();
-      return this;
-    }
-    /**
-     * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-     * @param value The bytes for autoTitle to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAutoTitleBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setAutoTitleBytes(value);
       return this;
     }
 
@@ -4061,53 +3915,6 @@ public  final class ScheduleFormViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSubmitDisabledReason() {
-      return instance.hasSubmitDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSubmitDisabledReason() {
-      return instance.getSubmitDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-     */
-    public Builder setSubmitDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSubmitDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-     */
-    public Builder setSubmitDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSubmitDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-     */
-    public Builder mergeSubmitDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSubmitDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-     */
-    public Builder clearSubmitDisabledReason() {  copyOnWrite();
-      instance.clearSubmitDisabledReason();
-      return this;
-    }
-
-    /**
      * <code>bool has_unsaved_changes = 44 [json_name = "hasUnsavedChanges"];</code>
      * @return The hasUnsavedChanges.
      */
@@ -4504,7 +4311,6 @@ public  final class ScheduleFormViewModel extends
             "messageError_",
             "title_",
             "titlePlaceholder_",
-            "autoTitle_",
             "notifyOnFinish_",
             "timingSummary_",
             "timing_",
@@ -4532,7 +4338,6 @@ public  final class ScheduleFormViewModel extends
             "editable_",
             "canSubmit_",
             "submitLabel_",
-            "submitDisabledReason_",
             "hasUnsavedChanges_",
             "notices_",
             io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeView.class,
@@ -4543,13 +4348,13 @@ public  final class ScheduleFormViewModel extends
             "orchestratorSummary_",
           };
           java.lang.String info =
-              "\u0000.\u0000\u0001\u00012.\u0000\u0004\u0000\u0001\u0208\u0002\f\u0003\u0007\u0004" +
+              "\u0000,\u0000\u0001\u00012,\u0000\u0004\u0000\u0001\u0208\u0002\f\u0003\u0007\u0004" +
               "\u0208\u0005\u0208\u0006\u0208\u0007\u0208\b\u0007\t\u0208\u000b\u0007\f\u1009\u0000" +
-              "\r\u0208\u000e\u1009\u0001\u000f\u0208\u0010\u0007\u0011\u1009\u0002\u0012\u1009" +
-              "\u0003\u0013\u1009\u0004\u0015\u0007\u0017\u0208\u0018\u0007\u0019\u001b\u001a\f" +
-              "\u001b\u0208\u001c\u001b\u001d\u0208\u001e\u0208\u001f\u1009\u0005 \u0208!\u1009" +
-              "\u0006\"\f#\u1009\u0007$\u0007%\u001b&\u0007(\u0007)\u0007*\u1009\b+\u1009\t,\u0007" +
-              "-\u001b.\u1009\n/\u1009\u000b0\u1009\f1\u1009\r2\u0208";
+              "\r\u0208\u000e\u1009\u0001\u0010\u0007\u0011\u1009\u0002\u0012\u1009\u0003\u0013" +
+              "\u1009\u0004\u0015\u0007\u0017\u0208\u0018\u0007\u0019\u001b\u001a\f\u001b\u0208" +
+              "\u001c\u001b\u001d\u0208\u001e\u0208\u001f\u1009\u0005 \u0208!\u1009\u0006\"\f#\u1009" +
+              "\u0007$\u0007%\u001b&\u0007(\u0007)\u0007*\u1009\b,\u0007-\u001b.\u1009\t/\u1009" +
+              "\n0\u1009\u000b1\u1009\f2\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

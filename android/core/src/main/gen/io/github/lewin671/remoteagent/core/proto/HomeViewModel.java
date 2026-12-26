@@ -16,7 +16,6 @@ public  final class HomeViewModel extends
     HomeViewModelOrBuilder {
   private HomeViewModel() {
     scopeKey_ = "";
-    scopeShortPath_ = "";
     filterQuery_ = "";
     attention_ = emptyProtobufList();
     running_ = emptyProtobufList();
@@ -147,54 +146,6 @@ public  final class HomeViewModel extends
   private void clearScopeTitle() {
     scopeTitle_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int SCOPE_SHORT_PATH_FIELD_NUMBER = 5;
-  private java.lang.String scopeShortPath_;
-  /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   * @return The scopeShortPath.
-   */
-  @java.lang.Override
-  public java.lang.String getScopeShortPath() {
-    return scopeShortPath_;
-  }
-  /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   * @return The bytes for scopeShortPath.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getScopeShortPathBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(scopeShortPath_);
-  }
-  /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   * @param value The scopeShortPath to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScopeShortPath(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    scopeShortPath_ = value;
-  }
-  /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   */
-  private void clearScopeShortPath() {
-
-    scopeShortPath_ = getDefaultInstance().getScopeShortPath();
-  }
-  /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   * @param value The bytes for scopeShortPath to set.
-   */
-  private void setScopeShortPathBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    scopeShortPath_ = value.toStringUtf8();
-
   }
 
   public static final int CONNECTION_FIELD_NUMBER = 6;
@@ -439,84 +390,6 @@ public  final class HomeViewModel extends
   private void clearWaitingTotal() {
 
     waitingTotal_ = 0;
-  }
-
-  public static final int LIVE_TOTAL_FIELD_NUMBER = 14;
-  private int liveTotal_;
-  /**
-   * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-   * @return The liveTotal.
-   */
-  @java.lang.Override
-  public int getLiveTotal() {
-    return liveTotal_;
-  }
-  /**
-   * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-   * @param value The liveTotal to set.
-   */
-  private void setLiveTotal(int value) {
-    
-    liveTotal_ = value;
-  }
-  /**
-   * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-   */
-  private void clearLiveTotal() {
-
-    liveTotal_ = 0;
-  }
-
-  public static final int ENDED_TOTAL_FIELD_NUMBER = 15;
-  private int endedTotal_;
-  /**
-   * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-   * @return The endedTotal.
-   */
-  @java.lang.Override
-  public int getEndedTotal() {
-    return endedTotal_;
-  }
-  /**
-   * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-   * @param value The endedTotal to set.
-   */
-  private void setEndedTotal(int value) {
-    
-    endedTotal_ = value;
-  }
-  /**
-   * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-   */
-  private void clearEndedTotal() {
-
-    endedTotal_ = 0;
-  }
-
-  public static final int TIMELINE_TOTAL_FIELD_NUMBER = 16;
-  private int timelineTotal_;
-  /**
-   * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-   * @return The timelineTotal.
-   */
-  @java.lang.Override
-  public int getTimelineTotal() {
-    return timelineTotal_;
-  }
-  /**
-   * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-   * @param value The timelineTotal to set.
-   */
-  private void setTimelineTotal(int value) {
-    
-    timelineTotal_ = value;
-  }
-  /**
-   * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-   */
-  private void clearTimelineTotal() {
-
-    timelineTotal_ = 0;
   }
 
   public static final int ATTENTION_FIELD_NUMBER = 20;
@@ -1789,55 +1662,6 @@ public  final class HomeViewModel extends
     }
 
     /**
-     * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-     * @return The scopeShortPath.
-     */
-    @java.lang.Override
-    public java.lang.String getScopeShortPath() {
-      return instance.getScopeShortPath();
-    }
-    /**
-     * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-     * @return The bytes for scopeShortPath.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getScopeShortPathBytes() {
-      return instance.getScopeShortPathBytes();
-    }
-    /**
-     * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-     * @param value The scopeShortPath to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScopeShortPath(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setScopeShortPath(value);
-      return this;
-    }
-    /**
-     * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearScopeShortPath() {
-      copyOnWrite();
-      instance.clearScopeShortPath();
-      return this;
-    }
-    /**
-     * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-     * @param value The bytes for scopeShortPath to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScopeShortPathBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setScopeShortPathBytes(value);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ConnectionStatusView connection = 6 [json_name = "connection"];</code>
      */
     @java.lang.Override
@@ -2080,90 +1904,6 @@ public  final class HomeViewModel extends
     public Builder clearWaitingTotal() {
       copyOnWrite();
       instance.clearWaitingTotal();
-      return this;
-    }
-
-    /**
-     * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-     * @return The liveTotal.
-     */
-    @java.lang.Override
-    public int getLiveTotal() {
-      return instance.getLiveTotal();
-    }
-    /**
-     * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-     * @param value The liveTotal to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLiveTotal(int value) {
-      copyOnWrite();
-      instance.setLiveTotal(value);
-      return this;
-    }
-    /**
-     * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLiveTotal() {
-      copyOnWrite();
-      instance.clearLiveTotal();
-      return this;
-    }
-
-    /**
-     * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-     * @return The endedTotal.
-     */
-    @java.lang.Override
-    public int getEndedTotal() {
-      return instance.getEndedTotal();
-    }
-    /**
-     * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-     * @param value The endedTotal to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEndedTotal(int value) {
-      copyOnWrite();
-      instance.setEndedTotal(value);
-      return this;
-    }
-    /**
-     * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEndedTotal() {
-      copyOnWrite();
-      instance.clearEndedTotal();
-      return this;
-    }
-
-    /**
-     * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-     * @return The timelineTotal.
-     */
-    @java.lang.Override
-    public int getTimelineTotal() {
-      return instance.getTimelineTotal();
-    }
-    /**
-     * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-     * @param value The timelineTotal to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTimelineTotal(int value) {
-      copyOnWrite();
-      instance.setTimelineTotal(value);
-      return this;
-    }
-    /**
-     * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTimelineTotal() {
-      copyOnWrite();
-      instance.clearTimelineTotal();
       return this;
     }
 
@@ -3280,16 +3020,12 @@ public  final class HomeViewModel extends
             "scopeSelectable_",
             "scopeKey_",
             "scopeTitle_",
-            "scopeShortPath_",
             "connection_",
             "headline_",
             "empty_",
             "canFilter_",
             "filterQuery_",
             "waitingTotal_",
-            "liveTotal_",
-            "endedTotal_",
-            "timelineTotal_",
             "attention_",
             io.github.lewin671.remoteagent.core.proto.AttentionRowView.class,
             "running_",
@@ -3316,11 +3052,11 @@ public  final class HomeViewModel extends
             "waitingSectionTitle_",
           };
           java.lang.String info =
-              "\u0000\u001f\u0000\u0001\u0002-\u001f\u0000\u0006\u0000\u0002\u0007\u0003\u0208\u0004" +
-              "\u1009\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007" +
-              "\n\u0208\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0014\u001b\u0015\u001b\u0016" +
-              "\u001b\u0017\u1009\u0004\u0018\u001b\u0019\u1009\u0005\u001a\u0007\u001b\u0208\"" +
-              "\u0004%\u001b&\u001b\'\u1009\u0006(\u0007)\u0007*\u0007+\f,\f-\u1009\u0007";
+              "\u0000\u001b\u0000\u0001\u0002-\u001b\u0000\u0006\u0000\u0002\u0007\u0003\u0208\u0004" +
+              "\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007\n\u0208\r" +
+              "\u0004\u0014\u001b\u0015\u001b\u0016\u001b\u0017\u1009\u0004\u0018\u001b\u0019\u1009" +
+              "\u0005\u001a\u0007\u001b\u0208\"\u0004%\u001b&\u001b\'\u1009\u0006(\u0007)\u0007" +
+              "*\u0007+\f,\f-\u1009\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

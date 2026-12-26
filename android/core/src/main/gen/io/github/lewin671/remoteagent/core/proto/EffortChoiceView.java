@@ -140,32 +140,6 @@ public  final class EffortChoiceView extends
     selected_ = false;
   }
 
-  public static final int IS_DEFAULT_FIELD_NUMBER = 4;
-  private boolean isDefault_;
-  /**
-   * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-   * @return The isDefault.
-   */
-  @java.lang.Override
-  public boolean getIsDefault() {
-    return isDefault_;
-  }
-  /**
-   * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-   * @param value The isDefault to set.
-   */
-  private void setIsDefault(boolean value) {
-    
-    isDefault_ = value;
-  }
-  /**
-   * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-   */
-  private void clearIsDefault() {
-
-    isDefault_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.EffortChoiceView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -387,34 +361,6 @@ public  final class EffortChoiceView extends
       return this;
     }
 
-    /**
-     * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-     * @return The isDefault.
-     */
-    @java.lang.Override
-    public boolean getIsDefault() {
-      return instance.getIsDefault();
-    }
-    /**
-     * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-     * @param value The isDefault to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsDefault(boolean value) {
-      copyOnWrite();
-      instance.setIsDefault(value);
-      return this;
-    }
-    /**
-     * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsDefault() {
-      copyOnWrite();
-      instance.clearIsDefault();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.EffortChoiceView)
   }
   @java.lang.Override
@@ -435,11 +381,10 @@ public  final class EffortChoiceView extends
             "id_",
             "label_",
             "selected_",
-            "isDefault_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u0007\u0004\u0007";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

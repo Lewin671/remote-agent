@@ -722,22 +722,6 @@
     }
   },
   {
-    "key": "transport.diag_g_result",
-    "zh-CN": "结果",
-    "en": "Result",
-    "notes": "诊断页分组标题：停在哪一步，以及最近几次的结果。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "transport.diag_ipv4",
     "zh-CN": "IPv4",
     "en": "IPv4",

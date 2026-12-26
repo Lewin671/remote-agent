@@ -18,38 +18,6 @@ enum ImageProblemKind {
   IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE = 8;
 }
 
-// How a picked attachment candidate should be routed by the shell's draft/upload pipeline.
-enum AttachmentCandidateRoute {
-  ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED = 0;
-  ATTACHMENT_CANDIDATE_ROUTE_IMAGE = 1;
-  ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE = 2;
-  ATTACHMENT_CANDIDATE_ROUTE_FILE = 3;
-  ATTACHMENT_CANDIDATE_ROUTE_REJECTED = 4;
-}
-
-// Why a picked attachment candidate was rejected.
-enum AttachmentRejectKind {
-  ATTACHMENT_REJECT_KIND_UNSPECIFIED = 0;
-  ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED = 1;
-  ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED = 2;
-  ATTACHMENT_REJECT_KIND_DIRECTORY = 3;
-  ATTACHMENT_REJECT_KIND_IMAGE_LIMIT = 4;
-  ATTACHMENT_REJECT_KIND_FILE_LIMIT = 5;
-  ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN = 6;
-  ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE = 7;
-  ATTACHMENT_REJECT_KIND_FILENAME_INVALID = 8;
-}
-
-// Structured input for Core's image error classifier.
-message ImageProblemInput {
-  ImageProblemKind explicit_kind = 1;
-  reserved 2;
-  reserved "local_key";
-  string error_code = 3;
-  string raw_diagnostic = 4;
-  bool is_reading_source = 5;
-}
-
 // Classified user-facing image problem returned by Core.
 message ImageProblemView {
   ImageProblemKind kind = 1;
@@ -65,17 +33,6 @@ message AttachmentCandidateInput {
   bool size_unknown = 4;
   bool is_directory = 5;
   bool force_file = 6;
-}
-
-// Core's routing and validation verdict for one picked candidate.
-message AttachmentCandidateDecision {
-  AttachmentCandidateRoute route = 1;
-  bool accepted = 2;
-  AttachmentRejectKind reject_kind = 3;
-  Text reject_reason = 4;
-  string display_name = 5;
-  string formatted_size = 6;
-  bool is_video = 7;
 }
 
 // ---- Scope, Item State, and Structured Platform I/O Error Enums ----

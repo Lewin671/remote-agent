@@ -320,29 +320,6 @@ public interface SessionHeaderViewOrBuilder extends
   long getEndedAtMs();
 
   /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   * @return The forkedFromId.
-   */
-  java.lang.String getForkedFromId();
-  /**
-   * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
-   * @return The bytes for forkedFromId.
-   */
-  com.google.protobuf.ByteString
-      getForkedFromIdBytes();
-
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   * @return Whether the forkedFromTitle field is set.
-   */
-  boolean hasForkedFromTitle();
-  /**
-   * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
-   * @return The forkedFromTitle.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getForkedFromTitle();
-
-  /**
    * <code>bool is_scheduled = 48 [json_name = "isScheduled"];</code>
    * @return The isScheduled.
    */
@@ -416,18 +393,6 @@ public interface SessionHeaderViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getShortPathBytes();
-
-  /**
-   * <code>bool terminal_ready = 61 [json_name = "terminalReady"];</code>
-   * @return The terminalReady.
-   */
-  boolean getTerminalReady();
-
-  /**
-   * <code>bool terminal_waiting = 62 [json_name = "terminalWaiting"];</code>
-   * @return The terminalWaiting.
-   */
-  boolean getTerminalWaiting();
 
   /**
    * <code>int64 frozen_at_ms = 63 [json_name = "frozenAtMs"];</code>

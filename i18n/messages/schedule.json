@@ -1,53 +1,5 @@
 [
   {
-    "key": "schedule.android_agent_notification",
-    "zh-CN": "agent 通知",
-    "en": "agent notification",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_agent_notification_completion_notification",
-    "zh-CN": "agent 通知、完成后通知",
-    "en": "agent notification, completion notification",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.android_cannot_request_notification",
-    "zh-CN": "无法请求通知",
-    "en": "Cannot request notification",
-    "notes": "Android Schedules 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.prompt_example",
     "zh-CN": "检查项目的更新，有值得注意的变化再通知我。",
     "en": "Check project updates and notify me of noteworthy changes.",
@@ -3798,22 +3750,6 @@
     }
   },
   {
-    "key": "schedule.read_only_active_run",
-    "zh-CN": "正在运行，结束前不能修改执行定义",
-    "en": "Running; execution settings cannot be edited until it finishes",
-    "notes": "任务正在执行时禁用修改触发或目标设置的提示原因。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.read_only_busy",
     "zh-CN": "正在处理上一次操作",
     "en": "Previous operation is still in progress",
@@ -3882,38 +3818,6 @@
     "zh-CN": "任务已停下，请先恢复或重排",
     "en": "Task stopped; resume or reschedule first",
     "notes": "停下状态任务禁用立即运行时的原因说明。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.project_required",
-    "zh-CN": "请先选择一个项目",
-    "en": "Choose a project first",
-    "notes": "新建定时任务尚未选择项目时的禁用原因。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "schedule.message_required",
-    "zh-CN": "请输入任务内容",
-    "en": "Enter what the agent should do",
-    "notes": "新建或编辑定时任务尚未填写提示内容时的禁用原因。",
     "params": {},
     "platforms": [
       "web",

@@ -239,7 +239,7 @@ func ClassifyIOErrorToImageProblem(
 	case corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL:
 		return BuildImageProblem(corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL)
 	}
-	return ClassifyImageProblem(&corev1.ImageProblemInput{
+	return ClassifyImageProblem(&ImageProblemInput{
 		RawDiagnostic:   rawDiag,
 		IsReadingSource: isReadingSource,
 	})

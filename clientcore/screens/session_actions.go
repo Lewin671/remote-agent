@@ -238,7 +238,7 @@ func buildSessionActions(
 		default:
 			out.ModelFooterText = text.Msg(text.KeySessionSwitchIdle)
 		}
-		targetName := out.SetModel.GetSubmittedSummary()
+		targetName := commandSubmittedSummary(ui, "set_model:"+sid)
 		if targetName == nil && header.ModelLabel != "" {
 			targetName = text.Plain(header.ModelLabel)
 		}

@@ -15,7 +15,6 @@ public  final class SessionComposerView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.SessionComposerView)
     SessionComposerViewOrBuilder {
   private SessionComposerView() {
-    retainedAttachmentRequestIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
   }
   private int bitField0_;
   public static final int ENABLED_FIELD_NUMBER = 1;
@@ -316,101 +315,6 @@ public  final class SessionComposerView extends
   private void clearPendingTray() {
     pendingTray_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int RETAINED_ATTACHMENT_REQUEST_IDS_FIELD_NUMBER = 10;
-  private com.google.protobuf.Internal.ProtobufList<java.lang.String> retainedAttachmentRequestIds_;
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @return A list containing the retainedAttachmentRequestIds.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.String> getRetainedAttachmentRequestIdsList() {
-    return retainedAttachmentRequestIds_;
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @return The count of retainedAttachmentRequestIds.
-   */
-  @java.lang.Override
-  public int getRetainedAttachmentRequestIdsCount() {
-    return retainedAttachmentRequestIds_.size();
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param index The index of the element to return.
-   * @return The retainedAttachmentRequestIds at the given index.
-   */
-  @java.lang.Override
-  public java.lang.String getRetainedAttachmentRequestIds(int index) {
-    return retainedAttachmentRequestIds_.get(index);
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the retainedAttachmentRequestIds at the given index.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getRetainedAttachmentRequestIdsBytes(int index) {
-    return com.google.protobuf.ByteString.copyFromUtf8(
-        retainedAttachmentRequestIds_.get(index));
-  }
-  private void ensureRetainedAttachmentRequestIdsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
-        retainedAttachmentRequestIds_;  if (!tmp.isModifiable()) {
-      retainedAttachmentRequestIds_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param index The index to set the value at.
-   * @param value The retainedAttachmentRequestIds to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRetainedAttachmentRequestIds(
-      int index, java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-    ensureRetainedAttachmentRequestIdsIsMutable();
-    retainedAttachmentRequestIds_.set(index, value);
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param value The retainedAttachmentRequestIds to add.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addRetainedAttachmentRequestIds(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-    ensureRetainedAttachmentRequestIdsIsMutable();
-    retainedAttachmentRequestIds_.add(value);
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param values The retainedAttachmentRequestIds to add.
-   */
-  private void addAllRetainedAttachmentRequestIds(
-      java.lang.Iterable<java.lang.String> values) {
-    ensureRetainedAttachmentRequestIdsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, retainedAttachmentRequestIds_);
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   */
-  private void clearRetainedAttachmentRequestIds() {
-    retainedAttachmentRequestIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
-  }
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param value The bytes of the retainedAttachmentRequestIds to add.
-   */
-  private void addRetainedAttachmentRequestIdsBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    ensureRetainedAttachmentRequestIdsIsMutable();
-    retainedAttachmentRequestIds_.add(value.toStringUtf8());
   }
 
   public static final int DEFAULT_SEND_MODE_FIELD_NUMBER = 11;
@@ -1474,98 +1378,6 @@ public  final class SessionComposerView extends
     }
 
     /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @return A list containing the retainedAttachmentRequestIds.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.String>
-        getRetainedAttachmentRequestIdsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getRetainedAttachmentRequestIdsList());
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @return The count of retainedAttachmentRequestIds.
-     */
-    @java.lang.Override
-    public int getRetainedAttachmentRequestIdsCount() {
-      return instance.getRetainedAttachmentRequestIdsCount();
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @param index The index of the element to return.
-     * @return The retainedAttachmentRequestIds at the given index.
-     */
-    @java.lang.Override
-    public java.lang.String getRetainedAttachmentRequestIds(int index) {
-      return instance.getRetainedAttachmentRequestIds(index);
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the retainedAttachmentRequestIds at the given index.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getRetainedAttachmentRequestIdsBytes(int index) {
-      return instance.getRetainedAttachmentRequestIdsBytes(index);
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @param index The index to set the value at.
-     * @param value The retainedAttachmentRequestIds to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRetainedAttachmentRequestIds(
-        int index, java.lang.String value) {
-      copyOnWrite();
-      instance.setRetainedAttachmentRequestIds(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @param value The retainedAttachmentRequestIds to add.
-     * @return This builder for chaining.
-     */
-    public Builder addRetainedAttachmentRequestIds(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.addRetainedAttachmentRequestIds(value);
-      return this;
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @param values The retainedAttachmentRequestIds to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllRetainedAttachmentRequestIds(
-        java.lang.Iterable<java.lang.String> values) {
-      copyOnWrite();
-      instance.addAllRetainedAttachmentRequestIds(values);
-      return this;
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRetainedAttachmentRequestIds() {
-      copyOnWrite();
-      instance.clearRetainedAttachmentRequestIds();
-      return this;
-    }
-    /**
-     * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-     * @param value The bytes of the retainedAttachmentRequestIds to add.
-     * @return This builder for chaining.
-     */
-    public Builder addRetainedAttachmentRequestIdsBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.addRetainedAttachmentRequestIdsBytes(value);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.SendMode default_send_mode = 11 [json_name = "defaultSendMode"];</code>
      * @return The enum numeric value on the wire for defaultSendMode.
      */
@@ -2264,7 +2076,6 @@ public  final class SessionComposerView extends
             "canAttachFiles_",
             "interruptVisible_",
             "pendingTray_",
-            "retainedAttachmentRequestIds_",
             "defaultSendMode_",
             "isDefaultPlaceholder_",
             "slashWarningTitle_",
@@ -2285,12 +2096,12 @@ public  final class SessionComposerView extends
             "showSlashWarning_",
           };
           java.lang.String info =
-              "\u0000\u001c\u0000\u0001\u0001\u001d\u001c\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
+              "\u0000\u001b\u0000\u0001\u0001\u001d\u001b\u0000\u0000\u0000\u0001\u0007\u0002\u1009" +
               "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007" +
-              "\t\u1009\u0002\n\u021a\u000b\f\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009" +
-              "\u0005\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007\u0015\u0007" +
-              "\u0016\u1009\u0007\u0017\f\u0018\u0007\u0019\u0007\u001a\u1009\b\u001b\u1009\t\u001d" +
-              "\u0007";
+              "\t\u1009\u0002\u000b\f\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009\u0005" +
+              "\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007\u0015\u0007\u0016" +
+              "\u1009\u0007\u0017\f\u0018\u0007\u0019\u0007\u001a\u1009\b\u001b\u1009\t\u001d\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

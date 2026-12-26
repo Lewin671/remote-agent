@@ -1394,11 +1394,6 @@ public struct PBEmergencyRecoveryView: @unchecked Sendable {
     set {_uniqueStorage()._storagePersisted = newValue}
   }
 
-  public var readyMs: Int64 {
-    get {return _storage._readyMs}
-    set {_uniqueStorage()._readyMs = newValue}
-  }
-
   public var statusHintText: PBCoreText {
     get {return _storage._statusHintText ?? PBCoreText()}
     set {_uniqueStorage()._statusHintText = newValue}
@@ -3630,7 +3625,7 @@ extension PBJoinPairingView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EmergencyRecoveryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{3}server_input\0\u{3}new_recovery_code\0\u{3}code_saved_checked\0\u{3}has_persistence_result\0\u{3}storage_persisted\0\u{3}ready_ms\0\u{4}\u{2}status_hint_text\0\u{2}\u{9}busy\0\u{1}banner\0\u{3}show_setup_reset\0\u{3}status_tone\0\u{3}backup_status_text\0\u{3}needs_old_code_input\0\u{3}primary_action\0\u{3}primary_action_label\0\u{3}can_primary_action\0\u{3}secondary_action\0\u{3}secondary_action_label\0\u{3}can_secondary_action\0\u{3}needs_code_confirm\0\u{b}can_confirm_code_saved\0\u{b}can_prepare\0\u{b}can_continue_signing\0\u{b}can_submit_or_refresh\0\u{b}can_complete\0\u{b}can_discard\0\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{3}server_input\0\u{3}new_recovery_code\0\u{3}code_saved_checked\0\u{3}has_persistence_result\0\u{3}storage_persisted\0\u{4}\u{3}status_hint_text\0\u{2}\u{9}busy\0\u{1}banner\0\u{3}show_setup_reset\0\u{3}status_tone\0\u{3}backup_status_text\0\u{3}needs_old_code_input\0\u{3}primary_action\0\u{3}primary_action_label\0\u{3}can_primary_action\0\u{3}secondary_action\0\u{3}secondary_action_label\0\u{3}can_secondary_action\0\u{3}needs_code_confirm\0\u{b}ready_ms\0\u{b}can_confirm_code_saved\0\u{b}can_prepare\0\u{b}can_continue_signing\0\u{b}can_submit_or_refresh\0\u{b}can_complete\0\u{b}can_discard\0\u{c}\u{7}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}")
 
   fileprivate class _StorageClass {
     var _phase: PBSecurityRecoveryPhase = .unspecified
@@ -3639,7 +3634,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _codeSavedChecked: Bool = false
     var _hasPersistenceResult_p: Bool = false
     var _storagePersisted: Bool = false
-    var _readyMs: Int64 = 0
     var _statusHintText: PBCoreText? = nil
     var _busy: Bool = false
     var _banner: PBSecurityBannerView? = nil
@@ -3670,7 +3664,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _codeSavedChecked = source._codeSavedChecked
       _hasPersistenceResult_p = source._hasPersistenceResult_p
       _storagePersisted = source._storagePersisted
-      _readyMs = source._readyMs
       _statusHintText = source._statusHintText
       _busy = source._busy
       _banner = source._banner
@@ -3709,7 +3702,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._codeSavedChecked) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._hasPersistenceResult_p) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._storagePersisted) }()
-        case 7: try { try decoder.decodeSingularInt64Field(value: &_storage._readyMs) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._statusHintText) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._banner) }()
@@ -3753,9 +3745,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
       }
       if _storage._storagePersisted != false {
         try visitor.visitSingularBoolField(value: _storage._storagePersisted, fieldNumber: 6)
-      }
-      if _storage._readyMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._readyMs, fieldNumber: 7)
       }
       try { if let v = _storage._statusHintText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
@@ -3814,7 +3803,6 @@ extension PBEmergencyRecoveryView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._codeSavedChecked != rhs_storage._codeSavedChecked {return false}
         if _storage._hasPersistenceResult_p != rhs_storage._hasPersistenceResult_p {return false}
         if _storage._storagePersisted != rhs_storage._storagePersisted {return false}
-        if _storage._readyMs != rhs_storage._readyMs {return false}
         if _storage._statusHintText != rhs_storage._statusHintText {return false}
         if _storage._busy != rhs_storage._busy {return false}
         if _storage._banner != rhs_storage._banner {return false}

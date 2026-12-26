@@ -320,9 +320,6 @@ func TestBuildSessionHeaderTerminalAndFrozenAt(t *testing.T) {
 		DisconnectedAtMs: 1_700_000_050_000,
 	}
 	vm := BuildSessionView(snap, st, &corev1.SessionScreenRequest{SessionId: "s1"}, nil)
-	if vm.Header.TerminalReady || !vm.Header.TerminalWaiting {
-		t.Fatalf("unexpected terminal flags: ready=%v waiting=%v", vm.Header.TerminalReady, vm.Header.TerminalWaiting)
-	}
 	if vm.Header.FrozenAtMs != 1_700_000_010_000 {
 		t.Fatalf("FrozenAtMs = %d, want offline_since_ms 1700000010000", vm.Header.FrozenAtMs)
 	}

@@ -404,6 +404,8 @@ enum SecurityBootstrapKind {
 }
 
 message SecurityPendingOpSummary {
+  reserved 8;
+  reserved "delivery_candidate_id";
   string kind = 1;
   string phase = 2;
   string action = 3;
@@ -411,7 +413,6 @@ message SecurityPendingOpSummary {
   bool signed = 5;
   bool has_delivery = 6;
   string delivery_pairing_id = 7;
-  string delivery_candidate_id = 8;
   string recovery_id = 9;
   int64 recovery_ready_ms = 10;
   bool rejected = 11;
@@ -420,6 +421,8 @@ message SecurityPendingOpSummary {
 }
 
 message SecurityWorkflowStatus {
+  reserved 11, 22, 26;
+  reserved "lease_valid", "error", "pq_enabled";
   SecurityBootstrapKind bootstrap = 1;
   bool legacy_repair_notice = 2;
   bool is_member = 3;
@@ -430,7 +433,6 @@ message SecurityWorkflowStatus {
   string account_id = 8;
   uint64 head_epoch = 9;
   int64 lease_end_ms = 10;
-  bool lease_valid = 11;
   bool clock_skewed = 12;
   bool recovery_pending = 13;
   int64 recovery_ready_ms = 14;
@@ -441,13 +443,9 @@ message SecurityWorkflowStatus {
   bool has_handoff_offer = 19;
   bool taking_over = 20;
   SecurityPendingOpSummary pending_op = 21;
-  reserved 22;
-  reserved "error";
   Text error_text = 23;
   repeated string pending_remove_device_ids = 24;
   Text pending_remove_notice = 25;
-  reserved 26;
-  reserved "pq_enabled";
 }
 
 message SecurityPairingReplacementCandidate {
@@ -461,8 +459,8 @@ message SecurityPairingReplacementCandidate {
 }
 
 message SecurityPairingInfo {
-  reserved 13;
-  reserved "remove_old_default";
+  reserved 13, 16;
+  reserved "remove_old_default", "joiner_description";
   string pairing_id = 1;
   string code = 2;
   string url = 3;
@@ -477,7 +475,6 @@ message SecurityPairingInfo {
   repeated SecurityPairingReplacementCandidate replacement_candidates = 12;
   Text replace_old_label = 14;
   Text replace_old_hint = 15;
-  string joiner_description = 16;
   Text remove_old_notice = 17;
 }
 

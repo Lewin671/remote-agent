@@ -125,11 +125,12 @@ message MachineLatencySegment {
 }
 
 message MachineLatencyView {
+  reserved 5;
+  reserved "summary_override_text";
   MachineLatencyState state = 1;
   Text value_text = 2;
   bool slow = 3;
   repeated MachineLatencySegment segments = 4;
-  Text summary_override_text = 5;
   Text note_text = 6;
   Text a11y_text = 7;
   Text route_summary_text = 8;
@@ -265,10 +266,11 @@ message PaletteChoiceView {
 }
 
 message AppearanceView {
+  reserved 4;
+  reserved "palette_label";
   ThemePreference theme = 1;
   Text label = 2;
   PalettePreference palette = 3;
-  Text palette_label = 4;
   repeated PaletteChoiceView palette_choices = 5;
   Text palette_row_label = 6;
 }
@@ -381,6 +383,8 @@ message MachineSettingsScreenRequest {
 }
 
 message DirectRouteReport {
+  reserved 10, 11, 12, 13, 20, 23;
+  reserved "has_direct_file_mibps", "direct_file_mibps", "has_relay_file_mibps", "relay_file_mibps", "has_diagnostics", "terminal_route";
   bool enabled = 1;
   bool capable = 2;
   bool daemon_disabled = 3;
@@ -390,20 +394,14 @@ message DirectRouteReport {
   DirectPathChoice read_route = 7;
   bool has_active_rtt_ms = 8;
   int32 active_rtt_ms = 9;
-  bool has_direct_file_mibps = 10;
-  double direct_file_mibps = 11;
-  bool has_relay_file_mibps = 12;
-  double relay_file_mibps = 13;
   bool has_direct_read_ms = 14;
   int32 direct_read_ms = 15;
   bool has_relay_read_ms = 16;
   int32 relay_read_ms = 17;
   bool warming = 18;
   bool compared = 19;
-  bool has_diagnostics = 20;
   bool read_slow = 21;
   bool file_slow = 22;
-  DirectPathChoice terminal_route = 23;
   bool retry_scheduled = 24;
 }
 
@@ -446,19 +444,19 @@ message CliVersionView {
 }
 
 message ModelChoiceView {
-  reserved 3;
-  reserved "desc";
+  reserved 3, 5;
+  reserved "desc", "is_default";
   string id = 1;
   Text label = 2;
   bool selected = 4;
-  bool is_default = 5;
 }
 
 message EffortChoiceView {
+  reserved 4;
+  reserved "is_default";
   string id = 1;
   Text label = 2;
   bool selected = 3;
-  bool is_default = 4;
 }
 
 message ModeChoiceView {
@@ -609,7 +607,8 @@ message MachineSettingsViewModel {
 message DevicesScreenRequest {}
 
 message DevicesViewModel {
-  reserved 19;
+  reserved 13, 19, 20;
+  reserved "empty_computers_text", "lease_end_text";
   bool is_manager = 1;
   bool online = 2;
   bool unlinked = 3;
@@ -622,13 +621,11 @@ message DevicesViewModel {
   repeated ClientRowView unfinished_pairings = 10;
   Text error_text = 11;
   bool machines_loading = 12;
-  Text empty_computers_text = 13;
   Text client_count_text = 14;
   bool clock_skewed = 15;
   bool recovery_pending = 16;
   int64 lease_end_ms = 17;
   bool load_failed = 18;
-  Text lease_end_text = 20;
   DevicesActionView device_action = 21;
   Text clients_group_label = 22;
   Text unfinished_group_label = 23;
@@ -664,8 +661,8 @@ message DiagGroupView {
 }
 
 message DirectDiagnosticsViewModel {
-  reserved 14;
-  reserved "report_lines";
+  reserved 13, 14;
+  reserved "result_group", "report_lines";
   string machine_id = 1;
   bool supported = 2;
   bool enabled = 3;
@@ -678,7 +675,6 @@ message DirectDiagnosticsViewModel {
   Text verdict_text = 10;
   repeated PlainDiagCheckView checks = 11;
   repeated DiagGroupView groups = 12;
-  DiagGroupView result_group = 13;
   DirectRouteReport report = 15;
   bool show_diagnostics = 16;
   Text retry_label = 17;

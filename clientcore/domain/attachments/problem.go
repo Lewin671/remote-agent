@@ -57,9 +57,17 @@ func BuildImageProblem(kind corev1.ImageProblemKind) *corev1.ImageProblemView {
 	}
 }
 
+// ImageProblemInput is the structured input for Core's image error classifier.
+type ImageProblemInput struct {
+	ExplicitKind    corev1.ImageProblemKind
+	ErrorCode       string
+	RawDiagnostic   string
+	IsReadingSource bool
+}
+
 // ClassifyImageProblem classifies a structured shell error signal into a unified ImageProblemView.
-// Precedence: explicit_kind > error_code > legacy local_key > raw_diagnostic > is_reading_source fallback.
-func ClassifyImageProblem(in *corev1.ImageProblemInput) *corev1.ImageProblemView {
+// Precedence: explicit_kind > error_code > raw_diagnostic > is_reading_source fallback.
+func ClassifyImageProblem(in *ImageProblemInput) *corev1.ImageProblemView {
 	if in == nil {
 		return BuildImageProblem(corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_PROCESSING_FAILED)
 	}

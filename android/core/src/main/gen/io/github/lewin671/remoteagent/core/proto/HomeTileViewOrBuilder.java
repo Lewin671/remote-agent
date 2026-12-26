@@ -90,12 +90,6 @@ public interface HomeTileViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus getStatus();
 
   /**
-   * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-   * @return The outsideScope.
-   */
-  boolean getOutsideScope();
-
-  /**
    * <code>bool selected = 9 [json_name = "selected"];</code>
    * @return The selected.
    */

@@ -98,12 +98,6 @@ public interface ScheduleDetailViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnectionStatusView getConnection();
 
   /**
-   * <code>bool machine_online = 10 [json_name = "machineOnline"];</code>
-   * @return The machineOnline.
-   */
-  boolean getMachineOnline();
-
-  /**
    * <code>bool read_only = 12 [json_name = "readOnly"];</code>
    * @return The readOnly.
    */

@@ -1615,7 +1615,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 	if !agyVM.GetHeader().GetTaskOwned() || !agyVM.GetHeader().GetMultipleMachines() || agyVM.GetHeader().GetShortPath() == "" {
 		t.Fatalf("expected TaskOwned, MultipleMachines, ShortPath, got %+v", agyVM.GetHeader())
 	}
-	if agyVM.GetHeader().GetCapabilities().GetMaxFiles() != 4 || agyVM.GetHeader().GetCapabilities().GetMaxFileBytes() != 50*1024*1024 || !agyVM.GetHeader().GetCapabilities().GetCapabilitiesLoaded() {
+	if agyVM.GetHeader().GetCapabilities().GetMaxFiles() != 4 || agyVM.GetHeader().GetCapabilities().GetMaxFileBytes() != 50*1024*1024 {
 		t.Fatalf("unexpected capabilities: %+v", agyVM.GetHeader().GetCapabilities())
 	}
 	if items := agyVM.GetComposer().GetPendingTray().GetOrderedItems(); len(items) != 1 || items[0].GetBodyText().GetKey() != text.KeySessionSkeleton || !items[0].GetDimmed() || items[0].GetStatusText() != nil || items[0].GetCanCancel() {
@@ -2535,12 +2535,12 @@ func TestAttachmentDraftCapabilitiesAndDomainEval(t *testing.T) {
 	if len(decisions) != 4 || !decisions[0].Accepted || decisions[1].Accepted || decisions[2].Accepted || !decisions[3].Accepted {
 		t.Fatalf("unexpected acceptance vector: %+v", decisions)
 	}
-	if decisions[3].Route != corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE {
+	if decisions[3].Route != attachments.CandidateRouteVideoFile {
 		t.Fatalf("expected VIDEO_FILE route, got %v", decisions[3].Route)
 	}
 	probs := []*corev1.ImageProblemView{
-		attachments.ClassifyImageProblem(&corev1.ImageProblemInput{ErrorCode: "resource_exhausted"}),
-		attachments.ClassifyImageProblem(&corev1.ImageProblemInput{RawDiagnostic: "upload png: network timeout"}),
+		attachments.ClassifyImageProblem(&attachments.ImageProblemInput{ErrorCode: "resource_exhausted"}),
+		attachments.ClassifyImageProblem(&attachments.ImageProblemInput{RawDiagnostic: "upload png: network timeout"}),
 	}
 	if summary := attachments.SummarizeImageFailures(probs); summary.GetKey() != "image.attach_failed" {
 		t.Fatalf("unexpected failure summary: %+v", summary)

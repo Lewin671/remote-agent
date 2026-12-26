@@ -120,17 +120,6 @@ public interface DirectDiagnosticsViewModelOrBuilder extends
   int getGroupsCount();
 
   /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   * @return Whether the resultGroup field is set.
-   */
-  boolean hasResultGroup();
-  /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   * @return The resultGroup.
-   */
-  io.github.lewin671.remoteagent.core.proto.DiagGroupView getResultGroup();
-
-  /**
    * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
    * @return Whether the report field is set.
    */

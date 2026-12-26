@@ -29,14 +29,6 @@ enum ScheduleTaskStatus {
   SCHEDULE_TASK_STATUS_CANCELLED = 6;
 }
 
-enum ScheduleTone {
-  SCHEDULE_TONE_UNSPECIFIED = 0;
-  SCHEDULE_TONE_NEUTRAL = 1;
-  SCHEDULE_TONE_LIVE = 2;
-  SCHEDULE_TONE_WARN = 3;
-  SCHEDULE_TONE_BAD = 4;
-}
-
 enum ScheduleRunStatus {
   SCHEDULE_RUN_STATUS_UNSPECIFIED = 0;
   SCHEDULE_RUN_STATUS_DISPATCHING = 1;
@@ -362,6 +354,8 @@ message ScheduleResultCardView {
 }
 
 message ScheduleRunRowView {
+  reserved 8;
+  reserved "notification_source_text";
   string run_id = 1;
   string session_id = 2;
   uint64 first_seq = 3;
@@ -369,7 +363,6 @@ message ScheduleRunRowView {
   bool unread_on_entry = 5;
   bool manual = 6;
   bool notified = 7;
-  Text notification_source_text = 8;
   Text time_text = 9;
   Text summary_text = 10;
   bool can_open_session = 11;
@@ -394,9 +387,8 @@ message ScheduleDetailViewModel {
   string title = 7;
   Text subtitle = 8;
   ConnectionStatusView connection = 9;
-  bool machine_online = 10;
-  reserved 11;
-  reserved "machine_supported";
+  reserved 10, 11;
+  reserved "machine_online", "machine_supported";
   bool read_only = 12;
   Text read_only_notice = 13;
   Text machine_error = 14;
@@ -529,8 +521,9 @@ message ScheduleFormNoticeView {
 }
 
 message ScheduleFormViewModel {
-  reserved 10, 20, 22, 39;
-  reserved "message_valid", "project_short_path", "project_choices", "location_text";
+  reserved 10, 15, 20, 22, 39, 43;
+  reserved "message_valid", "auto_title", "project_short_path", "project_choices",
+      "location_text", "submit_disabled_reason";
   string form_key = 1;
   ScheduleFormMode mode = 2;
   bool open = 3;
@@ -544,7 +537,6 @@ message ScheduleFormViewModel {
   Text message_error = 12;
   string title = 13;
   Text title_placeholder = 14;
-  string auto_title = 15;
   bool notify_on_finish = 16;
   Text timing_summary = 17;
   ScheduleTimingDraftView timing = 18;
@@ -569,7 +561,6 @@ message ScheduleFormViewModel {
   bool editable = 40;
   bool can_submit = 41;
   Text submit_label = 42;
-  Text submit_disabled_reason = 43;
   bool has_unsaved_changes = 44;
   repeated ScheduleFormNoticeView notices = 45;
   ScheduleMutationView mutation = 46;

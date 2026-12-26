@@ -137,13 +137,14 @@ message TerminalUiState {
 // Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
 // When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
 message TerminalHistoryUpdatedEffect {
+  reserved 7;
+  reserved "has_more";
   string terminal_id = 1;
   TerminalHistoryPhase phase = 2;
   TerminalHistoryStatus status = 3;
   Text status_text = 4;
   bool can_retry = 5;
   bool can_load_earlier = 6;
-  bool has_more = 7;
   bool pending = 8;
   int32 max_cells = 9;
   // True when the visit reset/closed or a fresh capture began; shell clears its page list.

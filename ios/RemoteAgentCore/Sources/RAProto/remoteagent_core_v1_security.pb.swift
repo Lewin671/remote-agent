@@ -1255,8 +1255,6 @@ public struct PBSecurityPendingOpSummary: Sendable {
 
   public var deliveryPairingID: String = String()
 
-  public var deliveryCandidateID: String = String()
-
   public var recoveryID: String = String()
 
   public var recoveryReadyMs: Int64 = 0
@@ -1325,11 +1323,6 @@ public struct PBSecurityWorkflowStatus: @unchecked Sendable {
   public var leaseEndMs: Int64 {
     get {return _storage._leaseEndMs}
     set {_uniqueStorage()._leaseEndMs = newValue}
-  }
-
-  public var leaseValid: Bool {
-    get {return _storage._leaseValid}
-    set {_uniqueStorage()._leaseValid = newValue}
   }
 
   public var clockSkewed: Bool {
@@ -1531,11 +1524,6 @@ public struct PBSecurityPairingInfo: @unchecked Sendable {
   public var hasReplaceOldHint: Bool {return _storage._replaceOldHint != nil}
   /// Clears the value of `replaceOldHint`. Subsequent reads from it will return its default value.
   public mutating func clearReplaceOldHint() {_uniqueStorage()._replaceOldHint = nil}
-
-  public var joinerDescription: String {
-    get {return _storage._joinerDescription}
-    set {_uniqueStorage()._joinerDescription = newValue}
-  }
 
   public var removeOldNotice: PBCoreText {
     get {return _storage._removeOldNotice ?? PBCoreText()}
@@ -4073,7 +4061,7 @@ extension PBSecurityTokenUpdatedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBSecurityPendingOpSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityPendingOpSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}phase\0\u{1}action\0\u{3}code_saved\0\u{1}signed\0\u{3}has_delivery\0\u{3}delivery_pairing_id\0\u{3}delivery_candidate_id\0\u{3}recovery_id\0\u{3}recovery_ready_ms\0\u{1}rejected\0\u{3}target_device_id\0\u{1}server\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}phase\0\u{1}action\0\u{3}code_saved\0\u{1}signed\0\u{3}has_delivery\0\u{3}delivery_pairing_id\0\u{4}\u{2}recovery_id\0\u{3}recovery_ready_ms\0\u{1}rejected\0\u{3}target_device_id\0\u{1}server\0\u{b}delivery_candidate_id\0\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4088,7 +4076,6 @@ extension PBSecurityPendingOpSummary: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 5: try { try decoder.decodeSingularBoolField(value: &self.signed) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.hasDelivery_p) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.deliveryPairingID) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.deliveryCandidateID) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.recoveryID) }()
       case 10: try { try decoder.decodeSingularInt64Field(value: &self.recoveryReadyMs) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.rejected) }()
@@ -4121,9 +4108,6 @@ extension PBSecurityPendingOpSummary: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if !self.deliveryPairingID.isEmpty {
       try visitor.visitSingularStringField(value: self.deliveryPairingID, fieldNumber: 7)
     }
-    if !self.deliveryCandidateID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deliveryCandidateID, fieldNumber: 8)
-    }
     if !self.recoveryID.isEmpty {
       try visitor.visitSingularStringField(value: self.recoveryID, fieldNumber: 9)
     }
@@ -4150,7 +4134,6 @@ extension PBSecurityPendingOpSummary: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.signed != rhs.signed {return false}
     if lhs.hasDelivery_p != rhs.hasDelivery_p {return false}
     if lhs.deliveryPairingID != rhs.deliveryPairingID {return false}
-    if lhs.deliveryCandidateID != rhs.deliveryCandidateID {return false}
     if lhs.recoveryID != rhs.recoveryID {return false}
     if lhs.recoveryReadyMs != rhs.recoveryReadyMs {return false}
     if lhs.rejected != rhs.rejected {return false}
@@ -4163,7 +4146,7 @@ extension PBSecurityPendingOpSummary: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityWorkflowStatus"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}bootstrap\0\u{3}legacy_repair_notice\0\u{3}is_member\0\u{3}is_authority\0\u{1}removed\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}head_epoch\0\u{3}lease_end_ms\0\u{3}lease_valid\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_status_stale\0\u{3}recovery_objects_pending\0\u{3}needs_recovery_code_rotation\0\u{3}has_account_public_profile\0\u{3}has_handoff_offer\0\u{3}taking_over\0\u{3}pending_op\0\u{4}\u{2}error_text\0\u{3}pending_remove_device_ids\0\u{3}pending_remove_notice\0\u{b}error\0\u{b}pq_enabled\0\u{c}\u{16}\u{1}\u{c}\u{1a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}bootstrap\0\u{3}legacy_repair_notice\0\u{3}is_member\0\u{3}is_authority\0\u{1}removed\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}head_epoch\0\u{3}lease_end_ms\0\u{4}\u{2}clock_skewed\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_status_stale\0\u{3}recovery_objects_pending\0\u{3}needs_recovery_code_rotation\0\u{3}has_account_public_profile\0\u{3}has_handoff_offer\0\u{3}taking_over\0\u{3}pending_op\0\u{4}\u{2}error_text\0\u{3}pending_remove_device_ids\0\u{3}pending_remove_notice\0\u{b}lease_valid\0\u{b}error\0\u{b}pq_enabled\0\u{c}\u{b}\u{1}\u{c}\u{16}\u{1}\u{c}\u{1a}\u{1}")
 
   fileprivate class _StorageClass {
     var _bootstrap: PBSecurityBootstrapKind = .unspecified
@@ -4176,7 +4159,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _accountID: String = String()
     var _headEpoch: UInt64 = 0
     var _leaseEndMs: Int64 = 0
-    var _leaseValid: Bool = false
     var _clockSkewed: Bool = false
     var _recoveryPending: Bool = false
     var _recoveryReadyMs: Int64 = 0
@@ -4210,7 +4192,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _accountID = source._accountID
       _headEpoch = source._headEpoch
       _leaseEndMs = source._leaseEndMs
-      _leaseValid = source._leaseValid
       _clockSkewed = source._clockSkewed
       _recoveryPending = source._recoveryPending
       _recoveryReadyMs = source._recoveryReadyMs
@@ -4252,7 +4233,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._accountID) }()
         case 9: try { try decoder.decodeSingularUInt64Field(value: &_storage._headEpoch) }()
         case 10: try { try decoder.decodeSingularInt64Field(value: &_storage._leaseEndMs) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._leaseValid) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._clockSkewed) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._recoveryPending) }()
         case 14: try { try decoder.decodeSingularInt64Field(value: &_storage._recoveryReadyMs) }()
@@ -4307,9 +4287,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
       }
       if _storage._leaseEndMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._leaseEndMs, fieldNumber: 10)
-      }
-      if _storage._leaseValid != false {
-        try visitor.visitSingularBoolField(value: _storage._leaseValid, fieldNumber: 11)
       }
       if _storage._clockSkewed != false {
         try visitor.visitSingularBoolField(value: _storage._clockSkewed, fieldNumber: 12)
@@ -4369,7 +4346,6 @@ extension PBSecurityWorkflowStatus: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._accountID != rhs_storage._accountID {return false}
         if _storage._headEpoch != rhs_storage._headEpoch {return false}
         if _storage._leaseEndMs != rhs_storage._leaseEndMs {return false}
-        if _storage._leaseValid != rhs_storage._leaseValid {return false}
         if _storage._clockSkewed != rhs_storage._clockSkewed {return false}
         if _storage._recoveryPending != rhs_storage._recoveryPending {return false}
         if _storage._recoveryReadyMs != rhs_storage._recoveryReadyMs {return false}
@@ -4458,7 +4434,7 @@ extension PBSecurityPairingReplacementCandidate: SwiftProtobuf.Message, SwiftPro
 
 extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityPairingInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0\u{3}sas_emoji\0\u{3}joiner_kind\0\u{1}joined\0\u{1}approved\0\u{1}delivered\0\u{1}registering\0\u{3}joiner_meta_received\0\u{3}replacement_candidates\0\u{4}\u{2}replace_old_label\0\u{3}replace_old_hint\0\u{3}joiner_description\0\u{3}remove_old_notice\0\u{b}remove_old_default\0\u{c}\u{d}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pairing_id\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0\u{3}sas_emoji\0\u{3}joiner_kind\0\u{1}joined\0\u{1}approved\0\u{1}delivered\0\u{1}registering\0\u{3}joiner_meta_received\0\u{3}replacement_candidates\0\u{4}\u{2}replace_old_label\0\u{3}replace_old_hint\0\u{4}\u{2}remove_old_notice\0\u{b}remove_old_default\0\u{b}joiner_description\0\u{c}\u{d}\u{1}\u{c}\u{10}\u{1}")
 
   fileprivate class _StorageClass {
     var _pairingID: String = String()
@@ -4475,7 +4451,6 @@ extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _replacementCandidates: [PBSecurityPairingReplacementCandidate] = []
     var _replaceOldLabel: PBCoreText? = nil
     var _replaceOldHint: PBCoreText? = nil
-    var _joinerDescription: String = String()
     var _removeOldNotice: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -4501,7 +4476,6 @@ extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _replacementCandidates = source._replacementCandidates
       _replaceOldLabel = source._replaceOldLabel
       _replaceOldHint = source._replaceOldHint
-      _joinerDescription = source._joinerDescription
       _removeOldNotice = source._removeOldNotice
     }
   }
@@ -4535,7 +4509,6 @@ extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._replacementCandidates) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._replaceOldLabel) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._replaceOldHint) }()
-        case 16: try { try decoder.decodeSingularStringField(value: &_storage._joinerDescription) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._removeOldNotice) }()
         default: break
         }
@@ -4591,9 +4564,6 @@ extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._replaceOldHint {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
-      if !_storage._joinerDescription.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._joinerDescription, fieldNumber: 16)
-      }
       try { if let v = _storage._removeOldNotice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
       } }()
@@ -4620,7 +4590,6 @@ extension PBSecurityPairingInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._replacementCandidates != rhs_storage._replacementCandidates {return false}
         if _storage._replaceOldLabel != rhs_storage._replaceOldLabel {return false}
         if _storage._replaceOldHint != rhs_storage._replaceOldHint {return false}
-        if _storage._joinerDescription != rhs_storage._joinerDescription {return false}
         if _storage._removeOldNotice != rhs_storage._removeOldNotice {return false}
         return true
       }

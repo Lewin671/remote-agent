@@ -150,54 +150,6 @@ public  final class AppearanceView extends
     palette_ = 0;
   }
 
-  public static final int PALETTE_LABEL_FIELD_NUMBER = 4;
-  private io.github.lewin671.remoteagent.core.proto.Text paletteLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPaletteLabel() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getPaletteLabel() {
-    return paletteLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : paletteLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    paletteLabel_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergePaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (paletteLabel_ != null &&
-        paletteLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      paletteLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(paletteLabel_).mergeFrom(value).buildPartial();
-    } else {
-      paletteLabel_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   */
-  private void clearPaletteLabel() {
-    paletteLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int PALETTE_CHOICES_FIELD_NUMBER = 5;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> paletteChoices_;
   /**
@@ -302,7 +254,7 @@ public  final class AppearanceView extends
    */
   @java.lang.Override
   public boolean hasPaletteRowLabel() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
@@ -318,7 +270,7 @@ public  final class AppearanceView extends
   private void setPaletteRowLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     paletteRowLabel_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
@@ -333,14 +285,14 @@ public  final class AppearanceView extends
     } else {
       paletteRowLabel_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text palette_row_label = 6 [json_name = "paletteRowLabel"];</code>
    */
   private void clearPaletteRowLabel() {
     paletteRowLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AppearanceView parseFrom(
@@ -580,53 +532,6 @@ public  final class AppearanceView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPaletteLabel() {
-      return instance.hasPaletteLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getPaletteLabel() {
-      return instance.getPaletteLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-     */
-    public Builder setPaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setPaletteLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-     */
-    public Builder setPaletteLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPaletteLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-     */
-    public Builder mergePaletteLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergePaletteLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-     */
-    public Builder clearPaletteLabel() {  copyOnWrite();
-      instance.clearPaletteLabel();
-      return this;
-    }
-
-    /**
      * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
      */
     @java.lang.Override
@@ -795,14 +700,13 @@ public  final class AppearanceView extends
             "theme_",
             "label_",
             "palette_",
-            "paletteLabel_",
             "paletteChoices_",
             io.github.lewin671.remoteagent.core.proto.PaletteChoiceView.class,
             "paletteRowLabel_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0001\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\f\u0004\u1009\u0001\u0005\u001b\u0006\u1009\u0002";
+              "\u0000\u0005\u0000\u0001\u0001\u0006\u0005\u0000\u0001\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0003\f\u0005\u001b\u0006\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

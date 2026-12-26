@@ -438,8 +438,14 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 	})
 
 	fvm := viewFormVM(t, c, "")
-	if fvm.CanSubmit || fvm.SubmitDisabledReason.GetKey() != text.KeySchedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions {
-		t.Fatalf("expected Plan mode block, got canSubmit=%v reason=%v", fvm.CanSubmit, fvm.SubmitDisabledReason)
+	var sawPlanBlockNotice bool
+	for _, n := range fvm.GetNotices() {
+		if n.GetText().GetKey() == text.KeySchedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions {
+			sawPlanBlockNotice = true
+		}
+	}
+	if fvm.CanSubmit || !sawPlanBlockNotice {
+		t.Fatalf("expected Plan mode block, got canSubmit=%v notices=%+v", fvm.CanSubmit, fvm.GetNotices())
 	}
 
 	// Switch permission to AUTO -> unlocks submit.
@@ -452,7 +458,7 @@ func TestScheduleCreateFormPlanBlockAndUnknownRetryAbandon(t *testing.T) {
 	})
 	fvm = viewFormVM(t, c, "")
 	if !fvm.CanSubmit {
-		t.Fatalf("expected CanSubmit after switching to AUTO, disabled=%v", fvm.SubmitDisabledReason)
+		t.Fatalf("expected CanSubmit after switching to AUTO, notices=%+v", fvm.GetNotices())
 	}
 
 	submitBatch := c.Dispatch(&corev1.Event{

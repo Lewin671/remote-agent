@@ -521,9 +521,6 @@ func TestRestoreCancelAllAndReplaceDraft(t *testing.T) {
 	if vmAfter.GetComposer().GetTrayVisible() {
 		t.Fatalf("expected nothing pending after delete, got %+v", vmAfter.GetComposer().GetPendingTray())
 	}
-	if ids := vmAfter.GetComposer().GetRetainedAttachmentRequestIds(); len(ids) != 0 {
-		t.Fatalf("expected no retained attachments after delete, got %+v", ids)
-	}
 
 	// Simulate a queued item and verify CancelInput failure vs success on SessionRestoreTrayItem (merge & replace).
 	appendStreamEvents(c, sessID, 1_791_078_061_120, []*v1.Event{

@@ -500,7 +500,7 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 		t.Fatalf("View(MachineStatus): %v", err)
 	}
 	mu := msVM.GetMachineStatus().GetModelUsage()
-	if mu == nil || !mu.GetSupported() || !mu.GetFallbackThirtyDays() || !mu.GetCachedOffline() || !mu.GetHasData() || len(mu.GetRows()) != 1 {
+	if mu == nil || !mu.GetSupported() || mu.GetWindowLabel().GetKey() != text.KeyUsageEntryLast30D || !mu.GetCachedOffline() || !mu.GetHasData() || len(mu.GetRows()) != 1 {
 		t.Fatalf("unexpected MachineStatus ModelUsage preview: %+v", mu)
 	}
 

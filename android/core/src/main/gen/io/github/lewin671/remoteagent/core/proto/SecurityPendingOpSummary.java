@@ -19,7 +19,6 @@ public  final class SecurityPendingOpSummary extends
     phase_ = "";
     action_ = "";
     deliveryPairingId_ = "";
-    deliveryCandidateId_ = "";
     recoveryId_ = "";
     targetDeviceId_ = "";
     server_ = "";
@@ -291,54 +290,6 @@ public  final class SecurityPendingOpSummary extends
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     deliveryPairingId_ = value.toStringUtf8();
-
-  }
-
-  public static final int DELIVERY_CANDIDATE_ID_FIELD_NUMBER = 8;
-  private java.lang.String deliveryCandidateId_;
-  /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   * @return The deliveryCandidateId.
-   */
-  @java.lang.Override
-  public java.lang.String getDeliveryCandidateId() {
-    return deliveryCandidateId_;
-  }
-  /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   * @return The bytes for deliveryCandidateId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getDeliveryCandidateIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(deliveryCandidateId_);
-  }
-  /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   * @param value The deliveryCandidateId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeliveryCandidateId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    deliveryCandidateId_ = value;
-  }
-  /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   */
-  private void clearDeliveryCandidateId() {
-
-    deliveryCandidateId_ = getDefaultInstance().getDeliveryCandidateId();
-  }
-  /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   * @param value The bytes for deliveryCandidateId to set.
-   */
-  private void setDeliveryCandidateIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    deliveryCandidateId_ = value.toStringUtf8();
 
   }
 
@@ -916,55 +867,6 @@ public  final class SecurityPendingOpSummary extends
     }
 
     /**
-     * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-     * @return The deliveryCandidateId.
-     */
-    @java.lang.Override
-    public java.lang.String getDeliveryCandidateId() {
-      return instance.getDeliveryCandidateId();
-    }
-    /**
-     * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-     * @return The bytes for deliveryCandidateId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getDeliveryCandidateIdBytes() {
-      return instance.getDeliveryCandidateIdBytes();
-    }
-    /**
-     * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-     * @param value The deliveryCandidateId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDeliveryCandidateId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setDeliveryCandidateId(value);
-      return this;
-    }
-    /**
-     * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDeliveryCandidateId() {
-      copyOnWrite();
-      instance.clearDeliveryCandidateId();
-      return this;
-    }
-    /**
-     * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-     * @param value The bytes for deliveryCandidateId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDeliveryCandidateIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setDeliveryCandidateIdBytes(value);
-      return this;
-    }
-
-    /**
      * <code>string recovery_id = 9 [json_name = "recoveryId"];</code>
      * @return The recoveryId.
      */
@@ -1190,7 +1092,6 @@ public  final class SecurityPendingOpSummary extends
             "signed_",
             "hasDelivery_",
             "deliveryPairingId_",
-            "deliveryCandidateId_",
             "recoveryId_",
             "recoveryReadyMs_",
             "rejected_",
@@ -1198,9 +1099,9 @@ public  final class SecurityPendingOpSummary extends
             "server_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0000\u0001\r\r\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0208\b\u0208\t\u0208\n\u0002\u000b\u0007" +
-              "\f\u0208\r\u0208";
+              "\u0000\f\u0000\u0000\u0001\r\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
+              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0208\t\u0208\n\u0002\u000b\u0007\f\u0208" +
+              "\r\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

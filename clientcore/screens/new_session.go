@@ -509,16 +509,6 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		}
 	}
 
-	var protoAutoIssue corev1.AutoIssueKind
-	switch autoIssue {
-	case lists.AutoIssueModel:
-		protoAutoIssue = corev1.AutoIssueKind_AUTO_ISSUE_KIND_MODEL
-	case lists.AutoIssueAccount:
-		protoAutoIssue = corev1.AutoIssueKind_AUTO_ISSUE_KIND_ACCOUNT
-	default:
-		protoAutoIssue = corev1.AutoIssueKind_AUTO_ISSUE_KIND_NONE
-	}
-
 	unlinked := !st.DisplayGrace && (lists.WorldUnlinked(&st.World) || lists.MachineUnlinked(machine, &st.World))
 	onlineReady := lists.MachineOnlineReady(
 		st.World.Connection,
@@ -572,7 +562,6 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		ProjectKey:        key,
 		ProjectName:       projNameText,
 		ShortPath:         lists.ShortPath(key),
-		HasProjects:       len(projRes.Listed) > 0,
 		Prompt:            prompt,
 		Drafting:          drafting,
 		Busy:              busy,
@@ -587,45 +576,37 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 			Mode:            cfg.Mode,
 			Orchestrator:    orchestratorConfigView(cfg.Orchestrator),
 		},
-		MachineName:              machineName,
-		MachineSelectable:        machineSelectable,
-		AgentName:                agentCap.Name,
-		AvailableAgents:          agentOpts,
-		ModelLabel:               modelLabel,
-		EffortLabel:              effortLabel,
-		DefaultMode:              dmView,
-		Notices:                  notices,
-		CanStart:                 canStart,
-		DisabledReason:           disabledReason,
-		ModelPanel:               modelPanel,
-		ProjectRemoved:           hidden,
-		AutoIssue:                protoAutoIssue,
-		PrefsBlocked:             prefsBlocked,
-		PrefsBlockedReason:       prefsBlockedReason,
-		CapabilitiesLoaded:       attCaps.CapabilitiesLoaded,
-		SupportsImages:           attCaps.SupportsImages,
-		SupportsFiles:            attCaps.SupportsFiles,
-		MaxImages:                attCaps.MaxImages,
-		MaxFiles:                 attCaps.MaxFiles,
-		MaxFileBytes:             attCaps.MaxFileBytes,
-		ImageUploadBlockedReason: attCaps.ImageUploadBlockedReason,
-		DiskFull:                 diskFull,
-		FileUploadBlockedReason:  attCaps.FileUploadBlockedReason,
-		GalleryAllowsVideo:       attCaps.SupportsFiles,
-		GalleryAcceptMime:        attdomain.GalleryAcceptMime(attCaps.SupportsFiles),
-		MaxFileNameBytes:         attdomain.MaxFileNameUTF8Bytes,
-		MaxFileSizeText:          attCaps.MaxFileSizeText,
-		OriginalImageMaxBytes:    attdomain.OriginalImageMaxBytes,
-		OriginalImageHint:        text.Msg(text.KeyImageOriginalHint),
-		FileMetadataNotice:       text.Msg(text.KeyAttachmentMetadata),
-		Draft:                    draftView,
-		OrchestratorSummary:      orchestratorSummary,
-		ModelSummaryA11Y:         modelSummaryA11y,
-		SupportsSwarm:            supportsSwarm,
-		SwarmEnabled:             swarmEnabled,
-		SwarmLabel:               swarmLabel,
-		SwarmA11YLabel:           swarmA11yLabel,
-		PromptPlaceholder:        promptPlaceholder,
+		MachineName:         machineName,
+		MachineSelectable:   machineSelectable,
+		AgentName:           agentCap.Name,
+		AvailableAgents:     agentOpts,
+		ModelLabel:          modelLabel,
+		EffortLabel:         effortLabel,
+		DefaultMode:         dmView,
+		Notices:             notices,
+		CanStart:            canStart,
+		DisabledReason:      disabledReason,
+		ModelPanel:          modelPanel,
+		ProjectRemoved:      hidden,
+		PrefsBlocked:        prefsBlocked,
+		PrefsBlockedReason:  prefsBlockedReason,
+		SupportsImages:      attCaps.SupportsImages,
+		SupportsFiles:       attCaps.SupportsFiles,
+		MaxImages:           attCaps.MaxImages,
+		MaxFiles:            attCaps.MaxFiles,
+		MaxFileBytes:        attCaps.MaxFileBytes,
+		DiskFull:            diskFull,
+		GalleryAllowsVideo:  attCaps.SupportsFiles,
+		GalleryAcceptMime:   attdomain.GalleryAcceptMime(attCaps.SupportsFiles),
+		FileMetadataNotice:  text.Msg(text.KeyAttachmentMetadata),
+		Draft:               draftView,
+		OrchestratorSummary: orchestratorSummary,
+		ModelSummaryA11Y:    modelSummaryA11y,
+		SupportsSwarm:       supportsSwarm,
+		SwarmEnabled:        swarmEnabled,
+		SwarmLabel:          swarmLabel,
+		SwarmA11YLabel:      swarmA11yLabel,
+		PromptPlaceholder:   promptPlaceholder,
 	}
 }
 

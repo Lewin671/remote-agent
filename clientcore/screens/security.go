@@ -596,7 +596,7 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 
 	return &corev1.EmergencyRecoveryView{
 		Phase: phase, ServerInput: server, NewRecoveryCode: newCode, CodeSavedChecked: ui.RecCodeSaved || codeSavedPersisted,
-		HasPersistenceResult: ui.RecHasPersist, StoragePersisted: ui.RecStoragePersisted, ReadyMs: readyMs,
+		HasPersistenceResult: ui.RecHasPersist, StoragePersisted: ui.RecStoragePersisted,
 		StatusHintText: statusHint, StatusTone: statusTone, BackupStatusText: backupStatus,
 		NeedsCodeConfirm:  needsConfirm,
 		NeedsOldCodeInput: phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT,

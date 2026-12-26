@@ -776,9 +776,6 @@ export interface MessageArgs {
   "schedule.agent_disabled_list_note": { agent: string; machine: string };
   "schedule.agent_disabled_pre_run": { agent: string; machine: string };
   "schedule.agent_disabled_reason": { agent: string };
-  "schedule.android_agent_notification": { [name: string]: never };
-  "schedule.android_agent_notification_completion_notification": { [name: string]: never };
-  "schedule.android_cannot_request_notification": { [name: string]: never };
   "schedule.android_choose_a_time_type": { [name: string]: never };
   "schedule.android_computer_offline_tasks_cannot_be_edited": { [name: string]: never };
   "schedule.android_connect_value1_to_edit_run_or_delete": { value1: string };
@@ -873,7 +870,6 @@ export interface MessageArgs {
   "schedule.mark_all_as_read": { [name: string]: never };
   "schedule.mark_as_read": { [name: string]: never };
   "schedule.mark_as_unread": { [name: string]: never };
-  "schedule.message_required": { [name: string]: never };
   "schedule.message_submission_unconfirmed": { [name: string]: never };
   "schedule.messages_go_to_the_current_conversation_and_wait_for": { [name: string]: never };
   "schedule.messages_will_go_to_the_current_conversation_and_wait": { [name: string]: never };
@@ -905,12 +901,10 @@ export interface MessageArgs {
   "schedule.paused_the_schedule_expired_in_the_meantime": { [name: string]: never };
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": { [name: string]: never };
   "schedule.project": { [name: string]: never };
-  "schedule.project_required": { [name: string]: never };
   "schedule.prompt_example": { [name: string]: never };
   "schedule.queued_event_recording_failed": { [name: string]: never };
   "schedule.quiet_runs": { count: number; day: string };
   "schedule.random_window": { end: string; start: string };
-  "schedule.read_only_active_run": { [name: string]: never };
   "schedule.read_only_busy": { [name: string]: never };
   "schedule.read_only_unconfirmed": { [name: string]: never };
   "schedule.reading_tasks": { [name: string]: never };
@@ -1412,7 +1406,6 @@ export interface MessageArgs {
   "settings.name": { [name: string]: never };
   "settings.names_sync_encrypted": { [name: string]: never };
   "settings.new_project_defaults": { [name: string]: never };
-  "settings.no_computers_yet": { [name: string]: never };
   "settings.no_record": { [name: string]: never };
   "settings.nothing_to_clear": { [name: string]: never };
   "settings.notification_permission_help": { [name: string]: never };
@@ -1680,7 +1673,6 @@ export interface MessageArgs {
   "transport.diag_g_checks": { [name: string]: never };
   "transport.diag_g_local": { [name: string]: never };
   "transport.diag_g_peer": { [name: string]: never };
-  "transport.diag_g_result": { [name: string]: never };
   "transport.diag_gather": { [name: string]: never };
   "transport.diag_hidden": { [name: string]: never };
   "transport.diag_ice": { [name: string]: never };
@@ -2936,9 +2928,6 @@ export const defaultMessages = {
   "schedule.agent_disabled_list_note": "{machine} 已停用 {agent}，启用或改用其他 CLI 后可恢复",
   "schedule.agent_disabled_pre_run": "{machine} 已停用 {agent}，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行",
   "schedule.agent_disabled_reason": "{agent} 已停用",
-  "schedule.android_agent_notification": "agent 通知",
-  "schedule.android_agent_notification_completion_notification": "agent 通知、完成后通知",
-  "schedule.android_cannot_request_notification": "无法请求通知",
   "schedule.android_choose_a_time_type": "请选择时间类型",
   "schedule.android_computer_offline_tasks_cannot_be_edited": "电脑不在线，连上后才能修改任务",
   "schedule.android_connect_value1_to_edit_run_or_delete": "{value1} 连上后才能修改、运行或删除。",
@@ -3088,7 +3077,6 @@ export const defaultMessages = {
   "schedule.mark_all_as_read": "全部标为已读",
   "schedule.mark_as_read": "标为已读",
   "schedule.mark_as_unread": "标为未读",
-  "schedule.message_required": "请输入任务内容",
   "schedule.message_submission_unconfirmed": "无法确认消息是否已送达 CLI",
   "schedule.messages_go_to_the_current_conversation_and_wait_for": "消息发到当前对话，等待当前轮结束。",
   "schedule.messages_will_go_to_the_current_conversation_and_wait": "消息会发到当前对话，等待正在运行的一轮结束。",
@@ -3120,7 +3108,6 @@ export const defaultMessages = {
   "schedule.paused_the_schedule_expired_in_the_meantime": "已暂停：期间计划已到期",
   "schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions": "计划模式不能创建执行任务，请先选择其他权限",
   "schedule.project": "项目",
-  "schedule.project_required": "请先选择一个项目",
   "schedule.prompt_example": "检查项目的更新，有值得注意的变化再通知我。",
   "schedule.queued_event_recording_failed": "消息已加入队列，但事件记录未完成",
   "schedule.quiet_runs": {
@@ -3130,7 +3117,6 @@ export const defaultMessages = {
     "plural": "count"
   },
   "schedule.random_window": "{start}–{end} 随机",
-  "schedule.read_only_active_run": "正在运行，结束前不能修改执行定义",
   "schedule.read_only_busy": "正在处理上一次操作",
   "schedule.read_only_unconfirmed": "上一次操作结果未确认",
   "schedule.reading_tasks": "正在读取任务…",
@@ -3712,7 +3698,6 @@ export const defaultMessages = {
   "settings.name": "名称",
   "settings.names_sync_encrypted": "名称加密后同步，服务器看不到",
   "settings.new_project_defaults": "新项目默认设置",
-  "settings.no_computers_yet": "还没有电脑",
   "settings.no_record": "没有记录",
   "settings.nothing_to_clear": "没有可清理的",
   "settings.notification_permission_help": "浏览器拒绝了通知权限。在地址栏左边的网站设置里把「通知」改成允许，再回来打开开关。",
@@ -4086,7 +4071,6 @@ export const defaultMessages = {
   "transport.diag_g_checks": "连通检查",
   "transport.diag_g_local": "本机地址",
   "transport.diag_g_peer": "电脑地址",
-  "transport.diag_g_result": "结果",
   "transport.diag_gather": "收集地址",
   "transport.diag_hidden": "已隐藏的地址",
   "transport.diag_ice": "ICE 状态",

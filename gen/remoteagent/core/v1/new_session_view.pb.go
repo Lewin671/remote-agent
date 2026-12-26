@@ -22,58 +22,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type AutoIssueKind int32
-
-const (
-	AutoIssueKind_AUTO_ISSUE_KIND_UNSPECIFIED AutoIssueKind = 0
-	AutoIssueKind_AUTO_ISSUE_KIND_NONE        AutoIssueKind = 1
-	AutoIssueKind_AUTO_ISSUE_KIND_MODEL       AutoIssueKind = 2
-	AutoIssueKind_AUTO_ISSUE_KIND_ACCOUNT     AutoIssueKind = 3
-)
-
-// Enum value maps for AutoIssueKind.
-var (
-	AutoIssueKind_name = map[int32]string{
-		0: "AUTO_ISSUE_KIND_UNSPECIFIED",
-		1: "AUTO_ISSUE_KIND_NONE",
-		2: "AUTO_ISSUE_KIND_MODEL",
-		3: "AUTO_ISSUE_KIND_ACCOUNT",
-	}
-	AutoIssueKind_value = map[string]int32{
-		"AUTO_ISSUE_KIND_UNSPECIFIED": 0,
-		"AUTO_ISSUE_KIND_NONE":        1,
-		"AUTO_ISSUE_KIND_MODEL":       2,
-		"AUTO_ISSUE_KIND_ACCOUNT":     3,
-	}
-)
-
-func (x AutoIssueKind) Enum() *AutoIssueKind {
-	p := new(AutoIssueKind)
-	*p = x
-	return p
-}
-
-func (x AutoIssueKind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (AutoIssueKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[0].Descriptor()
-}
-
-func (AutoIssueKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[0]
-}
-
-func (x AutoIssueKind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use AutoIssueKind.Descriptor instead.
-func (AutoIssueKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{0}
-}
-
 type NoticeKind int32
 
 const (
@@ -146,11 +94,11 @@ func (x NoticeKind) String() string {
 }
 
 func (NoticeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[1].Descriptor()
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[0].Descriptor()
 }
 
 func (NoticeKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[1]
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[0]
 }
 
 func (x NoticeKind) Number() protoreflect.EnumNumber {
@@ -159,7 +107,7 @@ func (x NoticeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NoticeKind.Descriptor instead.
 func (NoticeKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{0}
 }
 
 type NoticeSeverity int32
@@ -198,11 +146,11 @@ func (x NoticeSeverity) String() string {
 }
 
 func (NoticeSeverity) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[1].Descriptor()
 }
 
 func (NoticeSeverity) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[2]
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[1]
 }
 
 func (x NoticeSeverity) Number() protoreflect.EnumNumber {
@@ -211,7 +159,7 @@ func (x NoticeSeverity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NoticeSeverity.Descriptor instead.
 func (NoticeSeverity) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{1}
 }
 
 type NoticeActionKind int32
@@ -271,11 +219,11 @@ func (x NoticeActionKind) String() string {
 }
 
 func (NoticeActionKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[2].Descriptor()
 }
 
 func (NoticeActionKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[3]
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[2]
 }
 
 func (x NoticeActionKind) Number() protoreflect.EnumNumber {
@@ -284,7 +232,7 @@ func (x NoticeActionKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NoticeActionKind.Descriptor instead.
 func (NoticeActionKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{2}
 }
 
 type OrchestratorPanelMode int32
@@ -323,11 +271,11 @@ func (x OrchestratorPanelMode) String() string {
 }
 
 func (OrchestratorPanelMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[3].Descriptor()
 }
 
 func (OrchestratorPanelMode) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[4]
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[3]
 }
 
 func (x OrchestratorPanelMode) Number() protoreflect.EnumNumber {
@@ -336,7 +284,7 @@ func (x OrchestratorPanelMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OrchestratorPanelMode.Descriptor instead.
 func (OrchestratorPanelMode) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{3}
 }
 
 type NewSessionModelPanelState int32
@@ -375,11 +323,11 @@ func (x NewSessionModelPanelState) String() string {
 }
 
 func (NewSessionModelPanelState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[5].Descriptor()
+	return file_remoteagent_core_v1_new_session_view_proto_enumTypes[4].Descriptor()
 }
 
 func (NewSessionModelPanelState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[5]
+	return &file_remoteagent_core_v1_new_session_view_proto_enumTypes[4]
 }
 
 func (x NewSessionModelPanelState) Number() protoreflect.EnumNumber {
@@ -388,7 +336,7 @@ func (x NewSessionModelPanelState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use NewSessionModelPanelState.Descriptor instead.
 func (NewSessionModelPanelState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP(), []int{4}
 }
 
 type DefaultModeInfo struct {
@@ -1514,59 +1462,50 @@ func (x *NewSessionModelPanelView) GetOrchestrator() *OrchestratorPanelView {
 }
 
 type NewSessionViewModel struct {
-	state                    protoimpl.MessageState    `protogen:"open.v1"`
-	ProjectSelectable        bool                      `protobuf:"varint,1,opt,name=project_selectable,json=projectSelectable,proto3" json:"project_selectable,omitempty"`
-	ProjectKey               string                    `protobuf:"bytes,2,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
-	ProjectName              *Text                     `protobuf:"bytes,3,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
-	ShortPath                string                    `protobuf:"bytes,4,opt,name=short_path,json=shortPath,proto3" json:"short_path,omitempty"`
-	HasProjects              bool                      `protobuf:"varint,5,opt,name=has_projects,json=hasProjects,proto3" json:"has_projects,omitempty"`
-	Prompt                   string                    `protobuf:"bytes,6,opt,name=prompt,proto3" json:"prompt,omitempty"`
-	Drafting                 bool                      `protobuf:"varint,7,opt,name=drafting,proto3" json:"drafting,omitempty"`
-	Busy                     bool                      `protobuf:"varint,8,opt,name=busy,proto3" json:"busy,omitempty"`
-	Settled                  bool                      `protobuf:"varint,9,opt,name=settled,proto3" json:"settled,omitempty"`
-	Frozen                   bool                      `protobuf:"varint,10,opt,name=frozen,proto3" json:"frozen,omitempty"`
-	Config                   *NewSessionConfig         `protobuf:"bytes,11,opt,name=config,proto3" json:"config,omitempty"`
-	MachineName              string                    `protobuf:"bytes,12,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	MachineSelectable        bool                      `protobuf:"varint,13,opt,name=machine_selectable,json=machineSelectable,proto3" json:"machine_selectable,omitempty"`
-	AgentName                string                    `protobuf:"bytes,14,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
-	AvailableAgents          []*AgentOptionView        `protobuf:"bytes,15,rep,name=available_agents,json=availableAgents,proto3" json:"available_agents,omitempty"`
-	ModelLabel               *Text                     `protobuf:"bytes,16,opt,name=model_label,json=modelLabel,proto3" json:"model_label,omitempty"`
-	EffortLabel              string                    `protobuf:"bytes,17,opt,name=effort_label,json=effortLabel,proto3" json:"effort_label,omitempty"`
-	DefaultMode              *DefaultModeInfo          `protobuf:"bytes,18,opt,name=default_mode,json=defaultMode,proto3" json:"default_mode,omitempty"`
-	Notices                  []*NewSessionNoticeView   `protobuf:"bytes,20,rep,name=notices,proto3" json:"notices,omitempty"`
-	CanStart                 bool                      `protobuf:"varint,21,opt,name=can_start,json=canStart,proto3" json:"can_start,omitempty"`
-	DisabledReason           *Text                     `protobuf:"bytes,22,opt,name=disabled_reason,json=disabledReason,proto3" json:"disabled_reason,omitempty"`
-	ModelPanel               *NewSessionModelPanelView `protobuf:"bytes,23,opt,name=model_panel,json=modelPanel,proto3" json:"model_panel,omitempty"`
-	ProjectRemoved           bool                      `protobuf:"varint,24,opt,name=project_removed,json=projectRemoved,proto3" json:"project_removed,omitempty"`
-	AutoIssue                AutoIssueKind             `protobuf:"varint,25,opt,name=auto_issue,json=autoIssue,proto3,enum=remoteagent.core.v1.AutoIssueKind" json:"auto_issue,omitempty"`
-	PrefsBlocked             bool                      `protobuf:"varint,26,opt,name=prefs_blocked,json=prefsBlocked,proto3" json:"prefs_blocked,omitempty"`
-	PrefsBlockedReason       *Text                     `protobuf:"bytes,27,opt,name=prefs_blocked_reason,json=prefsBlockedReason,proto3" json:"prefs_blocked_reason,omitempty"`
-	CapabilitiesLoaded       bool                      `protobuf:"varint,28,opt,name=capabilities_loaded,json=capabilitiesLoaded,proto3" json:"capabilities_loaded,omitempty"`
-	SupportsImages           bool                      `protobuf:"varint,29,opt,name=supports_images,json=supportsImages,proto3" json:"supports_images,omitempty"`
-	SupportsFiles            bool                      `protobuf:"varint,30,opt,name=supports_files,json=supportsFiles,proto3" json:"supports_files,omitempty"`
-	MaxImages                int32                     `protobuf:"varint,31,opt,name=max_images,json=maxImages,proto3" json:"max_images,omitempty"`
-	MaxFiles                 int32                     `protobuf:"varint,32,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
-	MaxFileBytes             int64                     `protobuf:"varint,33,opt,name=max_file_bytes,json=maxFileBytes,proto3" json:"max_file_bytes,omitempty"`
-	ImageUploadBlockedReason *Text                     `protobuf:"bytes,34,opt,name=image_upload_blocked_reason,json=imageUploadBlockedReason,proto3" json:"image_upload_blocked_reason,omitempty"`
-	DiskFull                 bool                      `protobuf:"varint,35,opt,name=disk_full,json=diskFull,proto3" json:"disk_full,omitempty"`
-	FileUploadBlockedReason  *Text                     `protobuf:"bytes,36,opt,name=file_upload_blocked_reason,json=fileUploadBlockedReason,proto3" json:"file_upload_blocked_reason,omitempty"`
-	GalleryAllowsVideo       bool                      `protobuf:"varint,37,opt,name=gallery_allows_video,json=galleryAllowsVideo,proto3" json:"gallery_allows_video,omitempty"`
-	GalleryAcceptMime        string                    `protobuf:"bytes,38,opt,name=gallery_accept_mime,json=galleryAcceptMime,proto3" json:"gallery_accept_mime,omitempty"`
-	MaxFileNameBytes         int32                     `protobuf:"varint,39,opt,name=max_file_name_bytes,json=maxFileNameBytes,proto3" json:"max_file_name_bytes,omitempty"`
-	MaxFileSizeText          string                    `protobuf:"bytes,40,opt,name=max_file_size_text,json=maxFileSizeText,proto3" json:"max_file_size_text,omitempty"`
-	OriginalImageMaxBytes    int64                     `protobuf:"varint,41,opt,name=original_image_max_bytes,json=originalImageMaxBytes,proto3" json:"original_image_max_bytes,omitempty"`
-	OriginalImageHint        *Text                     `protobuf:"bytes,42,opt,name=original_image_hint,json=originalImageHint,proto3" json:"original_image_hint,omitempty"`
-	FileMetadataNotice       *Text                     `protobuf:"bytes,43,opt,name=file_metadata_notice,json=fileMetadataNotice,proto3" json:"file_metadata_notice,omitempty"`
-	Draft                    *AttachmentDraftView      `protobuf:"bytes,44,opt,name=draft,proto3" json:"draft,omitempty"`
-	OrchestratorSummary      string                    `protobuf:"bytes,45,opt,name=orchestrator_summary,json=orchestratorSummary,proto3" json:"orchestrator_summary,omitempty"`
-	ModelSummaryA11Y         *Text                     `protobuf:"bytes,46,opt,name=model_summary_a11y,json=modelSummaryA11y,proto3" json:"model_summary_a11y,omitempty"`
-	SupportsSwarm            bool                      `protobuf:"varint,47,opt,name=supports_swarm,json=supportsSwarm,proto3" json:"supports_swarm,omitempty"`
-	SwarmEnabled             bool                      `protobuf:"varint,48,opt,name=swarm_enabled,json=swarmEnabled,proto3" json:"swarm_enabled,omitempty"`
-	SwarmLabel               *Text                     `protobuf:"bytes,49,opt,name=swarm_label,json=swarmLabel,proto3" json:"swarm_label,omitempty"`
-	SwarmA11YLabel           *Text                     `protobuf:"bytes,50,opt,name=swarm_a11y_label,json=swarmA11yLabel,proto3" json:"swarm_a11y_label,omitempty"`
-	PromptPlaceholder        *Text                     `protobuf:"bytes,51,opt,name=prompt_placeholder,json=promptPlaceholder,proto3" json:"prompt_placeholder,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	state               protoimpl.MessageState    `protogen:"open.v1"`
+	ProjectSelectable   bool                      `protobuf:"varint,1,opt,name=project_selectable,json=projectSelectable,proto3" json:"project_selectable,omitempty"`
+	ProjectKey          string                    `protobuf:"bytes,2,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	ProjectName         *Text                     `protobuf:"bytes,3,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	ShortPath           string                    `protobuf:"bytes,4,opt,name=short_path,json=shortPath,proto3" json:"short_path,omitempty"`
+	Prompt              string                    `protobuf:"bytes,6,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	Drafting            bool                      `protobuf:"varint,7,opt,name=drafting,proto3" json:"drafting,omitempty"`
+	Busy                bool                      `protobuf:"varint,8,opt,name=busy,proto3" json:"busy,omitempty"`
+	Settled             bool                      `protobuf:"varint,9,opt,name=settled,proto3" json:"settled,omitempty"`
+	Frozen              bool                      `protobuf:"varint,10,opt,name=frozen,proto3" json:"frozen,omitempty"`
+	Config              *NewSessionConfig         `protobuf:"bytes,11,opt,name=config,proto3" json:"config,omitempty"`
+	MachineName         string                    `protobuf:"bytes,12,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	MachineSelectable   bool                      `protobuf:"varint,13,opt,name=machine_selectable,json=machineSelectable,proto3" json:"machine_selectable,omitempty"`
+	AgentName           string                    `protobuf:"bytes,14,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
+	AvailableAgents     []*AgentOptionView        `protobuf:"bytes,15,rep,name=available_agents,json=availableAgents,proto3" json:"available_agents,omitempty"`
+	ModelLabel          *Text                     `protobuf:"bytes,16,opt,name=model_label,json=modelLabel,proto3" json:"model_label,omitempty"`
+	EffortLabel         string                    `protobuf:"bytes,17,opt,name=effort_label,json=effortLabel,proto3" json:"effort_label,omitempty"`
+	DefaultMode         *DefaultModeInfo          `protobuf:"bytes,18,opt,name=default_mode,json=defaultMode,proto3" json:"default_mode,omitempty"`
+	Notices             []*NewSessionNoticeView   `protobuf:"bytes,20,rep,name=notices,proto3" json:"notices,omitempty"`
+	CanStart            bool                      `protobuf:"varint,21,opt,name=can_start,json=canStart,proto3" json:"can_start,omitempty"`
+	DisabledReason      *Text                     `protobuf:"bytes,22,opt,name=disabled_reason,json=disabledReason,proto3" json:"disabled_reason,omitempty"`
+	ModelPanel          *NewSessionModelPanelView `protobuf:"bytes,23,opt,name=model_panel,json=modelPanel,proto3" json:"model_panel,omitempty"`
+	ProjectRemoved      bool                      `protobuf:"varint,24,opt,name=project_removed,json=projectRemoved,proto3" json:"project_removed,omitempty"`
+	PrefsBlocked        bool                      `protobuf:"varint,26,opt,name=prefs_blocked,json=prefsBlocked,proto3" json:"prefs_blocked,omitempty"`
+	PrefsBlockedReason  *Text                     `protobuf:"bytes,27,opt,name=prefs_blocked_reason,json=prefsBlockedReason,proto3" json:"prefs_blocked_reason,omitempty"`
+	SupportsImages      bool                      `protobuf:"varint,29,opt,name=supports_images,json=supportsImages,proto3" json:"supports_images,omitempty"`
+	SupportsFiles       bool                      `protobuf:"varint,30,opt,name=supports_files,json=supportsFiles,proto3" json:"supports_files,omitempty"`
+	MaxImages           int32                     `protobuf:"varint,31,opt,name=max_images,json=maxImages,proto3" json:"max_images,omitempty"`
+	MaxFiles            int32                     `protobuf:"varint,32,opt,name=max_files,json=maxFiles,proto3" json:"max_files,omitempty"`
+	MaxFileBytes        int64                     `protobuf:"varint,33,opt,name=max_file_bytes,json=maxFileBytes,proto3" json:"max_file_bytes,omitempty"`
+	DiskFull            bool                      `protobuf:"varint,35,opt,name=disk_full,json=diskFull,proto3" json:"disk_full,omitempty"`
+	GalleryAllowsVideo  bool                      `protobuf:"varint,37,opt,name=gallery_allows_video,json=galleryAllowsVideo,proto3" json:"gallery_allows_video,omitempty"`
+	GalleryAcceptMime   string                    `protobuf:"bytes,38,opt,name=gallery_accept_mime,json=galleryAcceptMime,proto3" json:"gallery_accept_mime,omitempty"`
+	FileMetadataNotice  *Text                     `protobuf:"bytes,43,opt,name=file_metadata_notice,json=fileMetadataNotice,proto3" json:"file_metadata_notice,omitempty"`
+	Draft               *AttachmentDraftView      `protobuf:"bytes,44,opt,name=draft,proto3" json:"draft,omitempty"`
+	OrchestratorSummary string                    `protobuf:"bytes,45,opt,name=orchestrator_summary,json=orchestratorSummary,proto3" json:"orchestrator_summary,omitempty"`
+	ModelSummaryA11Y    *Text                     `protobuf:"bytes,46,opt,name=model_summary_a11y,json=modelSummaryA11y,proto3" json:"model_summary_a11y,omitempty"`
+	SupportsSwarm       bool                      `protobuf:"varint,47,opt,name=supports_swarm,json=supportsSwarm,proto3" json:"supports_swarm,omitempty"`
+	SwarmEnabled        bool                      `protobuf:"varint,48,opt,name=swarm_enabled,json=swarmEnabled,proto3" json:"swarm_enabled,omitempty"`
+	SwarmLabel          *Text                     `protobuf:"bytes,49,opt,name=swarm_label,json=swarmLabel,proto3" json:"swarm_label,omitempty"`
+	SwarmA11YLabel      *Text                     `protobuf:"bytes,50,opt,name=swarm_a11y_label,json=swarmA11yLabel,proto3" json:"swarm_a11y_label,omitempty"`
+	PromptPlaceholder   *Text                     `protobuf:"bytes,51,opt,name=prompt_placeholder,json=promptPlaceholder,proto3" json:"prompt_placeholder,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *NewSessionViewModel) Reset() {
@@ -1625,13 +1564,6 @@ func (x *NewSessionViewModel) GetShortPath() string {
 		return x.ShortPath
 	}
 	return ""
-}
-
-func (x *NewSessionViewModel) GetHasProjects() bool {
-	if x != nil {
-		return x.HasProjects
-	}
-	return false
 }
 
 func (x *NewSessionViewModel) GetPrompt() string {
@@ -1760,13 +1692,6 @@ func (x *NewSessionViewModel) GetProjectRemoved() bool {
 	return false
 }
 
-func (x *NewSessionViewModel) GetAutoIssue() AutoIssueKind {
-	if x != nil {
-		return x.AutoIssue
-	}
-	return AutoIssueKind_AUTO_ISSUE_KIND_UNSPECIFIED
-}
-
 func (x *NewSessionViewModel) GetPrefsBlocked() bool {
 	if x != nil {
 		return x.PrefsBlocked
@@ -1779,13 +1704,6 @@ func (x *NewSessionViewModel) GetPrefsBlockedReason() *Text {
 		return x.PrefsBlockedReason
 	}
 	return nil
-}
-
-func (x *NewSessionViewModel) GetCapabilitiesLoaded() bool {
-	if x != nil {
-		return x.CapabilitiesLoaded
-	}
-	return false
 }
 
 func (x *NewSessionViewModel) GetSupportsImages() bool {
@@ -1823,25 +1741,11 @@ func (x *NewSessionViewModel) GetMaxFileBytes() int64 {
 	return 0
 }
 
-func (x *NewSessionViewModel) GetImageUploadBlockedReason() *Text {
-	if x != nil {
-		return x.ImageUploadBlockedReason
-	}
-	return nil
-}
-
 func (x *NewSessionViewModel) GetDiskFull() bool {
 	if x != nil {
 		return x.DiskFull
 	}
 	return false
-}
-
-func (x *NewSessionViewModel) GetFileUploadBlockedReason() *Text {
-	if x != nil {
-		return x.FileUploadBlockedReason
-	}
-	return nil
 }
 
 func (x *NewSessionViewModel) GetGalleryAllowsVideo() bool {
@@ -1856,34 +1760,6 @@ func (x *NewSessionViewModel) GetGalleryAcceptMime() string {
 		return x.GalleryAcceptMime
 	}
 	return ""
-}
-
-func (x *NewSessionViewModel) GetMaxFileNameBytes() int32 {
-	if x != nil {
-		return x.MaxFileNameBytes
-	}
-	return 0
-}
-
-func (x *NewSessionViewModel) GetMaxFileSizeText() string {
-	if x != nil {
-		return x.MaxFileSizeText
-	}
-	return ""
-}
-
-func (x *NewSessionViewModel) GetOriginalImageMaxBytes() int64 {
-	if x != nil {
-		return x.OriginalImageMaxBytes
-	}
-	return 0
-}
-
-func (x *NewSessionViewModel) GetOriginalImageHint() *Text {
-	if x != nil {
-		return x.OriginalImageHint
-	}
-	return nil
 }
 
 func (x *NewSessionViewModel) GetFileMetadataNotice() *Text {
@@ -2115,15 +1991,14 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\floading_text\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\vloadingText\x12:\n" +
 	"\veffort_note\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"effortNote\x12N\n" +
-	"\forchestrator\x18\x13 \x01(\v2*.remoteagent.core.v1.OrchestratorPanelViewR\forchestratorJ\x04\b\x01\x10\x02R\x0emodels_loading\"\x85\x14\n" +
+	"\forchestrator\x18\x13 \x01(\v2*.remoteagent.core.v1.OrchestratorPanelViewR\forchestratorJ\x04\b\x01\x10\x02R\x0emodels_loading\"\xd2\x11\n" +
 	"\x13NewSessionViewModel\x12-\n" +
 	"\x12project_selectable\x18\x01 \x01(\bR\x11projectSelectable\x12\x1f\n" +
 	"\vproject_key\x18\x02 \x01(\tR\n" +
 	"projectKey\x12<\n" +
 	"\fproject_name\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\vprojectName\x12\x1d\n" +
 	"\n" +
-	"short_path\x18\x04 \x01(\tR\tshortPath\x12!\n" +
-	"\fhas_projects\x18\x05 \x01(\bR\vhasProjects\x12\x16\n" +
+	"short_path\x18\x04 \x01(\tR\tshortPath\x12\x16\n" +
 	"\x06prompt\x18\x06 \x01(\tR\x06prompt\x12\x1a\n" +
 	"\bdrafting\x18\a \x01(\bR\bdrafting\x12\x12\n" +
 	"\x04busy\x18\b \x01(\bR\x04busy\x12\x18\n" +
@@ -2145,27 +2020,18 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x0fdisabled_reason\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x0edisabledReason\x12N\n" +
 	"\vmodel_panel\x18\x17 \x01(\v2-.remoteagent.core.v1.NewSessionModelPanelViewR\n" +
 	"modelPanel\x12'\n" +
-	"\x0fproject_removed\x18\x18 \x01(\bR\x0eprojectRemoved\x12A\n" +
-	"\n" +
-	"auto_issue\x18\x19 \x01(\x0e2\".remoteagent.core.v1.AutoIssueKindR\tautoIssue\x12#\n" +
+	"\x0fproject_removed\x18\x18 \x01(\bR\x0eprojectRemoved\x12#\n" +
 	"\rprefs_blocked\x18\x1a \x01(\bR\fprefsBlocked\x12K\n" +
-	"\x14prefs_blocked_reason\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\x12prefsBlockedReason\x12/\n" +
-	"\x13capabilities_loaded\x18\x1c \x01(\bR\x12capabilitiesLoaded\x12'\n" +
+	"\x14prefs_blocked_reason\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\x12prefsBlockedReason\x12'\n" +
 	"\x0fsupports_images\x18\x1d \x01(\bR\x0esupportsImages\x12%\n" +
 	"\x0esupports_files\x18\x1e \x01(\bR\rsupportsFiles\x12\x1d\n" +
 	"\n" +
 	"max_images\x18\x1f \x01(\x05R\tmaxImages\x12\x1b\n" +
 	"\tmax_files\x18  \x01(\x05R\bmaxFiles\x12$\n" +
-	"\x0emax_file_bytes\x18! \x01(\x03R\fmaxFileBytes\x12X\n" +
-	"\x1bimage_upload_blocked_reason\x18\" \x01(\v2\x19.remoteagent.core.v1.TextR\x18imageUploadBlockedReason\x12\x1b\n" +
-	"\tdisk_full\x18# \x01(\bR\bdiskFull\x12V\n" +
-	"\x1afile_upload_blocked_reason\x18$ \x01(\v2\x19.remoteagent.core.v1.TextR\x17fileUploadBlockedReason\x120\n" +
+	"\x0emax_file_bytes\x18! \x01(\x03R\fmaxFileBytes\x12\x1b\n" +
+	"\tdisk_full\x18# \x01(\bR\bdiskFull\x120\n" +
 	"\x14gallery_allows_video\x18% \x01(\bR\x12galleryAllowsVideo\x12.\n" +
-	"\x13gallery_accept_mime\x18& \x01(\tR\x11galleryAcceptMime\x12-\n" +
-	"\x13max_file_name_bytes\x18' \x01(\x05R\x10maxFileNameBytes\x12+\n" +
-	"\x12max_file_size_text\x18( \x01(\tR\x0fmaxFileSizeText\x127\n" +
-	"\x18original_image_max_bytes\x18) \x01(\x03R\x15originalImageMaxBytes\x12I\n" +
-	"\x13original_image_hint\x18* \x01(\v2\x19.remoteagent.core.v1.TextR\x11originalImageHint\x12K\n" +
+	"\x13gallery_accept_mime\x18& \x01(\tR\x11galleryAcceptMime\x12K\n" +
 	"\x14file_metadata_notice\x18+ \x01(\v2\x19.remoteagent.core.v1.TextR\x12fileMetadataNotice\x12>\n" +
 	"\x05draft\x18, \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\x121\n" +
 	"\x14orchestrator_summary\x18- \x01(\tR\x13orchestratorSummary\x12G\n" +
@@ -2175,16 +2041,12 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\vswarm_label\x181 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"swarmLabel\x12C\n" +
 	"\x10swarm_a11y_label\x182 \x01(\v2\x19.remoteagent.core.v1.TextR\x0eswarmA11yLabel\x12H\n" +
-	"\x12prompt_placeholder\x183 \x01(\v2\x19.remoteagent.core.v1.TextR\x11promptPlaceholderJ\x04\b\x13\x10\x14R\rlocation_text\"U\n" +
+	"\x12prompt_placeholder\x183 \x01(\v2\x19.remoteagent.core.v1.TextR\x11promptPlaceholderJ\x04\b\x05\x10\x06J\x04\b\x13\x10\x14J\x04\b\x19\x10\x1aJ\x04\b\x1c\x10\x1dJ\x04\b\"\x10#J\x04\b$\x10%J\x04\b'\x10(J\x04\b(\x10)J\x04\b)\x10*J\x04\b*\x10+R\fhas_projectsR\rlocation_textR\n" +
+	"auto_issueR\x13capabilities_loadedR\x1bimage_upload_blocked_reasonR\x1afile_upload_blocked_reasonR\x13max_file_name_bytesR\x12max_file_size_textR\x18original_image_max_bytesR\x13original_image_hint\"U\n" +
 	"\x18NewSessionSetSwarmAction\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled*\x82\x01\n" +
-	"\rAutoIssueKind\x12\x1f\n" +
-	"\x1bAUTO_ISSUE_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
-	"\x14AUTO_ISSUE_KIND_NONE\x10\x01\x12\x19\n" +
-	"\x15AUTO_ISSUE_KIND_MODEL\x10\x02\x12\x1b\n" +
-	"\x17AUTO_ISSUE_KIND_ACCOUNT\x10\x03*\xba\x04\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled*\xba\x04\n" +
 	"\n" +
 	"NoticeKind\x12\x1b\n" +
 	"\x17NOTICE_KIND_UNSPECIFIED\x10\x00\x12!\n" +
@@ -2246,91 +2108,86 @@ func file_remoteagent_core_v1_new_session_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_new_session_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_new_session_view_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_remoteagent_core_v1_new_session_view_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
 var file_remoteagent_core_v1_new_session_view_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_remoteagent_core_v1_new_session_view_proto_goTypes = []any{
-	(AutoIssueKind)(0),                   // 0: remoteagent.core.v1.AutoIssueKind
-	(NoticeKind)(0),                      // 1: remoteagent.core.v1.NoticeKind
-	(NoticeSeverity)(0),                  // 2: remoteagent.core.v1.NoticeSeverity
-	(NoticeActionKind)(0),                // 3: remoteagent.core.v1.NoticeActionKind
-	(OrchestratorPanelMode)(0),           // 4: remoteagent.core.v1.OrchestratorPanelMode
-	(NewSessionModelPanelState)(0),       // 5: remoteagent.core.v1.NewSessionModelPanelState
-	(*DefaultModeInfo)(nil),              // 6: remoteagent.core.v1.DefaultModeInfo
-	(*OrchestratorConfig)(nil),           // 7: remoteagent.core.v1.OrchestratorConfig
-	(*NewSessionConfig)(nil),             // 8: remoteagent.core.v1.NewSessionConfig
-	(*OfflineMachineChoiceView)(nil),     // 9: remoteagent.core.v1.OfflineMachineChoiceView
-	(*NewSessionNoticeView)(nil),         // 10: remoteagent.core.v1.NewSessionNoticeView
-	(*AgentOptionView)(nil),              // 11: remoteagent.core.v1.AgentOptionView
-	(*ModelOptionView)(nil),              // 12: remoteagent.core.v1.ModelOptionView
-	(*OrchestratorRoleOptionView)(nil),   // 13: remoteagent.core.v1.OrchestratorRoleOptionView
-	(*OrchestratorPresetOptionView)(nil), // 14: remoteagent.core.v1.OrchestratorPresetOptionView
-	(*OrchestratorPanelView)(nil),        // 15: remoteagent.core.v1.OrchestratorPanelView
-	(*MachineChoiceView)(nil),            // 16: remoteagent.core.v1.MachineChoiceView
-	(*NewSessionModelPanelView)(nil),     // 17: remoteagent.core.v1.NewSessionModelPanelView
-	(*NewSessionViewModel)(nil),          // 18: remoteagent.core.v1.NewSessionViewModel
-	(*NewSessionSetSwarmAction)(nil),     // 19: remoteagent.core.v1.NewSessionSetSwarmAction
-	(v1.ApprovalMode)(0),                 // 20: remoteagent.v1.ApprovalMode
-	(*Text)(nil),                         // 21: remoteagent.core.v1.Text
-	(v1.Agent)(0),                        // 22: remoteagent.v1.Agent
-	(*AttachmentDraftView)(nil),          // 23: remoteagent.core.v1.AttachmentDraftView
+	(NoticeKind)(0),                      // 0: remoteagent.core.v1.NoticeKind
+	(NoticeSeverity)(0),                  // 1: remoteagent.core.v1.NoticeSeverity
+	(NoticeActionKind)(0),                // 2: remoteagent.core.v1.NoticeActionKind
+	(OrchestratorPanelMode)(0),           // 3: remoteagent.core.v1.OrchestratorPanelMode
+	(NewSessionModelPanelState)(0),       // 4: remoteagent.core.v1.NewSessionModelPanelState
+	(*DefaultModeInfo)(nil),              // 5: remoteagent.core.v1.DefaultModeInfo
+	(*OrchestratorConfig)(nil),           // 6: remoteagent.core.v1.OrchestratorConfig
+	(*NewSessionConfig)(nil),             // 7: remoteagent.core.v1.NewSessionConfig
+	(*OfflineMachineChoiceView)(nil),     // 8: remoteagent.core.v1.OfflineMachineChoiceView
+	(*NewSessionNoticeView)(nil),         // 9: remoteagent.core.v1.NewSessionNoticeView
+	(*AgentOptionView)(nil),              // 10: remoteagent.core.v1.AgentOptionView
+	(*ModelOptionView)(nil),              // 11: remoteagent.core.v1.ModelOptionView
+	(*OrchestratorRoleOptionView)(nil),   // 12: remoteagent.core.v1.OrchestratorRoleOptionView
+	(*OrchestratorPresetOptionView)(nil), // 13: remoteagent.core.v1.OrchestratorPresetOptionView
+	(*OrchestratorPanelView)(nil),        // 14: remoteagent.core.v1.OrchestratorPanelView
+	(*MachineChoiceView)(nil),            // 15: remoteagent.core.v1.MachineChoiceView
+	(*NewSessionModelPanelView)(nil),     // 16: remoteagent.core.v1.NewSessionModelPanelView
+	(*NewSessionViewModel)(nil),          // 17: remoteagent.core.v1.NewSessionViewModel
+	(*NewSessionSetSwarmAction)(nil),     // 18: remoteagent.core.v1.NewSessionSetSwarmAction
+	(v1.ApprovalMode)(0),                 // 19: remoteagent.v1.ApprovalMode
+	(*Text)(nil),                         // 20: remoteagent.core.v1.Text
+	(v1.Agent)(0),                        // 21: remoteagent.v1.Agent
+	(*AttachmentDraftView)(nil),          // 22: remoteagent.core.v1.AttachmentDraftView
 }
 var file_remoteagent_core_v1_new_session_view_proto_depIdxs = []int32{
-	20, // 0: remoteagent.core.v1.DefaultModeInfo.mode:type_name -> remoteagent.v1.ApprovalMode
-	21, // 1: remoteagent.core.v1.DefaultModeInfo.label:type_name -> remoteagent.core.v1.Text
-	22, // 2: remoteagent.core.v1.NewSessionConfig.agent:type_name -> remoteagent.v1.Agent
-	20, // 3: remoteagent.core.v1.NewSessionConfig.mode:type_name -> remoteagent.v1.ApprovalMode
-	7,  // 4: remoteagent.core.v1.NewSessionConfig.orchestrator:type_name -> remoteagent.core.v1.OrchestratorConfig
-	21, // 5: remoteagent.core.v1.OfflineMachineChoiceView.title:type_name -> remoteagent.core.v1.Text
-	21, // 6: remoteagent.core.v1.OfflineMachineChoiceView.note:type_name -> remoteagent.core.v1.Text
-	1,  // 7: remoteagent.core.v1.NewSessionNoticeView.kind:type_name -> remoteagent.core.v1.NoticeKind
-	2,  // 8: remoteagent.core.v1.NewSessionNoticeView.severity:type_name -> remoteagent.core.v1.NoticeSeverity
-	21, // 9: remoteagent.core.v1.NewSessionNoticeView.text:type_name -> remoteagent.core.v1.Text
-	3,  // 10: remoteagent.core.v1.NewSessionNoticeView.action:type_name -> remoteagent.core.v1.NoticeActionKind
-	9,  // 11: remoteagent.core.v1.NewSessionNoticeView.draft_choices:type_name -> remoteagent.core.v1.OfflineMachineChoiceView
-	22, // 12: remoteagent.core.v1.NewSessionNoticeView.target_agent:type_name -> remoteagent.v1.Agent
-	21, // 13: remoteagent.core.v1.NewSessionNoticeView.action_label:type_name -> remoteagent.core.v1.Text
-	22, // 14: remoteagent.core.v1.AgentOptionView.agent:type_name -> remoteagent.v1.Agent
-	4,  // 15: remoteagent.core.v1.OrchestratorPanelView.mode:type_name -> remoteagent.core.v1.OrchestratorPanelMode
-	13, // 16: remoteagent.core.v1.OrchestratorPanelView.planner_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
-	13, // 17: remoteagent.core.v1.OrchestratorPanelView.executor_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
-	21, // 18: remoteagent.core.v1.OrchestratorPanelView.same_model_note:type_name -> remoteagent.core.v1.Text
-	14, // 19: remoteagent.core.v1.OrchestratorPanelView.presets:type_name -> remoteagent.core.v1.OrchestratorPresetOptionView
-	21, // 20: remoteagent.core.v1.OrchestratorPanelView.fixed_note:type_name -> remoteagent.core.v1.Text
-	21, // 21: remoteagent.core.v1.MachineChoiceView.note:type_name -> remoteagent.core.v1.Text
-	21, // 22: remoteagent.core.v1.NewSessionModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
-	21, // 23: remoteagent.core.v1.NewSessionModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
-	12, // 24: remoteagent.core.v1.NewSessionModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
-	21, // 25: remoteagent.core.v1.NewSessionModelPanelView.effort_title:type_name -> remoteagent.core.v1.Text
-	21, // 26: remoteagent.core.v1.NewSessionModelPanelView.context_note:type_name -> remoteagent.core.v1.Text
-	16, // 27: remoteagent.core.v1.NewSessionModelPanelView.machine_choices:type_name -> remoteagent.core.v1.MachineChoiceView
-	5,  // 28: remoteagent.core.v1.NewSessionModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
-	21, // 29: remoteagent.core.v1.NewSessionModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
-	21, // 30: remoteagent.core.v1.NewSessionModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
-	15, // 31: remoteagent.core.v1.NewSessionModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
-	21, // 32: remoteagent.core.v1.NewSessionViewModel.project_name:type_name -> remoteagent.core.v1.Text
-	8,  // 33: remoteagent.core.v1.NewSessionViewModel.config:type_name -> remoteagent.core.v1.NewSessionConfig
-	11, // 34: remoteagent.core.v1.NewSessionViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
-	21, // 35: remoteagent.core.v1.NewSessionViewModel.model_label:type_name -> remoteagent.core.v1.Text
-	6,  // 36: remoteagent.core.v1.NewSessionViewModel.default_mode:type_name -> remoteagent.core.v1.DefaultModeInfo
-	10, // 37: remoteagent.core.v1.NewSessionViewModel.notices:type_name -> remoteagent.core.v1.NewSessionNoticeView
-	21, // 38: remoteagent.core.v1.NewSessionViewModel.disabled_reason:type_name -> remoteagent.core.v1.Text
-	17, // 39: remoteagent.core.v1.NewSessionViewModel.model_panel:type_name -> remoteagent.core.v1.NewSessionModelPanelView
-	0,  // 40: remoteagent.core.v1.NewSessionViewModel.auto_issue:type_name -> remoteagent.core.v1.AutoIssueKind
-	21, // 41: remoteagent.core.v1.NewSessionViewModel.prefs_blocked_reason:type_name -> remoteagent.core.v1.Text
-	21, // 42: remoteagent.core.v1.NewSessionViewModel.image_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	21, // 43: remoteagent.core.v1.NewSessionViewModel.file_upload_blocked_reason:type_name -> remoteagent.core.v1.Text
-	21, // 44: remoteagent.core.v1.NewSessionViewModel.original_image_hint:type_name -> remoteagent.core.v1.Text
-	21, // 45: remoteagent.core.v1.NewSessionViewModel.file_metadata_notice:type_name -> remoteagent.core.v1.Text
-	23, // 46: remoteagent.core.v1.NewSessionViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
-	21, // 47: remoteagent.core.v1.NewSessionViewModel.model_summary_a11y:type_name -> remoteagent.core.v1.Text
-	21, // 48: remoteagent.core.v1.NewSessionViewModel.swarm_label:type_name -> remoteagent.core.v1.Text
-	21, // 49: remoteagent.core.v1.NewSessionViewModel.swarm_a11y_label:type_name -> remoteagent.core.v1.Text
-	21, // 50: remoteagent.core.v1.NewSessionViewModel.prompt_placeholder:type_name -> remoteagent.core.v1.Text
-	51, // [51:51] is the sub-list for method output_type
-	51, // [51:51] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	19, // 0: remoteagent.core.v1.DefaultModeInfo.mode:type_name -> remoteagent.v1.ApprovalMode
+	20, // 1: remoteagent.core.v1.DefaultModeInfo.label:type_name -> remoteagent.core.v1.Text
+	21, // 2: remoteagent.core.v1.NewSessionConfig.agent:type_name -> remoteagent.v1.Agent
+	19, // 3: remoteagent.core.v1.NewSessionConfig.mode:type_name -> remoteagent.v1.ApprovalMode
+	6,  // 4: remoteagent.core.v1.NewSessionConfig.orchestrator:type_name -> remoteagent.core.v1.OrchestratorConfig
+	20, // 5: remoteagent.core.v1.OfflineMachineChoiceView.title:type_name -> remoteagent.core.v1.Text
+	20, // 6: remoteagent.core.v1.OfflineMachineChoiceView.note:type_name -> remoteagent.core.v1.Text
+	0,  // 7: remoteagent.core.v1.NewSessionNoticeView.kind:type_name -> remoteagent.core.v1.NoticeKind
+	1,  // 8: remoteagent.core.v1.NewSessionNoticeView.severity:type_name -> remoteagent.core.v1.NoticeSeverity
+	20, // 9: remoteagent.core.v1.NewSessionNoticeView.text:type_name -> remoteagent.core.v1.Text
+	2,  // 10: remoteagent.core.v1.NewSessionNoticeView.action:type_name -> remoteagent.core.v1.NoticeActionKind
+	8,  // 11: remoteagent.core.v1.NewSessionNoticeView.draft_choices:type_name -> remoteagent.core.v1.OfflineMachineChoiceView
+	21, // 12: remoteagent.core.v1.NewSessionNoticeView.target_agent:type_name -> remoteagent.v1.Agent
+	20, // 13: remoteagent.core.v1.NewSessionNoticeView.action_label:type_name -> remoteagent.core.v1.Text
+	21, // 14: remoteagent.core.v1.AgentOptionView.agent:type_name -> remoteagent.v1.Agent
+	3,  // 15: remoteagent.core.v1.OrchestratorPanelView.mode:type_name -> remoteagent.core.v1.OrchestratorPanelMode
+	12, // 16: remoteagent.core.v1.OrchestratorPanelView.planner_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
+	12, // 17: remoteagent.core.v1.OrchestratorPanelView.executor_models:type_name -> remoteagent.core.v1.OrchestratorRoleOptionView
+	20, // 18: remoteagent.core.v1.OrchestratorPanelView.same_model_note:type_name -> remoteagent.core.v1.Text
+	13, // 19: remoteagent.core.v1.OrchestratorPanelView.presets:type_name -> remoteagent.core.v1.OrchestratorPresetOptionView
+	20, // 20: remoteagent.core.v1.OrchestratorPanelView.fixed_note:type_name -> remoteagent.core.v1.Text
+	20, // 21: remoteagent.core.v1.MachineChoiceView.note:type_name -> remoteagent.core.v1.Text
+	20, // 22: remoteagent.core.v1.NewSessionModelPanelView.models_error:type_name -> remoteagent.core.v1.Text
+	20, // 23: remoteagent.core.v1.NewSessionModelPanelView.default_model_label:type_name -> remoteagent.core.v1.Text
+	11, // 24: remoteagent.core.v1.NewSessionModelPanelView.models:type_name -> remoteagent.core.v1.ModelOptionView
+	20, // 25: remoteagent.core.v1.NewSessionModelPanelView.effort_title:type_name -> remoteagent.core.v1.Text
+	20, // 26: remoteagent.core.v1.NewSessionModelPanelView.context_note:type_name -> remoteagent.core.v1.Text
+	15, // 27: remoteagent.core.v1.NewSessionModelPanelView.machine_choices:type_name -> remoteagent.core.v1.MachineChoiceView
+	4,  // 28: remoteagent.core.v1.NewSessionModelPanelView.panel_state:type_name -> remoteagent.core.v1.NewSessionModelPanelState
+	20, // 29: remoteagent.core.v1.NewSessionModelPanelView.loading_text:type_name -> remoteagent.core.v1.Text
+	20, // 30: remoteagent.core.v1.NewSessionModelPanelView.effort_note:type_name -> remoteagent.core.v1.Text
+	14, // 31: remoteagent.core.v1.NewSessionModelPanelView.orchestrator:type_name -> remoteagent.core.v1.OrchestratorPanelView
+	20, // 32: remoteagent.core.v1.NewSessionViewModel.project_name:type_name -> remoteagent.core.v1.Text
+	7,  // 33: remoteagent.core.v1.NewSessionViewModel.config:type_name -> remoteagent.core.v1.NewSessionConfig
+	10, // 34: remoteagent.core.v1.NewSessionViewModel.available_agents:type_name -> remoteagent.core.v1.AgentOptionView
+	20, // 35: remoteagent.core.v1.NewSessionViewModel.model_label:type_name -> remoteagent.core.v1.Text
+	5,  // 36: remoteagent.core.v1.NewSessionViewModel.default_mode:type_name -> remoteagent.core.v1.DefaultModeInfo
+	9,  // 37: remoteagent.core.v1.NewSessionViewModel.notices:type_name -> remoteagent.core.v1.NewSessionNoticeView
+	20, // 38: remoteagent.core.v1.NewSessionViewModel.disabled_reason:type_name -> remoteagent.core.v1.Text
+	16, // 39: remoteagent.core.v1.NewSessionViewModel.model_panel:type_name -> remoteagent.core.v1.NewSessionModelPanelView
+	20, // 40: remoteagent.core.v1.NewSessionViewModel.prefs_blocked_reason:type_name -> remoteagent.core.v1.Text
+	20, // 41: remoteagent.core.v1.NewSessionViewModel.file_metadata_notice:type_name -> remoteagent.core.v1.Text
+	22, // 42: remoteagent.core.v1.NewSessionViewModel.draft:type_name -> remoteagent.core.v1.AttachmentDraftView
+	20, // 43: remoteagent.core.v1.NewSessionViewModel.model_summary_a11y:type_name -> remoteagent.core.v1.Text
+	20, // 44: remoteagent.core.v1.NewSessionViewModel.swarm_label:type_name -> remoteagent.core.v1.Text
+	20, // 45: remoteagent.core.v1.NewSessionViewModel.swarm_a11y_label:type_name -> remoteagent.core.v1.Text
+	20, // 46: remoteagent.core.v1.NewSessionViewModel.prompt_placeholder:type_name -> remoteagent.core.v1.Text
+	47, // [47:47] is the sub-list for method output_type
+	47, // [47:47] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_new_session_view_proto_init() }
@@ -2345,7 +2202,7 @@ func file_remoteagent_core_v1_new_session_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_new_session_view_proto_rawDesc), len(file_remoteagent_core_v1_new_session_view_proto_rawDesc)),
-			NumEnums:      6,
+			NumEnums:      5,
 			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,

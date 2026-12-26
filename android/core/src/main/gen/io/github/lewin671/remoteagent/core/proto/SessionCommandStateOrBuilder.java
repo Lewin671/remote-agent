@@ -116,17 +116,6 @@ public interface SessionCommandStateOrBuilder extends
   long getSucceededSeq();
 
   /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   * @return Whether the submittedSummary field is set.
-   */
-  boolean hasSubmittedSummary();
-  /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   * @return The submittedSummary.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSubmittedSummary();
-
-  /**
    * <code>bool failed = 14 [json_name = "failed"];</code>
    * @return The failed.
    */

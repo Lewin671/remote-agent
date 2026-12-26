@@ -442,42 +442,28 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	}
 
 	canSubmit := true
-	var disabledReason *corev1.Text
 	switch {
 	case busy:
 		canSubmit = false
-		disabledReason = text.Msg(text.KeyScheduleReadOnlyBusy)
 	case mut != nil && mut.Expired:
 		canSubmit = false
-		disabledReason = text.Msg(text.KeyErrorsThePreviousOperationSOutcomeIsStillUnknownReload)
 	case !writable && !frozen:
 		canSubmit = false
-		disabledReason = offlineOrUnsupportedReason(st, effMachineID)
 	case (form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW ||
 		form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION ||
 		form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_MESSAGE) && !msgValid && form.FrozenSpec == nil:
 		canSubmit = false
-		if msgTooLong {
-			disabledReason = msgErr
-		} else {
-			disabledReason = text.Msg(text.KeyScheduleMessageRequired)
-		}
 	case isNewSessionConfig && form.ProjectKey == "":
 		canSubmit = false
-		disabledReason = text.Msg(text.KeyScheduleProjectRequired)
 	case isNewSessionConfig && planBlocked:
 		canSubmit = false
-		disabledReason = text.Msg(text.KeySchedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions)
 	case isNewSessionConfig && modeMissing:
 		canSubmit = false
-		disabledReason = text.Msg(text.KeyScheduleSelectExplicitPermissionsBeforeCreatingAScheduledTask)
 	case form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW && !startSettled && !form.ConfigChosen:
 		canSubmit = false
-		disabledReason = text.Msg(text.KeyNewSessionReadingPrevious)
 	case !isCreate && form.BaseTask != nil && form.BaseTask.Active != nil &&
 		form.Mode != corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME:
 		canSubmit = false
-		disabledReason = text.Msg(text.KeyScheduleReadOnlyActiveRun)
 	}
 
 	var submitLabel *corev1.Text
@@ -541,7 +527,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		MessageError:              msgErr,
 		Title:                     form.Title,
 		TitlePlaceholder:          titlePH,
-		AutoTitle:                 autoTitle,
 		NotifyOnFinish:            form.NotifyOnFinish,
 		TimingSummary:             schedule.TimingText(form.Trigger, bounds),
 		Timing:                    buildTimingDraftView(form, editable, busy),
@@ -567,7 +552,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		Editable:                  editable,
 		CanSubmit:                 canSubmit,
 		SubmitLabel:               submitLabel,
-		SubmitDisabledReason:      disabledReason,
 		HasUnsavedChanges:         hasUnsaved,
 		Notices:                   notices,
 		Mutation:                  mutationView(mut, isCreate),

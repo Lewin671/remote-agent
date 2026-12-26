@@ -721,7 +721,7 @@ func TestPQUpgradeContinuityFromHistoricalV3Genesis(t *testing.T) {
 	a := attachPQHarness(t, relay, 0x61, fix.auth, true, fix.authRecord)
 	b := attachPQHarness(t, relay, 0x62, fix.member, false, fix.memRecord)
 	bootA := a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
-	if !bootA.Ok || !bootA.Status.IsMember || !bootA.Status.IsAuthority || !bootA.Status.LeaseValid || bootA.Status.HeadEpoch != 3 {
+	if !bootA.Ok || !bootA.Status.IsMember || !bootA.Status.IsAuthority || a.eng.checkLiveLease(a.nowMs) != nil || bootA.Status.HeadEpoch != 3 {
 		t.Fatalf("authority v3->v4 bootstrap failed: %+v", bootA)
 	}
 	bootB := b.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
@@ -767,7 +767,7 @@ func TestPQUpgradeContinuityFromHistoricalV3Genesis(t *testing.T) {
 	// (b) Renew lease (4 -> 4 PQ lease).
 	a.nowMs += 60_000
 	relay.nowMs = a.nowMs
-	if ren := a.runAction(WorkflowRequest{Kind: WorkflowRenewLease}); !ren.Ok || !ren.Status.LeaseValid {
+	if ren := a.runAction(WorkflowRequest{Kind: WorkflowRenewLease}); !ren.Ok || a.eng.checkLiveLease(a.nowMs) != nil {
 		t.Fatalf("RenewLease on v3->v4 chain failed: %+v", ren)
 	}
 

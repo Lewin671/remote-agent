@@ -67,17 +67,6 @@ public interface MachineChartViewOrBuilder extends
   int getScrubIndex();
 
   /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   * @return Whether the scrubAge field is set.
-   */
-  boolean hasScrubAge();
-  /**
-   * <code>.remoteagent.core.v1.Text scrub_age = 10 [json_name = "scrubAge"];</code>
-   * @return The scrubAge.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getScrubAge();
-
-  /**
    * <code>.remoteagent.core.v1.Text a11y_summary = 11 [json_name = "a11ySummary"];</code>
    * @return Whether the a11ySummary field is set.
    */

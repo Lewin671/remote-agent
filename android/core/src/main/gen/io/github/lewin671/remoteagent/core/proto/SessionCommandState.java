@@ -462,54 +462,6 @@ public  final class SessionCommandState extends
     succeededSeq_ = 0L;
   }
 
-  public static final int SUBMITTED_SUMMARY_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.Text submittedSummary_;
-  /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSubmittedSummary() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSubmittedSummary() {
-    return submittedSummary_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : submittedSummary_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSubmittedSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    submittedSummary_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSubmittedSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (submittedSummary_ != null &&
-        submittedSummary_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      submittedSummary_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(submittedSummary_).mergeFrom(value).buildPartial();
-    } else {
-      submittedSummary_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-   */
-  private void clearSubmittedSummary() {
-    submittedSummary_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int FAILED_FIELD_NUMBER = 14;
   private boolean failed_;
   /**
@@ -543,7 +495,7 @@ public  final class SessionCommandState extends
    */
   @java.lang.Override
   public boolean hasResultText() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
@@ -559,7 +511,7 @@ public  final class SessionCommandState extends
   private void setResultText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     resultText_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
@@ -574,14 +526,14 @@ public  final class SessionCommandState extends
     } else {
       resultText_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
    */
   private void clearResultText() {
     resultText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionCommandState parseFrom(
@@ -1141,53 +1093,6 @@ public  final class SessionCommandState extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSubmittedSummary() {
-      return instance.hasSubmittedSummary();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSubmittedSummary() {
-      return instance.getSubmittedSummary();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-     */
-    public Builder setSubmittedSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSubmittedSummary(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-     */
-    public Builder setSubmittedSummary(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSubmittedSummary(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-     */
-    public Builder mergeSubmittedSummary(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSubmittedSummary(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text submitted_summary = 13 [json_name = "submittedSummary"];</code>
-     */
-    public Builder clearSubmittedSummary() {  copyOnWrite();
-      instance.clearSubmittedSummary();
-      return this;
-    }
-
-    /**
      * <code>bool failed = 14 [json_name = "failed"];</code>
      * @return The failed.
      */
@@ -1291,14 +1196,13 @@ public  final class SessionCommandState extends
             "errorText_",
             "statusText_",
             "succeededSeq_",
-            "submittedSummary_",
             "failed_",
             "resultText_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u000e\u0000\u0001\u0001\u000f\u000e\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\f\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0208\n\u1009" +
-              "\u0000\u000b\u1009\u0001\f\u0003\r\u1009\u0002\u000e\u0007\u000f\u1009\u0003";
+              "\u0000\u000b\u1009\u0001\f\u0003\u000e\u0007\u000f\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

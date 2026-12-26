@@ -654,15 +654,6 @@ public struct PBMachineChartView: @unchecked Sendable {
     set {_uniqueStorage()._scrubIndex = newValue}
   }
 
-  public var scrubAge: PBCoreText {
-    get {return _storage._scrubAge ?? PBCoreText()}
-    set {_uniqueStorage()._scrubAge = newValue}
-  }
-  /// Returns true if `scrubAge` has been explicitly set.
-  public var hasScrubAge: Bool {return _storage._scrubAge != nil}
-  /// Clears the value of `scrubAge`. Subsequent reads from it will return its default value.
-  public mutating func clearScrubAge() {_uniqueStorage()._scrubAge = nil}
-
   public var a11YSummary: PBCoreText {
     get {return _storage._a11YSummary ?? PBCoreText()}
     set {_uniqueStorage()._a11YSummary = newValue}
@@ -1170,11 +1161,6 @@ public struct PBMachineModelUsageRow: @unchecked Sendable {
     set {_uniqueStorage()._speedRequestCount = newValue}
   }
 
-  public var fewSpeedSamples: Bool {
-    get {return _storage._fewSpeedSamples}
-    set {_uniqueStorage()._fewSpeedSamples = newValue}
-  }
-
   public var titleText: PBCoreText {
     get {return _storage._titleText ?? PBCoreText()}
     set {_uniqueStorage()._titleText = newValue}
@@ -1229,11 +1215,6 @@ public struct PBMachineModelUsagePreview: @unchecked Sendable {
     set {_uniqueStorage()._hasData_p = newValue}
   }
 
-  public var fallbackThirtyDays: Bool {
-    get {return _storage._fallbackThirtyDays}
-    set {_uniqueStorage()._fallbackThirtyDays = newValue}
-  }
-
   public var backfilling: Bool {
     get {return _storage._backfilling}
     set {_uniqueStorage()._backfilling = newValue}
@@ -1242,11 +1223,6 @@ public struct PBMachineModelUsagePreview: @unchecked Sendable {
   public var cachedOffline: Bool {
     get {return _storage._cachedOffline}
     set {_uniqueStorage()._cachedOffline = newValue}
-  }
-
-  public var cachedAtMs: Int64 {
-    get {return _storage._cachedAtMs}
-    set {_uniqueStorage()._cachedAtMs = newValue}
   }
 
   public var rows: [PBMachineModelUsageRow] {
@@ -2210,7 +2186,7 @@ extension PBMachineChartPoint: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineChartView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}points\0\u{3}window_start_ms\0\u{3}window_end_ms\0\u{3}gap_threshold_ms\0\u{1}ceiling\0\u{3}has_scrub\0\u{3}scrub_index\0\u{4}\u{2}scrub_age\0\u{3}a11y_summary\0\u{3}can_step_prev\0\u{3}can_step_next\0\u{3}scrub_numeric_value\0\u{3}scrub_value_text\0\u{3}scrub_unit\0\u{3}scrub_a11y_value\0\u{3}playback_offset_ms\0\u{3}has_playback_offset\0\u{b}scrub_value\0\u{c}\u{9}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}points\0\u{3}window_start_ms\0\u{3}window_end_ms\0\u{3}gap_threshold_ms\0\u{1}ceiling\0\u{3}has_scrub\0\u{3}scrub_index\0\u{4}\u{3}a11y_summary\0\u{3}can_step_prev\0\u{3}can_step_next\0\u{3}scrub_numeric_value\0\u{3}scrub_value_text\0\u{3}scrub_unit\0\u{3}scrub_a11y_value\0\u{3}playback_offset_ms\0\u{3}has_playback_offset\0\u{b}scrub_value\0\u{b}scrub_age\0\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
     var _visible: Bool = false
@@ -2221,7 +2197,6 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _ceiling: Double = 0
     var _hasScrub_p: Bool = false
     var _scrubIndex: Int32 = 0
-    var _scrubAge: PBCoreText? = nil
     var _a11YSummary: PBCoreText? = nil
     var _canStepPrev: Bool = false
     var _canStepNext: Bool = false
@@ -2249,7 +2224,6 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _ceiling = source._ceiling
       _hasScrub_p = source._hasScrub_p
       _scrubIndex = source._scrubIndex
-      _scrubAge = source._scrubAge
       _a11YSummary = source._a11YSummary
       _canStepPrev = source._canStepPrev
       _canStepNext = source._canStepNext
@@ -2285,7 +2259,6 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 6: try { try decoder.decodeSingularDoubleField(value: &_storage._ceiling) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._hasScrub_p) }()
         case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._scrubIndex) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._scrubAge) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._a11YSummary) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._canStepPrev) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._canStepNext) }()
@@ -2331,9 +2304,6 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if _storage._scrubIndex != 0 {
         try visitor.visitSingularInt32Field(value: _storage._scrubIndex, fieldNumber: 8)
       }
-      try { if let v = _storage._scrubAge {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
       try { if let v = _storage._a11YSummary {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
@@ -2378,7 +2348,6 @@ extension PBMachineChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._ceiling != rhs_storage._ceiling {return false}
         if _storage._hasScrub_p != rhs_storage._hasScrub_p {return false}
         if _storage._scrubIndex != rhs_storage._scrubIndex {return false}
-        if _storage._scrubAge != rhs_storage._scrubAge {return false}
         if _storage._a11YSummary != rhs_storage._a11YSummary {return false}
         if _storage._canStepPrev != rhs_storage._canStepPrev {return false}
         if _storage._canStepNext != rhs_storage._canStepNext {return false}
@@ -3024,7 +2993,7 @@ extension PBMachineTopUsageSection: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineModelUsageRow"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{1}model\0\u{3}total_tokens\0\u{3}has_cache_hit\0\u{3}cache_hit_rate\0\u{3}has_speed\0\u{3}speed_p50\0\u{3}usage_request_count\0\u{3}speed_request_count\0\u{3}few_speed_samples\0\u{3}title_text\0\u{3}total_tokens_text\0\u{3}meta_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{1}model\0\u{3}total_tokens\0\u{3}has_cache_hit\0\u{3}cache_hit_rate\0\u{3}has_speed\0\u{3}speed_p50\0\u{3}usage_request_count\0\u{3}speed_request_count\0\u{4}\u{2}title_text\0\u{3}total_tokens_text\0\u{3}meta_text\0\u{b}few_speed_samples\0\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
@@ -3037,7 +3006,6 @@ extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _speedP50: Double = 0
     var _usageRequestCount: UInt64 = 0
     var _speedRequestCount: UInt64 = 0
-    var _fewSpeedSamples: Bool = false
     var _titleText: PBCoreText? = nil
     var _totalTokensText: PBCoreText? = nil
     var _metaText: PBCoreText? = nil
@@ -3061,7 +3029,6 @@ extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _speedP50 = source._speedP50
       _usageRequestCount = source._usageRequestCount
       _speedRequestCount = source._speedRequestCount
-      _fewSpeedSamples = source._fewSpeedSamples
       _titleText = source._titleText
       _totalTokensText = source._totalTokensText
       _metaText = source._metaText
@@ -3093,7 +3060,6 @@ extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 8: try { try decoder.decodeSingularDoubleField(value: &_storage._speedP50) }()
         case 9: try { try decoder.decodeSingularUInt64Field(value: &_storage._usageRequestCount) }()
         case 10: try { try decoder.decodeSingularUInt64Field(value: &_storage._speedRequestCount) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._fewSpeedSamples) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._titleText) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._totalTokensText) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._metaText) }()
@@ -3139,9 +3105,6 @@ extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._speedRequestCount != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._speedRequestCount, fieldNumber: 10)
       }
-      if _storage._fewSpeedSamples != false {
-        try visitor.visitSingularBoolField(value: _storage._fewSpeedSamples, fieldNumber: 11)
-      }
       try { if let v = _storage._titleText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
@@ -3170,7 +3133,6 @@ extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._speedP50 != rhs_storage._speedP50 {return false}
         if _storage._usageRequestCount != rhs_storage._usageRequestCount {return false}
         if _storage._speedRequestCount != rhs_storage._speedRequestCount {return false}
-        if _storage._fewSpeedSamples != rhs_storage._fewSpeedSamples {return false}
         if _storage._titleText != rhs_storage._titleText {return false}
         if _storage._totalTokensText != rhs_storage._totalTokensText {return false}
         if _storage._metaText != rhs_storage._metaText {return false}
@@ -3185,16 +3147,14 @@ extension PBMachineModelUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBMachineModelUsagePreview: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineModelUsagePreview"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}loading\0\u{3}has_data\0\u{3}fallback_thirty_days\0\u{1}backfilling\0\u{3}cached_offline\0\u{3}cached_at_ms\0\u{1}rows\0\u{3}unsupported_footnote\0\u{3}empty_text\0\u{3}window_label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}loading\0\u{3}has_data\0\u{2}\u{2}backfilling\0\u{3}cached_offline\0\u{2}\u{2}rows\0\u{3}unsupported_footnote\0\u{3}empty_text\0\u{3}window_label\0\u{b}fallback_thirty_days\0\u{b}cached_at_ms\0\u{c}\u{4}\u{1}\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
     var _supported: Bool = false
     var _loading: Bool = false
     var _hasData_p: Bool = false
-    var _fallbackThirtyDays: Bool = false
     var _backfilling: Bool = false
     var _cachedOffline: Bool = false
-    var _cachedAtMs: Int64 = 0
     var _rows: [PBMachineModelUsageRow] = []
     var _unsupportedFootnote: PBCoreText? = nil
     var _emptyText: PBCoreText? = nil
@@ -3212,10 +3172,8 @@ extension PBMachineModelUsagePreview: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _supported = source._supported
       _loading = source._loading
       _hasData_p = source._hasData_p
-      _fallbackThirtyDays = source._fallbackThirtyDays
       _backfilling = source._backfilling
       _cachedOffline = source._cachedOffline
-      _cachedAtMs = source._cachedAtMs
       _rows = source._rows
       _unsupportedFootnote = source._unsupportedFootnote
       _emptyText = source._emptyText
@@ -3241,10 +3199,8 @@ extension PBMachineModelUsagePreview: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 1: try { try decoder.decodeSingularBoolField(value: &_storage._supported) }()
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._loading) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._hasData_p) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._fallbackThirtyDays) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._backfilling) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._cachedOffline) }()
-        case 7: try { try decoder.decodeSingularInt64Field(value: &_storage._cachedAtMs) }()
         case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._rows) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._unsupportedFootnote) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._emptyText) }()
@@ -3270,17 +3226,11 @@ extension PBMachineModelUsagePreview: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if _storage._hasData_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasData_p, fieldNumber: 3)
       }
-      if _storage._fallbackThirtyDays != false {
-        try visitor.visitSingularBoolField(value: _storage._fallbackThirtyDays, fieldNumber: 4)
-      }
       if _storage._backfilling != false {
         try visitor.visitSingularBoolField(value: _storage._backfilling, fieldNumber: 5)
       }
       if _storage._cachedOffline != false {
         try visitor.visitSingularBoolField(value: _storage._cachedOffline, fieldNumber: 6)
-      }
-      if _storage._cachedAtMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._cachedAtMs, fieldNumber: 7)
       }
       if !_storage._rows.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._rows, fieldNumber: 8)
@@ -3306,10 +3256,8 @@ extension PBMachineModelUsagePreview: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._supported != rhs_storage._supported {return false}
         if _storage._loading != rhs_storage._loading {return false}
         if _storage._hasData_p != rhs_storage._hasData_p {return false}
-        if _storage._fallbackThirtyDays != rhs_storage._fallbackThirtyDays {return false}
         if _storage._backfilling != rhs_storage._backfilling {return false}
         if _storage._cachedOffline != rhs_storage._cachedOffline {return false}
-        if _storage._cachedAtMs != rhs_storage._cachedAtMs {return false}
         if _storage._rows != rhs_storage._rows {return false}
         if _storage._unsupportedFootnote != rhs_storage._unsupportedFootnote {return false}
         if _storage._emptyText != rhs_storage._emptyText {return false}

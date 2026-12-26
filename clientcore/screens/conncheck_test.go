@@ -128,7 +128,7 @@ func TestBuildMachineLatencyViewStates(t *testing.T) {
 			HasTotal:        true,
 			TotalMs:         3420,
 		})
-		if !vReroute.Slow || vReroute.GetSummaryOverrideText().GetKey() != text.KeyConnectionLatencyRerouted ||
+		if !vReroute.Slow || vReroute.GetRouteSummaryText().GetKey() != text.KeyConnectionLatencyRerouted ||
 			len(vReroute.Segments) != 3 ||
 			vReroute.Segments[2].GetLabelText().GetKey() != text.KeyConnectionLatencyWaitDirect ||
 			!vReroute.Segments[2].Slow || vReroute.Segments[0].Slow || vReroute.Segments[1].Slow {

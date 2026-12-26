@@ -97,16 +97,12 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		ScopeSelectable:       len(projRes.Listed) > 1,
 		ScopeKey:              scope.Key,
 		ScopeTitle:            scopeTitle,
-		ScopeShortPath:        scope.ShortPath,
 		Connection:            buildConnectionStatus(st),
 		Headline:              headline,
 		Empty:                 emptyView,
 		CanFilter:             homeData.ShowFilter,
 		FilterQuery:           st.HomeFilterQuery,
 		WaitingTotal:          homeData.WaitingTotal,
-		LiveTotal:             homeData.RunningTotal,
-		EndedTotal:            homeData.EndedTotal,
-		TimelineTotal:         homeData.TimelineTotal,
 		CanStart:              canStart,
 		SelectedSessionId:     st.HomeSelectedSessionID,
 		EndedLimit:            int32(effectiveEnded),
@@ -377,17 +373,16 @@ func buildHomeTileView(item *lists.SessionItem, selected bool, menuItems []*core
 		a11y = text.Msg(text.KeyHomeTileA11Y, text.ArgText("title", title), text.ArgText("status", statusTxt))
 	}
 	return &corev1.HomeTileView{
-		SessionId:    item.ID,
-		MachineId:    item.MachineID,
-		Title:        title,
-		StatusText:   statusTxt,
-		Cli:          item.Agent,
-		State:        state,
-		Status:       mapStatus(item.ShownStatus),
-		OutsideScope: item.OutsideScope,
-		Selected:     selected,
-		A11YLabel:    a11y,
-		MenuItems:    menuItems,
+		SessionId:  item.ID,
+		MachineId:  item.MachineID,
+		Title:      title,
+		StatusText: statusTxt,
+		Cli:        item.Agent,
+		State:      state,
+		Status:     mapStatus(item.ShownStatus),
+		Selected:   selected,
+		A11YLabel:  a11y,
+		MenuItems:  menuItems,
 	}
 }
 
@@ -398,7 +393,6 @@ func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, errText *corev1.Text) *cor
 		}
 	}
 	v := &corev1.HomeHeadlineView{
-		SubError:      h.SubError,
 		SubPath:       h.SubPath,
 		DetailsAction: h.Details,
 		Unlinked:      h.Unlinked,
@@ -436,7 +430,6 @@ func buildHomeHeadlineView(h *lists.HomeHeadlineInfo, errText *corev1.Text) *cor
 		}
 	case lists.HeadlineWaiting:
 		v.Kind = corev1.HeadlineKind_HEADLINE_KIND_WAITING
-		v.HighlightCount = h.WaitingCount
 		v.HighlightArg = "count"
 		v.Title = text.Msg(text.KeyHomeWaitingCount, text.Int("count", int64(h.WaitingCount)))
 		v.Sub = homeRunningSub(h.RunningCount, h.IdleCount)
@@ -609,19 +602,18 @@ func buildAttentionRowView(item *lists.SessionItem, meta lists.RowMeta, cal list
 		timeText = formatRelativeTime(item.AttentionMs, cal)
 	}
 	return &corev1.AttentionRowView{
-		SessionId:    item.ID,
-		MachineId:    item.MachineID,
-		Title:        title,
-		KindText:     kindText,
-		Summary:      fullSummary,
-		Detail:       text.JoinLiteral(" · ", detailParts...),
-		OutsideScope: item.OutsideScope,
-		Cli:          item.Agent,
-		Selected:     selected,
-		Time:         timeText,
-		SecondLine:   secondLine,
-		MenuItems:    menuItems,
-		Status:       mapStatus(item.ShownStatus),
+		SessionId:  item.ID,
+		MachineId:  item.MachineID,
+		Title:      title,
+		KindText:   kindText,
+		Summary:    fullSummary,
+		Detail:     text.JoinLiteral(" · ", detailParts...),
+		Cli:        item.Agent,
+		Selected:   selected,
+		Time:       timeText,
+		SecondLine: secondLine,
+		MenuItems:  menuItems,
+		Status:     mapStatus(item.ShownStatus),
 	}
 }
 

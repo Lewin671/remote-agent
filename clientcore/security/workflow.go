@@ -797,7 +797,7 @@ func (e *Engine) BuildWorkflowStatus() *corev1.SecurityWorkflowStatus {
 		}
 		st.HeadEpoch = e.head.Core.Epoch
 		if e.hasLease && e.lease.Head == e.headHash {
-			st.LeaseEndMs, st.LeaseValid = int64(e.lease.NotAfter), e.checkLiveLease(e.lastNowMs) == nil
+			st.LeaseEndMs = int64(e.lease.NotAfter)
 		}
 		st.ClockSkewed, st.RecoveryPending, st.RecoveryReadyMs = e.isClockSkewed(e.lastNowMs), e.recoveryPending, e.recoveryReadyMs
 		st.RecoveryStatusStale, st.RecoveryObjectsPending = wf.recoveryStatusStale, wf.record.RecoveryObjectsPending
@@ -821,7 +821,7 @@ func (e *Engine) BuildWorkflowStatus() *corev1.SecurityWorkflowStatus {
 			TargetDeviceId: op.TargetDeviceID, Server: op.Server,
 		}
 		if op.Pair != nil {
-			sum.DeliveryPairingId, sum.DeliveryCandidateId = op.Pair.PairingID, op.Pair.CandidateID
+			sum.DeliveryPairingId = op.Pair.PairingID
 		}
 		if op.Recovery != nil {
 			sum.RecoveryId, sum.RecoveryReadyMs = op.Recovery.RecoveryID, op.Recovery.ReadyMs

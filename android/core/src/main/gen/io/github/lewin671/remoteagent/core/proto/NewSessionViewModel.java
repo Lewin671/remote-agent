@@ -24,7 +24,6 @@ public  final class NewSessionViewModel extends
     effortLabel_ = "";
     notices_ = emptyProtobufList();
     galleryAcceptMime_ = "";
-    maxFileSizeText_ = "";
     orchestratorSummary_ = "";
   }
   private int bitField0_;
@@ -196,32 +195,6 @@ public  final class NewSessionViewModel extends
     checkByteStringIsUtf8(value);
     shortPath_ = value.toStringUtf8();
 
-  }
-
-  public static final int HAS_PROJECTS_FIELD_NUMBER = 5;
-  private boolean hasProjects_;
-  /**
-   * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-   * @return The hasProjects.
-   */
-  @java.lang.Override
-  public boolean getHasProjects() {
-    return hasProjects_;
-  }
-  /**
-   * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-   * @param value The hasProjects to set.
-   */
-  private void setHasProjects(boolean value) {
-    
-    hasProjects_ = value;
-  }
-  /**
-   * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-   */
-  private void clearHasProjects() {
-
-    hasProjects_ = false;
   }
 
   public static final int PROMPT_FIELD_NUMBER = 6;
@@ -1032,48 +1005,6 @@ public  final class NewSessionViewModel extends
     projectRemoved_ = false;
   }
 
-  public static final int AUTO_ISSUE_FIELD_NUMBER = 25;
-  private int autoIssue_;
-  /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   * @return The enum numeric value on the wire for autoIssue.
-   */
-  @java.lang.Override
-  public int getAutoIssueValue() {
-    return autoIssue_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   * @return The autoIssue.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.AutoIssueKind getAutoIssue() {
-    io.github.lewin671.remoteagent.core.proto.AutoIssueKind result = io.github.lewin671.remoteagent.core.proto.AutoIssueKind.forNumber(autoIssue_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.AutoIssueKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   * @param value The enum numeric value on the wire for autoIssue to set.
-   */
-  private void setAutoIssueValue(int value) {
-      autoIssue_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   * @param value The autoIssue to set.
-   */
-  private void setAutoIssue(io.github.lewin671.remoteagent.core.proto.AutoIssueKind value) {
-    autoIssue_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   */
-  private void clearAutoIssue() {
-
-    autoIssue_ = 0;
-  }
-
   public static final int PREFS_BLOCKED_FIELD_NUMBER = 26;
   private boolean prefsBlocked_;
   /**
@@ -1146,32 +1077,6 @@ public  final class NewSessionViewModel extends
   private void clearPrefsBlockedReason() {
     prefsBlockedReason_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int CAPABILITIES_LOADED_FIELD_NUMBER = 28;
-  private boolean capabilitiesLoaded_;
-  /**
-   * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-   * @return The capabilitiesLoaded.
-   */
-  @java.lang.Override
-  public boolean getCapabilitiesLoaded() {
-    return capabilitiesLoaded_;
-  }
-  /**
-   * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-   * @param value The capabilitiesLoaded to set.
-   */
-  private void setCapabilitiesLoaded(boolean value) {
-    
-    capabilitiesLoaded_ = value;
-  }
-  /**
-   * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-   */
-  private void clearCapabilitiesLoaded() {
-
-    capabilitiesLoaded_ = false;
   }
 
   public static final int SUPPORTS_IMAGES_FIELD_NUMBER = 29;
@@ -1304,54 +1209,6 @@ public  final class NewSessionViewModel extends
     maxFileBytes_ = 0L;
   }
 
-  public static final int IMAGE_UPLOAD_BLOCKED_REASON_FIELD_NUMBER = 34;
-  private io.github.lewin671.remoteagent.core.proto.Text imageUploadBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasImageUploadBlockedReason() {
-    return ((bitField0_ & 0x00000080) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getImageUploadBlockedReason() {
-    return imageUploadBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : imageUploadBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    imageUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (imageUploadBlockedReason_ != null &&
-        imageUploadBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      imageUploadBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(imageUploadBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      imageUploadBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  private void clearImageUploadBlockedReason() {
-    imageUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
-  }
-
   public static final int DISK_FULL_FIELD_NUMBER = 35;
   private boolean diskFull_;
   /**
@@ -1376,54 +1233,6 @@ public  final class NewSessionViewModel extends
   private void clearDiskFull() {
 
     diskFull_ = false;
-  }
-
-  public static final int FILE_UPLOAD_BLOCKED_REASON_FIELD_NUMBER = 36;
-  private io.github.lewin671.remoteagent.core.proto.Text fileUploadBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFileUploadBlockedReason() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFileUploadBlockedReason() {
-    return fileUploadBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fileUploadBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fileUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fileUploadBlockedReason_ != null &&
-        fileUploadBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fileUploadBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fileUploadBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      fileUploadBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  private void clearFileUploadBlockedReason() {
-    fileUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int GALLERY_ALLOWS_VIDEO_FIELD_NUMBER = 37;
@@ -1500,154 +1309,6 @@ public  final class NewSessionViewModel extends
 
   }
 
-  public static final int MAX_FILE_NAME_BYTES_FIELD_NUMBER = 39;
-  private int maxFileNameBytes_;
-  /**
-   * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-   * @return The maxFileNameBytes.
-   */
-  @java.lang.Override
-  public int getMaxFileNameBytes() {
-    return maxFileNameBytes_;
-  }
-  /**
-   * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-   * @param value The maxFileNameBytes to set.
-   */
-  private void setMaxFileNameBytes(int value) {
-    
-    maxFileNameBytes_ = value;
-  }
-  /**
-   * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-   */
-  private void clearMaxFileNameBytes() {
-
-    maxFileNameBytes_ = 0;
-  }
-
-  public static final int MAX_FILE_SIZE_TEXT_FIELD_NUMBER = 40;
-  private java.lang.String maxFileSizeText_;
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   * @return The maxFileSizeText.
-   */
-  @java.lang.Override
-  public java.lang.String getMaxFileSizeText() {
-    return maxFileSizeText_;
-  }
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   * @return The bytes for maxFileSizeText.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getMaxFileSizeTextBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(maxFileSizeText_);
-  }
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   * @param value The maxFileSizeText to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setMaxFileSizeText(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    maxFileSizeText_ = value;
-  }
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   */
-  private void clearMaxFileSizeText() {
-
-    maxFileSizeText_ = getDefaultInstance().getMaxFileSizeText();
-  }
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   * @param value The bytes for maxFileSizeText to set.
-   */
-  private void setMaxFileSizeTextBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    maxFileSizeText_ = value.toStringUtf8();
-
-  }
-
-  public static final int ORIGINAL_IMAGE_MAX_BYTES_FIELD_NUMBER = 41;
-  private long originalImageMaxBytes_;
-  /**
-   * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-   * @return The originalImageMaxBytes.
-   */
-  @java.lang.Override
-  public long getOriginalImageMaxBytes() {
-    return originalImageMaxBytes_;
-  }
-  /**
-   * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-   * @param value The originalImageMaxBytes to set.
-   */
-  private void setOriginalImageMaxBytes(long value) {
-    
-    originalImageMaxBytes_ = value;
-  }
-  /**
-   * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-   */
-  private void clearOriginalImageMaxBytes() {
-
-    originalImageMaxBytes_ = 0L;
-  }
-
-  public static final int ORIGINAL_IMAGE_HINT_FIELD_NUMBER = 42;
-  private io.github.lewin671.remoteagent.core.proto.Text originalImageHint_;
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.Override
-  public boolean hasOriginalImageHint() {
-    return ((bitField0_ & 0x00000200) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getOriginalImageHint() {
-    return originalImageHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : originalImageHint_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    originalImageHint_ = value;
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (originalImageHint_ != null &&
-        originalImageHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      originalImageHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(originalImageHint_).mergeFrom(value).buildPartial();
-    } else {
-      originalImageHint_ = value;
-    }
-    bitField0_ |= 0x00000200;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   */
-  private void clearOriginalImageHint() {
-    originalImageHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
-  }
-
   public static final int FILE_METADATA_NOTICE_FIELD_NUMBER = 43;
   private io.github.lewin671.remoteagent.core.proto.Text fileMetadataNotice_;
   /**
@@ -1655,7 +1316,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasFileMetadataNotice() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>
@@ -1671,7 +1332,7 @@ public  final class NewSessionViewModel extends
   private void setFileMetadataNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fileMetadataNotice_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>
@@ -1686,14 +1347,14 @@ public  final class NewSessionViewModel extends
     } else {
       fileMetadataNotice_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>
    */
   private void clearFileMetadataNotice() {
     fileMetadataNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static final int DRAFT_FIELD_NUMBER = 44;
@@ -1703,7 +1364,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasDraft() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentDraftView draft = 44 [json_name = "draft"];</code>
@@ -1719,7 +1380,7 @@ public  final class NewSessionViewModel extends
   private void setDraft(io.github.lewin671.remoteagent.core.proto.AttachmentDraftView value) {
     value.getClass();  // minimal bytecode null check
     draft_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentDraftView draft = 44 [json_name = "draft"];</code>
@@ -1734,14 +1395,14 @@ public  final class NewSessionViewModel extends
     } else {
       draft_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.AttachmentDraftView draft = 44 [json_name = "draft"];</code>
    */
   private void clearDraft() {
     draft_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int ORCHESTRATOR_SUMMARY_FIELD_NUMBER = 45;
@@ -1799,7 +1460,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasModelSummaryA11Y() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
@@ -1815,7 +1476,7 @@ public  final class NewSessionViewModel extends
   private void setModelSummaryA11Y(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelSummaryA11Y_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
@@ -1830,14 +1491,14 @@ public  final class NewSessionViewModel extends
     } else {
       modelSummaryA11Y_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_summary_a11y = 46 [json_name = "modelSummaryA11y"];</code>
    */
   private void clearModelSummaryA11Y() {
     modelSummaryA11Y_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int SUPPORTS_SWARM_FIELD_NUMBER = 47;
@@ -1899,7 +1560,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasSwarmLabel() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
@@ -1915,7 +1576,7 @@ public  final class NewSessionViewModel extends
   private void setSwarmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     swarmLabel_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
@@ -1930,14 +1591,14 @@ public  final class NewSessionViewModel extends
     } else {
       swarmLabel_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_label = 49 [json_name = "swarmLabel"];</code>
    */
   private void clearSwarmLabel() {
     swarmLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int SWARM_A11Y_LABEL_FIELD_NUMBER = 50;
@@ -1947,7 +1608,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasSwarmA11YLabel() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
@@ -1963,7 +1624,7 @@ public  final class NewSessionViewModel extends
   private void setSwarmA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     swarmA11YLabel_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
@@ -1978,14 +1639,14 @@ public  final class NewSessionViewModel extends
     } else {
       swarmA11YLabel_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text swarm_a11y_label = 50 [json_name = "swarmA11yLabel"];</code>
    */
   private void clearSwarmA11YLabel() {
     swarmA11YLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int PROMPT_PLACEHOLDER_FIELD_NUMBER = 51;
@@ -1995,7 +1656,7 @@ public  final class NewSessionViewModel extends
    */
   @java.lang.Override
   public boolean hasPromptPlaceholder() {
-    return ((bitField0_ & 0x00008000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
@@ -2011,7 +1672,7 @@ public  final class NewSessionViewModel extends
   private void setPromptPlaceholder(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     promptPlaceholder_ = value;
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
@@ -2026,14 +1687,14 @@ public  final class NewSessionViewModel extends
     } else {
       promptPlaceholder_ = value;
     }
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text prompt_placeholder = 51 [json_name = "promptPlaceholder"];</code>
    */
   private void clearPromptPlaceholder() {
     promptPlaceholder_ = null;
-    bitField0_ = (bitField0_ & ~0x00008000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.NewSessionViewModel parseFrom(
@@ -2303,34 +1964,6 @@ public  final class NewSessionViewModel extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setShortPathBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-     * @return The hasProjects.
-     */
-    @java.lang.Override
-    public boolean getHasProjects() {
-      return instance.getHasProjects();
-    }
-    /**
-     * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-     * @param value The hasProjects to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasProjects(boolean value) {
-      copyOnWrite();
-      instance.setHasProjects(value);
-      return this;
-    }
-    /**
-     * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasProjects() {
-      copyOnWrite();
-      instance.clearHasProjects();
       return this;
     }
 
@@ -3166,52 +2799,6 @@ public  final class NewSessionViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-     * @return The enum numeric value on the wire for autoIssue.
-     */
-    @java.lang.Override
-    public int getAutoIssueValue() {
-      return instance.getAutoIssueValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-     * @param value The autoIssue to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAutoIssueValue(int value) {
-      copyOnWrite();
-      instance.setAutoIssueValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-     * @return The autoIssue.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.AutoIssueKind getAutoIssue() {
-      return instance.getAutoIssue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-     * @param value The enum numeric value on the wire for autoIssue to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAutoIssue(io.github.lewin671.remoteagent.core.proto.AutoIssueKind value) {
-      copyOnWrite();
-      instance.setAutoIssue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAutoIssue() {
-      copyOnWrite();
-      instance.clearAutoIssue();
-      return this;
-    }
-
-    /**
      * <code>bool prefs_blocked = 26 [json_name = "prefsBlocked"];</code>
      * @return The prefsBlocked.
      */
@@ -3283,34 +2870,6 @@ public  final class NewSessionViewModel extends
      */
     public Builder clearPrefsBlockedReason() {  copyOnWrite();
       instance.clearPrefsBlockedReason();
-      return this;
-    }
-
-    /**
-     * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-     * @return The capabilitiesLoaded.
-     */
-    @java.lang.Override
-    public boolean getCapabilitiesLoaded() {
-      return instance.getCapabilitiesLoaded();
-    }
-    /**
-     * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-     * @param value The capabilitiesLoaded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCapabilitiesLoaded(boolean value) {
-      copyOnWrite();
-      instance.setCapabilitiesLoaded(value);
-      return this;
-    }
-    /**
-     * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCapabilitiesLoaded() {
-      copyOnWrite();
-      instance.clearCapabilitiesLoaded();
       return this;
     }
 
@@ -3455,53 +3014,6 @@ public  final class NewSessionViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasImageUploadBlockedReason() {
-      return instance.hasImageUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getImageUploadBlockedReason() {
-      return instance.getImageUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder setImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setImageUploadBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder setImageUploadBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setImageUploadBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder mergeImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeImageUploadBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder clearImageUploadBlockedReason() {  copyOnWrite();
-      instance.clearImageUploadBlockedReason();
-      return this;
-    }
-
-    /**
      * <code>bool disk_full = 35 [json_name = "diskFull"];</code>
      * @return The diskFull.
      */
@@ -3526,53 +3038,6 @@ public  final class NewSessionViewModel extends
     public Builder clearDiskFull() {
       copyOnWrite();
       instance.clearDiskFull();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFileUploadBlockedReason() {
-      return instance.hasFileUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFileUploadBlockedReason() {
-      return instance.getFileUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder setFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFileUploadBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder setFileUploadBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFileUploadBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder mergeFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFileUploadBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder clearFileUploadBlockedReason() {  copyOnWrite();
-      instance.clearFileUploadBlockedReason();
       return this;
     }
 
@@ -3650,158 +3115,6 @@ public  final class NewSessionViewModel extends
         com.google.protobuf.ByteString value) {
       copyOnWrite();
       instance.setGalleryAcceptMimeBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-     * @return The maxFileNameBytes.
-     */
-    @java.lang.Override
-    public int getMaxFileNameBytes() {
-      return instance.getMaxFileNameBytes();
-    }
-    /**
-     * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-     * @param value The maxFileNameBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFileNameBytes(int value) {
-      copyOnWrite();
-      instance.setMaxFileNameBytes(value);
-      return this;
-    }
-    /**
-     * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMaxFileNameBytes() {
-      copyOnWrite();
-      instance.clearMaxFileNameBytes();
-      return this;
-    }
-
-    /**
-     * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-     * @return The maxFileSizeText.
-     */
-    @java.lang.Override
-    public java.lang.String getMaxFileSizeText() {
-      return instance.getMaxFileSizeText();
-    }
-    /**
-     * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-     * @return The bytes for maxFileSizeText.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getMaxFileSizeTextBytes() {
-      return instance.getMaxFileSizeTextBytes();
-    }
-    /**
-     * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-     * @param value The maxFileSizeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFileSizeText(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setMaxFileSizeText(value);
-      return this;
-    }
-    /**
-     * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMaxFileSizeText() {
-      copyOnWrite();
-      instance.clearMaxFileSizeText();
-      return this;
-    }
-    /**
-     * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-     * @param value The bytes for maxFileSizeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFileSizeTextBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setMaxFileSizeTextBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-     * @return The originalImageMaxBytes.
-     */
-    @java.lang.Override
-    public long getOriginalImageMaxBytes() {
-      return instance.getOriginalImageMaxBytes();
-    }
-    /**
-     * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-     * @param value The originalImageMaxBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOriginalImageMaxBytes(long value) {
-      copyOnWrite();
-      instance.setOriginalImageMaxBytes(value);
-      return this;
-    }
-    /**
-     * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOriginalImageMaxBytes() {
-      copyOnWrite();
-      instance.clearOriginalImageMaxBytes();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-     */
-    @java.lang.Override
-    public boolean hasOriginalImageHint() {
-      return instance.hasOriginalImageHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getOriginalImageHint() {
-      return instance.getOriginalImageHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-     */
-    public Builder setOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setOriginalImageHint(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-     */
-    public Builder setOriginalImageHint(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setOriginalImageHint(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-     */
-    public Builder mergeOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeOriginalImageHint(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-     */
-    public Builder clearOriginalImageHint() {  copyOnWrite();
-      instance.clearOriginalImageHint();
       return this;
     }
 
@@ -4213,7 +3526,6 @@ public  final class NewSessionViewModel extends
             "projectKey_",
             "projectName_",
             "shortPath_",
-            "hasProjects_",
             "prompt_",
             "drafting_",
             "busy_",
@@ -4234,24 +3546,16 @@ public  final class NewSessionViewModel extends
             "disabledReason_",
             "modelPanel_",
             "projectRemoved_",
-            "autoIssue_",
             "prefsBlocked_",
             "prefsBlockedReason_",
-            "capabilitiesLoaded_",
             "supportsImages_",
             "supportsFiles_",
             "maxImages_",
             "maxFiles_",
             "maxFileBytes_",
-            "imageUploadBlockedReason_",
             "diskFull_",
-            "fileUploadBlockedReason_",
             "galleryAllowsVideo_",
             "galleryAcceptMime_",
-            "maxFileNameBytes_",
-            "maxFileSizeText_",
-            "originalImageMaxBytes_",
-            "originalImageHint_",
             "fileMetadataNotice_",
             "draft_",
             "orchestratorSummary_",
@@ -4263,14 +3567,13 @@ public  final class NewSessionViewModel extends
             "promptPlaceholder_",
           };
           java.lang.String info =
-              "\u00002\u0000\u0001\u000132\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
-              "\u0000\u0004\u0208\u0005\u0007\u0006\u0208\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b" +
-              "\u1009\u0001\f\u0208\r\u0007\u000e\u0208\u000f\u001b\u0010\u1009\u0002\u0011\u0208" +
-              "\u0012\u1009\u0003\u0014\u001b\u0015\u0007\u0016\u1009\u0004\u0017\u1009\u0005\u0018" +
-              "\u0007\u0019\f\u001a\u0007\u001b\u1009\u0006\u001c\u0007\u001d\u0007\u001e\u0007" +
-              "\u001f\u0004 \u0004!\u0002\"\u1009\u0007#\u0007$\u1009\b%\u0007&\u0208\'\u0004(\u0208" +
-              ")\u0002*\u1009\t+\u1009\n,\u1009\u000b-\u0208.\u1009\f/\u00070\u00071\u1009\r2\u1009" +
-              "\u000e3\u1009\u000f";
+              "\u0000)\u0000\u0001\u00013)\u0000\u0002\u0000\u0001\u0007\u0002\u0208\u0003\u1009" +
+              "\u0000\u0004\u0208\u0006\u0208\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b\u1009\u0001" +
+              "\f\u0208\r\u0007\u000e\u0208\u000f\u001b\u0010\u1009\u0002\u0011\u0208\u0012\u1009" +
+              "\u0003\u0014\u001b\u0015\u0007\u0016\u1009\u0004\u0017\u1009\u0005\u0018\u0007\u001a" +
+              "\u0007\u001b\u1009\u0006\u001d\u0007\u001e\u0007\u001f\u0004 \u0004!\u0002#\u0007" +
+              "%\u0007&\u0208+\u1009\u0007,\u1009\b-\u0208.\u1009\t/\u00070\u00071\u1009\n2\u1009" +
+              "\u000b3\u1009\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

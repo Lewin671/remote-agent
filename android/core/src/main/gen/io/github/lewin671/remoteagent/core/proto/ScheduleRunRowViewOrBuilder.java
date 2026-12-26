@@ -70,17 +70,6 @@ public interface ScheduleRunRowViewOrBuilder extends
   boolean getNotified();
 
   /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   * @return Whether the notificationSourceText field is set.
-   */
-  boolean hasNotificationSourceText();
-  /**
-   * <code>.remoteagent.core.v1.Text notification_source_text = 8 [json_name = "notificationSourceText"];</code>
-   * @return The notificationSourceText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getNotificationSourceText();
-
-  /**
    * <code>.remoteagent.core.v1.Text time_text = 9 [json_name = "timeText"];</code>
    * @return Whether the timeText field is set.
    */

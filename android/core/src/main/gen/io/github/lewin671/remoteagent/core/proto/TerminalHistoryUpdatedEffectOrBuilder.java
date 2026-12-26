@@ -68,12 +68,6 @@ public interface TerminalHistoryUpdatedEffectOrBuilder extends
   boolean getCanLoadEarlier();
 
   /**
-   * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-   * @return The hasMore.
-   */
-  boolean getHasMore();
-
-  /**
    * <code>bool pending = 8 [json_name = "pending"];</code>
    * @return The pending.
    */

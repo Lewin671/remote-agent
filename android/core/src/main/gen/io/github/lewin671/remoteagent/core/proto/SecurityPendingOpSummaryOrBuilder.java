@@ -77,18 +77,6 @@ public interface SecurityPendingOpSummaryOrBuilder extends
       getDeliveryPairingIdBytes();
 
   /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   * @return The deliveryCandidateId.
-   */
-  java.lang.String getDeliveryCandidateId();
-  /**
-   * <code>string delivery_candidate_id = 8 [json_name = "deliveryCandidateId"];</code>
-   * @return The bytes for deliveryCandidateId.
-   */
-  com.google.protobuf.ByteString
-      getDeliveryCandidateIdBytes();
-
-  /**
    * <code>string recovery_id = 9 [json_name = "recoveryId"];</code>
    * @return The recoveryId.
    */

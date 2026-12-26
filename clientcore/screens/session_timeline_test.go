@@ -2007,37 +2007,6 @@ func TestTimelineCacheViewerImagesHeaderKeyAndSliceIsolation(t *testing.T) {
 	}
 }
 
-func TestBuildSessionHeaderPrefersProjectionForkSourceTitle(t *testing.T) {
-	st := NewState(nil)
-	m := &lists.Machine{ID: "m1", Online: true, Meta: &v1.MachineMeta{}}
-	ls := &lists.Session{
-		ID:        "s2",
-		MachineID: "m1",
-		Info: &v1.Session{
-			Id:         "s2",
-			Agent:      v1.Agent_AGENT_CODEX,
-			ForkedFrom: "s1",
-		},
-	}
-	st.World.Machines = []*lists.Machine{m}
-	st.World.Sessions = []*lists.Session{ls}
-	in := world.SessionSnapshot{
-		Found:   true,
-		Session: ls,
-		Machine: m,
-		Projection: &projection.State{
-			ForkSourceTitles: map[string]string{"s1": "From Projection"},
-		},
-		Events: []*v1.Event{
-			{Seq: 1, Kind: &v1.Event_SessionForked{SessionForked: &v1.SessionForked{SourceSessionId: "s1", SourceTitle: "From Event"}}},
-		},
-	}
-	vm := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s2"}, NewSessionUIState())
-	if vm.GetHeader().GetForkedFromTitle().GetLiteral() != "From Projection" {
-		t.Fatalf("expected ForkedFromTitle from Projection, got %q", vm.GetHeader().GetForkedFromTitle().GetLiteral())
-	}
-}
-
 func TestCompareStripTasksRFC3339Offsets(t *testing.T) {
 	earlyUTC := schedule.TaskEntry{MachineID: "m1", Task: &schedule.Task{ID: "t-early", NextRunAt: "2026-12-12T08:00:00+08:00"}} // 00:00Z
 	laterUTC := schedule.TaskEntry{MachineID: "m1", Task: &schedule.Task{ID: "t-later", NextRunAt: "2026-12-12T01:00:00Z"}}      // 01:00Z

@@ -85,30 +85,6 @@ public interface DirectRouteReportOrBuilder extends
   int getActiveRttMs();
 
   /**
-   * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-   * @return The hasDirectFileMibps.
-   */
-  boolean getHasDirectFileMibps();
-
-  /**
-   * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-   * @return The directFileMibps.
-   */
-  double getDirectFileMibps();
-
-  /**
-   * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-   * @return The hasRelayFileMibps.
-   */
-  boolean getHasRelayFileMibps();
-
-  /**
-   * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-   * @return The relayFileMibps.
-   */
-  double getRelayFileMibps();
-
-  /**
    * <code>bool has_direct_read_ms = 14 [json_name = "hasDirectReadMs"];</code>
    * @return The hasDirectReadMs.
    */
@@ -145,12 +121,6 @@ public interface DirectRouteReportOrBuilder extends
   boolean getCompared();
 
   /**
-   * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-   * @return The hasDiagnostics.
-   */
-  boolean getHasDiagnostics();
-
-  /**
    * <code>bool read_slow = 21 [json_name = "readSlow"];</code>
    * @return The readSlow.
    */
@@ -161,17 +131,6 @@ public interface DirectRouteReportOrBuilder extends
    * @return The fileSlow.
    */
   boolean getFileSlow();
-
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   * @return The enum numeric value on the wire for terminalRoute.
-   */
-  int getTerminalRouteValue();
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   * @return The terminalRoute.
-   */
-  io.github.lewin671.remoteagent.core.proto.DirectPathChoice getTerminalRoute();
 
   /**
    * <code>bool retry_scheduled = 24 [json_name = "retryScheduled"];</code>

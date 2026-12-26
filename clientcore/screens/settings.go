@@ -852,25 +852,18 @@ func buildAppearanceView(theme corev1.ThemePreference, palette corev1.PalettePre
 	}
 	resolvedPalette := NormalizePalettePreference(palette)
 	choices := make([]*corev1.PaletteChoiceView, 0, len(paletteSpecs))
-	var palLabel *corev1.Text
 	for _, spec := range paletteSpecs {
-		choiceLbl := text.Msg(spec.key)
-		sel := spec.pref == resolvedPalette
-		if sel {
-			palLabel = choiceLbl
-		}
 		choices = append(choices, &corev1.PaletteChoiceView{
 			Palette:  spec.pref,
 			Id:       spec.id,
-			Label:    choiceLbl,
-			Selected: sel,
+			Label:    text.Msg(spec.key),
+			Selected: spec.pref == resolvedPalette,
 		})
 	}
 	return &corev1.AppearanceView{
 		Theme:           theme,
 		Label:           lbl,
 		Palette:         resolvedPalette,
-		PaletteLabel:    palLabel,
 		PaletteChoices:  choices,
 		PaletteRowLabel: text.Msg(text.KeySettingsPalette),
 	}

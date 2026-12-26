@@ -108,32 +108,6 @@ public  final class HomeHeadlineView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int HIGHLIGHT_COUNT_FIELD_NUMBER = 3;
-  private int highlightCount_;
-  /**
-   * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-   * @return The highlightCount.
-   */
-  @java.lang.Override
-  public int getHighlightCount() {
-    return highlightCount_;
-  }
-  /**
-   * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-   * @param value The highlightCount to set.
-   */
-  private void setHighlightCount(int value) {
-    
-    highlightCount_ = value;
-  }
-  /**
-   * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-   */
-  private void clearHighlightCount() {
-
-    highlightCount_ = 0;
-  }
-
   public static final int SUB_FIELD_NUMBER = 4;
   private io.github.lewin671.remoteagent.core.proto.Text sub_;
   /**
@@ -180,32 +154,6 @@ public  final class HomeHeadlineView extends
   private void clearSub() {
     sub_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int SUB_ERROR_FIELD_NUMBER = 5;
-  private boolean subError_;
-  /**
-   * <code>bool sub_error = 5 [json_name = "subError"];</code>
-   * @return The subError.
-   */
-  @java.lang.Override
-  public boolean getSubError() {
-    return subError_;
-  }
-  /**
-   * <code>bool sub_error = 5 [json_name = "subError"];</code>
-   * @param value The subError to set.
-   */
-  private void setSubError(boolean value) {
-    
-    subError_ = value;
-  }
-  /**
-   * <code>bool sub_error = 5 [json_name = "subError"];</code>
-   */
-  private void clearSubError() {
-
-    subError_ = false;
   }
 
   public static final int SUB_PATH_FIELD_NUMBER = 6;
@@ -551,34 +499,6 @@ public  final class HomeHeadlineView extends
     }
 
     /**
-     * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-     * @return The highlightCount.
-     */
-    @java.lang.Override
-    public int getHighlightCount() {
-      return instance.getHighlightCount();
-    }
-    /**
-     * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-     * @param value The highlightCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHighlightCount(int value) {
-      copyOnWrite();
-      instance.setHighlightCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHighlightCount() {
-      copyOnWrite();
-      instance.clearHighlightCount();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text sub = 4 [json_name = "sub"];</code>
      */
     @java.lang.Override
@@ -622,34 +542,6 @@ public  final class HomeHeadlineView extends
      */
     public Builder clearSub() {  copyOnWrite();
       instance.clearSub();
-      return this;
-    }
-
-    /**
-     * <code>bool sub_error = 5 [json_name = "subError"];</code>
-     * @return The subError.
-     */
-    @java.lang.Override
-    public boolean getSubError() {
-      return instance.getSubError();
-    }
-    /**
-     * <code>bool sub_error = 5 [json_name = "subError"];</code>
-     * @param value The subError to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSubError(boolean value) {
-      copyOnWrite();
-      instance.setSubError(value);
-      return this;
-    }
-    /**
-     * <code>bool sub_error = 5 [json_name = "subError"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSubError() {
-      copyOnWrite();
-      instance.clearSubError();
       return this;
     }
 
@@ -833,9 +725,7 @@ public  final class HomeHeadlineView extends
             "bitField0_",
             "kind_",
             "title_",
-            "highlightCount_",
             "sub_",
-            "subError_",
             "subPath_",
             "detailsAction_",
             "unlinked_",
@@ -843,9 +733,8 @@ public  final class HomeHeadlineView extends
             "isConnecting_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000\u0003" +
-              "\u0004\u0004\u1009\u0001\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0208\n\u0007" +
-              "";
+              "\u0000\b\u0000\u0001\u0001\n\b\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000\u0004" +
+              "\u1009\u0001\u0006\u0007\u0007\u0007\b\u0007\t\u0208\n\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -225,9 +225,6 @@ func (e *Engine) initiatorSessionToProto(s *initiatorPairingSession) *corev1.Sec
 		JoinerMetaReceived:    s.joinerMetaReceived,
 		ReplacementCandidates: s.replacementCandidates,
 	}
-	if s.joinerMeta != nil {
-		info.JoinerDescription = lists.ClampRunes(strings.TrimSpace(s.joinerMeta.Description), 120)
-	}
 	return info
 }
 

@@ -1239,21 +1239,6 @@ public struct PBSessionCapabilitiesView: @unchecked Sendable {
     set {_uniqueStorage()._supportsSendModes = newValue}
   }
 
-  public var supportsSharedFiles: Bool {
-    get {return _storage._supportsSharedFiles}
-    set {_uniqueStorage()._supportsSharedFiles = newValue}
-  }
-
-  public var supportsAlwaysAllow: Bool {
-    get {return _storage._supportsAlwaysAllow}
-    set {_uniqueStorage()._supportsAlwaysAllow = newValue}
-  }
-
-  public var supportsSteer: Bool {
-    get {return _storage._supportsSteer}
-    set {_uniqueStorage()._supportsSteer = newValue}
-  }
-
   public var supportsCompact: Bool {
     get {return _storage._supportsCompact}
     set {_uniqueStorage()._supportsCompact = newValue}
@@ -1289,29 +1274,6 @@ public struct PBSessionCapabilitiesView: @unchecked Sendable {
     set {_uniqueStorage()._maxFileBytes = newValue}
   }
 
-  public var capabilitiesLoaded: Bool {
-    get {return _storage._capabilitiesLoaded}
-    set {_uniqueStorage()._capabilitiesLoaded = newValue}
-  }
-
-  public var imageUploadBlockedReason: PBCoreText {
-    get {return _storage._imageUploadBlockedReason ?? PBCoreText()}
-    set {_uniqueStorage()._imageUploadBlockedReason = newValue}
-  }
-  /// Returns true if `imageUploadBlockedReason` has been explicitly set.
-  public var hasImageUploadBlockedReason: Bool {return _storage._imageUploadBlockedReason != nil}
-  /// Clears the value of `imageUploadBlockedReason`. Subsequent reads from it will return its default value.
-  public mutating func clearImageUploadBlockedReason() {_uniqueStorage()._imageUploadBlockedReason = nil}
-
-  public var fileUploadBlockedReason: PBCoreText {
-    get {return _storage._fileUploadBlockedReason ?? PBCoreText()}
-    set {_uniqueStorage()._fileUploadBlockedReason = newValue}
-  }
-  /// Returns true if `fileUploadBlockedReason` has been explicitly set.
-  public var hasFileUploadBlockedReason: Bool {return _storage._fileUploadBlockedReason != nil}
-  /// Clears the value of `fileUploadBlockedReason`. Subsequent reads from it will return its default value.
-  public mutating func clearFileUploadBlockedReason() {_uniqueStorage()._fileUploadBlockedReason = nil}
-
   public var galleryAllowsVideo: Bool {
     get {return _storage._galleryAllowsVideo}
     set {_uniqueStorage()._galleryAllowsVideo = newValue}
@@ -1321,30 +1283,6 @@ public struct PBSessionCapabilitiesView: @unchecked Sendable {
     get {return _storage._galleryAcceptMime}
     set {_uniqueStorage()._galleryAcceptMime = newValue}
   }
-
-  public var maxFileNameBytes: Int32 {
-    get {return _storage._maxFileNameBytes}
-    set {_uniqueStorage()._maxFileNameBytes = newValue}
-  }
-
-  public var maxFileSizeText: String {
-    get {return _storage._maxFileSizeText}
-    set {_uniqueStorage()._maxFileSizeText = newValue}
-  }
-
-  public var originalImageMaxBytes: Int64 {
-    get {return _storage._originalImageMaxBytes}
-    set {_uniqueStorage()._originalImageMaxBytes = newValue}
-  }
-
-  public var originalImageHint: PBCoreText {
-    get {return _storage._originalImageHint ?? PBCoreText()}
-    set {_uniqueStorage()._originalImageHint = newValue}
-  }
-  /// Returns true if `originalImageHint` has been explicitly set.
-  public var hasOriginalImageHint: Bool {return _storage._originalImageHint != nil}
-  /// Clears the value of `originalImageHint`. Subsequent reads from it will return its default value.
-  public mutating func clearOriginalImageHint() {_uniqueStorage()._originalImageHint = nil}
 
   public var fileMetadataNotice: PBCoreText {
     get {return _storage._fileMetadataNotice ?? PBCoreText()}
@@ -1565,20 +1503,6 @@ public struct PBSessionHeaderView: @unchecked Sendable {
     set {_uniqueStorage()._endedAtMs = newValue}
   }
 
-  public var forkedFromID: String {
-    get {return _storage._forkedFromID}
-    set {_uniqueStorage()._forkedFromID = newValue}
-  }
-
-  public var forkedFromTitle: PBCoreText {
-    get {return _storage._forkedFromTitle ?? PBCoreText()}
-    set {_uniqueStorage()._forkedFromTitle = newValue}
-  }
-  /// Returns true if `forkedFromTitle` has been explicitly set.
-  public var hasForkedFromTitle: Bool {return _storage._forkedFromTitle != nil}
-  /// Clears the value of `forkedFromTitle`. Subsequent reads from it will return its default value.
-  public mutating func clearForkedFromTitle() {_uniqueStorage()._forkedFromTitle = nil}
-
   public var isScheduled: Bool {
     get {return _storage._isScheduled}
     set {_uniqueStorage()._isScheduled = newValue}
@@ -1625,16 +1549,6 @@ public struct PBSessionHeaderView: @unchecked Sendable {
   public var shortPath: String {
     get {return _storage._shortPath}
     set {_uniqueStorage()._shortPath = newValue}
-  }
-
-  public var terminalReady: Bool {
-    get {return _storage._terminalReady}
-    set {_uniqueStorage()._terminalReady = newValue}
-  }
-
-  public var terminalWaiting: Bool {
-    get {return _storage._terminalWaiting}
-    set {_uniqueStorage()._terminalWaiting = newValue}
   }
 
   public var frozenAtMs: Int64 {
@@ -1737,11 +1651,6 @@ public struct PBSessionDirectChipView: @unchecked Sendable {
   public var hasPopoverFoot: Bool {return _storage._popoverFoot != nil}
   /// Clears the value of `popoverFoot`. Subsequent reads from it will return its default value.
   public mutating func clearPopoverFoot() {_uniqueStorage()._popoverFoot = nil}
-
-  public var terminalDirect: Bool {
-    get {return _storage._terminalDirect}
-    set {_uniqueStorage()._terminalDirect = newValue}
-  }
 
   public var canKeepPopoverOpen: Bool {
     get {return _storage._canKeepPopoverOpen}
@@ -3009,11 +2918,6 @@ public struct PBSessionComposerView: @unchecked Sendable {
   public var hasPendingTray: Bool {return _storage._pendingTray != nil}
   /// Clears the value of `pendingTray`. Subsequent reads from it will return its default value.
   public mutating func clearPendingTray() {_uniqueStorage()._pendingTray = nil}
-
-  public var retainedAttachmentRequestIds: [String] {
-    get {return _storage._retainedAttachmentRequestIds}
-    set {_uniqueStorage()._retainedAttachmentRequestIds = newValue}
-  }
 
   public var defaultSendMode: PBSendMode {
     get {return _storage._defaultSendMode}
@@ -5397,16 +5301,13 @@ extension PBSessionBottomCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionCapabilitiesView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_send\0\u{3}supports_images\0\u{3}supports_files\0\u{3}supports_send_modes\0\u{3}supports_shared_files\0\u{3}supports_always_allow\0\u{3}supports_steer\0\u{3}supports_compact\0\u{3}supports_fork\0\u{4}\u{3}supports_schedule\0\u{3}terminal_available\0\u{4}\u{2}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}capabilities_loaded\0\u{3}image_upload_blocked_reason\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{b}supports_model_switch\0\u{b}supports_mode_switch\0\u{b}terminal_hint\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{e}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_send\0\u{3}supports_images\0\u{3}supports_files\0\u{3}supports_send_modes\0\u{4}\u{4}supports_compact\0\u{3}supports_fork\0\u{4}\u{3}supports_schedule\0\u{3}terminal_available\0\u{4}\u{2}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{4}\u{4}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{4}\u{5}file_metadata_notice\0\u{b}supports_shared_files\0\u{b}supports_always_allow\0\u{b}supports_steer\0\u{b}supports_model_switch\0\u{b}supports_mode_switch\0\u{b}terminal_hint\0\u{b}capabilities_loaded\0\u{b}image_upload_blocked_reason\0\u{b}file_upload_blocked_reason\0\u{b}max_file_name_bytes\0\u{b}max_file_size_text\0\u{b}original_image_max_bytes\0\u{b}original_image_hint\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{e}\u{1}\u{c}\u{12}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}\u{c}\u{17}\u{1}\u{c}\u{18}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}")
 
   fileprivate class _StorageClass {
     var _canSend: Bool = false
     var _supportsImages: Bool = false
     var _supportsFiles: Bool = false
     var _supportsSendModes: Bool = false
-    var _supportsSharedFiles: Bool = false
-    var _supportsAlwaysAllow: Bool = false
-    var _supportsSteer: Bool = false
     var _supportsCompact: Bool = false
     var _supportsFork: Bool = false
     var _supportsSchedule: Bool = false
@@ -5414,15 +5315,8 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _maxImages: Int32 = 0
     var _maxFiles: Int32 = 0
     var _maxFileBytes: Int64 = 0
-    var _capabilitiesLoaded: Bool = false
-    var _imageUploadBlockedReason: PBCoreText? = nil
-    var _fileUploadBlockedReason: PBCoreText? = nil
     var _galleryAllowsVideo: Bool = false
     var _galleryAcceptMime: String = String()
-    var _maxFileNameBytes: Int32 = 0
-    var _maxFileSizeText: String = String()
-    var _originalImageMaxBytes: Int64 = 0
-    var _originalImageHint: PBCoreText? = nil
     var _fileMetadataNotice: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
@@ -5438,9 +5332,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _supportsImages = source._supportsImages
       _supportsFiles = source._supportsFiles
       _supportsSendModes = source._supportsSendModes
-      _supportsSharedFiles = source._supportsSharedFiles
-      _supportsAlwaysAllow = source._supportsAlwaysAllow
-      _supportsSteer = source._supportsSteer
       _supportsCompact = source._supportsCompact
       _supportsFork = source._supportsFork
       _supportsSchedule = source._supportsSchedule
@@ -5448,15 +5339,8 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _maxImages = source._maxImages
       _maxFiles = source._maxFiles
       _maxFileBytes = source._maxFileBytes
-      _capabilitiesLoaded = source._capabilitiesLoaded
-      _imageUploadBlockedReason = source._imageUploadBlockedReason
-      _fileUploadBlockedReason = source._fileUploadBlockedReason
       _galleryAllowsVideo = source._galleryAllowsVideo
       _galleryAcceptMime = source._galleryAcceptMime
-      _maxFileNameBytes = source._maxFileNameBytes
-      _maxFileSizeText = source._maxFileSizeText
-      _originalImageMaxBytes = source._originalImageMaxBytes
-      _originalImageHint = source._originalImageHint
       _fileMetadataNotice = source._fileMetadataNotice
     }
   }
@@ -5480,9 +5364,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 2: try { try decoder.decodeSingularBoolField(value: &_storage._supportsImages) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._supportsFiles) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSendModes) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSharedFiles) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._supportsAlwaysAllow) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSteer) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._supportsCompact) }()
         case 9: try { try decoder.decodeSingularBoolField(value: &_storage._supportsFork) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._supportsSchedule) }()
@@ -5490,15 +5371,8 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._maxImages) }()
         case 16: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFiles) }()
         case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._maxFileBytes) }()
-        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._capabilitiesLoaded) }()
-        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._imageUploadBlockedReason) }()
-        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._fileUploadBlockedReason) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._galleryAllowsVideo) }()
         case 22: try { try decoder.decodeSingularStringField(value: &_storage._galleryAcceptMime) }()
-        case 23: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFileNameBytes) }()
-        case 24: try { try decoder.decodeSingularStringField(value: &_storage._maxFileSizeText) }()
-        case 25: try { try decoder.decodeSingularInt64Field(value: &_storage._originalImageMaxBytes) }()
-        case 26: try { try decoder.decodeSingularMessageField(value: &_storage._originalImageHint) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._fileMetadataNotice) }()
         default: break
         }
@@ -5524,15 +5398,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._supportsSendModes != false {
         try visitor.visitSingularBoolField(value: _storage._supportsSendModes, fieldNumber: 4)
       }
-      if _storage._supportsSharedFiles != false {
-        try visitor.visitSingularBoolField(value: _storage._supportsSharedFiles, fieldNumber: 5)
-      }
-      if _storage._supportsAlwaysAllow != false {
-        try visitor.visitSingularBoolField(value: _storage._supportsAlwaysAllow, fieldNumber: 6)
-      }
-      if _storage._supportsSteer != false {
-        try visitor.visitSingularBoolField(value: _storage._supportsSteer, fieldNumber: 7)
-      }
       if _storage._supportsCompact != false {
         try visitor.visitSingularBoolField(value: _storage._supportsCompact, fieldNumber: 8)
       }
@@ -5554,33 +5419,12 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._maxFileBytes != 0 {
         try visitor.visitSingularInt64Field(value: _storage._maxFileBytes, fieldNumber: 17)
       }
-      if _storage._capabilitiesLoaded != false {
-        try visitor.visitSingularBoolField(value: _storage._capabilitiesLoaded, fieldNumber: 18)
-      }
-      try { if let v = _storage._imageUploadBlockedReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
-      } }()
-      try { if let v = _storage._fileUploadBlockedReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-      } }()
       if _storage._galleryAllowsVideo != false {
         try visitor.visitSingularBoolField(value: _storage._galleryAllowsVideo, fieldNumber: 21)
       }
       if !_storage._galleryAcceptMime.isEmpty {
         try visitor.visitSingularStringField(value: _storage._galleryAcceptMime, fieldNumber: 22)
       }
-      if _storage._maxFileNameBytes != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._maxFileNameBytes, fieldNumber: 23)
-      }
-      if !_storage._maxFileSizeText.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._maxFileSizeText, fieldNumber: 24)
-      }
-      if _storage._originalImageMaxBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._originalImageMaxBytes, fieldNumber: 25)
-      }
-      try { if let v = _storage._originalImageHint {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
-      } }()
       try { if let v = _storage._fileMetadataNotice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
       } }()
@@ -5597,9 +5441,6 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._supportsImages != rhs_storage._supportsImages {return false}
         if _storage._supportsFiles != rhs_storage._supportsFiles {return false}
         if _storage._supportsSendModes != rhs_storage._supportsSendModes {return false}
-        if _storage._supportsSharedFiles != rhs_storage._supportsSharedFiles {return false}
-        if _storage._supportsAlwaysAllow != rhs_storage._supportsAlwaysAllow {return false}
-        if _storage._supportsSteer != rhs_storage._supportsSteer {return false}
         if _storage._supportsCompact != rhs_storage._supportsCompact {return false}
         if _storage._supportsFork != rhs_storage._supportsFork {return false}
         if _storage._supportsSchedule != rhs_storage._supportsSchedule {return false}
@@ -5607,15 +5448,8 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._maxImages != rhs_storage._maxImages {return false}
         if _storage._maxFiles != rhs_storage._maxFiles {return false}
         if _storage._maxFileBytes != rhs_storage._maxFileBytes {return false}
-        if _storage._capabilitiesLoaded != rhs_storage._capabilitiesLoaded {return false}
-        if _storage._imageUploadBlockedReason != rhs_storage._imageUploadBlockedReason {return false}
-        if _storage._fileUploadBlockedReason != rhs_storage._fileUploadBlockedReason {return false}
         if _storage._galleryAllowsVideo != rhs_storage._galleryAllowsVideo {return false}
         if _storage._galleryAcceptMime != rhs_storage._galleryAcceptMime {return false}
-        if _storage._maxFileNameBytes != rhs_storage._maxFileNameBytes {return false}
-        if _storage._maxFileSizeText != rhs_storage._maxFileSizeText {return false}
-        if _storage._originalImageMaxBytes != rhs_storage._originalImageMaxBytes {return false}
-        if _storage._originalImageHint != rhs_storage._originalImageHint {return false}
         if _storage._fileMetadataNotice != rhs_storage._fileMetadataNotice {return false}
         return true
       }
@@ -5628,7 +5462,7 @@ extension PBSessionCapabilitiesView: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionHeaderView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{4}\u{2}live_loaded\0\u{2}\u{2}title\0\u{3}project_name\0\u{3}project_key\0\u{1}cwd\0\u{1}agent\0\u{3}agent_name\0\u{1}status\0\u{1}tone\0\u{3}status_text\0\u{4}\u{2}approval_mode\0\u{4}\u{2}approval_mode_label\0\u{2}\u{2}model\0\u{3}model_label\0\u{1}effort\0\u{3}effort_label\0\u{3}standard_context\0\u{4}\u{2}has_context\0\u{3}context_percent\0\u{3}context_tokens\0\u{3}context_window\0\u{3}context_text\0\u{3}high_context_warning\0\u{3}machine_id\0\u{3}computer_name\0\u{3}computer_online\0\u{3}computer_unlinked\0\u{4}\u{3}conn_state\0\u{3}protocol_mismatch\0\u{4}\u{3}protocol_mismatch_text\0\u{1}exited\0\u{3}ended_at_ms\0\u{4}\u{3}forked_from_id\0\u{3}forked_from_title\0\u{3}is_scheduled\0\u{3}scheduled_task_id\0\u{2}\u{3}capabilities\0\u{4}\u{2}computer_reachability\0\u{3}direct_chip\0\u{3}task_owned\0\u{4}\u{3}multiple_machines\0\u{3}short_path\0\u{3}terminal_ready\0\u{3}terminal_waiting\0\u{3}frozen_at_ms\0\u{3}absent_stage\0\u{3}absent_title\0\u{3}absent_body\0\u{3}absent_can_retry\0\u{b}sessions_listed\0\u{b}missing\0\u{b}live_summary\0\u{b}approval_mode_raw\0\u{b}terminal_mode_override\0\u{b}model_unknown\0\u{b}offline_since_ms\0\u{b}offline_text\0\u{b}daemon_protocol_version\0\u{b}client_protocol_version\0\u{b}ended_text\0\u{b}idle_closed\0\u{b}scheduled_title\0\u{b}scheduled_closed\0\u{b}missing_text\0\u{b}lookup_failed\0\u{b}lookup_error_text\0\u{c}\u{2}\u{1}\u{c}\u{4}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c}\u{18}\u{1}\u{c}#\u{1}\u{c}$\u{1}\u{c}'\u{1}\u{c}(\u{1}\u{c},\u{1}\u{c}-\u{1}\u{c}2\u{1}\u{c}3\u{1}\u{c}5\u{1}\u{c}9\u{1}\u{c}:\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{4}\u{2}live_loaded\0\u{2}\u{2}title\0\u{3}project_name\0\u{3}project_key\0\u{1}cwd\0\u{1}agent\0\u{3}agent_name\0\u{1}status\0\u{1}tone\0\u{3}status_text\0\u{4}\u{2}approval_mode\0\u{4}\u{2}approval_mode_label\0\u{2}\u{2}model\0\u{3}model_label\0\u{1}effort\0\u{3}effort_label\0\u{3}standard_context\0\u{4}\u{2}has_context\0\u{3}context_percent\0\u{3}context_tokens\0\u{3}context_window\0\u{3}context_text\0\u{3}high_context_warning\0\u{3}machine_id\0\u{3}computer_name\0\u{3}computer_online\0\u{3}computer_unlinked\0\u{4}\u{3}conn_state\0\u{3}protocol_mismatch\0\u{4}\u{3}protocol_mismatch_text\0\u{1}exited\0\u{3}ended_at_ms\0\u{4}\u{5}is_scheduled\0\u{3}scheduled_task_id\0\u{2}\u{3}capabilities\0\u{4}\u{2}computer_reachability\0\u{3}direct_chip\0\u{3}task_owned\0\u{4}\u{3}multiple_machines\0\u{3}short_path\0\u{4}\u{3}frozen_at_ms\0\u{3}absent_stage\0\u{3}absent_title\0\u{3}absent_body\0\u{3}absent_can_retry\0\u{b}sessions_listed\0\u{b}missing\0\u{b}live_summary\0\u{b}approval_mode_raw\0\u{b}terminal_mode_override\0\u{b}model_unknown\0\u{b}offline_since_ms\0\u{b}offline_text\0\u{b}daemon_protocol_version\0\u{b}client_protocol_version\0\u{b}ended_text\0\u{b}idle_closed\0\u{b}forked_from_id\0\u{b}forked_from_title\0\u{b}scheduled_title\0\u{b}scheduled_closed\0\u{b}missing_text\0\u{b}lookup_failed\0\u{b}lookup_error_text\0\u{b}terminal_ready\0\u{b}terminal_waiting\0\u{c}\u{2}\u{1}\u{c}\u{4}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}\u{c}\u{12}\u{1}\u{c}\u{18}\u{1}\u{c}#\u{1}\u{c}$\u{1}\u{c}'\u{1}\u{c}(\u{1}\u{c},\u{1}\u{c}-\u{1}\u{c}.\u{1}\u{c}/\u{1}\u{c}2\u{1}\u{c}3\u{1}\u{c}5\u{1}\u{c}9\u{1}\u{c}:\u{1}\u{c}=\u{1}\u{c}>\u{1}")
 
   fileprivate class _StorageClass {
     var _found: Bool = false
@@ -5664,8 +5498,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _protocolMismatchText: PBCoreText? = nil
     var _exited: Bool = false
     var _endedAtMs: Int64 = 0
-    var _forkedFromID: String = String()
-    var _forkedFromTitle: PBCoreText? = nil
     var _isScheduled: Bool = false
     var _scheduledTaskID: String = String()
     var _capabilities: PBSessionCapabilitiesView? = nil
@@ -5674,8 +5506,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _taskOwned: Bool = false
     var _multipleMachines: Bool = false
     var _shortPath: String = String()
-    var _terminalReady: Bool = false
-    var _terminalWaiting: Bool = false
     var _frozenAtMs: Int64 = 0
     var _absentStage: PBSessionOpeningStage = .unspecified
     var _absentTitle: PBCoreText? = nil
@@ -5724,8 +5554,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _protocolMismatchText = source._protocolMismatchText
       _exited = source._exited
       _endedAtMs = source._endedAtMs
-      _forkedFromID = source._forkedFromID
-      _forkedFromTitle = source._forkedFromTitle
       _isScheduled = source._isScheduled
       _scheduledTaskID = source._scheduledTaskID
       _capabilities = source._capabilities
@@ -5734,8 +5562,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _taskOwned = source._taskOwned
       _multipleMachines = source._multipleMachines
       _shortPath = source._shortPath
-      _terminalReady = source._terminalReady
-      _terminalWaiting = source._terminalWaiting
       _frozenAtMs = source._frozenAtMs
       _absentStage = source._absentStage
       _absentTitle = source._absentTitle
@@ -5792,8 +5618,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 41: try { try decoder.decodeSingularMessageField(value: &_storage._protocolMismatchText) }()
         case 42: try { try decoder.decodeSingularBoolField(value: &_storage._exited) }()
         case 43: try { try decoder.decodeSingularInt64Field(value: &_storage._endedAtMs) }()
-        case 46: try { try decoder.decodeSingularStringField(value: &_storage._forkedFromID) }()
-        case 47: try { try decoder.decodeSingularMessageField(value: &_storage._forkedFromTitle) }()
         case 48: try { try decoder.decodeSingularBoolField(value: &_storage._isScheduled) }()
         case 49: try { try decoder.decodeSingularStringField(value: &_storage._scheduledTaskID) }()
         case 52: try { try decoder.decodeSingularMessageField(value: &_storage._capabilities) }()
@@ -5802,8 +5626,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 56: try { try decoder.decodeSingularBoolField(value: &_storage._taskOwned) }()
         case 59: try { try decoder.decodeSingularBoolField(value: &_storage._multipleMachines) }()
         case 60: try { try decoder.decodeSingularStringField(value: &_storage._shortPath) }()
-        case 61: try { try decoder.decodeSingularBoolField(value: &_storage._terminalReady) }()
-        case 62: try { try decoder.decodeSingularBoolField(value: &_storage._terminalWaiting) }()
         case 63: try { try decoder.decodeSingularInt64Field(value: &_storage._frozenAtMs) }()
         case 64: try { try decoder.decodeSingularEnumField(value: &_storage._absentStage) }()
         case 65: try { try decoder.decodeSingularMessageField(value: &_storage._absentTitle) }()
@@ -5920,12 +5742,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if _storage._endedAtMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._endedAtMs, fieldNumber: 43)
       }
-      if !_storage._forkedFromID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._forkedFromID, fieldNumber: 46)
-      }
-      try { if let v = _storage._forkedFromTitle {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
-      } }()
       if _storage._isScheduled != false {
         try visitor.visitSingularBoolField(value: _storage._isScheduled, fieldNumber: 48)
       }
@@ -5949,12 +5765,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       }
       if !_storage._shortPath.isEmpty {
         try visitor.visitSingularStringField(value: _storage._shortPath, fieldNumber: 60)
-      }
-      if _storage._terminalReady != false {
-        try visitor.visitSingularBoolField(value: _storage._terminalReady, fieldNumber: 61)
-      }
-      if _storage._terminalWaiting != false {
-        try visitor.visitSingularBoolField(value: _storage._terminalWaiting, fieldNumber: 62)
       }
       if _storage._frozenAtMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._frozenAtMs, fieldNumber: 63)
@@ -6013,8 +5823,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._protocolMismatchText != rhs_storage._protocolMismatchText {return false}
         if _storage._exited != rhs_storage._exited {return false}
         if _storage._endedAtMs != rhs_storage._endedAtMs {return false}
-        if _storage._forkedFromID != rhs_storage._forkedFromID {return false}
-        if _storage._forkedFromTitle != rhs_storage._forkedFromTitle {return false}
         if _storage._isScheduled != rhs_storage._isScheduled {return false}
         if _storage._scheduledTaskID != rhs_storage._scheduledTaskID {return false}
         if _storage._capabilities != rhs_storage._capabilities {return false}
@@ -6023,8 +5831,6 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._taskOwned != rhs_storage._taskOwned {return false}
         if _storage._multipleMachines != rhs_storage._multipleMachines {return false}
         if _storage._shortPath != rhs_storage._shortPath {return false}
-        if _storage._terminalReady != rhs_storage._terminalReady {return false}
-        if _storage._terminalWaiting != rhs_storage._terminalWaiting {return false}
         if _storage._frozenAtMs != rhs_storage._frozenAtMs {return false}
         if _storage._absentStage != rhs_storage._absentStage {return false}
         if _storage._absentTitle != rhs_storage._absentTitle {return false}
@@ -6041,7 +5847,7 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionDirectChipView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}active\0\u{3}read_direct\0\u{3}file_direct\0\u{3}label_text\0\u{3}popover_title\0\u{3}popover_body\0\u{3}popover_foot\0\u{3}terminal_direct\0\u{3}can_keep_popover_open\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}visible\0\u{1}active\0\u{3}read_direct\0\u{3}file_direct\0\u{3}label_text\0\u{3}popover_title\0\u{3}popover_body\0\u{3}popover_foot\0\u{4}\u{2}can_keep_popover_open\0\u{b}terminal_direct\0\u{c}\u{9}\u{1}")
 
   fileprivate class _StorageClass {
     var _visible: Bool = false
@@ -6052,7 +5858,6 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _popoverTitle: PBCoreText? = nil
     var _popoverBody: PBCoreText? = nil
     var _popoverFoot: PBCoreText? = nil
-    var _terminalDirect: Bool = false
     var _canKeepPopoverOpen: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
@@ -6072,7 +5877,6 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _popoverTitle = source._popoverTitle
       _popoverBody = source._popoverBody
       _popoverFoot = source._popoverFoot
-      _terminalDirect = source._terminalDirect
       _canKeepPopoverOpen = source._canKeepPopoverOpen
     }
   }
@@ -6100,7 +5904,6 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._popoverTitle) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._popoverBody) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._popoverFoot) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._terminalDirect) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._canKeepPopoverOpen) }()
         default: break
         }
@@ -6138,9 +5941,6 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._popoverFoot {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
-      if _storage._terminalDirect != false {
-        try visitor.visitSingularBoolField(value: _storage._terminalDirect, fieldNumber: 9)
-      }
       if _storage._canKeepPopoverOpen != false {
         try visitor.visitSingularBoolField(value: _storage._canKeepPopoverOpen, fieldNumber: 10)
       }
@@ -6161,7 +5961,6 @@ extension PBSessionDirectChipView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._popoverTitle != rhs_storage._popoverTitle {return false}
         if _storage._popoverBody != rhs_storage._popoverBody {return false}
         if _storage._popoverFoot != rhs_storage._popoverFoot {return false}
-        if _storage._terminalDirect != rhs_storage._terminalDirect {return false}
         if _storage._canKeepPopoverOpen != rhs_storage._canKeepPopoverOpen {return false}
         return true
       }
@@ -8090,7 +7889,7 @@ extension PBSessionPendingTrayView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionComposerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{4}\u{2}show_slash_warning\0\u{b}prompt_slash_commands\0\u{c}\u{1c}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{4}\u{2}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{4}\u{2}show_slash_warning\0\u{b}retained_attachment_request_ids\0\u{b}prompt_slash_commands\0\u{c}\u{a}\u{1}\u{c}\u{1c}\u{1}")
 
   fileprivate class _StorageClass {
     var _enabled: Bool = false
@@ -8102,7 +7901,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _canAttachFiles: Bool = false
     var _interruptVisible: Bool = false
     var _pendingTray: PBSessionPendingTrayView? = nil
-    var _retainedAttachmentRequestIds: [String] = []
     var _defaultSendMode: PBSendMode = .unspecified
     var _isDefaultPlaceholder: Bool = false
     var _slashWarningTitle: PBCoreText? = nil
@@ -8140,7 +7938,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _canAttachFiles = source._canAttachFiles
       _interruptVisible = source._interruptVisible
       _pendingTray = source._pendingTray
-      _retainedAttachmentRequestIds = source._retainedAttachmentRequestIds
       _defaultSendMode = source._defaultSendMode
       _isDefaultPlaceholder = source._isDefaultPlaceholder
       _slashWarningTitle = source._slashWarningTitle
@@ -8186,7 +7983,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._canAttachFiles) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._interruptVisible) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._pendingTray) }()
-        case 10: try { try decoder.decodeRepeatedStringField(value: &_storage._retainedAttachmentRequestIds) }()
         case 11: try { try decoder.decodeSingularEnumField(value: &_storage._defaultSendMode) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._isDefaultPlaceholder) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._slashWarningTitle) }()
@@ -8244,9 +8040,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._pendingTray {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
-      if !_storage._retainedAttachmentRequestIds.isEmpty {
-        try visitor.visitRepeatedStringField(value: _storage._retainedAttachmentRequestIds, fieldNumber: 10)
-      }
       if _storage._defaultSendMode != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._defaultSendMode, fieldNumber: 11)
       }
@@ -8319,7 +8112,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._canAttachFiles != rhs_storage._canAttachFiles {return false}
         if _storage._interruptVisible != rhs_storage._interruptVisible {return false}
         if _storage._pendingTray != rhs_storage._pendingTray {return false}
-        if _storage._retainedAttachmentRequestIds != rhs_storage._retainedAttachmentRequestIds {return false}
         if _storage._defaultSendMode != rhs_storage._defaultSendMode {return false}
         if _storage._isDefaultPlaceholder != rhs_storage._isDefaultPlaceholder {return false}
         if _storage._slashWarningTitle != rhs_storage._slashWarningTitle {return false}

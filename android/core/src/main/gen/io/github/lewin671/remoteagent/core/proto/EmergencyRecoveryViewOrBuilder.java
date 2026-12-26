@@ -64,12 +64,6 @@ public interface EmergencyRecoveryViewOrBuilder extends
   boolean getStoragePersisted();
 
   /**
-   * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-   * @return The readyMs.
-   */
-  long getReadyMs();
-
-  /**
    * <code>.remoteagent.core.v1.Text status_hint_text = 9 [json_name = "statusHintText"];</code>
    * @return Whether the statusHintText field is set.
    */

@@ -155,58 +155,6 @@ public  final class ConnectionStatusView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int LIVE_PUSH_CONNECTED_FIELD_NUMBER = 4;
-  private boolean livePushConnected_;
-  /**
-   * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-   * @return The livePushConnected.
-   */
-  @java.lang.Override
-  public boolean getLivePushConnected() {
-    return livePushConnected_;
-  }
-  /**
-   * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-   * @param value The livePushConnected to set.
-   */
-  private void setLivePushConnected(boolean value) {
-    
-    livePushConnected_ = value;
-  }
-  /**
-   * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-   */
-  private void clearLivePushConnected() {
-
-    livePushConnected_ = false;
-  }
-
-  public static final int DISCONNECTED_AT_MS_FIELD_NUMBER = 6;
-  private long disconnectedAtMs_;
-  /**
-   * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-   * @return The disconnectedAtMs.
-   */
-  @java.lang.Override
-  public long getDisconnectedAtMs() {
-    return disconnectedAtMs_;
-  }
-  /**
-   * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-   * @param value The disconnectedAtMs to set.
-   */
-  private void setDisconnectedAtMs(long value) {
-    
-    disconnectedAtMs_ = value;
-  }
-  /**
-   * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-   */
-  private void clearDisconnectedAtMs() {
-
-    disconnectedAtMs_ = 0L;
-  }
-
   public static final int SIDEBAR_BADGE_TEXT_FIELD_NUMBER = 7;
   private io.github.lewin671.remoteagent.core.proto.Text sidebarBadgeText_;
   /**
@@ -493,62 +441,6 @@ public  final class ConnectionStatusView extends
     }
 
     /**
-     * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-     * @return The livePushConnected.
-     */
-    @java.lang.Override
-    public boolean getLivePushConnected() {
-      return instance.getLivePushConnected();
-    }
-    /**
-     * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-     * @param value The livePushConnected to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLivePushConnected(boolean value) {
-      copyOnWrite();
-      instance.setLivePushConnected(value);
-      return this;
-    }
-    /**
-     * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLivePushConnected() {
-      copyOnWrite();
-      instance.clearLivePushConnected();
-      return this;
-    }
-
-    /**
-     * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-     * @return The disconnectedAtMs.
-     */
-    @java.lang.Override
-    public long getDisconnectedAtMs() {
-      return instance.getDisconnectedAtMs();
-    }
-    /**
-     * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-     * @param value The disconnectedAtMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDisconnectedAtMs(long value) {
-      copyOnWrite();
-      instance.setDisconnectedAtMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDisconnectedAtMs() {
-      copyOnWrite();
-      instance.clearDisconnectedAtMs();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text sidebar_badge_text = 7 [json_name = "sidebarBadgeText"];</code>
      */
     @java.lang.Override
@@ -615,13 +507,11 @@ public  final class ConnectionStatusView extends
             "state_",
             "badgeText_",
             "detailText_",
-            "livePushConnected_",
-            "disconnectedAtMs_",
             "sidebarBadgeText_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0007\u0006\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0007\u0006\u0002\u0007\u1009\u0002";
+              "\u0000\u0004\u0000\u0001\u0001\u0007\u0004\u0000\u0000\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0003\u1009\u0001\u0007\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

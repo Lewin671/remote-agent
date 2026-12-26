@@ -133,8 +133,8 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 	}
 	rep := screens.BuildDirectRouteReport(connStatus, true, false, 1)
 	chip := screens.BuildSessionDirectChip(rep, text.Plain("MacBook"), true, false, false)
-	if chip == nil || !chip.Visible || !chip.Active || !chip.ReadDirect || !chip.FileDirect || !chip.TerminalDirect {
-		t.Fatalf("expected active SessionDirectChipView with TerminalDirect, got %+v", chip)
+	if chip == nil || !chip.Visible || !chip.Active || !chip.ReadDirect || !chip.FileDirect {
+		t.Fatalf("expected active SessionDirectChipView, got %+v", chip)
 	}
 	if chip.PopoverTitle.GetKey() != text.KeyTransportPopoverDirectTitleRtt || chip.PopoverFoot.GetKey() != text.KeyTransportPopoverStable {
 		t.Fatalf("unexpected chip popover keys: title=%v foot=%v", chip.PopoverTitle, chip.PopoverFoot)
@@ -1069,8 +1069,8 @@ func TestDirectDiagnosticsLocalNetworkDenied(t *testing.T) {
 		true, false, true,
 		nil, 0, false, now, "iOS", true, nil,
 	)
-	if !dd.ShowDiagnostics || !dd.Report.GetHasDiagnostics() {
-		t.Fatalf("expected ShowDiagnostics and Report.HasDiagnostics when localNetworkDenied=true, got show=%v has=%v", dd.ShowDiagnostics, dd.Report.GetHasDiagnostics())
+	if !dd.ShowDiagnostics {
+		t.Fatalf("expected ShowDiagnostics when localNetworkDenied=true, got show=%v", dd.ShowDiagnostics)
 	}
 	if dd.TitleText.GetKey() != text.KeyTransportDiagTitleLocalNetworkDenied {
 		t.Fatalf("unexpected title key: %+v", dd.TitleText)

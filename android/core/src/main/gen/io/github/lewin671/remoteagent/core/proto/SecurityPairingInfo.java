@@ -20,7 +20,6 @@ public  final class SecurityPairingInfo extends
     url_ = "";
     sasEmoji_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
     replacementCandidates_ = emptyProtobufList();
-    joinerDescription_ = "";
   }
   private int bitField0_;
   public static final int PAIRING_ID_FIELD_NUMBER = 1;
@@ -651,54 +650,6 @@ public  final class SecurityPairingInfo extends
   private void clearReplaceOldHint() {
     replaceOldHint_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int JOINER_DESCRIPTION_FIELD_NUMBER = 16;
-  private java.lang.String joinerDescription_;
-  /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   * @return The joinerDescription.
-   */
-  @java.lang.Override
-  public java.lang.String getJoinerDescription() {
-    return joinerDescription_;
-  }
-  /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   * @return The bytes for joinerDescription.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getJoinerDescriptionBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(joinerDescription_);
-  }
-  /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   * @param value The joinerDescription to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setJoinerDescription(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    joinerDescription_ = value;
-  }
-  /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   */
-  private void clearJoinerDescription() {
-
-    joinerDescription_ = getDefaultInstance().getJoinerDescription();
-  }
-  /**
-   * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-   * @param value The bytes for joinerDescription to set.
-   */
-  private void setJoinerDescriptionBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    joinerDescription_ = value.toStringUtf8();
-
   }
 
   public static final int REMOVE_OLD_NOTICE_FIELD_NUMBER = 17;
@@ -1496,55 +1447,6 @@ public  final class SecurityPairingInfo extends
     }
 
     /**
-     * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-     * @return The joinerDescription.
-     */
-    @java.lang.Override
-    public java.lang.String getJoinerDescription() {
-      return instance.getJoinerDescription();
-    }
-    /**
-     * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-     * @return The bytes for joinerDescription.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getJoinerDescriptionBytes() {
-      return instance.getJoinerDescriptionBytes();
-    }
-    /**
-     * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-     * @param value The joinerDescription to set.
-     * @return This builder for chaining.
-     */
-    public Builder setJoinerDescription(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setJoinerDescription(value);
-      return this;
-    }
-    /**
-     * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearJoinerDescription() {
-      copyOnWrite();
-      instance.clearJoinerDescription();
-      return this;
-    }
-    /**
-     * <code>string joiner_description = 16 [json_name = "joinerDescription"];</code>
-     * @param value The bytes for joinerDescription to set.
-     * @return This builder for chaining.
-     */
-    public Builder setJoinerDescriptionBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setJoinerDescriptionBytes(value);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text remove_old_notice = 17 [json_name = "removeOldNotice"];</code>
      */
     @java.lang.Override
@@ -1623,14 +1525,12 @@ public  final class SecurityPairingInfo extends
             io.github.lewin671.remoteagent.core.proto.SecurityPairingReplacementCandidate.class,
             "replaceOldLabel_",
             "replaceOldHint_",
-            "joinerDescription_",
             "removeOldNotice_",
           };
           java.lang.String info =
-              "\u0000\u0010\u0000\u0001\u0001\u0011\u0010\u0000\u0002\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u000f\u0000\u0001\u0001\u0011\u000f\u0000\u0002\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\u0002\u0005\u021a\u0006\f\u0007\u0007\b\u0007\t\u0007\n\u0007" +
-              "\u000b\u0007\f\u001b\u000e\u1009\u0000\u000f\u1009\u0001\u0010\u0208\u0011\u1009" +
-              "\u0002";
+              "\u000b\u0007\f\u001b\u000e\u1009\u0000\u000f\u1009\u0001\u0011\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

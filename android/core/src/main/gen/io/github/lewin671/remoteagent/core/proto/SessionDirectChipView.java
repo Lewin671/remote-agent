@@ -313,32 +313,6 @@ public  final class SessionDirectChipView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int TERMINAL_DIRECT_FIELD_NUMBER = 9;
-  private boolean terminalDirect_;
-  /**
-   * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-   * @return The terminalDirect.
-   */
-  @java.lang.Override
-  public boolean getTerminalDirect() {
-    return terminalDirect_;
-  }
-  /**
-   * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-   * @param value The terminalDirect to set.
-   */
-  private void setTerminalDirect(boolean value) {
-    
-    terminalDirect_ = value;
-  }
-  /**
-   * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-   */
-  private void clearTerminalDirect() {
-
-    terminalDirect_ = false;
-  }
-
   public static final int CAN_KEEP_POPOVER_OPEN_FIELD_NUMBER = 10;
   private boolean canKeepPopoverOpen_;
   /**
@@ -763,34 +737,6 @@ public  final class SessionDirectChipView extends
     }
 
     /**
-     * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-     * @return The terminalDirect.
-     */
-    @java.lang.Override
-    public boolean getTerminalDirect() {
-      return instance.getTerminalDirect();
-    }
-    /**
-     * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-     * @param value The terminalDirect to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalDirect(boolean value) {
-      copyOnWrite();
-      instance.setTerminalDirect(value);
-      return this;
-    }
-    /**
-     * <code>bool terminal_direct = 9 [json_name = "terminalDirect"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTerminalDirect() {
-      copyOnWrite();
-      instance.clearTerminalDirect();
-      return this;
-    }
-
-    /**
      * <code>bool can_keep_popover_open = 10 [json_name = "canKeepPopoverOpen"];</code>
      * @return The canKeepPopoverOpen.
      */
@@ -843,13 +789,12 @@ public  final class SessionDirectChipView extends
             "popoverTitle_",
             "popoverBody_",
             "popoverFoot_",
-            "terminalDirect_",
             "canKeepPopoverOpen_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0000\t\u0000\u0001\u0001\n\t\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
               "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003" +
-              "\t\u0007\n\u0007";
+              "\n\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

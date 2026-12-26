@@ -482,32 +482,6 @@ public  final class SessionRowView extends
     agent_ = 0;
   }
 
-  public static final int MULTIPLE_AGENTS_FIELD_NUMBER = 11;
-  private boolean multipleAgents_;
-  /**
-   * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-   * @return The multipleAgents.
-   */
-  @java.lang.Override
-  public boolean getMultipleAgents() {
-    return multipleAgents_;
-  }
-  /**
-   * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-   * @param value The multipleAgents to set.
-   */
-  private void setMultipleAgents(boolean value) {
-    
-    multipleAgents_ = value;
-  }
-  /**
-   * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-   */
-  private void clearMultipleAgents() {
-
-    multipleAgents_ = false;
-  }
-
   public static final int META_LINE_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.Text metaLine_;
   /**
@@ -580,32 +554,6 @@ public  final class SessionRowView extends
   private void clearSelected() {
 
     selected_ = false;
-  }
-
-  public static final int PENDING_ACTION_FIELD_NUMBER = 14;
-  private boolean pendingAction_;
-  /**
-   * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-   * @return The pendingAction.
-   */
-  @java.lang.Override
-  public boolean getPendingAction() {
-    return pendingAction_;
-  }
-  /**
-   * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-   * @param value The pendingAction to set.
-   */
-  private void setPendingAction(boolean value) {
-    
-    pendingAction_ = value;
-  }
-  /**
-   * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-   */
-  private void clearPendingAction() {
-
-    pendingAction_ = false;
   }
 
   public static final int MENU_ITEMS_FIELD_NUMBER = 15;
@@ -1274,34 +1222,6 @@ public  final class SessionRowView extends
     }
 
     /**
-     * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-     * @return The multipleAgents.
-     */
-    @java.lang.Override
-    public boolean getMultipleAgents() {
-      return instance.getMultipleAgents();
-    }
-    /**
-     * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-     * @param value The multipleAgents to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMultipleAgents(boolean value) {
-      copyOnWrite();
-      instance.setMultipleAgents(value);
-      return this;
-    }
-    /**
-     * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMultipleAgents() {
-      copyOnWrite();
-      instance.clearMultipleAgents();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text meta_line = 12 [json_name = "metaLine"];</code>
      */
     @java.lang.Override
@@ -1373,34 +1293,6 @@ public  final class SessionRowView extends
     public Builder clearSelected() {
       copyOnWrite();
       instance.clearSelected();
-      return this;
-    }
-
-    /**
-     * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-     * @return The pendingAction.
-     */
-    @java.lang.Override
-    public boolean getPendingAction() {
-      return instance.getPendingAction();
-    }
-    /**
-     * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-     * @param value The pendingAction to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPendingAction(boolean value) {
-      copyOnWrite();
-      instance.setPendingAction(value);
-      return this;
-    }
-    /**
-     * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPendingAction() {
-      copyOnWrite();
-      instance.clearPendingAction();
       return this;
     }
 
@@ -1533,17 +1425,15 @@ public  final class SessionRowView extends
             "preview_",
             "secondLine_",
             "agent_",
-            "multipleAgents_",
             "metaLine_",
             "selected_",
-            "pendingAction_",
             "menuItems_",
             io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\f\u0006\f\u0007\u1009\u0002\b\u1009\u0003" +
-              "\t\u1009\u0004\n\f\u000b\u0007\f\u1009\u0005\r\u0007\u000e\u0007\u000f\u001b";
+              "\u0000\r\u0000\u0001\u0001\u000f\r\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u1009\u0000\u0004\u1009\u0001\u0005\f\u0006\f\u0007\u1009\u0002\b\u1009\u0003\t" +
+              "\u1009\u0004\n\f\f\u1009\u0005\r\u0007\u000f\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

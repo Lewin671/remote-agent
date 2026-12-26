@@ -3114,22 +3114,21 @@ func (x *SecurityTokenUpdatedEffect) GetCleared() bool {
 }
 
 type SecurityPendingOpSummary struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Kind                string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
-	Phase               string                 `protobuf:"bytes,2,opt,name=phase,proto3" json:"phase,omitempty"`
-	Action              string                 `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
-	CodeSaved           bool                   `protobuf:"varint,4,opt,name=code_saved,json=codeSaved,proto3" json:"code_saved,omitempty"`
-	Signed              bool                   `protobuf:"varint,5,opt,name=signed,proto3" json:"signed,omitempty"`
-	HasDelivery         bool                   `protobuf:"varint,6,opt,name=has_delivery,json=hasDelivery,proto3" json:"has_delivery,omitempty"`
-	DeliveryPairingId   string                 `protobuf:"bytes,7,opt,name=delivery_pairing_id,json=deliveryPairingId,proto3" json:"delivery_pairing_id,omitempty"`
-	DeliveryCandidateId string                 `protobuf:"bytes,8,opt,name=delivery_candidate_id,json=deliveryCandidateId,proto3" json:"delivery_candidate_id,omitempty"`
-	RecoveryId          string                 `protobuf:"bytes,9,opt,name=recovery_id,json=recoveryId,proto3" json:"recovery_id,omitempty"`
-	RecoveryReadyMs     int64                  `protobuf:"varint,10,opt,name=recovery_ready_ms,json=recoveryReadyMs,proto3" json:"recovery_ready_ms,omitempty"`
-	Rejected            bool                   `protobuf:"varint,11,opt,name=rejected,proto3" json:"rejected,omitempty"`
-	TargetDeviceId      string                 `protobuf:"bytes,12,opt,name=target_device_id,json=targetDeviceId,proto3" json:"target_device_id,omitempty"`
-	Server              string                 `protobuf:"bytes,13,opt,name=server,proto3" json:"server,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Kind              string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Phase             string                 `protobuf:"bytes,2,opt,name=phase,proto3" json:"phase,omitempty"`
+	Action            string                 `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
+	CodeSaved         bool                   `protobuf:"varint,4,opt,name=code_saved,json=codeSaved,proto3" json:"code_saved,omitempty"`
+	Signed            bool                   `protobuf:"varint,5,opt,name=signed,proto3" json:"signed,omitempty"`
+	HasDelivery       bool                   `protobuf:"varint,6,opt,name=has_delivery,json=hasDelivery,proto3" json:"has_delivery,omitempty"`
+	DeliveryPairingId string                 `protobuf:"bytes,7,opt,name=delivery_pairing_id,json=deliveryPairingId,proto3" json:"delivery_pairing_id,omitempty"`
+	RecoveryId        string                 `protobuf:"bytes,9,opt,name=recovery_id,json=recoveryId,proto3" json:"recovery_id,omitempty"`
+	RecoveryReadyMs   int64                  `protobuf:"varint,10,opt,name=recovery_ready_ms,json=recoveryReadyMs,proto3" json:"recovery_ready_ms,omitempty"`
+	Rejected          bool                   `protobuf:"varint,11,opt,name=rejected,proto3" json:"rejected,omitempty"`
+	TargetDeviceId    string                 `protobuf:"bytes,12,opt,name=target_device_id,json=targetDeviceId,proto3" json:"target_device_id,omitempty"`
+	Server            string                 `protobuf:"bytes,13,opt,name=server,proto3" json:"server,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *SecurityPendingOpSummary) Reset() {
@@ -3211,13 +3210,6 @@ func (x *SecurityPendingOpSummary) GetDeliveryPairingId() string {
 	return ""
 }
 
-func (x *SecurityPendingOpSummary) GetDeliveryCandidateId() string {
-	if x != nil {
-		return x.DeliveryCandidateId
-	}
-	return ""
-}
-
 func (x *SecurityPendingOpSummary) GetRecoveryId() string {
 	if x != nil {
 		return x.RecoveryId
@@ -3265,7 +3257,6 @@ type SecurityWorkflowStatus struct {
 	AccountId                 string                    `protobuf:"bytes,8,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
 	HeadEpoch                 uint64                    `protobuf:"varint,9,opt,name=head_epoch,json=headEpoch,proto3" json:"head_epoch,omitempty"`
 	LeaseEndMs                int64                     `protobuf:"varint,10,opt,name=lease_end_ms,json=leaseEndMs,proto3" json:"lease_end_ms,omitempty"`
-	LeaseValid                bool                      `protobuf:"varint,11,opt,name=lease_valid,json=leaseValid,proto3" json:"lease_valid,omitempty"`
 	ClockSkewed               bool                      `protobuf:"varint,12,opt,name=clock_skewed,json=clockSkewed,proto3" json:"clock_skewed,omitempty"`
 	RecoveryPending           bool                      `protobuf:"varint,13,opt,name=recovery_pending,json=recoveryPending,proto3" json:"recovery_pending,omitempty"`
 	RecoveryReadyMs           int64                     `protobuf:"varint,14,opt,name=recovery_ready_ms,json=recoveryReadyMs,proto3" json:"recovery_ready_ms,omitempty"`
@@ -3381,13 +3372,6 @@ func (x *SecurityWorkflowStatus) GetLeaseEndMs() int64 {
 		return x.LeaseEndMs
 	}
 	return 0
-}
-
-func (x *SecurityWorkflowStatus) GetLeaseValid() bool {
-	if x != nil {
-		return x.LeaseValid
-	}
-	return false
 }
 
 func (x *SecurityWorkflowStatus) GetClockSkewed() bool {
@@ -3589,7 +3573,6 @@ type SecurityPairingInfo struct {
 	ReplacementCandidates []*SecurityPairingReplacementCandidate `protobuf:"bytes,12,rep,name=replacement_candidates,json=replacementCandidates,proto3" json:"replacement_candidates,omitempty"`
 	ReplaceOldLabel       *Text                                  `protobuf:"bytes,14,opt,name=replace_old_label,json=replaceOldLabel,proto3" json:"replace_old_label,omitempty"`
 	ReplaceOldHint        *Text                                  `protobuf:"bytes,15,opt,name=replace_old_hint,json=replaceOldHint,proto3" json:"replace_old_hint,omitempty"`
-	JoinerDescription     string                                 `protobuf:"bytes,16,opt,name=joiner_description,json=joinerDescription,proto3" json:"joiner_description,omitempty"`
 	RemoveOldNotice       *Text                                  `protobuf:"bytes,17,opt,name=remove_old_notice,json=removeOldNotice,proto3" json:"remove_old_notice,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
@@ -3721,13 +3704,6 @@ func (x *SecurityPairingInfo) GetReplaceOldHint() *Text {
 		return x.ReplaceOldHint
 	}
 	return nil
-}
-
-func (x *SecurityPairingInfo) GetJoinerDescription() string {
-	if x != nil {
-		return x.JoinerDescription
-	}
-	return ""
 }
 
 func (x *SecurityPairingInfo) GetRemoveOldNotice() *Text {
@@ -5232,7 +5208,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x02 \x01(\x03R\texpiresMs\x12\x18\n" +
-	"\acleared\x18\x03 \x01(\bR\acleared\"\xc5\x03\n" +
+	"\acleared\x18\x03 \x01(\bR\acleared\"\xae\x03\n" +
 	"\x18SecurityPendingOpSummary\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
 	"\x05phase\x18\x02 \x01(\tR\x05phase\x12\x16\n" +
@@ -5241,15 +5217,14 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"code_saved\x18\x04 \x01(\bR\tcodeSaved\x12\x16\n" +
 	"\x06signed\x18\x05 \x01(\bR\x06signed\x12!\n" +
 	"\fhas_delivery\x18\x06 \x01(\bR\vhasDelivery\x12.\n" +
-	"\x13delivery_pairing_id\x18\a \x01(\tR\x11deliveryPairingId\x122\n" +
-	"\x15delivery_candidate_id\x18\b \x01(\tR\x13deliveryCandidateId\x12\x1f\n" +
+	"\x13delivery_pairing_id\x18\a \x01(\tR\x11deliveryPairingId\x12\x1f\n" +
 	"\vrecovery_id\x18\t \x01(\tR\n" +
 	"recoveryId\x12*\n" +
 	"\x11recovery_ready_ms\x18\n" +
 	" \x01(\x03R\x0frecoveryReadyMs\x12\x1a\n" +
 	"\brejected\x18\v \x01(\bR\brejected\x12(\n" +
 	"\x10target_device_id\x18\f \x01(\tR\x0etargetDeviceId\x12\x16\n" +
-	"\x06server\x18\r \x01(\tR\x06server\"\x88\t\n" +
+	"\x06server\x18\r \x01(\tR\x06serverJ\x04\b\b\x10\tR\x15delivery_candidate_id\"\xfa\b\n" +
 	"\x16SecurityWorkflowStatus\x12H\n" +
 	"\tbootstrap\x18\x01 \x01(\x0e2*.remoteagent.core.v1.SecurityBootstrapKindR\tbootstrap\x120\n" +
 	"\x14legacy_repair_notice\x18\x02 \x01(\bR\x12legacyRepairNotice\x12\x1b\n" +
@@ -5264,9 +5239,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"head_epoch\x18\t \x01(\x04R\theadEpoch\x12 \n" +
 	"\flease_end_ms\x18\n" +
 	" \x01(\x03R\n" +
-	"leaseEndMs\x12\x1f\n" +
-	"\vlease_valid\x18\v \x01(\bR\n" +
-	"leaseValid\x12!\n" +
+	"leaseEndMs\x12!\n" +
 	"\fclock_skewed\x18\f \x01(\bR\vclockSkewed\x12)\n" +
 	"\x10recovery_pending\x18\r \x01(\bR\x0frecoveryPending\x12*\n" +
 	"\x11recovery_ready_ms\x18\x0e \x01(\x03R\x0frecoveryReadyMs\x122\n" +
@@ -5282,7 +5255,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\n" +
 	"error_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x129\n" +
 	"\x19pending_remove_device_ids\x18\x18 \x03(\tR\x16pendingRemoveDeviceIds\x12M\n" +
-	"\x15pending_remove_notice\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x13pendingRemoveNoticeJ\x04\b\x16\x10\x17J\x04\b\x1a\x10\x1bR\x05errorR\n" +
+	"\x15pending_remove_notice\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x13pendingRemoveNoticeJ\x04\b\v\x10\fJ\x04\b\x16\x10\x17J\x04\b\x1a\x10\x1bR\vlease_validR\x05errorR\n" +
 	"pq_enabled\"\xb4\x02\n" +
 	"#SecurityPairingReplacementCandidate\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12!\n" +
@@ -5292,7 +5265,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\flast_seen_ms\x18\x05 \x01(\x03R\n" +
 	"lastSeenMs\x12C\n" +
 	"\x10last_active_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\x0elastActiveText\x12)\n" +
-	"\x10default_selected\x18\a \x01(\bR\x0fdefaultSelected\"\x86\x06\n" +
+	"\x10default_selected\x18\a \x01(\bR\x0fdefaultSelected\"\xf1\x05\n" +
 	"\x13SecurityPairingInfo\x12\x1d\n" +
 	"\n" +
 	"pairing_id\x18\x01 \x01(\tR\tpairingId\x12\x12\n" +
@@ -5311,9 +5284,8 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x14joiner_meta_received\x18\v \x01(\bR\x12joinerMetaReceived\x12o\n" +
 	"\x16replacement_candidates\x18\f \x03(\v28.remoteagent.core.v1.SecurityPairingReplacementCandidateR\x15replacementCandidates\x12E\n" +
 	"\x11replace_old_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x0freplaceOldLabel\x12C\n" +
-	"\x10replace_old_hint\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x0ereplaceOldHint\x12-\n" +
-	"\x12joiner_description\x18\x10 \x01(\tR\x11joinerDescription\x12E\n" +
-	"\x11remove_old_notice\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fremoveOldNoticeJ\x04\b\r\x10\x0eR\x12remove_old_default\"\x15\n" +
+	"\x10replace_old_hint\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x0ereplaceOldHint\x12E\n" +
+	"\x11remove_old_notice\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fremoveOldNoticeJ\x04\b\r\x10\x0eJ\x04\b\x10\x10\x11R\x12remove_old_defaultR\x12joiner_description\"\x15\n" +
 	"\x13SecurityActionEmpty\"(\n" +
 	"\x12SecurityBoolAction\x12\x12\n" +
 	"\x04flag\x18\x01 \x01(\bR\x04flag\",\n" +

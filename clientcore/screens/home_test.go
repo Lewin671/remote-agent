@@ -69,8 +69,8 @@ func TestBuildHomeStructuredAttentionAndHighlight(t *testing.T) {
 	}
 
 	vm := BuildHome(st, 0)
-	if vm.Headline == nil || vm.Headline.HighlightArg != "count" || vm.Headline.HighlightCount != 2 {
-		t.Fatalf("expected headline highlightArg=count highlightCount=2, got %+v", vm.Headline)
+	if vm.Headline == nil || vm.Headline.HighlightArg != "count" || len(vm.Headline.GetTitle().GetArgs()) == 0 || vm.Headline.GetTitle().GetArgs()[0].GetIntValue() != 2 {
+		t.Fatalf("expected headline highlightArg=count with count=2, got %+v", vm.Headline)
 	}
 	if len(vm.Attention) != 2 || vm.Attention[0].Detail == nil || vm.Attention[0].Detail.GetLiteral() != "go test ./..." {
 		t.Fatalf("expected structured Detail literal=\"go test ./...\", got %+v", vm.Attention)
@@ -1342,7 +1342,6 @@ func TestBuildHomeTilesOrderingShortStatusAndSidebarRows(t *testing.T) {
 	outTile := tilesByID["w-cmd-out"]
 	if outTile.GetState() != corev1.HomeTileState_HOME_TILE_STATE_WAITING ||
 		outTile.GetCli() != v1.Agent_AGENT_CLAUDE ||
-		!outTile.GetOutsideScope() ||
 		len(outTile.GetStatusText().GetJoin()) != 2 ||
 		outTile.GetStatusText().GetJoin()[0].GetLiteral() != "bar" ||
 		outTile.GetStatusText().GetJoin()[1].GetKey() != text.KeyListStateRequestCommandPlain ||

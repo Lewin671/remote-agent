@@ -864,8 +864,8 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 		t.Fatalf("different model payload on frozen slot must abandon & dispatch new request_id; prev=%s got=%+v cmds=%+v", effsA[0].RequestId, effsB, cmdsB)
 	}
 	vmModB, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-frz"}}})
-	if vmModB.GetSession().GetActions().GetSetModel().GetSubmittedSummary().GetLiteral() != "Sonnet 4.6" {
-		t.Fatalf("expected SubmittedSummary='Sonnet 4.6', got %+v", vmModB.GetSession().GetActions().GetSetModel().GetSubmittedSummary())
+	if vmModB.GetSession().GetActions().GetSetModel().GetResultText().GetLiteral() != "Sonnet 4.6" {
+		t.Fatalf("expected ResultText='Sonnet 4.6', got %+v", vmModB.GetSession().GetActions().GetSetModel().GetResultText())
 	}
 
 	// Expire model B's frozen slot (settle UNKNOWN past RecoveryDeadlineMs = 660s).
@@ -1353,7 +1353,8 @@ func TestQuestionOptionSummaryTextUsesI18nSeparatorAndFallback(t *testing.T) {
 		}}},
 	})
 	vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-qi18n"}}})
-	sum := vm.GetSession().GetDock().GetCommand().GetSubmittedSummary()
+	slotKey := vm.GetSession().GetDock().GetCommand().GetSlotKey()
+	sum := c.m.sessions.uiBySession["s-qi18n"].Commands[slotKey].SubmittedSummary
 	if sum == nil || sum.SeparatorKey != text.KeyCommonListSeparator {
 		t.Fatalf("expected i18n Join with KeyCommonListSeparator, got %+v", sum)
 	}

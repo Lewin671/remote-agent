@@ -635,54 +635,6 @@ public  final class DevicesViewModel extends
     machinesLoading_ = false;
   }
 
-  public static final int EMPTY_COMPUTERS_TEXT_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.Text emptyComputersText_;
-  /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasEmptyComputersText() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getEmptyComputersText() {
-    return emptyComputersText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : emptyComputersText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEmptyComputersText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    emptyComputersText_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeEmptyComputersText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (emptyComputersText_ != null &&
-        emptyComputersText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      emptyComputersText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(emptyComputersText_).mergeFrom(value).buildPartial();
-    } else {
-      emptyComputersText_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   */
-  private void clearEmptyComputersText() {
-    emptyComputersText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int CLIENT_COUNT_TEXT_FIELD_NUMBER = 14;
   private io.github.lewin671.remoteagent.core.proto.Text clientCountText_;
   /**
@@ -690,7 +642,7 @@ public  final class DevicesViewModel extends
    */
   @java.lang.Override
   public boolean hasClientCountText() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text client_count_text = 14 [json_name = "clientCountText"];</code>
@@ -706,7 +658,7 @@ public  final class DevicesViewModel extends
   private void setClientCountText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     clientCountText_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text client_count_text = 14 [json_name = "clientCountText"];</code>
@@ -721,14 +673,14 @@ public  final class DevicesViewModel extends
     } else {
       clientCountText_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text client_count_text = 14 [json_name = "clientCountText"];</code>
    */
   private void clearClientCountText() {
     clientCountText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int CLOCK_SKEWED_FIELD_NUMBER = 15;
@@ -835,54 +787,6 @@ public  final class DevicesViewModel extends
     loadFailed_ = false;
   }
 
-  public static final int LEASE_END_TEXT_FIELD_NUMBER = 20;
-  private io.github.lewin671.remoteagent.core.proto.Text leaseEndText_;
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLeaseEndText() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText() {
-    return leaseEndText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : leaseEndText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    leaseEndText_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (leaseEndText_ != null &&
-        leaseEndText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      leaseEndText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(leaseEndText_).mergeFrom(value).buildPartial();
-    } else {
-      leaseEndText_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   */
-  private void clearLeaseEndText() {
-    leaseEndText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int DEVICE_ACTION_FIELD_NUMBER = 21;
   private io.github.lewin671.remoteagent.core.proto.DevicesActionView deviceAction_;
   /**
@@ -890,7 +794,7 @@ public  final class DevicesViewModel extends
    */
   @java.lang.Override
   public boolean hasDeviceAction() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
@@ -906,7 +810,7 @@ public  final class DevicesViewModel extends
   private void setDeviceAction(io.github.lewin671.remoteagent.core.proto.DevicesActionView value) {
     value.getClass();  // minimal bytecode null check
     deviceAction_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
@@ -921,14 +825,14 @@ public  final class DevicesViewModel extends
     } else {
       deviceAction_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>
    */
   private void clearDeviceAction() {
     deviceAction_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int CLIENTS_GROUP_LABEL_FIELD_NUMBER = 22;
@@ -938,7 +842,7 @@ public  final class DevicesViewModel extends
    */
   @java.lang.Override
   public boolean hasClientsGroupLabel() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
@@ -954,7 +858,7 @@ public  final class DevicesViewModel extends
   private void setClientsGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     clientsGroupLabel_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
@@ -969,14 +873,14 @@ public  final class DevicesViewModel extends
     } else {
       clientsGroupLabel_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text clients_group_label = 22 [json_name = "clientsGroupLabel"];</code>
    */
   private void clearClientsGroupLabel() {
     clientsGroupLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int UNFINISHED_GROUP_LABEL_FIELD_NUMBER = 23;
@@ -986,7 +890,7 @@ public  final class DevicesViewModel extends
    */
   @java.lang.Override
   public boolean hasUnfinishedGroupLabel() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
@@ -1002,7 +906,7 @@ public  final class DevicesViewModel extends
   private void setUnfinishedGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     unfinishedGroupLabel_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
@@ -1017,14 +921,14 @@ public  final class DevicesViewModel extends
     } else {
       unfinishedGroupLabel_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text unfinished_group_label = 23 [json_name = "unfinishedGroupLabel"];</code>
    */
   private void clearUnfinishedGroupLabel() {
     unfinishedGroupLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int UNFINISHED_GROUP_HINT_FIELD_NUMBER = 24;
@@ -1034,7 +938,7 @@ public  final class DevicesViewModel extends
    */
   @java.lang.Override
   public boolean hasUnfinishedGroupHint() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
@@ -1050,7 +954,7 @@ public  final class DevicesViewModel extends
   private void setUnfinishedGroupHint(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     unfinishedGroupHint_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
@@ -1065,14 +969,14 @@ public  final class DevicesViewModel extends
     } else {
       unfinishedGroupHint_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text unfinished_group_hint = 24 [json_name = "unfinishedGroupHint"];</code>
    */
   private void clearUnfinishedGroupHint() {
     unfinishedGroupHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.DevicesViewModel parseFrom(
@@ -1811,53 +1715,6 @@ public  final class DevicesViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasEmptyComputersText() {
-      return instance.hasEmptyComputersText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getEmptyComputersText() {
-      return instance.getEmptyComputersText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-     */
-    public Builder setEmptyComputersText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setEmptyComputersText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-     */
-    public Builder setEmptyComputersText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEmptyComputersText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-     */
-    public Builder mergeEmptyComputersText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeEmptyComputersText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-     */
-    public Builder clearEmptyComputersText() {  copyOnWrite();
-      instance.clearEmptyComputersText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text client_count_text = 14 [json_name = "clientCountText"];</code>
      */
     @java.lang.Override
@@ -2013,53 +1870,6 @@ public  final class DevicesViewModel extends
     public Builder clearLoadFailed() {
       copyOnWrite();
       instance.clearLoadFailed();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLeaseEndText() {
-      return instance.hasLeaseEndText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText() {
-      return instance.getLeaseEndText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-     */
-    public Builder setLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLeaseEndText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-     */
-    public Builder setLeaseEndText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLeaseEndText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-     */
-    public Builder mergeLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLeaseEndText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-     */
-    public Builder clearLeaseEndText() {  copyOnWrite();
-      instance.clearLeaseEndText();
       return this;
     }
 
@@ -2283,24 +2093,22 @@ public  final class DevicesViewModel extends
             io.github.lewin671.remoteagent.core.proto.ClientRowView.class,
             "errorText_",
             "machinesLoading_",
-            "emptyComputersText_",
             "clientCountText_",
             "clockSkewed_",
             "recoveryPending_",
             "leaseEndMs_",
             "loadFailed_",
-            "leaseEndText_",
             "deviceAction_",
             "clientsGroupLabel_",
             "unfinishedGroupLabel_",
             "unfinishedGroupHint_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001\u0018\u0017\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
+              "\u0000\u0015\u0000\u0001\u0001\u0018\u0015\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
               "\u0003\u0007\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u1009\u0000\b\u001b\t\u001b" +
-              "\n\u001b\u000b\u1009\u0001\f\u0007\r\u1009\u0002\u000e\u1009\u0003\u000f\u0007\u0010" +
-              "\u0007\u0011\u0002\u0012\u0007\u0014\u1009\u0004\u0015\u1009\u0005\u0016\u1009\u0006" +
-              "\u0017\u1009\u0007\u0018\u1009\b";
+              "\n\u001b\u000b\u1009\u0001\f\u0007\u000e\u1009\u0002\u000f\u0007\u0010\u0007\u0011" +
+              "\u0002\u0012\u0007\u0015\u1009\u0003\u0016\u1009\u0004\u0017\u1009\u0005\u0018\u1009" +
+              "\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

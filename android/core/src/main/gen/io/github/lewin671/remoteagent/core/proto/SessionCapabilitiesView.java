@@ -16,7 +16,6 @@ public  final class SessionCapabilitiesView extends
     SessionCapabilitiesViewOrBuilder {
   private SessionCapabilitiesView() {
     galleryAcceptMime_ = "";
-    maxFileSizeText_ = "";
   }
   private int bitField0_;
   public static final int CAN_SEND_FIELD_NUMBER = 1;
@@ -121,84 +120,6 @@ public  final class SessionCapabilitiesView extends
   private void clearSupportsSendModes() {
 
     supportsSendModes_ = false;
-  }
-
-  public static final int SUPPORTS_SHARED_FILES_FIELD_NUMBER = 5;
-  private boolean supportsSharedFiles_;
-  /**
-   * <code>bool supports_shared_files = 5 [json_name = "supportsSharedFiles"];</code>
-   * @return The supportsSharedFiles.
-   */
-  @java.lang.Override
-  public boolean getSupportsSharedFiles() {
-    return supportsSharedFiles_;
-  }
-  /**
-   * <code>bool supports_shared_files = 5 [json_name = "supportsSharedFiles"];</code>
-   * @param value The supportsSharedFiles to set.
-   */
-  private void setSupportsSharedFiles(boolean value) {
-    
-    supportsSharedFiles_ = value;
-  }
-  /**
-   * <code>bool supports_shared_files = 5 [json_name = "supportsSharedFiles"];</code>
-   */
-  private void clearSupportsSharedFiles() {
-
-    supportsSharedFiles_ = false;
-  }
-
-  public static final int SUPPORTS_ALWAYS_ALLOW_FIELD_NUMBER = 6;
-  private boolean supportsAlwaysAllow_;
-  /**
-   * <code>bool supports_always_allow = 6 [json_name = "supportsAlwaysAllow"];</code>
-   * @return The supportsAlwaysAllow.
-   */
-  @java.lang.Override
-  public boolean getSupportsAlwaysAllow() {
-    return supportsAlwaysAllow_;
-  }
-  /**
-   * <code>bool supports_always_allow = 6 [json_name = "supportsAlwaysAllow"];</code>
-   * @param value The supportsAlwaysAllow to set.
-   */
-  private void setSupportsAlwaysAllow(boolean value) {
-    
-    supportsAlwaysAllow_ = value;
-  }
-  /**
-   * <code>bool supports_always_allow = 6 [json_name = "supportsAlwaysAllow"];</code>
-   */
-  private void clearSupportsAlwaysAllow() {
-
-    supportsAlwaysAllow_ = false;
-  }
-
-  public static final int SUPPORTS_STEER_FIELD_NUMBER = 7;
-  private boolean supportsSteer_;
-  /**
-   * <code>bool supports_steer = 7 [json_name = "supportsSteer"];</code>
-   * @return The supportsSteer.
-   */
-  @java.lang.Override
-  public boolean getSupportsSteer() {
-    return supportsSteer_;
-  }
-  /**
-   * <code>bool supports_steer = 7 [json_name = "supportsSteer"];</code>
-   * @param value The supportsSteer to set.
-   */
-  private void setSupportsSteer(boolean value) {
-    
-    supportsSteer_ = value;
-  }
-  /**
-   * <code>bool supports_steer = 7 [json_name = "supportsSteer"];</code>
-   */
-  private void clearSupportsSteer() {
-
-    supportsSteer_ = false;
   }
 
   public static final int SUPPORTS_COMPACT_FIELD_NUMBER = 8;
@@ -383,128 +304,6 @@ public  final class SessionCapabilitiesView extends
     maxFileBytes_ = 0L;
   }
 
-  public static final int CAPABILITIES_LOADED_FIELD_NUMBER = 18;
-  private boolean capabilitiesLoaded_;
-  /**
-   * <code>bool capabilities_loaded = 18 [json_name = "capabilitiesLoaded"];</code>
-   * @return The capabilitiesLoaded.
-   */
-  @java.lang.Override
-  public boolean getCapabilitiesLoaded() {
-    return capabilitiesLoaded_;
-  }
-  /**
-   * <code>bool capabilities_loaded = 18 [json_name = "capabilitiesLoaded"];</code>
-   * @param value The capabilitiesLoaded to set.
-   */
-  private void setCapabilitiesLoaded(boolean value) {
-    
-    capabilitiesLoaded_ = value;
-  }
-  /**
-   * <code>bool capabilities_loaded = 18 [json_name = "capabilitiesLoaded"];</code>
-   */
-  private void clearCapabilitiesLoaded() {
-
-    capabilitiesLoaded_ = false;
-  }
-
-  public static final int IMAGE_UPLOAD_BLOCKED_REASON_FIELD_NUMBER = 19;
-  private io.github.lewin671.remoteagent.core.proto.Text imageUploadBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasImageUploadBlockedReason() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getImageUploadBlockedReason() {
-    return imageUploadBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : imageUploadBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    imageUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (imageUploadBlockedReason_ != null &&
-        imageUploadBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      imageUploadBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(imageUploadBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      imageUploadBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-   */
-  private void clearImageUploadBlockedReason() {
-    imageUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int FILE_UPLOAD_BLOCKED_REASON_FIELD_NUMBER = 20;
-  private io.github.lewin671.remoteagent.core.proto.Text fileUploadBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFileUploadBlockedReason() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFileUploadBlockedReason() {
-    return fileUploadBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fileUploadBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fileUploadBlockedReason_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fileUploadBlockedReason_ != null &&
-        fileUploadBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fileUploadBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fileUploadBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      fileUploadBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-   */
-  private void clearFileUploadBlockedReason() {
-    fileUploadBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int GALLERY_ALLOWS_VIDEO_FIELD_NUMBER = 21;
   private boolean galleryAllowsVideo_;
   /**
@@ -579,154 +378,6 @@ public  final class SessionCapabilitiesView extends
 
   }
 
-  public static final int MAX_FILE_NAME_BYTES_FIELD_NUMBER = 23;
-  private int maxFileNameBytes_;
-  /**
-   * <code>int32 max_file_name_bytes = 23 [json_name = "maxFileNameBytes"];</code>
-   * @return The maxFileNameBytes.
-   */
-  @java.lang.Override
-  public int getMaxFileNameBytes() {
-    return maxFileNameBytes_;
-  }
-  /**
-   * <code>int32 max_file_name_bytes = 23 [json_name = "maxFileNameBytes"];</code>
-   * @param value The maxFileNameBytes to set.
-   */
-  private void setMaxFileNameBytes(int value) {
-    
-    maxFileNameBytes_ = value;
-  }
-  /**
-   * <code>int32 max_file_name_bytes = 23 [json_name = "maxFileNameBytes"];</code>
-   */
-  private void clearMaxFileNameBytes() {
-
-    maxFileNameBytes_ = 0;
-  }
-
-  public static final int MAX_FILE_SIZE_TEXT_FIELD_NUMBER = 24;
-  private java.lang.String maxFileSizeText_;
-  /**
-   * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-   * @return The maxFileSizeText.
-   */
-  @java.lang.Override
-  public java.lang.String getMaxFileSizeText() {
-    return maxFileSizeText_;
-  }
-  /**
-   * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-   * @return The bytes for maxFileSizeText.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getMaxFileSizeTextBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(maxFileSizeText_);
-  }
-  /**
-   * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-   * @param value The maxFileSizeText to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setMaxFileSizeText(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    maxFileSizeText_ = value;
-  }
-  /**
-   * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-   */
-  private void clearMaxFileSizeText() {
-
-    maxFileSizeText_ = getDefaultInstance().getMaxFileSizeText();
-  }
-  /**
-   * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-   * @param value The bytes for maxFileSizeText to set.
-   */
-  private void setMaxFileSizeTextBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    maxFileSizeText_ = value.toStringUtf8();
-
-  }
-
-  public static final int ORIGINAL_IMAGE_MAX_BYTES_FIELD_NUMBER = 25;
-  private long originalImageMaxBytes_;
-  /**
-   * <code>int64 original_image_max_bytes = 25 [json_name = "originalImageMaxBytes"];</code>
-   * @return The originalImageMaxBytes.
-   */
-  @java.lang.Override
-  public long getOriginalImageMaxBytes() {
-    return originalImageMaxBytes_;
-  }
-  /**
-   * <code>int64 original_image_max_bytes = 25 [json_name = "originalImageMaxBytes"];</code>
-   * @param value The originalImageMaxBytes to set.
-   */
-  private void setOriginalImageMaxBytes(long value) {
-    
-    originalImageMaxBytes_ = value;
-  }
-  /**
-   * <code>int64 original_image_max_bytes = 25 [json_name = "originalImageMaxBytes"];</code>
-   */
-  private void clearOriginalImageMaxBytes() {
-
-    originalImageMaxBytes_ = 0L;
-  }
-
-  public static final int ORIGINAL_IMAGE_HINT_FIELD_NUMBER = 26;
-  private io.github.lewin671.remoteagent.core.proto.Text originalImageHint_;
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.Override
-  public boolean hasOriginalImageHint() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getOriginalImageHint() {
-    return originalImageHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : originalImageHint_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    originalImageHint_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (originalImageHint_ != null &&
-        originalImageHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      originalImageHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(originalImageHint_).mergeFrom(value).buildPartial();
-    } else {
-      originalImageHint_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-   */
-  private void clearOriginalImageHint() {
-    originalImageHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int FILE_METADATA_NOTICE_FIELD_NUMBER = 27;
   private io.github.lewin671.remoteagent.core.proto.Text fileMetadataNotice_;
   /**
@@ -734,7 +385,7 @@ public  final class SessionCapabilitiesView extends
    */
   @java.lang.Override
   public boolean hasFileMetadataNotice() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
@@ -750,7 +401,7 @@ public  final class SessionCapabilitiesView extends
   private void setFileMetadataNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     fileMetadataNotice_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
@@ -765,14 +416,14 @@ public  final class SessionCapabilitiesView extends
     } else {
       fileMetadataNotice_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
    */
   private void clearFileMetadataNotice() {
     fileMetadataNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionCapabilitiesView parseFrom(
@@ -985,90 +636,6 @@ public  final class SessionCapabilitiesView extends
     }
 
     /**
-     * <code>bool supports_shared_files = 5 [json_name = "supportsSharedFiles"];</code>
-     * @return The supportsSharedFiles.
-     */
-    @java.lang.Override
-    public boolean getSupportsSharedFiles() {
-      return instance.getSupportsSharedFiles();
-    }
-    /**
-     * <code>bool supports_shared_files = 5 [json_name = "supportsSharedFiles"];</code>
-     * @param value The supportsSharedFiles to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsSharedFiles(boolean value) {
-      copyOnWrite();
-      instance.setSupportsSharedFiles(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_shared_files = 5 [json_name = "supportsSharedFiles"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsSharedFiles() {
-      copyOnWrite();
-      instance.clearSupportsSharedFiles();
-      return this;
-    }
-
-    /**
-     * <code>bool supports_always_allow = 6 [json_name = "supportsAlwaysAllow"];</code>
-     * @return The supportsAlwaysAllow.
-     */
-    @java.lang.Override
-    public boolean getSupportsAlwaysAllow() {
-      return instance.getSupportsAlwaysAllow();
-    }
-    /**
-     * <code>bool supports_always_allow = 6 [json_name = "supportsAlwaysAllow"];</code>
-     * @param value The supportsAlwaysAllow to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsAlwaysAllow(boolean value) {
-      copyOnWrite();
-      instance.setSupportsAlwaysAllow(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_always_allow = 6 [json_name = "supportsAlwaysAllow"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsAlwaysAllow() {
-      copyOnWrite();
-      instance.clearSupportsAlwaysAllow();
-      return this;
-    }
-
-    /**
-     * <code>bool supports_steer = 7 [json_name = "supportsSteer"];</code>
-     * @return The supportsSteer.
-     */
-    @java.lang.Override
-    public boolean getSupportsSteer() {
-      return instance.getSupportsSteer();
-    }
-    /**
-     * <code>bool supports_steer = 7 [json_name = "supportsSteer"];</code>
-     * @param value The supportsSteer to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsSteer(boolean value) {
-      copyOnWrite();
-      instance.setSupportsSteer(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_steer = 7 [json_name = "supportsSteer"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsSteer() {
-      copyOnWrite();
-      instance.clearSupportsSteer();
-      return this;
-    }
-
-    /**
      * <code>bool supports_compact = 8 [json_name = "supportsCompact"];</code>
      * @return The supportsCompact.
      */
@@ -1265,128 +832,6 @@ public  final class SessionCapabilitiesView extends
     }
 
     /**
-     * <code>bool capabilities_loaded = 18 [json_name = "capabilitiesLoaded"];</code>
-     * @return The capabilitiesLoaded.
-     */
-    @java.lang.Override
-    public boolean getCapabilitiesLoaded() {
-      return instance.getCapabilitiesLoaded();
-    }
-    /**
-     * <code>bool capabilities_loaded = 18 [json_name = "capabilitiesLoaded"];</code>
-     * @param value The capabilitiesLoaded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCapabilitiesLoaded(boolean value) {
-      copyOnWrite();
-      instance.setCapabilitiesLoaded(value);
-      return this;
-    }
-    /**
-     * <code>bool capabilities_loaded = 18 [json_name = "capabilitiesLoaded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCapabilitiesLoaded() {
-      copyOnWrite();
-      instance.clearCapabilitiesLoaded();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasImageUploadBlockedReason() {
-      return instance.hasImageUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getImageUploadBlockedReason() {
-      return instance.getImageUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder setImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setImageUploadBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder setImageUploadBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setImageUploadBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder mergeImageUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeImageUploadBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 19 [json_name = "imageUploadBlockedReason"];</code>
-     */
-    public Builder clearImageUploadBlockedReason() {  copyOnWrite();
-      instance.clearImageUploadBlockedReason();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFileUploadBlockedReason() {
-      return instance.hasFileUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFileUploadBlockedReason() {
-      return instance.getFileUploadBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder setFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFileUploadBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder setFileUploadBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFileUploadBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder mergeFileUploadBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFileUploadBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 20 [json_name = "fileUploadBlockedReason"];</code>
-     */
-    public Builder clearFileUploadBlockedReason() {  copyOnWrite();
-      instance.clearFileUploadBlockedReason();
-      return this;
-    }
-
-    /**
      * <code>bool gallery_allows_video = 21 [json_name = "galleryAllowsVideo"];</code>
      * @return The galleryAllowsVideo.
      */
@@ -1464,158 +909,6 @@ public  final class SessionCapabilitiesView extends
     }
 
     /**
-     * <code>int32 max_file_name_bytes = 23 [json_name = "maxFileNameBytes"];</code>
-     * @return The maxFileNameBytes.
-     */
-    @java.lang.Override
-    public int getMaxFileNameBytes() {
-      return instance.getMaxFileNameBytes();
-    }
-    /**
-     * <code>int32 max_file_name_bytes = 23 [json_name = "maxFileNameBytes"];</code>
-     * @param value The maxFileNameBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFileNameBytes(int value) {
-      copyOnWrite();
-      instance.setMaxFileNameBytes(value);
-      return this;
-    }
-    /**
-     * <code>int32 max_file_name_bytes = 23 [json_name = "maxFileNameBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMaxFileNameBytes() {
-      copyOnWrite();
-      instance.clearMaxFileNameBytes();
-      return this;
-    }
-
-    /**
-     * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-     * @return The maxFileSizeText.
-     */
-    @java.lang.Override
-    public java.lang.String getMaxFileSizeText() {
-      return instance.getMaxFileSizeText();
-    }
-    /**
-     * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-     * @return The bytes for maxFileSizeText.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getMaxFileSizeTextBytes() {
-      return instance.getMaxFileSizeTextBytes();
-    }
-    /**
-     * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-     * @param value The maxFileSizeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFileSizeText(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setMaxFileSizeText(value);
-      return this;
-    }
-    /**
-     * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMaxFileSizeText() {
-      copyOnWrite();
-      instance.clearMaxFileSizeText();
-      return this;
-    }
-    /**
-     * <code>string max_file_size_text = 24 [json_name = "maxFileSizeText"];</code>
-     * @param value The bytes for maxFileSizeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMaxFileSizeTextBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setMaxFileSizeTextBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>int64 original_image_max_bytes = 25 [json_name = "originalImageMaxBytes"];</code>
-     * @return The originalImageMaxBytes.
-     */
-    @java.lang.Override
-    public long getOriginalImageMaxBytes() {
-      return instance.getOriginalImageMaxBytes();
-    }
-    /**
-     * <code>int64 original_image_max_bytes = 25 [json_name = "originalImageMaxBytes"];</code>
-     * @param value The originalImageMaxBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOriginalImageMaxBytes(long value) {
-      copyOnWrite();
-      instance.setOriginalImageMaxBytes(value);
-      return this;
-    }
-    /**
-     * <code>int64 original_image_max_bytes = 25 [json_name = "originalImageMaxBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOriginalImageMaxBytes() {
-      copyOnWrite();
-      instance.clearOriginalImageMaxBytes();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-     */
-    @java.lang.Override
-    public boolean hasOriginalImageHint() {
-      return instance.hasOriginalImageHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getOriginalImageHint() {
-      return instance.getOriginalImageHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-     */
-    public Builder setOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setOriginalImageHint(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-     */
-    public Builder setOriginalImageHint(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setOriginalImageHint(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-     */
-    public Builder mergeOriginalImageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeOriginalImageHint(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text original_image_hint = 26 [json_name = "originalImageHint"];</code>
-     */
-    public Builder clearOriginalImageHint() {  copyOnWrite();
-      instance.clearOriginalImageHint();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text file_metadata_notice = 27 [json_name = "fileMetadataNotice"];</code>
      */
     @java.lang.Override
@@ -1683,9 +976,6 @@ public  final class SessionCapabilitiesView extends
             "supportsImages_",
             "supportsFiles_",
             "supportsSendModes_",
-            "supportsSharedFiles_",
-            "supportsAlwaysAllow_",
-            "supportsSteer_",
             "supportsCompact_",
             "supportsFork_",
             "supportsSchedule_",
@@ -1693,23 +983,14 @@ public  final class SessionCapabilitiesView extends
             "maxImages_",
             "maxFiles_",
             "maxFileBytes_",
-            "capabilitiesLoaded_",
-            "imageUploadBlockedReason_",
-            "fileUploadBlockedReason_",
             "galleryAllowsVideo_",
             "galleryAcceptMime_",
-            "maxFileNameBytes_",
-            "maxFileSizeText_",
-            "originalImageMaxBytes_",
-            "originalImageHint_",
             "fileMetadataNotice_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001\u001b\u0018\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0007\f\u0007" +
-              "\r\u0007\u000f\u0004\u0010\u0004\u0011\u0002\u0012\u0007\u0013\u1009\u0000\u0014" +
-              "\u1009\u0001\u0015\u0007\u0016\u0208\u0017\u0004\u0018\u0208\u0019\u0002\u001a\u1009" +
-              "\u0002\u001b\u1009\u0003";
+              "\u0000\u000e\u0000\u0001\u0001\u001b\u000e\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0004\u0007\b\u0007\t\u0007\f\u0007\r\u0007\u000f\u0004\u0010\u0004" +
+              "\u0011\u0002\u0015\u0007\u0016\u0208\u001b\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

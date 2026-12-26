@@ -339,32 +339,6 @@ public  final class MachineModelUsageRow extends
     speedRequestCount_ = 0L;
   }
 
-  public static final int FEW_SPEED_SAMPLES_FIELD_NUMBER = 11;
-  private boolean fewSpeedSamples_;
-  /**
-   * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-   * @return The fewSpeedSamples.
-   */
-  @java.lang.Override
-  public boolean getFewSpeedSamples() {
-    return fewSpeedSamples_;
-  }
-  /**
-   * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-   * @param value The fewSpeedSamples to set.
-   */
-  private void setFewSpeedSamples(boolean value) {
-    
-    fewSpeedSamples_ = value;
-  }
-  /**
-   * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-   */
-  private void clearFewSpeedSamples() {
-
-    fewSpeedSamples_ = false;
-  }
-
   public static final int TITLE_TEXT_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.Text titleText_;
   /**
@@ -947,34 +921,6 @@ public  final class MachineModelUsageRow extends
     }
 
     /**
-     * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-     * @return The fewSpeedSamples.
-     */
-    @java.lang.Override
-    public boolean getFewSpeedSamples() {
-      return instance.getFewSpeedSamples();
-    }
-    /**
-     * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-     * @param value The fewSpeedSamples to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFewSpeedSamples(boolean value) {
-      copyOnWrite();
-      instance.setFewSpeedSamples(value);
-      return this;
-    }
-    /**
-     * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFewSpeedSamples() {
-      copyOnWrite();
-      instance.clearFewSpeedSamples();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text title_text = 12 [json_name = "titleText"];</code>
      */
     @java.lang.Override
@@ -1142,15 +1088,14 @@ public  final class MachineModelUsageRow extends
             "speedP50_",
             "usageRequestCount_",
             "speedRequestCount_",
-            "fewSpeedSamples_",
             "titleText_",
             "totalTokensText_",
             "metaText_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0208\u0004\u0003\u0005\u0007\u0006\u0000\u0007\u0007\b\u0000\t\u0003\n\u0003" +
-              "\u000b\u0007\f\u1009\u0000\r\u1009\u0001\u000e\u1009\u0002";
+              "\u0000\r\u0000\u0001\u0001\u000e\r\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003\u0208" +
+              "\u0004\u0003\u0005\u0007\u0006\u0000\u0007\u0007\b\u0000\t\u0003\n\u0003\f\u1009" +
+              "\u0000\r\u1009\u0001\u000e\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

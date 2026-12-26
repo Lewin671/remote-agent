@@ -26,10 +26,6 @@ const (
 	statusQueued              = "queued"
 	statusRunning             = "running"
 	dayToday                  = "today"
-	notifSourceAgent          = "agent"
-	notifSourceDaemon         = "daemon"
-	notifSourceAgentDaemon    = "agent_and_daemon"
-	notifSourceUndeliver      = "undeliverable"
 	takeoverViaLocal          = "local"
 	reasonExecMissing         = "execution_session_missing"
 	reasonExecExited          = "execution_session_exited"
@@ -526,22 +522,6 @@ func RunHistoryRowText(r *Run) *corev1.Text {
 		return rr
 	}
 	return text.Msg(text.KeyScheduleNoNotification)
-}
-
-// NotificationSourceText returns a label describing who sent the notification.
-func NotificationSourceText(source string) *corev1.Text {
-	switch source {
-	case notifSourceAgent:
-		return text.Msg(text.KeyScheduleAndroidAgentNotification)
-	case notifSourceDaemon:
-		return text.Msg(text.KeyScheduleNotifyOnCompletion)
-	case notifSourceAgentDaemon:
-		return text.Msg(text.KeyScheduleAndroidAgentNotificationCompletionNotification)
-	case notifSourceUndeliver:
-		return text.Msg(text.KeyScheduleAndroidCannotRequestNotification)
-	default:
-		return nil
-	}
 }
 
 // LastResultText describes how t's last finished run went. lead is set when it

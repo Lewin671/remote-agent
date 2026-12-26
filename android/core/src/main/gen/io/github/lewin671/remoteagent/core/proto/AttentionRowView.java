@@ -260,32 +260,6 @@ public  final class AttentionRowView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
-  public static final int OUTSIDE_SCOPE_FIELD_NUMBER = 6;
-  private boolean outsideScope_;
-  /**
-   * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-   * @return The outsideScope.
-   */
-  @java.lang.Override
-  public boolean getOutsideScope() {
-    return outsideScope_;
-  }
-  /**
-   * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-   * @param value The outsideScope to set.
-   */
-  private void setOutsideScope(boolean value) {
-    
-    outsideScope_ = value;
-  }
-  /**
-   * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-   */
-  private void clearOutsideScope() {
-
-    outsideScope_ = false;
-  }
-
   public static final int DETAIL_FIELD_NUMBER = 7;
   private io.github.lewin671.remoteagent.core.proto.Text detail_;
   /**
@@ -974,34 +948,6 @@ public  final class AttentionRowView extends
     }
 
     /**
-     * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-     * @return The outsideScope.
-     */
-    @java.lang.Override
-    public boolean getOutsideScope() {
-      return instance.getOutsideScope();
-    }
-    /**
-     * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-     * @param value The outsideScope to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOutsideScope(boolean value) {
-      copyOnWrite();
-      instance.setOutsideScope(value);
-      return this;
-    }
-    /**
-     * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOutsideScope() {
-      copyOnWrite();
-      instance.clearOutsideScope();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text detail = 7 [json_name = "detail"];</code>
      */
     @java.lang.Override
@@ -1386,7 +1332,6 @@ public  final class AttentionRowView extends
             "title_",
             "kindText_",
             "summary_",
-            "outsideScope_",
             "detail_",
             "cli_",
             "selected_",
@@ -1397,9 +1342,9 @@ public  final class AttentionRowView extends
             "status_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\u000f\r\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
-              "\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\t" +
-              "\f\n\u0007\u000b\u1009\u0004\f\u1009\u0005\r\u001b\u000f\f";
+              "\u0000\f\u0000\u0001\u0001\u000f\f\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0007\u1009\u0003\t\f\n\u0007\u000b" +
+              "\u1009\u0004\f\u1009\u0005\r\u001b\u000f\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

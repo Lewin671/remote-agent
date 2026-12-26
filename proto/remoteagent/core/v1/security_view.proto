@@ -171,15 +171,14 @@ enum SecurityRecoveryPhase {
 }
 
 message EmergencyRecoveryView {
-  reserved 11, 12, 13, 14, 15, 16;
-  reserved "can_confirm_code_saved", "can_prepare", "can_continue_signing", "can_submit_or_refresh", "can_complete", "can_discard";
+  reserved 7, 11, 12, 13, 14, 15, 16;
+  reserved "ready_ms", "can_confirm_code_saved", "can_prepare", "can_continue_signing", "can_submit_or_refresh", "can_complete", "can_discard";
   SecurityRecoveryPhase phase = 1;
   string server_input = 2;
   string new_recovery_code = 3;
   bool code_saved_checked = 4;
   bool has_persistence_result = 5;
   bool storage_persisted = 6;
-  int64 ready_ms = 7;
   Text status_hint_text = 9;
   bool busy = 18;
   SecurityBannerView banner = 19;

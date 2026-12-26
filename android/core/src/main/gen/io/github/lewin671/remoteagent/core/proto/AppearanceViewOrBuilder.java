@@ -44,17 +44,6 @@ public interface AppearanceViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.PalettePreference getPalette();
 
   /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   * @return Whether the paletteLabel field is set.
-   */
-  boolean hasPaletteLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text palette_label = 4 [json_name = "paletteLabel"];</code>
-   * @return The paletteLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getPaletteLabel();
-
-  /**
    * <code>repeated .remoteagent.core.v1.PaletteChoiceView palette_choices = 5 [json_name = "paletteChoices"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.PaletteChoiceView> 

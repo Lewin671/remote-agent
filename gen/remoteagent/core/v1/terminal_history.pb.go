@@ -917,7 +917,6 @@ type TerminalHistoryUpdatedEffect struct {
 	StatusText     *Text                  `protobuf:"bytes,4,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
 	CanRetry       bool                   `protobuf:"varint,5,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
 	CanLoadEarlier bool                   `protobuf:"varint,6,opt,name=can_load_earlier,json=canLoadEarlier,proto3" json:"can_load_earlier,omitempty"`
-	HasMore        bool                   `protobuf:"varint,7,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	Pending        bool                   `protobuf:"varint,8,opt,name=pending,proto3" json:"pending,omitempty"`
 	MaxCells       int32                  `protobuf:"varint,9,opt,name=max_cells,json=maxCells,proto3" json:"max_cells,omitempty"`
 	// True when the visit reset/closed or a fresh capture began; shell clears its page list.
@@ -997,13 +996,6 @@ func (x *TerminalHistoryUpdatedEffect) GetCanRetry() bool {
 func (x *TerminalHistoryUpdatedEffect) GetCanLoadEarlier() bool {
 	if x != nil {
 		return x.CanLoadEarlier
-	}
-	return false
-}
-
-func (x *TerminalHistoryUpdatedEffect) GetHasMore() bool {
-	if x != nil {
-		return x.HasMore
 	}
 	return false
 }
@@ -1096,7 +1088,7 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"\fdetails_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\vdetailsText\x12K\n" +
 	"\x14details_toggle_label\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x12detailsToggleLabel\x12I\n" +
 	"\x13unsent_draft_notice\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\x11unsentDraftNotice\x12*\n" +
-	"\x11unsent_draft_text\x18\x11 \x01(\tR\x0funsentDraftText\"\xbf\x04\n" +
+	"\x11unsent_draft_text\x18\x11 \x01(\tR\x0funsentDraftText\"\xb4\x04\n" +
 	"\x1cTerminalHistoryUpdatedEffect\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12?\n" +
@@ -1105,8 +1097,7 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"\vstatus_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"statusText\x12\x1b\n" +
 	"\tcan_retry\x18\x05 \x01(\bR\bcanRetry\x12(\n" +
-	"\x10can_load_earlier\x18\x06 \x01(\bR\x0ecanLoadEarlier\x12\x19\n" +
-	"\bhas_more\x18\a \x01(\bR\ahasMore\x12\x18\n" +
+	"\x10can_load_earlier\x18\x06 \x01(\bR\x0ecanLoadEarlier\x12\x18\n" +
 	"\apending\x18\b \x01(\bR\apending\x12\x1b\n" +
 	"\tmax_cells\x18\t \x01(\x05R\bmaxCells\x12\x1f\n" +
 	"\vreset_pages\x18\n" +
@@ -1114,7 +1105,7 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"resetPages\x12M\n" +
 	"\n" +
 	"added_page\x18\v \x01(\v2..remoteagent.core.v1.TerminalHistoryParsedPageR\taddedPage\x124\n" +
-	"\x02ui\x18\f \x01(\v2$.remoteagent.core.v1.TerminalUiStateR\x02ui*\xf0\x02\n" +
+	"\x02ui\x18\f \x01(\v2$.remoteagent.core.v1.TerminalUiStateR\x02uiJ\x04\b\a\x10\bR\bhas_more*\xf0\x02\n" +
 	"\x18TerminalHistoryEventKind\x12+\n" +
 	"'TERMINAL_HISTORY_EVENT_KIND_UNSPECIFIED\x10\x00\x12$\n" +
 	" TERMINAL_HISTORY_EVENT_KIND_OPEN\x10\x01\x12,\n" +

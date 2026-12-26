@@ -125,52 +125,6 @@ public enum PBScheduleTaskStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBScheduleTone: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case neutral // = 1
-  case live // = 2
-  case warn // = 3
-  case bad // = 4
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .neutral
-    case 2: self = .live
-    case 3: self = .warn
-    case 4: self = .bad
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .neutral: return 1
-    case .live: return 2
-    case .warn: return 3
-    case .bad: return 4
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBScheduleTone] = [
-    .unspecified,
-    .neutral,
-    .live,
-    .warn,
-    .bad,
-  ]
-
-}
-
 public enum PBScheduleRunStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1718,15 +1672,6 @@ public struct PBScheduleRunRowView: @unchecked Sendable {
     set {_uniqueStorage()._notified = newValue}
   }
 
-  public var notificationSourceText: PBCoreText {
-    get {return _storage._notificationSourceText ?? PBCoreText()}
-    set {_uniqueStorage()._notificationSourceText = newValue}
-  }
-  /// Returns true if `notificationSourceText` has been explicitly set.
-  public var hasNotificationSourceText: Bool {return _storage._notificationSourceText != nil}
-  /// Clears the value of `notificationSourceText`. Subsequent reads from it will return its default value.
-  public mutating func clearNotificationSourceText() {_uniqueStorage()._notificationSourceText = nil}
-
   public var timeText: PBCoreText {
     get {return _storage._timeText ?? PBCoreText()}
     set {_uniqueStorage()._timeText = newValue}
@@ -1868,11 +1813,6 @@ public struct PBScheduleDetailViewModel: @unchecked Sendable {
   public var hasConnection: Bool {return _storage._connection != nil}
   /// Clears the value of `connection`. Subsequent reads from it will return its default value.
   public mutating func clearConnection() {_uniqueStorage()._connection = nil}
-
-  public var machineOnline: Bool {
-    get {return _storage._machineOnline}
-    set {_uniqueStorage()._machineOnline = newValue}
-  }
 
   public var readOnly: Bool {
     get {return _storage._readOnly}
@@ -2660,11 +2600,6 @@ public struct PBScheduleFormViewModel: @unchecked Sendable {
   /// Clears the value of `titlePlaceholder`. Subsequent reads from it will return its default value.
   public mutating func clearTitlePlaceholder() {_uniqueStorage()._titlePlaceholder = nil}
 
-  public var autoTitle: String {
-    get {return _storage._autoTitle}
-    set {_uniqueStorage()._autoTitle = newValue}
-  }
-
   public var notifyOnFinish: Bool {
     get {return _storage._notifyOnFinish}
     set {_uniqueStorage()._notifyOnFinish = newValue}
@@ -2812,15 +2747,6 @@ public struct PBScheduleFormViewModel: @unchecked Sendable {
   public var hasSubmitLabel: Bool {return _storage._submitLabel != nil}
   /// Clears the value of `submitLabel`. Subsequent reads from it will return its default value.
   public mutating func clearSubmitLabel() {_uniqueStorage()._submitLabel = nil}
-
-  public var submitDisabledReason: PBCoreText {
-    get {return _storage._submitDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._submitDisabledReason = newValue}
-  }
-  /// Returns true if `submitDisabledReason` has been explicitly set.
-  public var hasSubmitDisabledReason: Bool {return _storage._submitDisabledReason != nil}
-  /// Clears the value of `submitDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearSubmitDisabledReason() {_uniqueStorage()._submitDisabledReason = nil}
 
   public var hasUnsavedChanges_p: Bool {
     get {return _storage._hasUnsavedChanges_p}
@@ -3662,10 +3588,6 @@ extension PBScheduleDisplayGroup: SwiftProtobuf._ProtoNameProviding {
 
 extension PBScheduleTaskStatus: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TASK_STATUS_UNSPECIFIED\0\u{1}SCHEDULE_TASK_STATUS_ACTIVE\0\u{1}SCHEDULE_TASK_STATUS_PAUSED\0\u{1}SCHEDULE_TASK_STATUS_FAILED\0\u{1}SCHEDULE_TASK_STATUS_UNCERTAIN\0\u{1}SCHEDULE_TASK_STATUS_COMPLETED\0\u{1}SCHEDULE_TASK_STATUS_CANCELLED\0")
-}
-
-extension PBScheduleTone: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TONE_UNSPECIFIED\0\u{1}SCHEDULE_TONE_NEUTRAL\0\u{1}SCHEDULE_TONE_LIVE\0\u{1}SCHEDULE_TONE_WARN\0\u{1}SCHEDULE_TONE_BAD\0")
 }
 
 extension PBScheduleRunStatus: SwiftProtobuf._ProtoNameProviding {
@@ -5306,7 +5228,7 @@ extension PBScheduleResultCardView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleRunRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleRunRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}run_id\0\u{3}session_id\0\u{3}first_seq\0\u{1}status\0\u{3}unread_on_entry\0\u{1}manual\0\u{1}notified\0\u{3}notification_source_text\0\u{3}time_text\0\u{3}summary_text\0\u{3}can_open_session\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}run_id\0\u{3}session_id\0\u{3}first_seq\0\u{1}status\0\u{3}unread_on_entry\0\u{1}manual\0\u{1}notified\0\u{4}\u{2}time_text\0\u{3}summary_text\0\u{3}can_open_session\0\u{b}notification_source_text\0\u{c}\u{8}\u{1}")
 
   fileprivate class _StorageClass {
     var _runID: String = String()
@@ -5316,7 +5238,6 @@ extension PBScheduleRunRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _unreadOnEntry: Bool = false
     var _manual: Bool = false
     var _notified: Bool = false
-    var _notificationSourceText: PBCoreText? = nil
     var _timeText: PBCoreText? = nil
     var _summaryText: PBCoreText? = nil
     var _canOpenSession: Bool = false
@@ -5337,7 +5258,6 @@ extension PBScheduleRunRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _unreadOnEntry = source._unreadOnEntry
       _manual = source._manual
       _notified = source._notified
-      _notificationSourceText = source._notificationSourceText
       _timeText = source._timeText
       _summaryText = source._summaryText
       _canOpenSession = source._canOpenSession
@@ -5366,7 +5286,6 @@ extension PBScheduleRunRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._unreadOnEntry) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._manual) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._notified) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._notificationSourceText) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._timeText) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._canOpenSession) }()
@@ -5403,9 +5322,6 @@ extension PBScheduleRunRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if _storage._notified != false {
         try visitor.visitSingularBoolField(value: _storage._notified, fieldNumber: 7)
       }
-      try { if let v = _storage._notificationSourceText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
       try { if let v = _storage._timeText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
@@ -5431,7 +5347,6 @@ extension PBScheduleRunRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._unreadOnEntry != rhs_storage._unreadOnEntry {return false}
         if _storage._manual != rhs_storage._manual {return false}
         if _storage._notified != rhs_storage._notified {return false}
-        if _storage._notificationSourceText != rhs_storage._notificationSourceText {return false}
         if _storage._timeText != rhs_storage._timeText {return false}
         if _storage._summaryText != rhs_storage._summaryText {return false}
         if _storage._canOpenSession != rhs_storage._canOpenSession {return false}
@@ -5551,7 +5466,7 @@ extension PBScheduleHistoryGroupView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{1}loading\0\u{3}not_found_text\0\u{3}machine_id\0\u{3}task_id\0\u{1}revision\0\u{1}title\0\u{1}subtitle\0\u{1}connection\0\u{3}machine_online\0\u{4}\u{2}read_only\0\u{3}read_only_notice\0\u{3}machine_error\0\u{3}can_retry_machine_list\0\u{1}mutation\0\u{1}attention\0\u{3}active_run\0\u{3}result_card\0\u{3}earlier_groups\0\u{3}total_earlier_runs\0\u{3}has_more_earlier_runs\0\u{3}show_all_runs\0\u{3}earlier_count_text\0\u{3}view_all_text\0\u{3}empty_history\0\u{3}empty_history_text\0\u{1}message\0\u{3}timing_text\0\u{3}notify_on_finish\0\u{3}has_limits\0\u{3}limits_text\0\u{3}target_type\0\u{3}target_session_id\0\u{3}target_label\0\u{3}target_value\0\u{3}can_open_target_session\0\u{3}permissions_text\0\u{3}permissions_is_danger\0\u{3}can_edit_permissions\0\u{3}task_name\0\u{3}creation_footer\0\u{2}\u{3}takeover\0\u{2}\u{3}actions\0\u{3}menu_subtitle\0\u{3}initial_loaded\0\u{1}repeats\0\u{1}stopped\0\u{3}stopped_lead\0\u{3}detail_subtitle_rest\0\u{1}cli\0\u{3}latest_result_title\0\u{3}earlier_title\0\u{b}machine_supported\0\u{b}run_once_footer\0\u{b}source\0\u{b}scoped_session_id\0\u{b}scoped_mode\0\u{c}\u{b}\u{1}\u{c}+\u{1}\u{c},\u{1}\u{c}.\u{1}\u{c}/\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{1}loading\0\u{3}not_found_text\0\u{3}machine_id\0\u{3}task_id\0\u{1}revision\0\u{1}title\0\u{1}subtitle\0\u{1}connection\0\u{4}\u{3}read_only\0\u{3}read_only_notice\0\u{3}machine_error\0\u{3}can_retry_machine_list\0\u{1}mutation\0\u{1}attention\0\u{3}active_run\0\u{3}result_card\0\u{3}earlier_groups\0\u{3}total_earlier_runs\0\u{3}has_more_earlier_runs\0\u{3}show_all_runs\0\u{3}earlier_count_text\0\u{3}view_all_text\0\u{3}empty_history\0\u{3}empty_history_text\0\u{1}message\0\u{3}timing_text\0\u{3}notify_on_finish\0\u{3}has_limits\0\u{3}limits_text\0\u{3}target_type\0\u{3}target_session_id\0\u{3}target_label\0\u{3}target_value\0\u{3}can_open_target_session\0\u{3}permissions_text\0\u{3}permissions_is_danger\0\u{3}can_edit_permissions\0\u{3}task_name\0\u{3}creation_footer\0\u{2}\u{3}takeover\0\u{2}\u{3}actions\0\u{3}menu_subtitle\0\u{3}initial_loaded\0\u{1}repeats\0\u{1}stopped\0\u{3}stopped_lead\0\u{3}detail_subtitle_rest\0\u{1}cli\0\u{3}latest_result_title\0\u{3}earlier_title\0\u{b}machine_online\0\u{b}machine_supported\0\u{b}run_once_footer\0\u{b}source\0\u{b}scoped_session_id\0\u{b}scoped_mode\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}+\u{1}\u{c},\u{1}\u{c}.\u{1}\u{c}/\u{1}")
 
   fileprivate class _StorageClass {
     var _found: Bool = false
@@ -5563,7 +5478,6 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _title: String = String()
     var _subtitle: PBCoreText? = nil
     var _connection: PBCoreConnectionStatusView? = nil
-    var _machineOnline: Bool = false
     var _readOnly: Bool = false
     var _readOnlyNotice: PBCoreText? = nil
     var _machineError: PBCoreText? = nil
@@ -5625,7 +5539,6 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _title = source._title
       _subtitle = source._subtitle
       _connection = source._connection
-      _machineOnline = source._machineOnline
       _readOnly = source._readOnly
       _readOnlyNotice = source._readOnlyNotice
       _machineError = source._machineError
@@ -5695,7 +5608,6 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._title) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._subtitle) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._connection) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._machineOnline) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._readOnly) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._readOnlyNotice) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._machineError) }()
@@ -5777,9 +5689,6 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._connection {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
-      if _storage._machineOnline != false {
-        try visitor.visitSingularBoolField(value: _storage._machineOnline, fieldNumber: 10)
-      }
       if _storage._readOnly != false {
         try visitor.visitSingularBoolField(value: _storage._readOnly, fieldNumber: 12)
       }
@@ -5924,7 +5833,6 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._title != rhs_storage._title {return false}
         if _storage._subtitle != rhs_storage._subtitle {return false}
         if _storage._connection != rhs_storage._connection {return false}
-        if _storage._machineOnline != rhs_storage._machineOnline {return false}
         if _storage._readOnly != rhs_storage._readOnly {return false}
         if _storage._readOnlyNotice != rhs_storage._readOnlyNotice {return false}
         if _storage._machineError != rhs_storage._machineError {return false}
@@ -6638,7 +6546,7 @@ extension PBScheduleFormNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleFormViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}mode\0\u{1}open\0\u{3}machine_id\0\u{3}task_id\0\u{3}session_id\0\u{3}project_key\0\u{3}lock_machine\0\u{1}message\0\u{4}\u{2}message_too_long\0\u{3}message_error\0\u{1}title\0\u{3}title_placeholder\0\u{3}auto_title\0\u{3}notify_on_finish\0\u{3}timing_summary\0\u{1}timing\0\u{3}project_name\0\u{4}\u{2}has_project\0\u{4}\u{2}machine_name\0\u{3}machine_selectable\0\u{3}machine_choices\0\u{1}agent\0\u{3}agent_name\0\u{3}available_agents\0\u{1}model\0\u{1}effort\0\u{3}model_label\0\u{3}effort_label\0\u{3}model_panel\0\u{3}approval_mode\0\u{3}approval_mode_label\0\u{3}approval_mode_is_danger\0\u{3}mode_choices\0\u{3}requires_full_access_confirm\0\u{2}\u{2}editable\0\u{3}can_submit\0\u{3}submit_label\0\u{3}submit_disabled_reason\0\u{3}has_unsaved_changes\0\u{1}notices\0\u{1}mutation\0\u{3}full_access_confirm_title\0\u{3}full_access_confirm_body\0\u{3}full_access_confirm_action\0\u{3}orchestrator_summary\0\u{b}message_valid\0\u{b}project_short_path\0\u{b}project_choices\0\u{b}location_text\0\u{c}\u{a}\u{1}\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}\u{c}'\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}mode\0\u{1}open\0\u{3}machine_id\0\u{3}task_id\0\u{3}session_id\0\u{3}project_key\0\u{3}lock_machine\0\u{1}message\0\u{4}\u{2}message_too_long\0\u{3}message_error\0\u{1}title\0\u{3}title_placeholder\0\u{4}\u{2}notify_on_finish\0\u{3}timing_summary\0\u{1}timing\0\u{3}project_name\0\u{4}\u{2}has_project\0\u{4}\u{2}machine_name\0\u{3}machine_selectable\0\u{3}machine_choices\0\u{1}agent\0\u{3}agent_name\0\u{3}available_agents\0\u{1}model\0\u{1}effort\0\u{3}model_label\0\u{3}effort_label\0\u{3}model_panel\0\u{3}approval_mode\0\u{3}approval_mode_label\0\u{3}approval_mode_is_danger\0\u{3}mode_choices\0\u{3}requires_full_access_confirm\0\u{2}\u{2}editable\0\u{3}can_submit\0\u{3}submit_label\0\u{4}\u{2}has_unsaved_changes\0\u{1}notices\0\u{1}mutation\0\u{3}full_access_confirm_title\0\u{3}full_access_confirm_body\0\u{3}full_access_confirm_action\0\u{3}orchestrator_summary\0\u{b}message_valid\0\u{b}auto_title\0\u{b}project_short_path\0\u{b}project_choices\0\u{b}location_text\0\u{b}submit_disabled_reason\0\u{c}\u{a}\u{1}\u{c}\u{f}\u{1}\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}\u{c}'\u{1}\u{c}+\u{1}")
 
   fileprivate class _StorageClass {
     var _formKey: String = String()
@@ -6654,7 +6562,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _messageError: PBCoreText? = nil
     var _title: String = String()
     var _titlePlaceholder: PBCoreText? = nil
-    var _autoTitle: String = String()
     var _notifyOnFinish: Bool = false
     var _timingSummary: PBCoreText? = nil
     var _timing: PBScheduleTimingDraftView? = nil
@@ -6679,7 +6586,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _editable: Bool = false
     var _canSubmit: Bool = false
     var _submitLabel: PBCoreText? = nil
-    var _submitDisabledReason: PBCoreText? = nil
     var _hasUnsavedChanges_p: Bool = false
     var _notices: [PBScheduleFormNoticeView] = []
     var _mutation: PBScheduleMutationView? = nil
@@ -6710,7 +6616,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _messageError = source._messageError
       _title = source._title
       _titlePlaceholder = source._titlePlaceholder
-      _autoTitle = source._autoTitle
       _notifyOnFinish = source._notifyOnFinish
       _timingSummary = source._timingSummary
       _timing = source._timing
@@ -6735,7 +6640,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _editable = source._editable
       _canSubmit = source._canSubmit
       _submitLabel = source._submitLabel
-      _submitDisabledReason = source._submitDisabledReason
       _hasUnsavedChanges_p = source._hasUnsavedChanges_p
       _notices = source._notices
       _mutation = source._mutation
@@ -6774,7 +6678,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._messageError) }()
         case 13: try { try decoder.decodeSingularStringField(value: &_storage._title) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._titlePlaceholder) }()
-        case 15: try { try decoder.decodeSingularStringField(value: &_storage._autoTitle) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._notifyOnFinish) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._timingSummary) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._timing) }()
@@ -6799,7 +6702,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 40: try { try decoder.decodeSingularBoolField(value: &_storage._editable) }()
         case 41: try { try decoder.decodeSingularBoolField(value: &_storage._canSubmit) }()
         case 42: try { try decoder.decodeSingularMessageField(value: &_storage._submitLabel) }()
-        case 43: try { try decoder.decodeSingularMessageField(value: &_storage._submitDisabledReason) }()
         case 44: try { try decoder.decodeSingularBoolField(value: &_storage._hasUnsavedChanges_p) }()
         case 45: try { try decoder.decodeRepeatedMessageField(value: &_storage._notices) }()
         case 46: try { try decoder.decodeSingularMessageField(value: &_storage._mutation) }()
@@ -6858,9 +6760,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._titlePlaceholder {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
       } }()
-      if !_storage._autoTitle.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._autoTitle, fieldNumber: 15)
-      }
       if _storage._notifyOnFinish != false {
         try visitor.visitSingularBoolField(value: _storage._notifyOnFinish, fieldNumber: 16)
       }
@@ -6933,9 +6832,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._submitLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       } }()
-      try { if let v = _storage._submitDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
-      } }()
       if _storage._hasUnsavedChanges_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasUnsavedChanges_p, fieldNumber: 44)
       }
@@ -6979,7 +6875,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._messageError != rhs_storage._messageError {return false}
         if _storage._title != rhs_storage._title {return false}
         if _storage._titlePlaceholder != rhs_storage._titlePlaceholder {return false}
-        if _storage._autoTitle != rhs_storage._autoTitle {return false}
         if _storage._notifyOnFinish != rhs_storage._notifyOnFinish {return false}
         if _storage._timingSummary != rhs_storage._timingSummary {return false}
         if _storage._timing != rhs_storage._timing {return false}
@@ -7004,7 +6899,6 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._editable != rhs_storage._editable {return false}
         if _storage._canSubmit != rhs_storage._canSubmit {return false}
         if _storage._submitLabel != rhs_storage._submitLabel {return false}
-        if _storage._submitDisabledReason != rhs_storage._submitDisabledReason {return false}
         if _storage._hasUnsavedChanges_p != rhs_storage._hasUnsavedChanges_p {return false}
         if _storage._notices != rhs_storage._notices {return false}
         if _storage._mutation != rhs_storage._mutation {return false}

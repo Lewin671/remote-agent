@@ -969,9 +969,6 @@
     <string name="schedule_agent_disabled_list_note">"%1$s is disabled on %2$s; enable it or switch CLI to resume"</string>
     <string name="schedule_agent_disabled_pre_run">"%1$s is disabled on %2$s. Enable that CLI or edit the task to use another CLI before resuming"</string>
     <string name="schedule_agent_disabled_reason">"%1$s is disabled"</string>
-    <string name="schedule_android_agent_notification" formatted="false">"agent notification"</string>
-    <string name="schedule_android_agent_notification_completion_notification" formatted="false">"agent notification, completion notification"</string>
-    <string name="schedule_android_cannot_request_notification" formatted="false">"Cannot request notification"</string>
     <string name="schedule_android_choose_a_time_type" formatted="false">"Choose a time type"</string>
     <string name="schedule_android_computer_offline_tasks_cannot_be_edited" formatted="false">"Computer offline. Tasks cannot be edited"</string>
     <string name="schedule_android_connect_value1_to_edit_run_or_delete">"Connect %1$s to edit, run, or delete."</string>
@@ -1105,7 +1102,6 @@
     <string name="schedule_mark_all_as_read" formatted="false">"Mark all as read"</string>
     <string name="schedule_mark_as_read" formatted="false">"Mark as read"</string>
     <string name="schedule_mark_as_unread" formatted="false">"Mark as unread"</string>
-    <string name="schedule_message_required" formatted="false">"Enter what the agent should do"</string>
     <string name="schedule_message_submission_unconfirmed" formatted="false">"Could not confirm whether the message reached the CLI"</string>
     <string name="schedule_messages_go_to_the_current_conversation_and_wait_for" formatted="false">"Messages go to the current conversation and wait for the current turn to end."</string>
     <string name="schedule_messages_will_go_to_the_current_conversation_and_wait" formatted="false">"Messages will go to the current conversation and wait for the running turn to end."</string>
@@ -1137,7 +1133,6 @@
     <string name="schedule_paused_the_schedule_expired_in_the_meantime" formatted="false">"Paused: the schedule expired in the meantime"</string>
     <string name="schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" formatted="false">"Plan mode cannot create execution tasks. Choose other permissions first."</string>
     <string name="schedule_project" formatted="false">"Project"</string>
-    <string name="schedule_project_required" formatted="false">"Choose a project first"</string>
     <string name="schedule_prompt_example" formatted="false">"Check project updates and notify me of noteworthy changes."</string>
     <string name="schedule_queued_event_recording_failed" formatted="false">"Message queued, but event recording did not complete"</string>
     <plurals name="schedule_quiet_runs">
@@ -1145,7 +1140,6 @@
         <item quantity="other">"%2$s · %1$d runs, none notified you"</item>
     </plurals>
     <string name="schedule_random_window">"%2$s–%1$s (random)"</string>
-    <string name="schedule_read_only_active_run" formatted="false">"Running; execution settings cannot be edited until it finishes"</string>
     <string name="schedule_read_only_busy" formatted="false">"Previous operation is still in progress"</string>
     <string name="schedule_read_only_unconfirmed" formatted="false">"Previous operation result is unconfirmed"</string>
     <string name="schedule_reading_tasks" formatted="false">"Reading tasks…"</string>
@@ -1757,7 +1751,6 @@
     <string name="settings_name" formatted="false">"Name"</string>
     <string name="settings_names_sync_encrypted" formatted="false">"Names sync encrypted; the server cannot read them"</string>
     <string name="settings_new_project_defaults" formatted="false">"New project defaults"</string>
-    <string name="settings_no_computers_yet" formatted="false">"No computers yet."</string>
     <string name="settings_no_record" formatted="false">"No record"</string>
     <string name="settings_nothing_to_clear" formatted="false">"Nothing to clear"</string>
     <string name="settings_notification_permission_help" formatted="false">"The browser denied notification permission. In site settings to the left of the address bar, allow Notifications, then return and turn on the switch."</string>
@@ -2106,7 +2099,6 @@
     <string name="transport_diag_g_checks" formatted="false">"Connectivity checks"</string>
     <string name="transport_diag_g_local" formatted="false">"This device\'s addresses"</string>
     <string name="transport_diag_g_peer" formatted="false">"The computer\'s addresses"</string>
-    <string name="transport_diag_g_result" formatted="false">"Result"</string>
     <string name="transport_diag_gather" formatted="false">"Gathering"</string>
     <string name="transport_diag_hidden" formatted="false">"Hidden addresses"</string>
     <string name="transport_diag_ice" formatted="false">"ICE state"</string>

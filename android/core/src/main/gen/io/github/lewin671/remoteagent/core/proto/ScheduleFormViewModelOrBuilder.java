@@ -146,18 +146,6 @@ public interface ScheduleFormViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getTitlePlaceholder();
 
   /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   * @return The autoTitle.
-   */
-  java.lang.String getAutoTitle();
-  /**
-   * <code>string auto_title = 15 [json_name = "autoTitle"];</code>
-   * @return The bytes for autoTitle.
-   */
-  com.google.protobuf.ByteString
-      getAutoTitleBytes();
-
-  /**
    * <code>bool notify_on_finish = 16 [json_name = "notifyOnFinish"];</code>
    * @return The notifyOnFinish.
    */
@@ -399,17 +387,6 @@ public interface ScheduleFormViewModelOrBuilder extends
    * @return The submitLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSubmitLabel();
-
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   * @return Whether the submitDisabledReason field is set.
-   */
-  boolean hasSubmitDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text submit_disabled_reason = 43 [json_name = "submitDisabledReason"];</code>
-   * @return The submitDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSubmitDisabledReason();
 
   /**
    * <code>bool has_unsaved_changes = 44 [json_name = "hasUnsavedChanges"];</code>

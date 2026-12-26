@@ -844,9 +844,6 @@ public enum L10n {
     public static func scheduleAgentDisabledListNote(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_list_note", locale, [agent, machine]) }
     public static func scheduleAgentDisabledPreRun(agent: String, machine: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_pre_run", locale, [agent, machine]) }
     public static func scheduleAgentDisabledReason(agent: String, locale: String = MessageLocale.current) -> String { f("schedule_agent_disabled_reason", locale, [agent]) }
-    public static func scheduleAndroidAgentNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_agent_notification", locale) }
-    public static func scheduleAndroidAgentNotificationCompletionNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_agent_notification_completion_notification", locale) }
-    public static func scheduleAndroidCannotRequestNotification(locale: String = MessageLocale.current) -> String { f("schedule_android_cannot_request_notification", locale) }
     public static func scheduleAndroidChooseATimeType(locale: String = MessageLocale.current) -> String { f("schedule_android_choose_a_time_type", locale) }
     public static func scheduleAndroidComputerOfflineTasksCannotBeEdited(locale: String = MessageLocale.current) -> String { f("schedule_android_computer_offline_tasks_cannot_be_edited", locale) }
     public static func scheduleAndroidConnectValue1ToEditRunOrDelete(value1: String, locale: String = MessageLocale.current) -> String { f("schedule_android_connect_value1_to_edit_run_or_delete", locale, [value1]) }
@@ -947,7 +944,6 @@ public enum L10n {
     public static func scheduleMarkAllAsRead(locale: String = MessageLocale.current) -> String { f("schedule_mark_all_as_read", locale) }
     public static func scheduleMarkAsRead(locale: String = MessageLocale.current) -> String { f("schedule_mark_as_read", locale) }
     public static func scheduleMarkAsUnread(locale: String = MessageLocale.current) -> String { f("schedule_mark_as_unread", locale) }
-    public static func scheduleMessageRequired(locale: String = MessageLocale.current) -> String { f("schedule_message_required", locale) }
     public static func scheduleMessageSubmissionUnconfirmed(locale: String = MessageLocale.current) -> String { f("schedule_message_submission_unconfirmed", locale) }
     public static func scheduleMessagesGoToTheCurrentConversationAndWaitFor(locale: String = MessageLocale.current) -> String { f("schedule_messages_go_to_the_current_conversation_and_wait_for", locale) }
     public static func scheduleMessagesWillGoToTheCurrentConversationAndWait(locale: String = MessageLocale.current) -> String { f("schedule_messages_will_go_to_the_current_conversation_and_wait", locale) }
@@ -978,12 +974,10 @@ public enum L10n {
     public static func schedulePausedTheScheduleExpiredInTheMeantime(locale: String = MessageLocale.current) -> String { f("schedule_paused_the_schedule_expired_in_the_meantime", locale) }
     public static func schedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions(locale: String = MessageLocale.current) -> String { f("schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions", locale) }
     public static func scheduleProject(locale: String = MessageLocale.current) -> String { f("schedule_project", locale) }
-    public static func scheduleProjectRequired(locale: String = MessageLocale.current) -> String { f("schedule_project_required", locale) }
     public static func schedulePromptExample(locale: String = MessageLocale.current) -> String { f("schedule_prompt_example", locale) }
     public static func scheduleQueuedEventRecordingFailed(locale: String = MessageLocale.current) -> String { f("schedule_queued_event_recording_failed", locale) }
     public static func scheduleQuietRuns(count: Int, day: String, locale: String = MessageLocale.current) -> String { f("schedule_quiet_runs", locale, [Int64(count), day]) }
     public static func scheduleRandomWindow(end: String, start: String, locale: String = MessageLocale.current) -> String { f("schedule_random_window", locale, [end, start]) }
-    public static func scheduleReadOnlyActiveRun(locale: String = MessageLocale.current) -> String { f("schedule_read_only_active_run", locale) }
     public static func scheduleReadOnlyBusy(locale: String = MessageLocale.current) -> String { f("schedule_read_only_busy", locale) }
     public static func scheduleReadOnlyUnconfirmed(locale: String = MessageLocale.current) -> String { f("schedule_read_only_unconfirmed", locale) }
     public static func scheduleReadingTasks(locale: String = MessageLocale.current) -> String { f("schedule_reading_tasks", locale) }
@@ -1566,7 +1560,6 @@ public enum L10n {
     public static func settingsName(locale: String = MessageLocale.current) -> String { f("settings_name", locale) }
     public static func settingsNamesSyncEncrypted(locale: String = MessageLocale.current) -> String { f("settings_names_sync_encrypted", locale) }
     public static func settingsNewProjectDefaults(locale: String = MessageLocale.current) -> String { f("settings_new_project_defaults", locale) }
-    public static func settingsNoComputersYet(locale: String = MessageLocale.current) -> String { f("settings_no_computers_yet", locale) }
     public static func settingsNoRecord(locale: String = MessageLocale.current) -> String { f("settings_no_record", locale) }
     public static func settingsNothingToClear(locale: String = MessageLocale.current) -> String { f("settings_nothing_to_clear", locale) }
     public static func settingsNotificationPermissionHelp(locale: String = MessageLocale.current) -> String { f("settings_notification_permission_help", locale) }
@@ -1851,7 +1844,6 @@ public enum L10n {
     public static func transportDiagGChecks(locale: String = MessageLocale.current) -> String { f("transport_diag_g_checks", locale) }
     public static func transportDiagGLocal(locale: String = MessageLocale.current) -> String { f("transport_diag_g_local", locale) }
     public static func transportDiagGPeer(locale: String = MessageLocale.current) -> String { f("transport_diag_g_peer", locale) }
-    public static func transportDiagGResult(locale: String = MessageLocale.current) -> String { f("transport_diag_g_result", locale) }
     public static func transportDiagGather(locale: String = MessageLocale.current) -> String { f("transport_diag_gather", locale) }
     public static func transportDiagHidden(locale: String = MessageLocale.current) -> String { f("transport_diag_hidden", locale) }
     public static func transportDiagIce(locale: String = MessageLocale.current) -> String { f("transport_diag_ice", locale) }
@@ -2895,9 +2887,6 @@ public enum L10nMessage {
     public static func scheduleAgentDisabledListNote(agent: String, machine: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_list_note", arguments: [.string(agent), .string(machine)]) }
     public static func scheduleAgentDisabledPreRun(agent: String, machine: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_pre_run", arguments: [.string(agent), .string(machine)]) }
     public static func scheduleAgentDisabledReason(agent: String) -> LocalizedMessage { .init(key: "schedule_agent_disabled_reason", arguments: [.string(agent)]) }
-    public static func scheduleAndroidAgentNotification() -> LocalizedMessage { .init(key: "schedule_android_agent_notification") }
-    public static func scheduleAndroidAgentNotificationCompletionNotification() -> LocalizedMessage { .init(key: "schedule_android_agent_notification_completion_notification") }
-    public static func scheduleAndroidCannotRequestNotification() -> LocalizedMessage { .init(key: "schedule_android_cannot_request_notification") }
     public static func scheduleAndroidChooseATimeType() -> LocalizedMessage { .init(key: "schedule_android_choose_a_time_type") }
     public static func scheduleAndroidComputerOfflineTasksCannotBeEdited() -> LocalizedMessage { .init(key: "schedule_android_computer_offline_tasks_cannot_be_edited") }
     public static func scheduleAndroidConnectValue1ToEditRunOrDelete(value1: String) -> LocalizedMessage { .init(key: "schedule_android_connect_value1_to_edit_run_or_delete", arguments: [.string(value1)]) }
@@ -2998,7 +2987,6 @@ public enum L10nMessage {
     public static func scheduleMarkAllAsRead() -> LocalizedMessage { .init(key: "schedule_mark_all_as_read") }
     public static func scheduleMarkAsRead() -> LocalizedMessage { .init(key: "schedule_mark_as_read") }
     public static func scheduleMarkAsUnread() -> LocalizedMessage { .init(key: "schedule_mark_as_unread") }
-    public static func scheduleMessageRequired() -> LocalizedMessage { .init(key: "schedule_message_required") }
     public static func scheduleMessageSubmissionUnconfirmed() -> LocalizedMessage { .init(key: "schedule_message_submission_unconfirmed") }
     public static func scheduleMessagesGoToTheCurrentConversationAndWaitFor() -> LocalizedMessage { .init(key: "schedule_messages_go_to_the_current_conversation_and_wait_for") }
     public static func scheduleMessagesWillGoToTheCurrentConversationAndWait() -> LocalizedMessage { .init(key: "schedule_messages_will_go_to_the_current_conversation_and_wait") }
@@ -3029,12 +3017,10 @@ public enum L10nMessage {
     public static func schedulePausedTheScheduleExpiredInTheMeantime() -> LocalizedMessage { .init(key: "schedule_paused_the_schedule_expired_in_the_meantime") }
     public static func schedulePlanModeCannotCreateExecutionTasksChooseOtherPermissions() -> LocalizedMessage { .init(key: "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions") }
     public static func scheduleProject() -> LocalizedMessage { .init(key: "schedule_project") }
-    public static func scheduleProjectRequired() -> LocalizedMessage { .init(key: "schedule_project_required") }
     public static func schedulePromptExample() -> LocalizedMessage { .init(key: "schedule_prompt_example") }
     public static func scheduleQueuedEventRecordingFailed() -> LocalizedMessage { .init(key: "schedule_queued_event_recording_failed") }
     public static func scheduleQuietRuns(count: Int, day: String) -> LocalizedMessage { .init(key: "schedule_quiet_runs", arguments: [.integer(Int64(count)), .string(day)]) }
     public static func scheduleRandomWindow(end: String, start: String) -> LocalizedMessage { .init(key: "schedule_random_window", arguments: [.string(end), .string(start)]) }
-    public static func scheduleReadOnlyActiveRun() -> LocalizedMessage { .init(key: "schedule_read_only_active_run") }
     public static func scheduleReadOnlyBusy() -> LocalizedMessage { .init(key: "schedule_read_only_busy") }
     public static func scheduleReadOnlyUnconfirmed() -> LocalizedMessage { .init(key: "schedule_read_only_unconfirmed") }
     public static func scheduleReadingTasks() -> LocalizedMessage { .init(key: "schedule_reading_tasks") }
@@ -3617,7 +3603,6 @@ public enum L10nMessage {
     public static func settingsName() -> LocalizedMessage { .init(key: "settings_name") }
     public static func settingsNamesSyncEncrypted() -> LocalizedMessage { .init(key: "settings_names_sync_encrypted") }
     public static func settingsNewProjectDefaults() -> LocalizedMessage { .init(key: "settings_new_project_defaults") }
-    public static func settingsNoComputersYet() -> LocalizedMessage { .init(key: "settings_no_computers_yet") }
     public static func settingsNoRecord() -> LocalizedMessage { .init(key: "settings_no_record") }
     public static func settingsNothingToClear() -> LocalizedMessage { .init(key: "settings_nothing_to_clear") }
     public static func settingsNotificationPermissionHelp() -> LocalizedMessage { .init(key: "settings_notification_permission_help") }
@@ -3902,7 +3887,6 @@ public enum L10nMessage {
     public static func transportDiagGChecks() -> LocalizedMessage { .init(key: "transport_diag_g_checks") }
     public static func transportDiagGLocal() -> LocalizedMessage { .init(key: "transport_diag_g_local") }
     public static func transportDiagGPeer() -> LocalizedMessage { .init(key: "transport_diag_g_peer") }
-    public static func transportDiagGResult() -> LocalizedMessage { .init(key: "transport_diag_g_result") }
     public static func transportDiagGather() -> LocalizedMessage { .init(key: "transport_diag_gather") }
     public static func transportDiagHidden() -> LocalizedMessage { .init(key: "transport_diag_hidden") }
     public static func transportDiagIce() -> LocalizedMessage { .init(key: "transport_diag_ice") }
@@ -4417,9 +4401,7 @@ queue.status_steer,queue.unconfirmed_reason,queue.wait_terminal_draft,queue.wait
 queue.wait_terminal_unrecognized,quota.agy_waiting,quota.awaiting_update,quota.exhausted_quota,quota.last_reading
 quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet
 quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss,quota.unknown_time
-schedule.after_a_run_count,schedule.android_agent_notification
-schedule.android_agent_notification_completion_notification,schedule.android_cannot_request_notification
-schedule.android_choose_a_time_type,schedule.android_computer_offline_tasks_cannot_be_edited
+schedule.after_a_run_count,schedule.android_choose_a_time_type,schedule.android_computer_offline_tasks_cannot_be_edited
 schedule.android_follow_conversation,schedule.android_saving,schedule.android_the_end_date_is_in_the_past
 schedule.android_unknown_time,schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks
 schedule.background_timeout,schedule.background_timeout_compact,schedule.beijing_time
@@ -4441,8 +4423,8 @@ schedule.ios_stops_future_automatic_runs_messages_already_sent_and_conversations
 schedule.ios_task_not_found,schedule.ios_unread,schedule.jitter_hint,schedule.jitter_label,schedule.jitter_none
 schedule.last_run_skipped,schedule.last_run_unfinished,schedule.latest_result
 schedule.leave_blank_to_use_the_message_s_first_sentence,schedule.london_time,schedule.los_angeles_time,schedule.manage
-schedule.mark_all_as_read,schedule.mark_as_read,schedule.mark_as_unread,schedule.message_required
-schedule.message_submission_unconfirmed,schedule.messages_go_to_the_current_conversation_and_wait_for
+schedule.mark_all_as_read,schedule.mark_as_read,schedule.mark_as_unread,schedule.message_submission_unconfirmed
+schedule.messages_go_to_the_current_conversation_and_wait_for
 schedule.messages_will_go_to_the_current_conversation_and_wait,schedule.minutes,schedule.mon,schedule.never
 schedule.new_results_schedules,schedule.new_york_time,schedule.next_run_pending
 schedule.no_approval_is_required_for_any_operation_whenever_this
@@ -4451,25 +4433,24 @@ schedule.no_scheduled_tasks_yet,schedule.no_upcoming_calendar_occurrence
 schedule.not_connected_showing_the_previous_state,schedule.notified_you,schedule.notify_on_completion
 schedule.notify_on_completion_by_default_when_off_only_the,schedule.once_schedules,schedule.opens_new_conversation
 schedule.pause,schedule.paused_the_schedule_expired_in_the_meantime
-schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions,schedule.project,schedule.project_required
-schedule.prompt_example,schedule.queued_event_recording_failed,schedule.read_only_active_run,schedule.read_only_busy
-schedule.read_only_unconfirmed,schedule.reading_tasks,schedule.rename_task,schedule.repeats
-schedule.requested_a_run_now_the_automatic_schedule_is_unchanged,schedule.resume,schedule.retry_creation
-schedule.retry_same_request,schedule.run_history,schedule.run_in,schedule.run_in_progress_cannot_run
-schedule.run_limit_reached,schedule.run_once_now,schedule.run_with_full_access,schedule.running,schedule.sat
-schedule.saving_blank_uses_the_message_s_first_sentence,schedule.schedule_messages_to_this_conversation,schedule.seconds
-schedule.select_a_future_time,schedule.select_a_time,schedule.select_at_least_one_day
-schedule.select_explicit_permissions_before_creating_a_scheduled_task,schedule.select_permissions
-schedule.send_to_schedules,schedule.sends_to_a_conversation,schedule.singapore_time,schedule.skipped,schedule.starting
-schedule.stopped,schedule.stopped_cannot_run,schedule.sun,schedule.takeover_via_client,schedule.takeover_via_local
-schedule.task_creation_permissions_changed,schedule.task_creation_permissions_changed_the_task_stopped
-schedule.task_ended_before_manual_dispatch,schedule.task_name,schedule.task_stopped_before_manual_dispatch
-schedule.tasks_do_not_run_while_the_computer_sleeps_or,schedule.tell_the_agent_in_a_conversation_check_for_me
-schedule.the_agent_created_task_interval_is_too_short,schedule.the_agent_created_task_interval_is_too_short_the
-schedule.the_catch_up_window_expired_this_run_was_skipped,schedule.the_computer_is_offline_connect_to_create_tasks
-schedule.the_first_run_is_after_a_full_interval_to,schedule.the_interval_must_be_at_least_1_second
-schedule.the_message_could_not_be_queued,schedule.the_message_was_not_delivered_to_the_cli
-schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the
+schedule.plan_mode_cannot_create_execution_tasks_choose_other_permissions,schedule.project,schedule.prompt_example
+schedule.queued_event_recording_failed,schedule.read_only_busy,schedule.read_only_unconfirmed,schedule.reading_tasks
+schedule.rename_task,schedule.repeats,schedule.requested_a_run_now_the_automatic_schedule_is_unchanged,schedule.resume
+schedule.retry_creation,schedule.retry_same_request,schedule.run_history,schedule.run_in
+schedule.run_in_progress_cannot_run,schedule.run_limit_reached,schedule.run_once_now,schedule.run_with_full_access
+schedule.running,schedule.sat,schedule.saving_blank_uses_the_message_s_first_sentence
+schedule.schedule_messages_to_this_conversation,schedule.seconds,schedule.select_a_future_time,schedule.select_a_time
+schedule.select_at_least_one_day,schedule.select_explicit_permissions_before_creating_a_scheduled_task
+schedule.select_permissions,schedule.send_to_schedules,schedule.sends_to_a_conversation,schedule.singapore_time
+schedule.skipped,schedule.starting,schedule.stopped,schedule.stopped_cannot_run,schedule.sun
+schedule.takeover_via_client,schedule.takeover_via_local,schedule.task_creation_permissions_changed
+schedule.task_creation_permissions_changed_the_task_stopped,schedule.task_ended_before_manual_dispatch
+schedule.task_name,schedule.task_stopped_before_manual_dispatch,schedule.tasks_do_not_run_while_the_computer_sleeps_or
+schedule.tell_the_agent_in_a_conversation_check_for_me,schedule.the_agent_created_task_interval_is_too_short
+schedule.the_agent_created_task_interval_is_too_short_the,schedule.the_catch_up_window_expired_this_run_was_skipped
+schedule.the_computer_is_offline_connect_to_create_tasks,schedule.the_first_run_is_after_a_full_interval_to
+schedule.the_interval_must_be_at_least_1_second,schedule.the_message_could_not_be_queued
+schedule.the_message_was_not_delivered_to_the_cli,schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the
 schedule.the_previous_operation_s_result_is_unconfirmed_verify_the,schedule.the_relay_s_session_limit_has_been_reached
 schedule.the_run_count_must_be_a_positive_integer,schedule.the_running_conversation_could_not_be_found
 schedule.the_running_conversation_ended,schedule.the_scheduled_message_is_paused_resume_or_cancel_it
@@ -4643,20 +4624,20 @@ settings.iphone_push_help,settings.last_used,settings.less_than_0_1_mib,settings
 settings.licenses_web_fonts_title,settings.licenses_web_icons_title,settings.licenses_web_packages_title,settings.light
 settings.local_cache,settings.machine_sub_removed,settings.machine_sub_version_mismatch
 settings.machine_sub_version_mismatch_client,settings.managing_client,settings.name,settings.names_sync_encrypted
-settings.new_project_defaults,settings.no_computers_yet,settings.no_record,settings.nothing_to_clear
-settings.notification_permission_help,settings.notifications_group_alerts,settings.notifications_group_privacy
-settings.notifications_on_this_client,settings.notifications_scheduled_results_desc
-settings.notifications_security_footer,settings.notifications_show_content_desc
-settings.notifications_show_content_title,settings.notifications_subtitle,settings.notifications_summary_off
-settings.notifications_summary_on,settings.notifications_summary_pending_only,settings.notifications_summary_unreachable
-settings.notifications_title,settings.notifications_when_a_turn_ends_desc,settings.notifications_when_i_need_to_act_desc
-settings.now,settings.offline,settings.on_iphone_add_to_home_screen_and_open_from,settings.open_source_licenses
-settings.paired_client,settings.palette,settings.palette_green,settings.palette_mono,settings.palette_navy
-settings.palette_teal,settings.palette_wine,settings.preview_cache,settings.projects_row
-settings.recovery_waiting_banner,settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name
-settings.running_send,settings.running_send_queue,settings.running_send_steer,settings.runs_on
-settings.saving_blank_uses_the_default_name,settings.scheduled_task_results,settings.section_account_and_devices
-settings.section_coding_clis,settings.section_computers,settings.section_management,settings.section_quota_and_usage
+settings.new_project_defaults,settings.no_record,settings.nothing_to_clear,settings.notification_permission_help
+settings.notifications_group_alerts,settings.notifications_group_privacy,settings.notifications_on_this_client
+settings.notifications_scheduled_results_desc,settings.notifications_security_footer
+settings.notifications_show_content_desc,settings.notifications_show_content_title,settings.notifications_subtitle
+settings.notifications_summary_off,settings.notifications_summary_on,settings.notifications_summary_pending_only
+settings.notifications_summary_unreachable,settings.notifications_title,settings.notifications_when_a_turn_ends_desc
+settings.notifications_when_i_need_to_act_desc,settings.now,settings.offline
+settings.on_iphone_add_to_home_screen_and_open_from,settings.open_source_licenses,settings.paired_client
+settings.palette,settings.palette_green,settings.palette_mono,settings.palette_navy,settings.palette_teal
+settings.palette_wine,settings.preview_cache,settings.projects_row,settings.recovery_waiting_banner
+settings.rejoin_account,settings.remove_computer_ellipsis,settings.restore_default_name,settings.running_send
+settings.running_send_queue,settings.running_send_steer,settings.runs_on,settings.saving_blank_uses_the_default_name
+settings.scheduled_task_results,settings.section_account_and_devices,settings.section_coding_clis
+settings.section_computers,settings.section_management,settings.section_quota_and_usage
 settings.section_runtime_and_storage,settings.section_this_device,settings.security_notifications
 settings.server_and_connection,settings.session_alerts_are_off_you_will_not_be_notified
 settings.sessions_end_automatically_after_this_much_inactivity_not_running
@@ -4707,9 +4688,9 @@ transport.diag_close_timeout,transport.diag_connected_body,transport.diag_connec
 transport.diag_dtls,transport.diag_explain_generic,transport.diag_explain_local_network_denied
 transport.diag_explain_lost,transport.diag_explain_nat,transport.diag_explain_no_reply,transport.diag_explain_peer_old
 transport.diag_explain_probe_blocked,transport.diag_family_unknown,transport.diag_g_checks,transport.diag_g_local
-transport.diag_g_peer,transport.diag_g_result,transport.diag_gather,transport.diag_hidden,transport.diag_ice
-transport.diag_ipv4,transport.diag_ipv6,transport.diag_no_attempt,transport.diag_none,transport.diag_not_sampled
-transport.diag_outcome,transport.diag_path_failed,transport.diag_path_local_network_denied,transport.diag_path_nat
+transport.diag_g_peer,transport.diag_gather,transport.diag_hidden,transport.diag_ice,transport.diag_ipv4
+transport.diag_ipv6,transport.diag_no_attempt,transport.diag_none,transport.diag_not_sampled,transport.diag_outcome
+transport.diag_path_failed,transport.diag_path_local_network_denied,transport.diag_path_nat
 transport.diag_path_udp_blocked,transport.diag_peer_no_reply_desc,transport.diag_peer_old_desc
 transport.diag_privacy_footer,transport.diag_probes,transport.diag_range_cgnat,transport.diag_range_global
 transport.diag_range_link_local,transport.diag_range_loopback,transport.diag_range_other,transport.diag_range_private

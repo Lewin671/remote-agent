@@ -68,12 +68,6 @@ public interface AttentionRowViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getSummary();
 
   /**
-   * <code>bool outside_scope = 6 [json_name = "outsideScope"];</code>
-   * @return The outsideScope.
-   */
-  boolean getOutsideScope();
-
-  /**
    * <code>.remoteagent.core.v1.Text detail = 7 [json_name = "detail"];</code>
    * @return Whether the detail field is set.
    */

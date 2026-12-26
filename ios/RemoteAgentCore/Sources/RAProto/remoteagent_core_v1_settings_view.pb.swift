@@ -894,15 +894,6 @@ public struct PBMachineLatencyView: @unchecked Sendable {
     set {_uniqueStorage()._segments = newValue}
   }
 
-  public var summaryOverrideText: PBCoreText {
-    get {return _storage._summaryOverrideText ?? PBCoreText()}
-    set {_uniqueStorage()._summaryOverrideText = newValue}
-  }
-  /// Returns true if `summaryOverrideText` has been explicitly set.
-  public var hasSummaryOverrideText: Bool {return _storage._summaryOverrideText != nil}
-  /// Clears the value of `summaryOverrideText`. Subsequent reads from it will return its default value.
-  public mutating func clearSummaryOverrideText() {_uniqueStorage()._summaryOverrideText = nil}
-
   public var noteText: PBCoreText {
     get {return _storage._noteText ?? PBCoreText()}
     set {_uniqueStorage()._noteText = newValue}
@@ -1399,15 +1390,6 @@ public struct PBAppearanceView: @unchecked Sendable {
     get {return _storage._palette}
     set {_uniqueStorage()._palette = newValue}
   }
-
-  public var paletteLabel: PBCoreText {
-    get {return _storage._paletteLabel ?? PBCoreText()}
-    set {_uniqueStorage()._paletteLabel = newValue}
-  }
-  /// Returns true if `paletteLabel` has been explicitly set.
-  public var hasPaletteLabel: Bool {return _storage._paletteLabel != nil}
-  /// Clears the value of `paletteLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearPaletteLabel() {_uniqueStorage()._paletteLabel = nil}
 
   public var paletteChoices: [PBPaletteChoiceView] {
     get {return _storage._paletteChoices}
@@ -2018,26 +2000,6 @@ public struct PBDirectRouteReport: @unchecked Sendable {
     set {_uniqueStorage()._activeRttMs = newValue}
   }
 
-  public var hasDirectFileMibps_p: Bool {
-    get {return _storage._hasDirectFileMibps_p}
-    set {_uniqueStorage()._hasDirectFileMibps_p = newValue}
-  }
-
-  public var directFileMibps: Double {
-    get {return _storage._directFileMibps}
-    set {_uniqueStorage()._directFileMibps = newValue}
-  }
-
-  public var hasRelayFileMibps_p: Bool {
-    get {return _storage._hasRelayFileMibps_p}
-    set {_uniqueStorage()._hasRelayFileMibps_p = newValue}
-  }
-
-  public var relayFileMibps: Double {
-    get {return _storage._relayFileMibps}
-    set {_uniqueStorage()._relayFileMibps = newValue}
-  }
-
   public var hasDirectReadMs_p: Bool {
     get {return _storage._hasDirectReadMs_p}
     set {_uniqueStorage()._hasDirectReadMs_p = newValue}
@@ -2068,11 +2030,6 @@ public struct PBDirectRouteReport: @unchecked Sendable {
     set {_uniqueStorage()._compared = newValue}
   }
 
-  public var hasDiagnostics_p: Bool {
-    get {return _storage._hasDiagnostics_p}
-    set {_uniqueStorage()._hasDiagnostics_p = newValue}
-  }
-
   public var readSlow: Bool {
     get {return _storage._readSlow}
     set {_uniqueStorage()._readSlow = newValue}
@@ -2081,11 +2038,6 @@ public struct PBDirectRouteReport: @unchecked Sendable {
   public var fileSlow: Bool {
     get {return _storage._fileSlow}
     set {_uniqueStorage()._fileSlow = newValue}
-  }
-
-  public var terminalRoute: PBDirectPathChoice {
-    get {return _storage._terminalRoute}
-    set {_uniqueStorage()._terminalRoute = newValue}
   }
 
   public var retryScheduled: Bool {
@@ -2322,8 +2274,6 @@ public struct PBModelChoiceView: Sendable {
 
   public var selected: Bool = false
 
-  public var isDefault: Bool = false
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2348,8 +2298,6 @@ public struct PBEffortChoiceView: Sendable {
   public mutating func clearLabel() {self._label = nil}
 
   public var selected: Bool = false
-
-  public var isDefault: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3262,15 +3210,6 @@ public struct PBDevicesViewModel: @unchecked Sendable {
     set {_uniqueStorage()._machinesLoading = newValue}
   }
 
-  public var emptyComputersText: PBCoreText {
-    get {return _storage._emptyComputersText ?? PBCoreText()}
-    set {_uniqueStorage()._emptyComputersText = newValue}
-  }
-  /// Returns true if `emptyComputersText` has been explicitly set.
-  public var hasEmptyComputersText: Bool {return _storage._emptyComputersText != nil}
-  /// Clears the value of `emptyComputersText`. Subsequent reads from it will return its default value.
-  public mutating func clearEmptyComputersText() {_uniqueStorage()._emptyComputersText = nil}
-
   public var clientCountText: PBCoreText {
     get {return _storage._clientCountText ?? PBCoreText()}
     set {_uniqueStorage()._clientCountText = newValue}
@@ -3299,15 +3238,6 @@ public struct PBDevicesViewModel: @unchecked Sendable {
     get {return _storage._loadFailed}
     set {_uniqueStorage()._loadFailed = newValue}
   }
-
-  public var leaseEndText: PBCoreText {
-    get {return _storage._leaseEndText ?? PBCoreText()}
-    set {_uniqueStorage()._leaseEndText = newValue}
-  }
-  /// Returns true if `leaseEndText` has been explicitly set.
-  public var hasLeaseEndText: Bool {return _storage._leaseEndText != nil}
-  /// Clears the value of `leaseEndText`. Subsequent reads from it will return its default value.
-  public mutating func clearLeaseEndText() {_uniqueStorage()._leaseEndText = nil}
 
   public var deviceAction: PBDevicesActionView {
     get {return _storage._deviceAction ?? PBDevicesActionView()}
@@ -3538,15 +3468,6 @@ public struct PBDirectDiagnosticsViewModel: @unchecked Sendable {
     get {return _storage._groups}
     set {_uniqueStorage()._groups = newValue}
   }
-
-  public var resultGroup: PBDiagGroupView {
-    get {return _storage._resultGroup ?? PBDiagGroupView()}
-    set {_uniqueStorage()._resultGroup = newValue}
-  }
-  /// Returns true if `resultGroup` has been explicitly set.
-  public var hasResultGroup: Bool {return _storage._resultGroup != nil}
-  /// Clears the value of `resultGroup`. Subsequent reads from it will return its default value.
-  public mutating func clearResultGroup() {_uniqueStorage()._resultGroup = nil}
 
   public var report: PBDirectRouteReport {
     get {return _storage._report ?? PBDirectRouteReport()}
@@ -4577,14 +4498,13 @@ extension PBMachineLatencySegment: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBMachineLatencyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineLatencyView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{3}value_text\0\u{1}slow\0\u{1}segments\0\u{3}summary_override_text\0\u{3}note_text\0\u{3}a11y_text\0\u{3}route_summary_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{3}value_text\0\u{1}slow\0\u{1}segments\0\u{4}\u{2}note_text\0\u{3}a11y_text\0\u{3}route_summary_text\0\u{b}summary_override_text\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _state: PBMachineLatencyState = .unspecified
     var _valueText: PBCoreText? = nil
     var _slow: Bool = false
     var _segments: [PBMachineLatencySegment] = []
-    var _summaryOverrideText: PBCoreText? = nil
     var _noteText: PBCoreText? = nil
     var _a11YText: PBCoreText? = nil
     var _routeSummaryText: PBCoreText? = nil
@@ -4602,7 +4522,6 @@ extension PBMachineLatencyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _valueText = source._valueText
       _slow = source._slow
       _segments = source._segments
-      _summaryOverrideText = source._summaryOverrideText
       _noteText = source._noteText
       _a11YText = source._a11YText
       _routeSummaryText = source._routeSummaryText
@@ -4628,7 +4547,6 @@ extension PBMachineLatencyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._valueText) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._slow) }()
         case 4: try { try decoder.decodeRepeatedMessageField(value: &_storage._segments) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._summaryOverrideText) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._noteText) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._a11YText) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._routeSummaryText) }()
@@ -4656,9 +4574,6 @@ extension PBMachineLatencyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if !_storage._segments.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._segments, fieldNumber: 4)
       }
-      try { if let v = _storage._summaryOverrideText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-      } }()
       try { if let v = _storage._noteText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
       } }()
@@ -4681,7 +4596,6 @@ extension PBMachineLatencyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._valueText != rhs_storage._valueText {return false}
         if _storage._slow != rhs_storage._slow {return false}
         if _storage._segments != rhs_storage._segments {return false}
-        if _storage._summaryOverrideText != rhs_storage._summaryOverrideText {return false}
         if _storage._noteText != rhs_storage._noteText {return false}
         if _storage._a11YText != rhs_storage._a11YText {return false}
         if _storage._routeSummaryText != rhs_storage._routeSummaryText {return false}
@@ -5463,13 +5377,12 @@ extension PBPaletteChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AppearanceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}theme\0\u{1}label\0\u{1}palette\0\u{3}palette_label\0\u{3}palette_choices\0\u{3}palette_row_label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}theme\0\u{1}label\0\u{1}palette\0\u{4}\u{2}palette_choices\0\u{3}palette_row_label\0\u{b}palette_label\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _theme: PBThemePreference = .unspecified
     var _label: PBCoreText? = nil
     var _palette: PBPalettePreference = .unspecified
-    var _paletteLabel: PBCoreText? = nil
     var _paletteChoices: [PBPaletteChoiceView] = []
     var _paletteRowLabel: PBCoreText? = nil
 
@@ -5485,7 +5398,6 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _theme = source._theme
       _label = source._label
       _palette = source._palette
-      _paletteLabel = source._paletteLabel
       _paletteChoices = source._paletteChoices
       _paletteRowLabel = source._paletteRowLabel
     }
@@ -5509,7 +5421,6 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._theme) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._label) }()
         case 3: try { try decoder.decodeSingularEnumField(value: &_storage._palette) }()
-        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._paletteLabel) }()
         case 5: try { try decoder.decodeRepeatedMessageField(value: &_storage._paletteChoices) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._paletteRowLabel) }()
         default: break
@@ -5533,9 +5444,6 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._palette != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._palette, fieldNumber: 3)
       }
-      try { if let v = _storage._paletteLabel {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-      } }()
       if !_storage._paletteChoices.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._paletteChoices, fieldNumber: 5)
       }
@@ -5554,7 +5462,6 @@ extension PBAppearanceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._theme != rhs_storage._theme {return false}
         if _storage._label != rhs_storage._label {return false}
         if _storage._palette != rhs_storage._palette {return false}
-        if _storage._paletteLabel != rhs_storage._paletteLabel {return false}
         if _storage._paletteChoices != rhs_storage._paletteChoices {return false}
         if _storage._paletteRowLabel != rhs_storage._paletteRowLabel {return false}
         return true
@@ -6326,7 +6233,7 @@ extension PBMachineSettingsScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectRouteReport"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{1}capable\0\u{3}daemon_disabled\0\u{1}state\0\u{1}reason\0\u{3}file_route\0\u{3}read_route\0\u{3}has_active_rtt_ms\0\u{3}active_rtt_ms\0\u{3}has_direct_file_mibps\0\u{3}direct_file_mibps\0\u{3}has_relay_file_mibps\0\u{3}relay_file_mibps\0\u{3}has_direct_read_ms\0\u{3}direct_read_ms\0\u{3}has_relay_read_ms\0\u{3}relay_read_ms\0\u{1}warming\0\u{1}compared\0\u{3}has_diagnostics\0\u{3}read_slow\0\u{3}file_slow\0\u{3}terminal_route\0\u{3}retry_scheduled\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{1}capable\0\u{3}daemon_disabled\0\u{1}state\0\u{1}reason\0\u{3}file_route\0\u{3}read_route\0\u{3}has_active_rtt_ms\0\u{3}active_rtt_ms\0\u{4}\u{5}has_direct_read_ms\0\u{3}direct_read_ms\0\u{3}has_relay_read_ms\0\u{3}relay_read_ms\0\u{1}warming\0\u{1}compared\0\u{4}\u{2}read_slow\0\u{3}file_slow\0\u{4}\u{2}retry_scheduled\0\u{b}has_direct_file_mibps\0\u{b}direct_file_mibps\0\u{b}has_relay_file_mibps\0\u{b}relay_file_mibps\0\u{b}has_diagnostics\0\u{b}terminal_route\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{14}\u{1}\u{c}\u{17}\u{1}")
 
   fileprivate class _StorageClass {
     var _enabled: Bool = false
@@ -6338,20 +6245,14 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _readRoute: PBDirectPathChoice = .unspecified
     var _hasActiveRttMs_p: Bool = false
     var _activeRttMs: Int32 = 0
-    var _hasDirectFileMibps_p: Bool = false
-    var _directFileMibps: Double = 0
-    var _hasRelayFileMibps_p: Bool = false
-    var _relayFileMibps: Double = 0
     var _hasDirectReadMs_p: Bool = false
     var _directReadMs: Int32 = 0
     var _hasRelayReadMs_p: Bool = false
     var _relayReadMs: Int32 = 0
     var _warming: Bool = false
     var _compared: Bool = false
-    var _hasDiagnostics_p: Bool = false
     var _readSlow: Bool = false
     var _fileSlow: Bool = false
-    var _terminalRoute: PBDirectPathChoice = .unspecified
     var _retryScheduled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
@@ -6372,20 +6273,14 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _readRoute = source._readRoute
       _hasActiveRttMs_p = source._hasActiveRttMs_p
       _activeRttMs = source._activeRttMs
-      _hasDirectFileMibps_p = source._hasDirectFileMibps_p
-      _directFileMibps = source._directFileMibps
-      _hasRelayFileMibps_p = source._hasRelayFileMibps_p
-      _relayFileMibps = source._relayFileMibps
       _hasDirectReadMs_p = source._hasDirectReadMs_p
       _directReadMs = source._directReadMs
       _hasRelayReadMs_p = source._hasRelayReadMs_p
       _relayReadMs = source._relayReadMs
       _warming = source._warming
       _compared = source._compared
-      _hasDiagnostics_p = source._hasDiagnostics_p
       _readSlow = source._readSlow
       _fileSlow = source._fileSlow
-      _terminalRoute = source._terminalRoute
       _retryScheduled = source._retryScheduled
     }
   }
@@ -6414,20 +6309,14 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 7: try { try decoder.decodeSingularEnumField(value: &_storage._readRoute) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._hasActiveRttMs_p) }()
         case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._activeRttMs) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._hasDirectFileMibps_p) }()
-        case 11: try { try decoder.decodeSingularDoubleField(value: &_storage._directFileMibps) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._hasRelayFileMibps_p) }()
-        case 13: try { try decoder.decodeSingularDoubleField(value: &_storage._relayFileMibps) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._hasDirectReadMs_p) }()
         case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._directReadMs) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._hasRelayReadMs_p) }()
         case 17: try { try decoder.decodeSingularInt32Field(value: &_storage._relayReadMs) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._warming) }()
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._compared) }()
-        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._hasDiagnostics_p) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._readSlow) }()
         case 22: try { try decoder.decodeSingularBoolField(value: &_storage._fileSlow) }()
-        case 23: try { try decoder.decodeSingularEnumField(value: &_storage._terminalRoute) }()
         case 24: try { try decoder.decodeSingularBoolField(value: &_storage._retryScheduled) }()
         default: break
         }
@@ -6464,18 +6353,6 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if _storage._activeRttMs != 0 {
         try visitor.visitSingularInt32Field(value: _storage._activeRttMs, fieldNumber: 9)
       }
-      if _storage._hasDirectFileMibps_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasDirectFileMibps_p, fieldNumber: 10)
-      }
-      if _storage._directFileMibps.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._directFileMibps, fieldNumber: 11)
-      }
-      if _storage._hasRelayFileMibps_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasRelayFileMibps_p, fieldNumber: 12)
-      }
-      if _storage._relayFileMibps.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._relayFileMibps, fieldNumber: 13)
-      }
       if _storage._hasDirectReadMs_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasDirectReadMs_p, fieldNumber: 14)
       }
@@ -6494,17 +6371,11 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if _storage._compared != false {
         try visitor.visitSingularBoolField(value: _storage._compared, fieldNumber: 19)
       }
-      if _storage._hasDiagnostics_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasDiagnostics_p, fieldNumber: 20)
-      }
       if _storage._readSlow != false {
         try visitor.visitSingularBoolField(value: _storage._readSlow, fieldNumber: 21)
       }
       if _storage._fileSlow != false {
         try visitor.visitSingularBoolField(value: _storage._fileSlow, fieldNumber: 22)
-      }
-      if _storage._terminalRoute != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._terminalRoute, fieldNumber: 23)
       }
       if _storage._retryScheduled != false {
         try visitor.visitSingularBoolField(value: _storage._retryScheduled, fieldNumber: 24)
@@ -6527,20 +6398,14 @@ extension PBDirectRouteReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._readRoute != rhs_storage._readRoute {return false}
         if _storage._hasActiveRttMs_p != rhs_storage._hasActiveRttMs_p {return false}
         if _storage._activeRttMs != rhs_storage._activeRttMs {return false}
-        if _storage._hasDirectFileMibps_p != rhs_storage._hasDirectFileMibps_p {return false}
-        if _storage._directFileMibps != rhs_storage._directFileMibps {return false}
-        if _storage._hasRelayFileMibps_p != rhs_storage._hasRelayFileMibps_p {return false}
-        if _storage._relayFileMibps != rhs_storage._relayFileMibps {return false}
         if _storage._hasDirectReadMs_p != rhs_storage._hasDirectReadMs_p {return false}
         if _storage._directReadMs != rhs_storage._directReadMs {return false}
         if _storage._hasRelayReadMs_p != rhs_storage._hasRelayReadMs_p {return false}
         if _storage._relayReadMs != rhs_storage._relayReadMs {return false}
         if _storage._warming != rhs_storage._warming {return false}
         if _storage._compared != rhs_storage._compared {return false}
-        if _storage._hasDiagnostics_p != rhs_storage._hasDiagnostics_p {return false}
         if _storage._readSlow != rhs_storage._readSlow {return false}
         if _storage._fileSlow != rhs_storage._fileSlow {return false}
-        if _storage._terminalRoute != rhs_storage._terminalRoute {return false}
         if _storage._retryScheduled != rhs_storage._retryScheduled {return false}
         return true
       }
@@ -6875,7 +6740,7 @@ extension PBCliVersionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelChoiceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{2}\u{2}selected\0\u{3}is_default\0\u{b}desc\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{2}\u{2}selected\0\u{b}desc\0\u{b}is_default\0\u{c}\u{3}\u{1}\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6886,7 +6751,6 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._label) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.selected) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.isDefault) }()
       default: break
       }
     }
@@ -6906,9 +6770,6 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if self.selected != false {
       try visitor.visitSingularBoolField(value: self.selected, fieldNumber: 4)
     }
-    if self.isDefault != false {
-      try visitor.visitSingularBoolField(value: self.isDefault, fieldNumber: 5)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -6916,7 +6777,6 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     if lhs.id != rhs.id {return false}
     if lhs._label != rhs._label {return false}
     if lhs.selected != rhs.selected {return false}
-    if lhs.isDefault != rhs.isDefault {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -6924,7 +6784,7 @@ extension PBModelChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBEffortChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EffortChoiceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{1}selected\0\u{3}is_default\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{1}selected\0\u{b}is_default\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6935,7 +6795,6 @@ extension PBEffortChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._label) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.selected) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.isDefault) }()
       default: break
       }
     }
@@ -6955,9 +6814,6 @@ extension PBEffortChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if self.selected != false {
       try visitor.visitSingularBoolField(value: self.selected, fieldNumber: 3)
     }
-    if self.isDefault != false {
-      try visitor.visitSingularBoolField(value: self.isDefault, fieldNumber: 4)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -6965,7 +6821,6 @@ extension PBEffortChoiceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     if lhs.id != rhs.id {return false}
     if lhs._label != rhs._label {return false}
     if lhs.selected != rhs.selected {return false}
-    if lhs.isDefault != rhs.isDefault {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8244,7 +8099,7 @@ extension PBDevicesScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DevicesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{4}\u{2}lease_end_text\0\u{3}device_action\0\u{3}clients_group_label\0\u{3}unfinished_group_label\0\u{3}unfinished_group_hint\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{4}\u{2}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{4}\u{3}device_action\0\u{3}clients_group_label\0\u{3}unfinished_group_label\0\u{3}unfinished_group_hint\0\u{b}empty_computers_text\0\u{b}lease_end_text\0\u{c}\u{d}\u{1}\u{c}\u{13}\u{1}\u{c}\u{14}\u{1}")
 
   fileprivate class _StorageClass {
     var _isManager: Bool = false
@@ -8259,13 +8114,11 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _unfinishedPairings: [PBClientRowView] = []
     var _errorText: PBCoreText? = nil
     var _machinesLoading: Bool = false
-    var _emptyComputersText: PBCoreText? = nil
     var _clientCountText: PBCoreText? = nil
     var _clockSkewed: Bool = false
     var _recoveryPending: Bool = false
     var _leaseEndMs: Int64 = 0
     var _loadFailed: Bool = false
-    var _leaseEndText: PBCoreText? = nil
     var _deviceAction: PBDevicesActionView? = nil
     var _clientsGroupLabel: PBCoreText? = nil
     var _unfinishedGroupLabel: PBCoreText? = nil
@@ -8292,13 +8145,11 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _unfinishedPairings = source._unfinishedPairings
       _errorText = source._errorText
       _machinesLoading = source._machinesLoading
-      _emptyComputersText = source._emptyComputersText
       _clientCountText = source._clientCountText
       _clockSkewed = source._clockSkewed
       _recoveryPending = source._recoveryPending
       _leaseEndMs = source._leaseEndMs
       _loadFailed = source._loadFailed
-      _leaseEndText = source._leaseEndText
       _deviceAction = source._deviceAction
       _clientsGroupLabel = source._clientsGroupLabel
       _unfinishedGroupLabel = source._unfinishedGroupLabel
@@ -8333,13 +8184,11 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._unfinishedPairings) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._machinesLoading) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._emptyComputersText) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._clientCountText) }()
         case 15: try { try decoder.decodeSingularBoolField(value: &_storage._clockSkewed) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._recoveryPending) }()
         case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._leaseEndMs) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._loadFailed) }()
-        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._leaseEndText) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._clientsGroupLabel) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._unfinishedGroupLabel) }()
@@ -8392,9 +8241,6 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if _storage._machinesLoading != false {
         try visitor.visitSingularBoolField(value: _storage._machinesLoading, fieldNumber: 12)
       }
-      try { if let v = _storage._emptyComputersText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
       try { if let v = _storage._clientCountText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
       } }()
@@ -8410,9 +8256,6 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if _storage._loadFailed != false {
         try visitor.visitSingularBoolField(value: _storage._loadFailed, fieldNumber: 18)
       }
-      try { if let v = _storage._leaseEndText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-      } }()
       try { if let v = _storage._deviceAction {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       } }()
@@ -8446,13 +8289,11 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._unfinishedPairings != rhs_storage._unfinishedPairings {return false}
         if _storage._errorText != rhs_storage._errorText {return false}
         if _storage._machinesLoading != rhs_storage._machinesLoading {return false}
-        if _storage._emptyComputersText != rhs_storage._emptyComputersText {return false}
         if _storage._clientCountText != rhs_storage._clientCountText {return false}
         if _storage._clockSkewed != rhs_storage._clockSkewed {return false}
         if _storage._recoveryPending != rhs_storage._recoveryPending {return false}
         if _storage._leaseEndMs != rhs_storage._leaseEndMs {return false}
         if _storage._loadFailed != rhs_storage._loadFailed {return false}
-        if _storage._leaseEndText != rhs_storage._leaseEndText {return false}
         if _storage._deviceAction != rhs_storage._deviceAction {return false}
         if _storage._clientsGroupLabel != rhs_storage._clientsGroupLabel {return false}
         if _storage._unfinishedGroupLabel != rhs_storage._unfinishedGroupLabel {return false}
@@ -8667,7 +8508,7 @@ extension PBDiagGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
 
 extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectDiagnosticsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}supported\0\u{1}enabled\0\u{1}connected\0\u{3}peer_outdated\0\u{1}trying\0\u{3}can_retry\0\u{3}title_text\0\u{3}body_text\0\u{3}verdict_text\0\u{1}checks\0\u{1}groups\0\u{3}result_group\0\u{2}\u{2}report\0\u{3}show_diagnostics\0\u{3}retry_label\0\u{3}pref_error\0\u{3}report_text\0\u{3}effective_footer_text\0\u{b}report_lines\0\u{c}\u{e}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}supported\0\u{1}enabled\0\u{1}connected\0\u{3}peer_outdated\0\u{1}trying\0\u{3}can_retry\0\u{3}title_text\0\u{3}body_text\0\u{3}verdict_text\0\u{1}checks\0\u{1}groups\0\u{2}\u{3}report\0\u{3}show_diagnostics\0\u{3}retry_label\0\u{3}pref_error\0\u{3}report_text\0\u{3}effective_footer_text\0\u{b}result_group\0\u{b}report_lines\0\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -8682,7 +8523,6 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _verdictText: PBCoreText? = nil
     var _checks: [PBPlainDiagCheckView] = []
     var _groups: [PBDiagGroupView] = []
-    var _resultGroup: PBDiagGroupView? = nil
     var _report: PBDirectRouteReport? = nil
     var _showDiagnostics: Bool = false
     var _retryLabel: PBCoreText? = nil
@@ -8711,7 +8551,6 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       _verdictText = source._verdictText
       _checks = source._checks
       _groups = source._groups
-      _resultGroup = source._resultGroup
       _report = source._report
       _showDiagnostics = source._showDiagnostics
       _retryLabel = source._retryLabel
@@ -8748,7 +8587,6 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._verdictText) }()
         case 11: try { try decoder.decodeRepeatedMessageField(value: &_storage._checks) }()
         case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._groups) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._resultGroup) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._report) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._showDiagnostics) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._retryLabel) }()
@@ -8803,9 +8641,6 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       if !_storage._groups.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._groups, fieldNumber: 12)
       }
-      try { if let v = _storage._resultGroup {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
       try { if let v = _storage._report {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
@@ -8845,7 +8680,6 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._verdictText != rhs_storage._verdictText {return false}
         if _storage._checks != rhs_storage._checks {return false}
         if _storage._groups != rhs_storage._groups {return false}
-        if _storage._resultGroup != rhs_storage._resultGroup {return false}
         if _storage._report != rhs_storage._report {return false}
         if _storage._showDiagnostics != rhs_storage._showDiagnostics {return false}
         if _storage._retryLabel != rhs_storage._retryLabel {return false}

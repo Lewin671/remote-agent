@@ -1123,7 +1123,7 @@ func (c *Core) handleUploadStepFailure(
 		if sc.ErrorReason.Kind == world.ReasonPlain {
 			rawDiag = sc.ErrorReason.Param
 		}
-		prob := attachments.ClassifyImageProblem(&corev1.ImageProblemInput{
+		prob := attachments.ClassifyImageProblem(&attachments.ImageProblemInput{
 			ErrorCode:     sc.ErrorCode,
 			RawDiagnostic: rawDiag,
 		})

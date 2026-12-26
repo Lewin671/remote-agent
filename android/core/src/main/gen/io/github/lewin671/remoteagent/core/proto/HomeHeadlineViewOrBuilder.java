@@ -33,12 +33,6 @@ public interface HomeHeadlineViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getTitle();
 
   /**
-   * <code>int32 highlight_count = 3 [json_name = "highlightCount"];</code>
-   * @return The highlightCount.
-   */
-  int getHighlightCount();
-
-  /**
    * <code>.remoteagent.core.v1.Text sub = 4 [json_name = "sub"];</code>
    * @return Whether the sub field is set.
    */
@@ -48,12 +42,6 @@ public interface HomeHeadlineViewOrBuilder extends
    * @return The sub.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSub();
-
-  /**
-   * <code>bool sub_error = 5 [json_name = "subError"];</code>
-   * @return The subError.
-   */
-  boolean getSubError();
 
   /**
    * <code>bool sub_path = 6 [json_name = "subPath"];</code>

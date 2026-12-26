@@ -284,8 +284,8 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	if !vm.GetTimeline().GetLoaded() || vm.GetTimeline().GetTopBanner() != nil || vm.GetTimeline().GetBottomBanner() != nil {
 		t.Fatalf("expected anchored timeline (loaded=true, no banners), got %+v", vm.GetTimeline())
 	}
-	if vm.GetHeader().GetForkedFromTitle().GetLiteral() != "Pre-K Forked Title" {
-		t.Fatalf("expected pre-K fork source title preserved in header, got %+v", vm.GetHeader().GetForkedFromTitle())
+	if snap := c.m.sync.SessionSnapshot(sid); snap.Projection == nil || snap.Projection.ForkSourceTitles["parent-sess-1"] != "Pre-K Forked Title" {
+		t.Fatalf("expected pre-K fork source title preserved in projection, got %+v", snap.Projection)
 	}
 	if !vm.GetDock().GetHasItem() || vm.GetDock().GetApproval().GetApprovalId() != "ap-live-1190" {
 		t.Fatalf("expected pending approval ap-live-1190 in dock, got %+v", vm.GetDock())

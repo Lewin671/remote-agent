@@ -40,18 +40,6 @@ public interface HomeViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getScopeTitle();
 
   /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   * @return The scopeShortPath.
-   */
-  java.lang.String getScopeShortPath();
-  /**
-   * <code>string scope_short_path = 5 [json_name = "scopeShortPath"];</code>
-   * @return The bytes for scopeShortPath.
-   */
-  com.google.protobuf.ByteString
-      getScopeShortPathBytes();
-
-  /**
    * <code>.remoteagent.core.v1.ConnectionStatusView connection = 6 [json_name = "connection"];</code>
    * @return Whether the connection field is set.
    */
@@ -107,24 +95,6 @@ public interface HomeViewModelOrBuilder extends
    * @return The waitingTotal.
    */
   int getWaitingTotal();
-
-  /**
-   * <code>int32 live_total = 14 [json_name = "liveTotal"];</code>
-   * @return The liveTotal.
-   */
-  int getLiveTotal();
-
-  /**
-   * <code>int32 ended_total = 15 [json_name = "endedTotal"];</code>
-   * @return The endedTotal.
-   */
-  int getEndedTotal();
-
-  /**
-   * <code>int32 timeline_total = 16 [json_name = "timelineTotal"];</code>
-   * @return The timelineTotal.
-   */
-  int getTimelineTotal();
 
   /**
    * <code>repeated .remoteagent.core.v1.AttentionRowView attention = 20 [json_name = "attention"];</code>

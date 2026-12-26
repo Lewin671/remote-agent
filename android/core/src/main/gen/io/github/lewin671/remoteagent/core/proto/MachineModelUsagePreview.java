@@ -96,32 +96,6 @@ public  final class MachineModelUsagePreview extends
     hasData_ = false;
   }
 
-  public static final int FALLBACK_THIRTY_DAYS_FIELD_NUMBER = 4;
-  private boolean fallbackThirtyDays_;
-  /**
-   * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-   * @return The fallbackThirtyDays.
-   */
-  @java.lang.Override
-  public boolean getFallbackThirtyDays() {
-    return fallbackThirtyDays_;
-  }
-  /**
-   * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-   * @param value The fallbackThirtyDays to set.
-   */
-  private void setFallbackThirtyDays(boolean value) {
-    
-    fallbackThirtyDays_ = value;
-  }
-  /**
-   * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-   */
-  private void clearFallbackThirtyDays() {
-
-    fallbackThirtyDays_ = false;
-  }
-
   public static final int BACKFILLING_FIELD_NUMBER = 5;
   private boolean backfilling_;
   /**
@@ -172,32 +146,6 @@ public  final class MachineModelUsagePreview extends
   private void clearCachedOffline() {
 
     cachedOffline_ = false;
-  }
-
-  public static final int CACHED_AT_MS_FIELD_NUMBER = 7;
-  private long cachedAtMs_;
-  /**
-   * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-   * @return The cachedAtMs.
-   */
-  @java.lang.Override
-  public long getCachedAtMs() {
-    return cachedAtMs_;
-  }
-  /**
-   * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-   * @param value The cachedAtMs to set.
-   */
-  private void setCachedAtMs(long value) {
-    
-    cachedAtMs_ = value;
-  }
-  /**
-   * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-   */
-  private void clearCachedAtMs() {
-
-    cachedAtMs_ = 0L;
   }
 
   public static final int ROWS_FIELD_NUMBER = 8;
@@ -623,34 +571,6 @@ public  final class MachineModelUsagePreview extends
     }
 
     /**
-     * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-     * @return The fallbackThirtyDays.
-     */
-    @java.lang.Override
-    public boolean getFallbackThirtyDays() {
-      return instance.getFallbackThirtyDays();
-    }
-    /**
-     * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-     * @param value The fallbackThirtyDays to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFallbackThirtyDays(boolean value) {
-      copyOnWrite();
-      instance.setFallbackThirtyDays(value);
-      return this;
-    }
-    /**
-     * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFallbackThirtyDays() {
-      copyOnWrite();
-      instance.clearFallbackThirtyDays();
-      return this;
-    }
-
-    /**
      * <code>bool backfilling = 5 [json_name = "backfilling"];</code>
      * @return The backfilling.
      */
@@ -703,34 +623,6 @@ public  final class MachineModelUsagePreview extends
     public Builder clearCachedOffline() {
       copyOnWrite();
       instance.clearCachedOffline();
-      return this;
-    }
-
-    /**
-     * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-     * @return The cachedAtMs.
-     */
-    @java.lang.Override
-    public long getCachedAtMs() {
-      return instance.getCachedAtMs();
-    }
-    /**
-     * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-     * @param value The cachedAtMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCachedAtMs(long value) {
-      copyOnWrite();
-      instance.setCachedAtMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCachedAtMs() {
-      copyOnWrite();
-      instance.clearCachedAtMs();
       return this;
     }
 
@@ -997,10 +889,8 @@ public  final class MachineModelUsagePreview extends
             "supported_",
             "loading_",
             "hasData_",
-            "fallbackThirtyDays_",
             "backfilling_",
             "cachedOffline_",
-            "cachedAtMs_",
             "rows_",
             io.github.lewin671.remoteagent.core.proto.MachineModelUsageRow.class,
             "unsupportedFootnote_",
@@ -1008,9 +898,9 @@ public  final class MachineModelUsagePreview extends
             "windowLabel_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0001\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0002\b\u001b\t\u1009\u0000" +
-              "\n\u1009\u0001\u000b\u1009\u0002";
+              "\u0000\t\u0000\u0001\u0001\u000b\t\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003" +
+              "\u0007\u0005\u0007\u0006\u0007\b\u001b\t\u1009\u0000\n\u1009\u0001\u000b\u1009\u0002" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

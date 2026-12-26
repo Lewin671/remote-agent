@@ -1229,22 +1229,6 @@
     }
   },
   {
-    "key": "settings.no_computers_yet",
-    "zh-CN": "还没有电脑",
-    "en": "No computers yet.",
-    "notes": "Settings 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.current",
     "zh-CN": "当前",
     "en": "Current",

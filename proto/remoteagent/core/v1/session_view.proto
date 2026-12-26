@@ -57,15 +57,15 @@ message SessionBottomCardView {
 }
 
 message SessionCapabilitiesView {
-  reserved 10, 11, 14;
-  reserved "supports_model_switch", "supports_mode_switch", "terminal_hint";
+  reserved 5, 6, 7, 10, 11, 14, 18, 19, 20, 23, 24, 25, 26;
+  reserved "supports_shared_files", "supports_always_allow", "supports_steer", "supports_model_switch",
+      "supports_mode_switch", "terminal_hint", "capabilities_loaded", "image_upload_blocked_reason",
+      "file_upload_blocked_reason", "max_file_name_bytes", "max_file_size_text",
+      "original_image_max_bytes", "original_image_hint";
   bool can_send = 1;
   bool supports_images = 2;
   bool supports_files = 3;
   bool supports_send_modes = 4;
-  bool supports_shared_files = 5;
-  bool supports_always_allow = 6;
-  bool supports_steer = 7;
   bool supports_compact = 8;
   bool supports_fork = 9;
   bool supports_schedule = 12;
@@ -73,15 +73,8 @@ message SessionCapabilitiesView {
   int32 max_images = 15;
   int32 max_files = 16;
   int64 max_file_bytes = 17;
-  bool capabilities_loaded = 18;
-  Text image_upload_blocked_reason = 19;
-  Text file_upload_blocked_reason = 20;
   bool gallery_allows_video = 21;
   string gallery_accept_mime = 22;
-  int32 max_file_name_bytes = 23;
-  string max_file_size_text = 24;
-  int64 original_image_max_bytes = 25;
-  Text original_image_hint = 26;
   Text file_metadata_notice = 27;
 }
 
@@ -102,8 +95,8 @@ enum SessionOpeningStage {
 }
 
 message SessionHeaderView {
-  reserved 2, 4, 14, 16, 18, 24, 35, 36, 39, 40, 44, 45, 50, 51, 53, 57, 58;
-  reserved "sessions_listed", "missing", "live_summary", "approval_mode_raw", "terminal_mode_override", "model_unknown", "offline_since_ms", "offline_text", "daemon_protocol_version", "client_protocol_version", "ended_text", "idle_closed", "scheduled_title", "scheduled_closed", "missing_text", "lookup_failed", "lookup_error_text";
+  reserved 2, 4, 14, 16, 18, 24, 35, 36, 39, 40, 44, 45, 46, 47, 50, 51, 53, 57, 58, 61, 62;
+  reserved "sessions_listed", "missing", "live_summary", "approval_mode_raw", "terminal_mode_override", "model_unknown", "offline_since_ms", "offline_text", "daemon_protocol_version", "client_protocol_version", "ended_text", "idle_closed", "forked_from_id", "forked_from_title", "scheduled_title", "scheduled_closed", "missing_text", "lookup_failed", "lookup_error_text", "terminal_ready", "terminal_waiting";
   bool found = 1;
   bool live_loaded = 3;
 
@@ -148,9 +141,6 @@ message SessionHeaderView {
   bool exited = 42;
   int64 ended_at_ms = 43;
 
-  string forked_from_id = 46;
-  Text forked_from_title = 47;
-
   bool is_scheduled = 48;
   string scheduled_task_id = 49;
 
@@ -160,8 +150,6 @@ message SessionHeaderView {
   bool task_owned = 56;
   bool multiple_machines = 59;
   string short_path = 60;
-  bool terminal_ready = 61;
-  bool terminal_waiting = 62;
   int64 frozen_at_ms = 63;
   SessionOpeningStage absent_stage = 64;
   Text absent_title = 65;
@@ -170,6 +158,8 @@ message SessionHeaderView {
 }
 
 message SessionDirectChipView {
+  reserved 9;
+  reserved "terminal_direct";
   bool visible = 1;
   bool active = 2;
   bool read_direct = 3;
@@ -178,7 +168,6 @@ message SessionDirectChipView {
   Text popover_title = 6;
   Text popover_body = 7;
   Text popover_foot = 8;
-  bool terminal_direct = 9;
   bool can_keep_popover_open = 10;
 }
 
@@ -494,8 +483,8 @@ message SessionPendingTrayView {
 }
 
 message SessionComposerView {
-  reserved 28;
-  reserved "prompt_slash_commands";
+  reserved 10, 28;
+  reserved "retained_attachment_request_ids", "prompt_slash_commands";
   bool enabled = 1;
   Text disabled_reason = 2;
   Text placeholder = 3;
@@ -505,7 +494,6 @@ message SessionComposerView {
   bool can_attach_files = 7;
   bool interrupt_visible = 8;
   SessionPendingTrayView pending_tray = 9;
-  repeated string retained_attachment_request_ids = 10;
   remoteagent.v1.SendMode default_send_mode = 11;
   bool is_default_placeholder = 12;
   Text slash_warning_title = 13;

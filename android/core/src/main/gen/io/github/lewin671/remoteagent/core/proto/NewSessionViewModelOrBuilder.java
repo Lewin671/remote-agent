@@ -52,12 +52,6 @@ public interface NewSessionViewModelOrBuilder extends
       getShortPathBytes();
 
   /**
-   * <code>bool has_projects = 5 [json_name = "hasProjects"];</code>
-   * @return The hasProjects.
-   */
-  boolean getHasProjects();
-
-  /**
    * <code>string prompt = 6 [json_name = "prompt"];</code>
    * @return The prompt.
    */
@@ -231,17 +225,6 @@ public interface NewSessionViewModelOrBuilder extends
   boolean getProjectRemoved();
 
   /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   * @return The enum numeric value on the wire for autoIssue.
-   */
-  int getAutoIssueValue();
-  /**
-   * <code>.remoteagent.core.v1.AutoIssueKind auto_issue = 25 [json_name = "autoIssue"];</code>
-   * @return The autoIssue.
-   */
-  io.github.lewin671.remoteagent.core.proto.AutoIssueKind getAutoIssue();
-
-  /**
    * <code>bool prefs_blocked = 26 [json_name = "prefsBlocked"];</code>
    * @return The prefsBlocked.
    */
@@ -257,12 +240,6 @@ public interface NewSessionViewModelOrBuilder extends
    * @return The prefsBlockedReason.
    */
   io.github.lewin671.remoteagent.core.proto.Text getPrefsBlockedReason();
-
-  /**
-   * <code>bool capabilities_loaded = 28 [json_name = "capabilitiesLoaded"];</code>
-   * @return The capabilitiesLoaded.
-   */
-  boolean getCapabilitiesLoaded();
 
   /**
    * <code>bool supports_images = 29 [json_name = "supportsImages"];</code>
@@ -295,32 +272,10 @@ public interface NewSessionViewModelOrBuilder extends
   long getMaxFileBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   * @return Whether the imageUploadBlockedReason field is set.
-   */
-  boolean hasImageUploadBlockedReason();
-  /**
-   * <code>.remoteagent.core.v1.Text image_upload_blocked_reason = 34 [json_name = "imageUploadBlockedReason"];</code>
-   * @return The imageUploadBlockedReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getImageUploadBlockedReason();
-
-  /**
    * <code>bool disk_full = 35 [json_name = "diskFull"];</code>
    * @return The diskFull.
    */
   boolean getDiskFull();
-
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   * @return Whether the fileUploadBlockedReason field is set.
-   */
-  boolean hasFileUploadBlockedReason();
-  /**
-   * <code>.remoteagent.core.v1.Text file_upload_blocked_reason = 36 [json_name = "fileUploadBlockedReason"];</code>
-   * @return The fileUploadBlockedReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFileUploadBlockedReason();
 
   /**
    * <code>bool gallery_allows_video = 37 [json_name = "galleryAllowsVideo"];</code>
@@ -339,41 +294,6 @@ public interface NewSessionViewModelOrBuilder extends
    */
   com.google.protobuf.ByteString
       getGalleryAcceptMimeBytes();
-
-  /**
-   * <code>int32 max_file_name_bytes = 39 [json_name = "maxFileNameBytes"];</code>
-   * @return The maxFileNameBytes.
-   */
-  int getMaxFileNameBytes();
-
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   * @return The maxFileSizeText.
-   */
-  java.lang.String getMaxFileSizeText();
-  /**
-   * <code>string max_file_size_text = 40 [json_name = "maxFileSizeText"];</code>
-   * @return The bytes for maxFileSizeText.
-   */
-  com.google.protobuf.ByteString
-      getMaxFileSizeTextBytes();
-
-  /**
-   * <code>int64 original_image_max_bytes = 41 [json_name = "originalImageMaxBytes"];</code>
-   * @return The originalImageMaxBytes.
-   */
-  long getOriginalImageMaxBytes();
-
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   * @return Whether the originalImageHint field is set.
-   */
-  boolean hasOriginalImageHint();
-  /**
-   * <code>.remoteagent.core.v1.Text original_image_hint = 42 [json_name = "originalImageHint"];</code>
-   * @return The originalImageHint.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getOriginalImageHint();
 
   /**
    * <code>.remoteagent.core.v1.Text file_metadata_notice = 43 [json_name = "fileMetadataNotice"];</code>

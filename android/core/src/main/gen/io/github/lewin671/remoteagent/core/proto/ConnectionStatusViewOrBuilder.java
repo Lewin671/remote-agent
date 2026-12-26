@@ -44,18 +44,6 @@ public interface ConnectionStatusViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getDetailText();
 
   /**
-   * <code>bool live_push_connected = 4 [json_name = "livePushConnected"];</code>
-   * @return The livePushConnected.
-   */
-  boolean getLivePushConnected();
-
-  /**
-   * <code>int64 disconnected_at_ms = 6 [json_name = "disconnectedAtMs"];</code>
-   * @return The disconnectedAtMs.
-   */
-  long getDisconnectedAtMs();
-
-  /**
    * <code>.remoteagent.core.v1.Text sidebar_badge_text = 7 [json_name = "sidebarBadgeText"];</code>
    * @return Whether the sidebarBadgeText field is set.
    */

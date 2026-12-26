@@ -1,10 +1,7 @@
 package screens
 
 import (
-	"slices"
-
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
-	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -162,47 +159,6 @@ func buildSessionComposer(
 	// While this client is connecting, the page says so at its top; a line here would only make the box jump when it goes.
 	connecting := header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN
 	out.ShowDisabledReason = !out.Enabled && out.DisabledReason != nil && !out.TrayVisible && !connecting
-	out.RetainedAttachmentRequestIds = collectRetainedAttachmentIDs(in.Projection, ui)
 	out.CanSend = out.Enabled && out.Draft != nil && out.Draft.CanSend && !out.Draft.Sending && !out.Draft.Restoring
-	return out
-}
-
-func collectRetainedAttachmentIDs(p *projection.State, ui *SessionUIState) []string {
-	set := make(map[string]bool)
-	if ui != nil {
-		for reqID, lc := range ui.LocalContents {
-			if lc != nil && reqID != "" && (len(lc.ImageIDs) > 0 || len(lc.FileIDs) > 0) {
-				set[reqID] = true
-			}
-		}
-		for _, og := range ui.Outgoing {
-			if og != nil && og.RequestID != "" && (len(og.ImageIDs) > 0 || len(og.FileIDs) > 0) {
-				set[og.RequestID] = true
-			}
-		}
-		for _, intent := range ui.CancelIntents {
-			if intent != nil && intent.SourceReqID != "" && intent.HasAttachments {
-				set[intent.SourceReqID] = true
-			}
-		}
-	}
-	if p != nil {
-		for _, pi := range p.PendingInputs {
-			if pi == nil || pi.RequestId == "" {
-				continue
-			}
-			if len(pi.Files) > 0 {
-				set[pi.RequestId] = true
-			}
-		}
-	}
-	if len(set) == 0 {
-		return nil
-	}
-	out := make([]string, 0, len(set))
-	for id := range set {
-		out = append(out, id)
-	}
-	slices.Sort(out)
 	return out
 }

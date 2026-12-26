@@ -2034,7 +2034,6 @@ type EmergencyRecoveryView struct {
 	CodeSavedChecked     bool                         `protobuf:"varint,4,opt,name=code_saved_checked,json=codeSavedChecked,proto3" json:"code_saved_checked,omitempty"`
 	HasPersistenceResult bool                         `protobuf:"varint,5,opt,name=has_persistence_result,json=hasPersistenceResult,proto3" json:"has_persistence_result,omitempty"`
 	StoragePersisted     bool                         `protobuf:"varint,6,opt,name=storage_persisted,json=storagePersisted,proto3" json:"storage_persisted,omitempty"`
-	ReadyMs              int64                        `protobuf:"varint,7,opt,name=ready_ms,json=readyMs,proto3" json:"ready_ms,omitempty"`
 	StatusHintText       *Text                        `protobuf:"bytes,9,opt,name=status_hint_text,json=statusHintText,proto3" json:"status_hint_text,omitempty"`
 	Busy                 bool                         `protobuf:"varint,18,opt,name=busy,proto3" json:"busy,omitempty"`
 	Banner               *SecurityBannerView          `protobuf:"bytes,19,opt,name=banner,proto3" json:"banner,omitempty"`
@@ -2124,13 +2123,6 @@ func (x *EmergencyRecoveryView) GetStoragePersisted() bool {
 		return x.StoragePersisted
 	}
 	return false
-}
-
-func (x *EmergencyRecoveryView) GetReadyMs() int64 {
-	if x != nil {
-		return x.ReadyMs
-	}
-	return 0
 }
 
 func (x *EmergencyRecoveryView) GetStatusHintText() *Text {
@@ -5236,7 +5228,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x04busy\x18\x0f \x01(\bR\x04busy\x12?\n" +
 	"\x06banner\x18\x10 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
 	"\x10show_setup_reset\x18\x11 \x01(\bR\x0eshowSetupReset\x12K\n" +
-	"\x14primary_action_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\"\xd1\n" +
+	"\x14primary_action_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\"\xc6\n" +
 	"\n" +
 	"\x15EmergencyRecoveryView\x12@\n" +
 	"\x05phase\x18\x01 \x01(\x0e2*.remoteagent.core.v1.SecurityRecoveryPhaseR\x05phase\x12!\n" +
@@ -5244,8 +5236,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x11new_recovery_code\x18\x03 \x01(\tR\x0fnewRecoveryCode\x12,\n" +
 	"\x12code_saved_checked\x18\x04 \x01(\bR\x10codeSavedChecked\x124\n" +
 	"\x16has_persistence_result\x18\x05 \x01(\bR\x14hasPersistenceResult\x12+\n" +
-	"\x11storage_persisted\x18\x06 \x01(\bR\x10storagePersisted\x12\x19\n" +
-	"\bready_ms\x18\a \x01(\x03R\areadyMs\x12C\n" +
+	"\x11storage_persisted\x18\x06 \x01(\bR\x10storagePersisted\x12C\n" +
 	"\x10status_hint_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x0estatusHintText\x12\x12\n" +
 	"\x04busy\x18\x12 \x01(\bR\x04busy\x12?\n" +
 	"\x06banner\x18\x13 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
@@ -5260,7 +5251,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x10secondary_action\x18\x1b \x01(\x0e21.remoteagent.core.v1.OnboardingRecoveryActionKindR\x0fsecondaryAction\x12O\n" +
 	"\x16secondary_action_label\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\x14secondaryActionLabel\x120\n" +
 	"\x14can_secondary_action\x18\x1d \x01(\bR\x12canSecondaryAction\x12,\n" +
-	"\x12needs_code_confirm\x18\x1e \x01(\bR\x10needsCodeConfirmJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11R\x16can_confirm_code_savedR\vcan_prepareR\x14can_continue_signingR\x15can_submit_or_refreshR\fcan_completeR\vcan_discard\"\xe6\x02\n" +
+	"\x12needs_code_confirm\x18\x1e \x01(\bR\x10needsCodeConfirmJ\x04\b\a\x10\bJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11R\bready_msR\x16can_confirm_code_savedR\vcan_prepareR\x14can_continue_signingR\x15can_submit_or_refreshR\fcan_completeR\vcan_discard\"\xe6\x02\n" +
 	"\x13OnboardingViewModel\x127\n" +
 	"\x04mode\x18\x01 \x01(\x0e2#.remoteagent.core.v1.OnboardingModeR\x04mode\x12\x19\n" +
 	"\bcan_back\x18\x02 \x01(\bR\acanBack\x129\n" +

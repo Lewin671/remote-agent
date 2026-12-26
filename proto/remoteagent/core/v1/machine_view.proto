@@ -121,9 +121,8 @@ message MachineChartView {
   double ceiling = 6;
   bool has_scrub = 7;
   int32 scrub_index = 8;
-  reserved 9;
-  reserved "scrub_value";
-  Text scrub_age = 10;
+  reserved 9, 10;
+  reserved "scrub_value", "scrub_age";
   Text a11y_summary = 11;
   bool can_step_prev = 12;
   bool can_step_next = 13;
@@ -213,6 +212,8 @@ message MachineTopUsageSection {
 }
 
 message MachineModelUsageRow {
+  reserved 11;
+  reserved "few_speed_samples";
   remoteagent.v1.Agent agent = 1;
   string agent_name = 2;
   string model = 3;
@@ -223,20 +224,19 @@ message MachineModelUsageRow {
   double speed_p50 = 8;
   uint64 usage_request_count = 9;
   uint64 speed_request_count = 10;
-  bool few_speed_samples = 11;
   Text title_text = 12;
   Text total_tokens_text = 13;
   Text meta_text = 14;
 }
 
 message MachineModelUsagePreview {
+  reserved 4, 7;
+  reserved "fallback_thirty_days", "cached_at_ms";
   bool supported = 1;
   bool loading = 2;
   bool has_data = 3;
-  bool fallback_thirty_days = 4;
   bool backfilling = 5;
   bool cached_offline = 6;
-  int64 cached_at_ms = 7;
   repeated MachineModelUsageRow rows = 8;
   Text unsupported_footnote = 9;
   Text empty_text = 10;

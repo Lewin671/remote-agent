@@ -129,17 +129,6 @@ public interface DevicesViewModelOrBuilder extends
   boolean getMachinesLoading();
 
   /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   * @return Whether the emptyComputersText field is set.
-   */
-  boolean hasEmptyComputersText();
-  /**
-   * <code>.remoteagent.core.v1.Text empty_computers_text = 13 [json_name = "emptyComputersText"];</code>
-   * @return The emptyComputersText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getEmptyComputersText();
-
-  /**
    * <code>.remoteagent.core.v1.Text client_count_text = 14 [json_name = "clientCountText"];</code>
    * @return Whether the clientCountText field is set.
    */
@@ -173,17 +162,6 @@ public interface DevicesViewModelOrBuilder extends
    * @return The loadFailed.
    */
   boolean getLoadFailed();
-
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   * @return Whether the leaseEndText field is set.
-   */
-  boolean hasLeaseEndText();
-  /**
-   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
-   * @return The leaseEndText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText();
 
   /**
    * <code>.remoteagent.core.v1.DevicesActionView device_action = 21 [json_name = "deviceAction"];</code>

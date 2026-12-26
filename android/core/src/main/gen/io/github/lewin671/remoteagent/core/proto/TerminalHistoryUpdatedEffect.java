@@ -255,32 +255,6 @@ public  final class TerminalHistoryUpdatedEffect extends
     canLoadEarlier_ = false;
   }
 
-  public static final int HAS_MORE_FIELD_NUMBER = 7;
-  private boolean hasMore_;
-  /**
-   * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-   * @return The hasMore.
-   */
-  @java.lang.Override
-  public boolean getHasMore() {
-    return hasMore_;
-  }
-  /**
-   * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-   * @param value The hasMore to set.
-   */
-  private void setHasMore(boolean value) {
-    
-    hasMore_ = value;
-  }
-  /**
-   * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-   */
-  private void clearHasMore() {
-
-    hasMore_ = false;
-  }
-
   public static final int PENDING_FIELD_NUMBER = 8;
   private boolean pending_;
   /**
@@ -834,34 +808,6 @@ public  final class TerminalHistoryUpdatedEffect extends
     }
 
     /**
-     * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-     * @return The hasMore.
-     */
-    @java.lang.Override
-    public boolean getHasMore() {
-      return instance.getHasMore();
-    }
-    /**
-     * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-     * @param value The hasMore to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasMore(boolean value) {
-      copyOnWrite();
-      instance.setHasMore(value);
-      return this;
-    }
-    /**
-     * <code>bool has_more = 7 [json_name = "hasMore"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasMore() {
-      copyOnWrite();
-      instance.clearHasMore();
-      return this;
-    }
-
-    /**
      * <code>bool pending = 8 [json_name = "pending"];</code>
      * @return The pending.
      */
@@ -1098,7 +1044,6 @@ public  final class TerminalHistoryUpdatedEffect extends
             "statusText_",
             "canRetry_",
             "canLoadEarlier_",
-            "hasMore_",
             "pending_",
             "maxCells_",
             "resetPages_",
@@ -1106,8 +1051,8 @@ public  final class TerminalHistoryUpdatedEffect extends
             "ui_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\f\u0003\f\u0004" +
-              "\u1009\u0000\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0004\n\u0007\u000b\u1009" +
+              "\u0000\u000b\u0000\u0001\u0001\f\u000b\u0000\u0000\u0000\u0001\u0208\u0002\f\u0003" +
+              "\f\u0004\u1009\u0000\u0005\u0007\u0006\u0007\b\u0007\t\u0004\n\u0007\u000b\u1009" +
               "\u0001\f\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

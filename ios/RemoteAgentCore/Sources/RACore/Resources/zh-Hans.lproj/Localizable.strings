@@ -740,9 +740,6 @@
 "schedule_agent_disabled_list_note" = "%2$@ 已停用 %1$@，启用或改用其他 CLI 后可恢复";
 "schedule_agent_disabled_pre_run" = "%2$@ 已停用 %1$@，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行";
 "schedule_agent_disabled_reason" = "%1$@ 已停用";
-"schedule_android_agent_notification" = "agent 通知";
-"schedule_android_agent_notification_completion_notification" = "agent 通知、完成后通知";
-"schedule_android_cannot_request_notification" = "无法请求通知";
 "schedule_android_choose_a_time_type" = "请选择时间类型";
 "schedule_android_computer_offline_tasks_cannot_be_edited" = "电脑不在线，连上后才能修改任务";
 "schedule_android_connect_value1_to_edit_run_or_delete" = "%1$@ 连上后才能修改、运行或删除。";
@@ -832,7 +829,6 @@
 "schedule_mark_all_as_read" = "全部标为已读";
 "schedule_mark_as_read" = "标为已读";
 "schedule_mark_as_unread" = "标为未读";
-"schedule_message_required" = "请输入任务内容";
 "schedule_message_submission_unconfirmed" = "无法确认消息是否已送达 CLI";
 "schedule_messages_go_to_the_current_conversation_and_wait_for" = "消息发到当前对话，等待当前轮结束。";
 "schedule_messages_will_go_to_the_current_conversation_and_wait" = "消息会发到当前对话，等待正在运行的一轮结束。";
@@ -863,11 +859,9 @@
 "schedule_paused_the_schedule_expired_in_the_meantime" = "已暂停：期间计划已到期";
 "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" = "计划模式不能创建执行任务，请先选择其他权限";
 "schedule_project" = "项目";
-"schedule_project_required" = "请先选择一个项目";
 "schedule_prompt_example" = "检查项目的更新，有值得注意的变化再通知我。";
 "schedule_queued_event_recording_failed" = "消息已加入队列，但事件记录未完成";
 "schedule_random_window" = "%2$@–%1$@ 随机";
-"schedule_read_only_active_run" = "正在运行，结束前不能修改执行定义";
 "schedule_read_only_busy" = "正在处理上一次操作";
 "schedule_read_only_unconfirmed" = "上一次操作结果未确认";
 "schedule_reading_tasks" = "正在读取任务…";
@@ -1434,7 +1428,6 @@
 "settings_name" = "名称";
 "settings_names_sync_encrypted" = "名称加密后同步，服务器看不到";
 "settings_new_project_defaults" = "新项目默认设置";
-"settings_no_computers_yet" = "还没有电脑";
 "settings_no_record" = "没有记录";
 "settings_nothing_to_clear" = "没有可清理的";
 "settings_notification_permission_help" = "浏览器拒绝了通知权限。在地址栏左边的网站设置里把「通知」改成允许，再回来打开开关。";
@@ -1738,7 +1731,6 @@
 "transport_diag_g_checks" = "连通检查";
 "transport_diag_g_local" = "本机地址";
 "transport_diag_g_peer" = "电脑地址";
-"transport_diag_g_result" = "结果";
 "transport_diag_gather" = "收集地址";
 "transport_diag_hidden" = "已隐藏的地址";
 "transport_diag_ice" = "ICE 状态";

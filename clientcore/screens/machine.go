@@ -90,8 +90,10 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 			vm.UnavailableTitle = text.Msg(text.KeyMachineStatusUnavailable)
 		}
 		vm.Rings = machine.BuildRings(false, nil)
-		vm.Cpu = machine.BuildCpuSection(nil, machine.BuildChart(nil, false, 0, false, 0, false))
-		vm.Memory = machine.BuildMemorySection(nil, machine.BuildChart(nil, false, 0, true, 0, false))
+		emptyCPU, _ := machine.BuildChart(nil, false, 0, false, 0, false)
+		emptyMem, _ := machine.BuildChart(nil, false, 0, true, 0, false)
+		vm.Cpu = machine.BuildCpuSection(nil, emptyCPU)
+		vm.Memory = machine.BuildMemorySection(nil, emptyMem)
 		vm.Disk = machine.BuildDiskSection(nil)
 		vm.TopUsage = &corev1.MachineTopUsageSection{SelectedTab: corev1.MachineUsageTab_MACHINE_USAGE_TAB_SESSIONS}
 		return vm
@@ -161,8 +163,8 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		shown = last
 	}
 
-	cpuChart := machine.BuildChart(shown, chartVisible, curveSince, false, scrubCPUIdx, hasScrubCPU)
-	memChart := machine.BuildChart(shown, chartVisible, curveSince, true, scrubMemIdx, hasScrubMem)
+	cpuChart, cpuScrubAge := machine.BuildChart(shown, chartVisible, curveSince, false, scrubCPUIdx, hasScrubCPU)
+	memChart, memScrubAge := machine.BuildChart(shown, chartVisible, curveSince, true, scrubMemIdx, hasScrubMem)
 	if feed != nil {
 		if offsetMs, ok := feed.Playback.Offset(); ok {
 			if cpuChart.Visible {
@@ -190,12 +192,12 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 	default:
 		vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_LOADING
 	}
-	activeChart := cpuChart
+	activeChart, activeScrubAge := cpuChart, cpuScrubAge
 	if mainMetric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
-		activeChart = memChart
+		activeChart, activeScrubAge = memChart, memScrubAge
 	}
-	if activeChart.HasScrub && activeChart.ScrubAge != nil {
-		vm.StatusBadge = activeChart.ScrubAge
+	if activeChart.HasScrub && activeScrubAge != nil {
+		vm.StatusBadge = activeScrubAge
 	}
 
 	top := &corev1.MachineTopUsageSection{SelectedTab: tab}
@@ -233,23 +235,22 @@ func buildMachineModelUsagePreview(st *State, m *lists.Machine) *corev1.MachineM
 		Supported: true,
 	}
 
-	snap7, cachedOffline7, cachedAt7, loading7 := lookupUsageSnapshot(st, m.ID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0, online)
+	snap7, cachedOffline7, _, loading7 := lookupUsageSnapshot(st, m.ID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0, online)
 	active7 := filterDisabledSeries(m.Meta, usage.ActiveSeries(snap7))
 	selected := active7
 	usedSnap := snap7
 	cachedOffline := cachedOffline7
-	cachedAt := cachedAt7
 	loading := loading7
+	fallbackThirtyDays := false
 
 	if len(selected) == 0 {
-		snap30, cachedOffline30, cachedAt30, loading30 := lookupUsageSnapshot(st, m.ID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS, 0, 0, online)
+		snap30, cachedOffline30, _, loading30 := lookupUsageSnapshot(st, m.ID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS, 0, 0, online)
 		active30 := filterDisabledSeries(m.Meta, usage.ActiveSeries(snap30))
 		if len(active30) > 0 {
 			selected = active30
 			usedSnap = snap30
-			preview.FallbackThirtyDays = true
+			fallbackThirtyDays = true
 			cachedOffline = cachedOffline30
-			cachedAt = cachedAt30
 		}
 		loading = loading || loading30
 	}
@@ -272,7 +273,6 @@ func buildMachineModelUsagePreview(st *State, m *lists.Machine) *corev1.MachineM
 
 	preview.Loading = loading && len(selected) == 0
 	preview.CachedOffline = cachedOffline
-	preview.CachedAtMs = cachedAt
 	if usedSnap != nil {
 		preview.Backfilling = usedSnap.Backfilling
 	}
@@ -282,7 +282,7 @@ func buildMachineModelUsagePreview(st *State, m *lists.Machine) *corev1.MachineM
 		return preview
 	}
 
-	if preview.FallbackThirtyDays {
+	if fallbackThirtyDays {
 		preview.WindowLabel = text.Msg(text.KeyUsageEntryLast30D)
 	} else {
 		preview.WindowLabel = text.Msg(text.KeyUsageEntryLast7D)
@@ -336,7 +336,6 @@ func buildMachineModelUsagePreview(st *State, m *lists.Machine) *corev1.MachineM
 				SpeedP50:          s.Current.SpeedP50,
 				UsageRequestCount: s.Current.UsageRequestCount,
 				SpeedRequestCount: s.Current.SpeedRequestCount,
-				FewSpeedSamples:   fewSpeed,
 				TitleText:         text.Plain(agentName + " · " + s.Model),
 				TotalTokensText:   usage.FormatTokensText(tot, st.UILocale),
 				MetaText:          metaText,

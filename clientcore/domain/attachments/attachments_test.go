@@ -120,26 +120,26 @@ func TestBlockedReasonsAndCandidateEvaluation(t *testing.T) {
 	if len(decisions) != 8 {
 		t.Fatalf("len(decisions) = %d, want 8", len(decisions))
 	}
-	if !decisions[0].Accepted || decisions[0].Route != corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_IMAGE {
+	if !decisions[0].Accepted || decisions[0].Route != CandidateRouteImage {
 		t.Fatalf("d[0] = %+v", decisions[0])
 	}
-	if decisions[1].Accepted || decisions[1].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_IMAGE_LIMIT {
+	if decisions[1].Accepted || decisions[1].RejectKind != RejectKindImageLimit {
 		t.Fatalf("d[1] = %+v", decisions[1])
 	}
-	if decisions[2].Accepted || !decisions[2].IsVideo || decisions[2].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE || decisions[2].RejectReason.GetKey() != text.KeyAttachmentNamedSizeLimit {
+	if decisions[2].Accepted || !decisions[2].IsVideo || decisions[2].RejectKind != RejectKindFileTooLarge || decisions[2].RejectReason.GetKey() != text.KeyAttachmentNamedSizeLimit {
 		t.Fatalf("d[2] = %+v", decisions[2])
 	}
-	if !decisions[3].Accepted || !decisions[3].IsVideo || decisions[3].Route != corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE {
+	if !decisions[3].Accepted || !decisions[3].IsVideo || decisions[3].Route != CandidateRouteVideoFile {
 		t.Fatalf("d[3] = %+v", decisions[3])
 	}
-	if decisions[4].Accepted || decisions[4].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_LIMIT {
+	if decisions[4].Accepted || decisions[4].RejectKind != RejectKindFileLimit {
 		t.Fatalf("d[4] = %+v", decisions[4])
 	}
-	if decisions[5].Accepted || decisions[5].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_DIRECTORY {
+	if decisions[5].Accepted || decisions[5].RejectKind != RejectKindDirectory {
 		t.Fatalf("d[5] = %+v", decisions[5])
 	}
 	// After fileCount reached 2, subsequent file candidates hit FILE_LIMIT before filename/size checks.
-	if decisions[6].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_LIMIT {
+	if decisions[6].RejectKind != RejectKindFileLimit {
 		t.Fatalf("d[6] = %+v", decisions[6])
 	}
 	if notice == nil || notice.GetSeparatorKey() != text.KeyCommonNoteSeparator || len(notice.GetJoin()) != 4 {
@@ -152,13 +152,13 @@ func TestBlockedReasonsAndCandidateEvaluation(t *testing.T) {
 		{Name: longName, SizeBytes: 10, ForceFile: true},
 		{Name: "unknown.bin", SizeUnknown: true, ForceFile: true},
 	})
-	if !d2[0].Accepted || d2[0].Route != corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_FILE {
+	if !d2[0].Accepted || d2[0].Route != CandidateRouteFile {
 		t.Fatalf("d2[0] (force_file PNG) = %+v, want accepted FILE", d2[0])
 	}
-	if d2[1].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILENAME_INVALID {
+	if d2[1].RejectKind != RejectKindFilenameInvalid {
 		t.Fatalf("d2[1] = %+v", d2[1])
 	}
-	if d2[2].RejectKind != corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN || d2[2].RejectReason.GetKey() != text.KeyAttachmentSizeUnreadable {
+	if d2[2].RejectKind != RejectKindSizeUnknown || d2[2].RejectReason.GetKey() != text.KeyAttachmentSizeUnreadable {
 		t.Fatalf("d2[2] = %+v", d2[2])
 	}
 }
@@ -166,123 +166,123 @@ func TestBlockedReasonsAndCandidateEvaluation(t *testing.T) {
 func TestClassifyImageProblemAndSummary(t *testing.T) {
 	cases := []struct {
 		name      string
-		in        *corev1.ImageProblemInput
+		in        *ImageProblemInput
 		wantKind  corev1.ImageProblemKind
 		wantKey   string
 		retryable bool
 	}{
 		{
 			name:     "explicit kind wins over raw",
-			in:       &corev1.ImageProblemInput{ExplicitKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE, RawDiagnostic: "network timeout"},
+			in:       &ImageProblemInput{ExplicitKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE, RawDiagnostic: "network timeout"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE,
 			wantKey:  text.KeyImageImageExceeds20MbTurnOffOriginalAndSend,
 		},
 		{
 			name:      "error code resource_exhausted",
-			in:        &corev1.ImageProblemInput{ErrorCode: "resource_exhausted"},
+			in:        &ImageProblemInput{ErrorCode: "resource_exhausted"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
 			wantKey:   text.KeyImageTheComputerSAttachmentStorageIsFullClearSpace,
 			retryable: true,
 		},
 		{
 			name:      "error code generation_conflict unified to retryable upload_failed",
-			in:        &corev1.ImageProblemInput{ErrorCode: "generation_conflict"},
+			in:        &ImageProblemInput{ErrorCode: "generation_conflict"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED,
 			wantKey:   text.KeyImageTheImageCouldNotReachTheComputerRetryWhen,
 			retryable: true,
 		},
 		{
 			name:      "daemon disk_full -> retryable storage_full",
-			in:        &corev1.ImageProblemInput{ErrorCode: "disk_full", RawDiagnostic: "no space"},
+			in:        &ImageProblemInput{ErrorCode: "disk_full", RawDiagnostic: "no space"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
 			wantKey:   text.KeyImageTheComputerSAttachmentStorageIsFullClearSpace,
 			retryable: true,
 		},
 		{
 			name:      "daemon storage_exhausted -> retryable storage_full",
-			in:        &corev1.ImageProblemInput{ErrorCode: "storage_exhausted", RawDiagnostic: "quota full"},
+			in:        &ImageProblemInput{ErrorCode: "storage_exhausted", RawDiagnostic: "quota full"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
 			wantKey:   text.KeyImageTheComputerSAttachmentStorageIsFullClearSpace,
 			retryable: true,
 		},
 		{
 			name:     "invalid_argument with 20 MiB -> original_too_large",
-			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "an image must not exceed 20 MiB"},
+			in:       &ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "an image must not exceed 20 MiB"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE,
 			wantKey:  text.KeyImageImageExceeds20MbTurnOffOriginalAndSend,
 		},
 		{
 			name:     "invalid_argument with dimensions -> dimensions",
-			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "the image dimensions are too large"},
+			in:       &ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "the image dimensions are too large"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS,
 			wantKey:  text.KeyImageImageDimensionsAreTooLargeResizeItAndRetry,
 		},
 		{
 			name:     "invalid_argument with hash mismatch -> source_missing",
-			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "sha256 hash mismatch"},
+			in:       &ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "sha256 hash mismatch"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING,
 			wantKey:  text.KeyImageThisImageHasNoLocalCopyRemoveItAnd,
 		},
 		{
 			name:     "invalid_argument without hash -> decode",
-			in:       &corev1.ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "bad header"},
+			in:       &ImageProblemInput{ErrorCode: "invalid_argument", RawDiagnostic: "bad header"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE,
 			wantKey:  text.KeyImageCannotReadThisImageTryJpegOrPngInstead,
 		},
 		{
 			name:     "raw 20 MiB",
-			in:       &corev1.ImageProblemInput{RawDiagnostic: "file exceeds 20  MiB limit"},
+			in:       &ImageProblemInput{RawDiagnostic: "file exceeds 20  MiB limit"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE,
 			wantKey:  text.KeyImageImageExceeds20MbTurnOffOriginalAndSend,
 		},
 		{
 			name:     "raw dimensions",
-			in:       &corev1.ImageProblemInput{RawDiagnostic: "canvas dimensions exceeded"},
+			in:       &ImageProblemInput{RawDiagnostic: "canvas dimensions exceeded"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS,
 			wantKey:  text.KeyImageImageDimensionsAreTooLargeResizeItAndRetry,
 		},
 		{
 			name:     "raw source missing ordered pair",
-			in:       &corev1.ImageProblemInput{RawDiagnostic: "source file is missing"},
+			in:       &ImageProblemInput{RawDiagnostic: "source file is missing"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING,
 			wantKey:  text.KeyImageThisImageHasNoLocalCopyRemoveItAnd,
 		},
 		{
 			name:     "raw decode",
-			in:       &corev1.ImageProblemInput{RawDiagnostic: "corrupt HEIC metadata"},
+			in:       &ImageProblemInput{RawDiagnostic: "corrupt HEIC metadata"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE,
 			wantKey:  text.KeyImageCannotReadThisImageTryJpegOrPngInstead,
 		},
 		{
 			name:      "raw storage full",
-			in:        &corev1.ImageProblemInput{RawDiagnostic: "disk is full"},
+			in:        &ImageProblemInput{RawDiagnostic: "disk is full"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
 			wantKey:   text.KeyImageTheComputerSAttachmentStorageIsFullClearSpace,
 			retryable: true,
 		},
 		{
 			name:      "raw network beats png format keyword",
-			in:        &corev1.ImageProblemInput{RawDiagnostic: "upload png: network timeout"},
+			in:        &ImageProblemInput{RawDiagnostic: "upload png: network timeout"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED,
 			wantKey:   text.KeyImageTheImageCouldNotReachTheComputerRetryWhen,
 			retryable: true,
 		},
 		{
 			name:      "raw network",
-			in:        &corev1.ImageProblemInput{RawDiagnostic: "fetch timeout"},
+			in:        &ImageProblemInput{RawDiagnostic: "fetch timeout"},
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED,
 			wantKey:   text.KeyImageTheImageCouldNotReachTheComputerRetryWhen,
 			retryable: true,
 		},
 		{
 			name:     "unknown while reading source falls back to decode",
-			in:       &corev1.ImageProblemInput{RawDiagnostic: "vendor error 42", IsReadingSource: true},
+			in:       &ImageProblemInput{RawDiagnostic: "vendor error 42", IsReadingSource: true},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE,
 			wantKey:  text.KeyImageCannotReadThisImageTryJpegOrPngInstead,
 		},
 		{
 			name:     "unknown otherwise falls back to processing_failed",
-			in:       &corev1.ImageProblemInput{RawDiagnostic: "unexpected boom"},
+			in:       &ImageProblemInput{RawDiagnostic: "unexpected boom"},
 			wantKind: corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_PROCESSING_FAILED,
 			wantKey:  text.KeyImageThisImageCouldNotBeProcessed,
 		},

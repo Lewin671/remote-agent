@@ -512,7 +512,7 @@ func TestConnCheckDirectSlowQueueReroutedAndSingleRelayFallback(t *testing.T) {
 
 	latReroute := findMachineCard(t, vm, "m-reroute").GetLatency()
 	if !latReroute.Slow ||
-		latReroute.GetSummaryOverrideText().GetKey() != text.KeyConnectionLatencyRerouted ||
+		latReroute.GetRouteSummaryText().GetKey() != text.KeyConnectionLatencyRerouted ||
 		len(latReroute.Segments) != 3 ||
 		latReroute.Segments[0].Slow ||
 		latReroute.Segments[0].GetValueText().GetArgs()[0].GetStrValue() != "310" ||
@@ -527,7 +527,7 @@ func TestConnCheckDirectSlowQueueReroutedAndSingleRelayFallback(t *testing.T) {
 
 	latSingle := findMachineCard(t, vm, "m-single-relay").GetLatency()
 	if latSingle.Slow ||
-		latSingle.GetSummaryOverrideText() != nil ||
+		latSingle.GetRouteSummaryText().GetKey() == text.KeyConnectionLatencyRerouted ||
 		latSingle.GetValueText().GetArgs()[0].GetStrValue() != "720" ||
 		len(latSingle.Segments) != 3 ||
 		latSingle.Segments[0].Slow ||
@@ -900,7 +900,7 @@ func TestSettingsOverviewGoldenConnCheckBreakdown(t *testing.T) {
 	if lat := byID["m-cc-2-slow"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetSegments()[1].GetDetailText().GetKey() != text.KeyConnectionLatencyMostlyQueued {
 		t.Fatalf("m-cc-2-slow expected slow computer queued, got %+v", lat)
 	}
-	if lat := byID["m-cc-3-reroute"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetSummaryOverrideText().GetKey() != text.KeyConnectionLatencyRerouted {
+	if lat := byID["m-cc-3-reroute"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE || !lat.GetSlow() || len(lat.GetSegments()) != 3 || lat.GetRouteSummaryText().GetKey() != text.KeyConnectionLatencyRerouted {
 		t.Fatalf("m-cc-3-reroute expected rerouted with 3 segments, got %+v", lat)
 	}
 	if lat := byID["m-cc-4-outdated"].GetLatency(); lat.GetState() != corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED || lat.GetNoteText().GetKey() != text.KeyConnectionLatencyOutdatedAll {

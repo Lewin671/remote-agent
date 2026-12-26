@@ -314,110 +314,6 @@ public  final class DirectRouteReport extends
     activeRttMs_ = 0;
   }
 
-  public static final int HAS_DIRECT_FILE_MIBPS_FIELD_NUMBER = 10;
-  private boolean hasDirectFileMibps_;
-  /**
-   * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-   * @return The hasDirectFileMibps.
-   */
-  @java.lang.Override
-  public boolean getHasDirectFileMibps() {
-    return hasDirectFileMibps_;
-  }
-  /**
-   * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-   * @param value The hasDirectFileMibps to set.
-   */
-  private void setHasDirectFileMibps(boolean value) {
-    
-    hasDirectFileMibps_ = value;
-  }
-  /**
-   * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-   */
-  private void clearHasDirectFileMibps() {
-
-    hasDirectFileMibps_ = false;
-  }
-
-  public static final int DIRECT_FILE_MIBPS_FIELD_NUMBER = 11;
-  private double directFileMibps_;
-  /**
-   * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-   * @return The directFileMibps.
-   */
-  @java.lang.Override
-  public double getDirectFileMibps() {
-    return directFileMibps_;
-  }
-  /**
-   * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-   * @param value The directFileMibps to set.
-   */
-  private void setDirectFileMibps(double value) {
-    
-    directFileMibps_ = value;
-  }
-  /**
-   * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-   */
-  private void clearDirectFileMibps() {
-
-    directFileMibps_ = 0D;
-  }
-
-  public static final int HAS_RELAY_FILE_MIBPS_FIELD_NUMBER = 12;
-  private boolean hasRelayFileMibps_;
-  /**
-   * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-   * @return The hasRelayFileMibps.
-   */
-  @java.lang.Override
-  public boolean getHasRelayFileMibps() {
-    return hasRelayFileMibps_;
-  }
-  /**
-   * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-   * @param value The hasRelayFileMibps to set.
-   */
-  private void setHasRelayFileMibps(boolean value) {
-    
-    hasRelayFileMibps_ = value;
-  }
-  /**
-   * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-   */
-  private void clearHasRelayFileMibps() {
-
-    hasRelayFileMibps_ = false;
-  }
-
-  public static final int RELAY_FILE_MIBPS_FIELD_NUMBER = 13;
-  private double relayFileMibps_;
-  /**
-   * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-   * @return The relayFileMibps.
-   */
-  @java.lang.Override
-  public double getRelayFileMibps() {
-    return relayFileMibps_;
-  }
-  /**
-   * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-   * @param value The relayFileMibps to set.
-   */
-  private void setRelayFileMibps(double value) {
-    
-    relayFileMibps_ = value;
-  }
-  /**
-   * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-   */
-  private void clearRelayFileMibps() {
-
-    relayFileMibps_ = 0D;
-  }
-
   public static final int HAS_DIRECT_READ_MS_FIELD_NUMBER = 14;
   private boolean hasDirectReadMs_;
   /**
@@ -574,32 +470,6 @@ public  final class DirectRouteReport extends
     compared_ = false;
   }
 
-  public static final int HAS_DIAGNOSTICS_FIELD_NUMBER = 20;
-  private boolean hasDiagnostics_;
-  /**
-   * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-   * @return The hasDiagnostics.
-   */
-  @java.lang.Override
-  public boolean getHasDiagnostics() {
-    return hasDiagnostics_;
-  }
-  /**
-   * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-   * @param value The hasDiagnostics to set.
-   */
-  private void setHasDiagnostics(boolean value) {
-    
-    hasDiagnostics_ = value;
-  }
-  /**
-   * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-   */
-  private void clearHasDiagnostics() {
-
-    hasDiagnostics_ = false;
-  }
-
   public static final int READ_SLOW_FIELD_NUMBER = 21;
   private boolean readSlow_;
   /**
@@ -650,48 +520,6 @@ public  final class DirectRouteReport extends
   private void clearFileSlow() {
 
     fileSlow_ = false;
-  }
-
-  public static final int TERMINAL_ROUTE_FIELD_NUMBER = 23;
-  private int terminalRoute_;
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   * @return The enum numeric value on the wire for terminalRoute.
-   */
-  @java.lang.Override
-  public int getTerminalRouteValue() {
-    return terminalRoute_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   * @return The terminalRoute.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DirectPathChoice getTerminalRoute() {
-    io.github.lewin671.remoteagent.core.proto.DirectPathChoice result = io.github.lewin671.remoteagent.core.proto.DirectPathChoice.forNumber(terminalRoute_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.DirectPathChoice.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   * @param value The enum numeric value on the wire for terminalRoute to set.
-   */
-  private void setTerminalRouteValue(int value) {
-      terminalRoute_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   * @param value The terminalRoute to set.
-   */
-  private void setTerminalRoute(io.github.lewin671.remoteagent.core.proto.DirectPathChoice value) {
-    terminalRoute_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-   */
-  private void clearTerminalRoute() {
-
-    terminalRoute_ = 0;
   }
 
   public static final int RETRY_SCHEDULED_FIELD_NUMBER = 24;
@@ -1142,118 +970,6 @@ public  final class DirectRouteReport extends
     }
 
     /**
-     * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-     * @return The hasDirectFileMibps.
-     */
-    @java.lang.Override
-    public boolean getHasDirectFileMibps() {
-      return instance.getHasDirectFileMibps();
-    }
-    /**
-     * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-     * @param value The hasDirectFileMibps to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasDirectFileMibps(boolean value) {
-      copyOnWrite();
-      instance.setHasDirectFileMibps(value);
-      return this;
-    }
-    /**
-     * <code>bool has_direct_file_mibps = 10 [json_name = "hasDirectFileMibps"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasDirectFileMibps() {
-      copyOnWrite();
-      instance.clearHasDirectFileMibps();
-      return this;
-    }
-
-    /**
-     * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-     * @return The directFileMibps.
-     */
-    @java.lang.Override
-    public double getDirectFileMibps() {
-      return instance.getDirectFileMibps();
-    }
-    /**
-     * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-     * @param value The directFileMibps to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDirectFileMibps(double value) {
-      copyOnWrite();
-      instance.setDirectFileMibps(value);
-      return this;
-    }
-    /**
-     * <code>double direct_file_mibps = 11 [json_name = "directFileMibps"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDirectFileMibps() {
-      copyOnWrite();
-      instance.clearDirectFileMibps();
-      return this;
-    }
-
-    /**
-     * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-     * @return The hasRelayFileMibps.
-     */
-    @java.lang.Override
-    public boolean getHasRelayFileMibps() {
-      return instance.getHasRelayFileMibps();
-    }
-    /**
-     * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-     * @param value The hasRelayFileMibps to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasRelayFileMibps(boolean value) {
-      copyOnWrite();
-      instance.setHasRelayFileMibps(value);
-      return this;
-    }
-    /**
-     * <code>bool has_relay_file_mibps = 12 [json_name = "hasRelayFileMibps"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasRelayFileMibps() {
-      copyOnWrite();
-      instance.clearHasRelayFileMibps();
-      return this;
-    }
-
-    /**
-     * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-     * @return The relayFileMibps.
-     */
-    @java.lang.Override
-    public double getRelayFileMibps() {
-      return instance.getRelayFileMibps();
-    }
-    /**
-     * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-     * @param value The relayFileMibps to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRelayFileMibps(double value) {
-      copyOnWrite();
-      instance.setRelayFileMibps(value);
-      return this;
-    }
-    /**
-     * <code>double relay_file_mibps = 13 [json_name = "relayFileMibps"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRelayFileMibps() {
-      copyOnWrite();
-      instance.clearRelayFileMibps();
-      return this;
-    }
-
-    /**
      * <code>bool has_direct_read_ms = 14 [json_name = "hasDirectReadMs"];</code>
      * @return The hasDirectReadMs.
      */
@@ -1422,34 +1138,6 @@ public  final class DirectRouteReport extends
     }
 
     /**
-     * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-     * @return The hasDiagnostics.
-     */
-    @java.lang.Override
-    public boolean getHasDiagnostics() {
-      return instance.getHasDiagnostics();
-    }
-    /**
-     * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-     * @param value The hasDiagnostics to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasDiagnostics(boolean value) {
-      copyOnWrite();
-      instance.setHasDiagnostics(value);
-      return this;
-    }
-    /**
-     * <code>bool has_diagnostics = 20 [json_name = "hasDiagnostics"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasDiagnostics() {
-      copyOnWrite();
-      instance.clearHasDiagnostics();
-      return this;
-    }
-
-    /**
      * <code>bool read_slow = 21 [json_name = "readSlow"];</code>
      * @return The readSlow.
      */
@@ -1506,52 +1194,6 @@ public  final class DirectRouteReport extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-     * @return The enum numeric value on the wire for terminalRoute.
-     */
-    @java.lang.Override
-    public int getTerminalRouteValue() {
-      return instance.getTerminalRouteValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-     * @param value The terminalRoute to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalRouteValue(int value) {
-      copyOnWrite();
-      instance.setTerminalRouteValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-     * @return The terminalRoute.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DirectPathChoice getTerminalRoute() {
-      return instance.getTerminalRoute();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-     * @param value The enum numeric value on the wire for terminalRoute to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalRoute(io.github.lewin671.remoteagent.core.proto.DirectPathChoice value) {
-      copyOnWrite();
-      instance.setTerminalRoute(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DirectPathChoice terminal_route = 23 [json_name = "terminalRoute"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTerminalRoute() {
-      copyOnWrite();
-      instance.clearTerminalRoute();
-      return this;
-    }
-
-    /**
      * <code>bool retry_scheduled = 24 [json_name = "retryScheduled"];</code>
      * @return The retryScheduled.
      */
@@ -1604,27 +1246,21 @@ public  final class DirectRouteReport extends
             "readRoute_",
             "hasActiveRttMs_",
             "activeRttMs_",
-            "hasDirectFileMibps_",
-            "directFileMibps_",
-            "hasRelayFileMibps_",
-            "relayFileMibps_",
             "hasDirectReadMs_",
             "directReadMs_",
             "hasRelayReadMs_",
             "relayReadMs_",
             "warming_",
             "compared_",
-            "hasDiagnostics_",
             "readSlow_",
             "fileSlow_",
-            "terminalRoute_",
             "retryScheduled_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0000\u0001\u0018\u0018\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\f\u0005\f\u0006\f\u0007\f\b\u0007\t\u0004\n\u0007\u000b\u0000" +
-              "\f\u0007\r\u0000\u000e\u0007\u000f\u0004\u0010\u0007\u0011\u0004\u0012\u0007\u0013" +
-              "\u0007\u0014\u0007\u0015\u0007\u0016\u0007\u0017\f\u0018\u0007";
+              "\u0000\u0012\u0000\u0000\u0001\u0018\u0012\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0004\f\u0005\f\u0006\f\u0007\f\b\u0007\t\u0004\u000e\u0007\u000f\u0004" +
+              "\u0010\u0007\u0011\u0004\u0012\u0007\u0013\u0007\u0015\u0007\u0016\u0007\u0018\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

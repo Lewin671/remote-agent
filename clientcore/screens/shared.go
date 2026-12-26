@@ -254,10 +254,7 @@ func formatRelativeTime(ms int64, cal lists.Calendar) *corev1.Text {
 }
 
 func buildConnectionStatus(st *State) *corev1.ConnectionStatusView {
-	view := &corev1.ConnectionStatusView{
-		LivePushConnected: st.LivePushConnected,
-		DisconnectedAtMs:  st.DisconnectedAtMs,
-	}
+	view := &corev1.ConnectionStatusView{}
 	connReasonTxt := ReasonText(st.ConnectionReason)
 	switch st.World.Connection {
 	case lists.ConnConnected:
@@ -402,21 +399,19 @@ func buildSessionRow(item *lists.SessionItem, meta lists.RowMeta, cal lists.Cale
 	}
 
 	return &corev1.SessionRowView{
-		SessionId:      item.ID,
-		MachineId:      item.MachineID,
-		Title:          title,
-		Time:           timeText,
-		Status:         mapStatus(item.ShownStatus),
-		Tone:           mapTone(item.Tone),
-		StatusText:     stText,
-		Preview:        preview,
-		SecondLine:     secondLine,
-		Agent:          item.Agent,
-		MultipleAgents: meta.ShowAgent,
-		MetaLine:       metaLine,
-		Selected:       selected,
-		PendingAction:  item.NeedsAttention,
-		MenuItems:      menuItems,
+		SessionId:  item.ID,
+		MachineId:  item.MachineID,
+		Title:      title,
+		Time:       timeText,
+		Status:     mapStatus(item.ShownStatus),
+		Tone:       mapTone(item.Tone),
+		StatusText: stText,
+		Preview:    preview,
+		SecondLine: secondLine,
+		Agent:      item.Agent,
+		MetaLine:   metaLine,
+		Selected:   selected,
+		MenuItems:  menuItems,
 	}
 }
 

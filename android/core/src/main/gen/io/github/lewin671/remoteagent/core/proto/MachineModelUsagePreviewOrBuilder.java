@@ -29,12 +29,6 @@ public interface MachineModelUsagePreviewOrBuilder extends
   boolean getHasData();
 
   /**
-   * <code>bool fallback_thirty_days = 4 [json_name = "fallbackThirtyDays"];</code>
-   * @return The fallbackThirtyDays.
-   */
-  boolean getFallbackThirtyDays();
-
-  /**
    * <code>bool backfilling = 5 [json_name = "backfilling"];</code>
    * @return The backfilling.
    */
@@ -45,12 +39,6 @@ public interface MachineModelUsagePreviewOrBuilder extends
    * @return The cachedOffline.
    */
   boolean getCachedOffline();
-
-  /**
-   * <code>int64 cached_at_ms = 7 [json_name = "cachedAtMs"];</code>
-   * @return The cachedAtMs.
-   */
-  long getCachedAtMs();
 
   /**
    * <code>repeated .remoteagent.core.v1.MachineModelUsageRow rows = 8 [json_name = "rows"];</code>

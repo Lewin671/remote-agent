@@ -338,32 +338,6 @@ public  final class HomeTileView extends
     status_ = 0;
   }
 
-  public static final int OUTSIDE_SCOPE_FIELD_NUMBER = 8;
-  private boolean outsideScope_;
-  /**
-   * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-   * @return The outsideScope.
-   */
-  @java.lang.Override
-  public boolean getOutsideScope() {
-    return outsideScope_;
-  }
-  /**
-   * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-   * @param value The outsideScope to set.
-   */
-  private void setOutsideScope(boolean value) {
-    
-    outsideScope_ = value;
-  }
-  /**
-   * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-   */
-  private void clearOutsideScope() {
-
-    outsideScope_ = false;
-  }
-
   public static final int SELECTED_FIELD_NUMBER = 9;
   private boolean selected_;
   /**
@@ -963,34 +937,6 @@ public  final class HomeTileView extends
     }
 
     /**
-     * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-     * @return The outsideScope.
-     */
-    @java.lang.Override
-    public boolean getOutsideScope() {
-      return instance.getOutsideScope();
-    }
-    /**
-     * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-     * @param value The outsideScope to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOutsideScope(boolean value) {
-      copyOnWrite();
-      instance.setOutsideScope(value);
-      return this;
-    }
-    /**
-     * <code>bool outside_scope = 8 [json_name = "outsideScope"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOutsideScope() {
-      copyOnWrite();
-      instance.clearOutsideScope();
-      return this;
-    }
-
-    /**
      * <code>bool selected = 9 [json_name = "selected"];</code>
      * @return The selected.
      */
@@ -1191,16 +1137,15 @@ public  final class HomeTileView extends
             "cli_",
             "state_",
             "status_",
-            "outsideScope_",
             "selected_",
             "a11YLabel_",
             "menuItems_",
             io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\f\u0006\f\u0007\f\b\u0007\t\u0007\n\u1009" +
-              "\u0002\u000b\u001b";
+              "\u0000\n\u0000\u0001\u0001\u000b\n\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u1009\u0000\u0004\u1009\u0001\u0005\f\u0006\f\u0007\f\t\u0007\n\u1009\u0002\u000b" +
+              "\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

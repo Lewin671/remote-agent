@@ -20,48 +20,6 @@ fileprivate struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAP
   typealias Version = _2
 }
 
-public enum PBCoreAutoIssueKind: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case none // = 1
-  case model // = 2
-  case account // = 3
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .none
-    case 2: self = .model
-    case 3: self = .account
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .none: return 1
-    case .model: return 2
-    case .account: return 3
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBCoreAutoIssueKind] = [
-    .unspecified,
-    .none,
-    .model,
-    .account,
-  ]
-
-}
-
 public enum PBCoreNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -899,11 +857,6 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
     set {_uniqueStorage()._shortPath = newValue}
   }
 
-  public var hasProjects_p: Bool {
-    get {return _storage._hasProjects_p}
-    set {_uniqueStorage()._hasProjects_p = newValue}
-  }
-
   public var prompt: String {
     get {return _storage._prompt}
     set {_uniqueStorage()._prompt = newValue}
@@ -1014,11 +967,6 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
     set {_uniqueStorage()._projectRemoved = newValue}
   }
 
-  public var autoIssue: PBCoreAutoIssueKind {
-    get {return _storage._autoIssue}
-    set {_uniqueStorage()._autoIssue = newValue}
-  }
-
   public var prefsBlocked: Bool {
     get {return _storage._prefsBlocked}
     set {_uniqueStorage()._prefsBlocked = newValue}
@@ -1032,11 +980,6 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
   public var hasPrefsBlockedReason: Bool {return _storage._prefsBlockedReason != nil}
   /// Clears the value of `prefsBlockedReason`. Subsequent reads from it will return its default value.
   public mutating func clearPrefsBlockedReason() {_uniqueStorage()._prefsBlockedReason = nil}
-
-  public var capabilitiesLoaded: Bool {
-    get {return _storage._capabilitiesLoaded}
-    set {_uniqueStorage()._capabilitiesLoaded = newValue}
-  }
 
   public var supportsImages: Bool {
     get {return _storage._supportsImages}
@@ -1063,28 +1006,10 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
     set {_uniqueStorage()._maxFileBytes = newValue}
   }
 
-  public var imageUploadBlockedReason: PBCoreText {
-    get {return _storage._imageUploadBlockedReason ?? PBCoreText()}
-    set {_uniqueStorage()._imageUploadBlockedReason = newValue}
-  }
-  /// Returns true if `imageUploadBlockedReason` has been explicitly set.
-  public var hasImageUploadBlockedReason: Bool {return _storage._imageUploadBlockedReason != nil}
-  /// Clears the value of `imageUploadBlockedReason`. Subsequent reads from it will return its default value.
-  public mutating func clearImageUploadBlockedReason() {_uniqueStorage()._imageUploadBlockedReason = nil}
-
   public var diskFull: Bool {
     get {return _storage._diskFull}
     set {_uniqueStorage()._diskFull = newValue}
   }
-
-  public var fileUploadBlockedReason: PBCoreText {
-    get {return _storage._fileUploadBlockedReason ?? PBCoreText()}
-    set {_uniqueStorage()._fileUploadBlockedReason = newValue}
-  }
-  /// Returns true if `fileUploadBlockedReason` has been explicitly set.
-  public var hasFileUploadBlockedReason: Bool {return _storage._fileUploadBlockedReason != nil}
-  /// Clears the value of `fileUploadBlockedReason`. Subsequent reads from it will return its default value.
-  public mutating func clearFileUploadBlockedReason() {_uniqueStorage()._fileUploadBlockedReason = nil}
 
   public var galleryAllowsVideo: Bool {
     get {return _storage._galleryAllowsVideo}
@@ -1095,30 +1020,6 @@ public struct PBCoreNewSessionViewModel: @unchecked Sendable {
     get {return _storage._galleryAcceptMime}
     set {_uniqueStorage()._galleryAcceptMime = newValue}
   }
-
-  public var maxFileNameBytes: Int32 {
-    get {return _storage._maxFileNameBytes}
-    set {_uniqueStorage()._maxFileNameBytes = newValue}
-  }
-
-  public var maxFileSizeText: String {
-    get {return _storage._maxFileSizeText}
-    set {_uniqueStorage()._maxFileSizeText = newValue}
-  }
-
-  public var originalImageMaxBytes: Int64 {
-    get {return _storage._originalImageMaxBytes}
-    set {_uniqueStorage()._originalImageMaxBytes = newValue}
-  }
-
-  public var originalImageHint: PBCoreText {
-    get {return _storage._originalImageHint ?? PBCoreText()}
-    set {_uniqueStorage()._originalImageHint = newValue}
-  }
-  /// Returns true if `originalImageHint` has been explicitly set.
-  public var hasOriginalImageHint: Bool {return _storage._originalImageHint != nil}
-  /// Clears the value of `originalImageHint`. Subsequent reads from it will return its default value.
-  public mutating func clearOriginalImageHint() {_uniqueStorage()._originalImageHint = nil}
 
   public var fileMetadataNotice: PBCoreText {
     get {return _storage._fileMetadataNotice ?? PBCoreText()}
@@ -1214,10 +1115,6 @@ public struct PBCoreNewSessionSetSwarmAction: Sendable {
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate let _protobuf_package = "remoteagent.core.v1"
-
-extension PBCoreAutoIssueKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0AUTO_ISSUE_KIND_UNSPECIFIED\0\u{1}AUTO_ISSUE_KIND_NONE\0\u{1}AUTO_ISSUE_KIND_MODEL\0\u{1}AUTO_ISSUE_KIND_ACCOUNT\0")
-}
 
 extension PBCoreNoticeKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NOTICE_KIND_UNSPECIFIED\0\u{1}NOTICE_KIND_ATTACHMENTS_MOVED\0\u{1}NOTICE_KIND_READING_PREVIOUS\0\u{2}\u{2}NOTICE_KIND_MACHINE_OFFLINE\0\u{1}NOTICE_KIND_PROTOCOL_MISMATCH\0\u{1}NOTICE_KIND_MISSING_AGENT\0\u{1}NOTICE_KIND_CONFIG_FALLBACK\0\u{1}NOTICE_KIND_AUTO_UNAVAILABLE\0\u{1}NOTICE_KIND_CONFIG_SAVE_ERROR\0\u{1}NOTICE_KIND_STARTING\0\u{1}NOTICE_KIND_FAILED\0\u{1}NOTICE_KIND_DISK_FULL\0\u{1}NOTICE_KIND_UNKNOWN_START\0\u{1}NOTICE_KIND_PROJECT_REMOVED\0\u{1}NOTICE_KIND_NO_ONLINE_MACHINES\0\u{1}NOTICE_KIND_AGENT_DISABLED_FALLBACK\0")
@@ -2229,14 +2126,13 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{3}has_projects\0\u{1}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{2}\u{2}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{3}auto_issue\0\u{3}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{3}capabilities_loaded\0\u{3}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{3}image_upload_blocked_reason\0\u{3}disk_full\0\u{3}file_upload_blocked_reason\0\u{3}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{3}max_file_name_bytes\0\u{3}max_file_size_text\0\u{3}original_image_max_bytes\0\u{3}original_image_hint\0\u{3}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_placeholder\0\u{b}location_text\0\u{c}\u{13}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}project_selectable\0\u{3}project_key\0\u{3}project_name\0\u{3}short_path\0\u{2}\u{2}prompt\0\u{1}drafting\0\u{1}busy\0\u{1}settled\0\u{1}frozen\0\u{1}config\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}agent_name\0\u{3}available_agents\0\u{3}model_label\0\u{3}effort_label\0\u{3}default_mode\0\u{2}\u{2}notices\0\u{3}can_start\0\u{3}disabled_reason\0\u{3}model_panel\0\u{3}project_removed\0\u{4}\u{2}prefs_blocked\0\u{3}prefs_blocked_reason\0\u{4}\u{2}supports_images\0\u{3}supports_files\0\u{3}max_images\0\u{3}max_files\0\u{3}max_file_bytes\0\u{4}\u{2}disk_full\0\u{4}\u{2}gallery_allows_video\0\u{3}gallery_accept_mime\0\u{4}\u{5}file_metadata_notice\0\u{1}draft\0\u{3}orchestrator_summary\0\u{3}model_summary_a11y\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_placeholder\0\u{b}has_projects\0\u{b}location_text\0\u{b}auto_issue\0\u{b}capabilities_loaded\0\u{b}image_upload_blocked_reason\0\u{b}file_upload_blocked_reason\0\u{b}max_file_name_bytes\0\u{b}max_file_size_text\0\u{b}original_image_max_bytes\0\u{b}original_image_hint\0\u{c}\u{5}\u{1}\u{c}\u{13}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1c}\u{1}\u{c}\"\u{1}\u{c}$\u{1}\u{c}'\u{1}\u{c}(\u{1}\u{c})\u{1}\u{c}*\u{1}")
 
   fileprivate class _StorageClass {
     var _projectSelectable: Bool = false
     var _projectKey: String = String()
     var _projectName: PBCoreText? = nil
     var _shortPath: String = String()
-    var _hasProjects_p: Bool = false
     var _prompt: String = String()
     var _drafting: Bool = false
     var _busy: Bool = false
@@ -2255,24 +2151,16 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _disabledReason: PBCoreText? = nil
     var _modelPanel: PBCoreNewSessionModelPanelView? = nil
     var _projectRemoved: Bool = false
-    var _autoIssue: PBCoreAutoIssueKind = .unspecified
     var _prefsBlocked: Bool = false
     var _prefsBlockedReason: PBCoreText? = nil
-    var _capabilitiesLoaded: Bool = false
     var _supportsImages: Bool = false
     var _supportsFiles: Bool = false
     var _maxImages: Int32 = 0
     var _maxFiles: Int32 = 0
     var _maxFileBytes: Int64 = 0
-    var _imageUploadBlockedReason: PBCoreText? = nil
     var _diskFull: Bool = false
-    var _fileUploadBlockedReason: PBCoreText? = nil
     var _galleryAllowsVideo: Bool = false
     var _galleryAcceptMime: String = String()
-    var _maxFileNameBytes: Int32 = 0
-    var _maxFileSizeText: String = String()
-    var _originalImageMaxBytes: Int64 = 0
-    var _originalImageHint: PBCoreText? = nil
     var _fileMetadataNotice: PBCoreText? = nil
     var _draft: PBAttachmentDraftView? = nil
     var _orchestratorSummary: String = String()
@@ -2296,7 +2184,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _projectKey = source._projectKey
       _projectName = source._projectName
       _shortPath = source._shortPath
-      _hasProjects_p = source._hasProjects_p
       _prompt = source._prompt
       _drafting = source._drafting
       _busy = source._busy
@@ -2315,24 +2202,16 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _disabledReason = source._disabledReason
       _modelPanel = source._modelPanel
       _projectRemoved = source._projectRemoved
-      _autoIssue = source._autoIssue
       _prefsBlocked = source._prefsBlocked
       _prefsBlockedReason = source._prefsBlockedReason
-      _capabilitiesLoaded = source._capabilitiesLoaded
       _supportsImages = source._supportsImages
       _supportsFiles = source._supportsFiles
       _maxImages = source._maxImages
       _maxFiles = source._maxFiles
       _maxFileBytes = source._maxFileBytes
-      _imageUploadBlockedReason = source._imageUploadBlockedReason
       _diskFull = source._diskFull
-      _fileUploadBlockedReason = source._fileUploadBlockedReason
       _galleryAllowsVideo = source._galleryAllowsVideo
       _galleryAcceptMime = source._galleryAcceptMime
-      _maxFileNameBytes = source._maxFileNameBytes
-      _maxFileSizeText = source._maxFileSizeText
-      _originalImageMaxBytes = source._originalImageMaxBytes
-      _originalImageHint = source._originalImageHint
       _fileMetadataNotice = source._fileMetadataNotice
       _draft = source._draft
       _orchestratorSummary = source._orchestratorSummary
@@ -2364,7 +2243,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._projectKey) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._projectName) }()
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._shortPath) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._hasProjects_p) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._prompt) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._drafting) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
@@ -2383,24 +2261,16 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._disabledReason) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._modelPanel) }()
         case 24: try { try decoder.decodeSingularBoolField(value: &_storage._projectRemoved) }()
-        case 25: try { try decoder.decodeSingularEnumField(value: &_storage._autoIssue) }()
         case 26: try { try decoder.decodeSingularBoolField(value: &_storage._prefsBlocked) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._prefsBlockedReason) }()
-        case 28: try { try decoder.decodeSingularBoolField(value: &_storage._capabilitiesLoaded) }()
         case 29: try { try decoder.decodeSingularBoolField(value: &_storage._supportsImages) }()
         case 30: try { try decoder.decodeSingularBoolField(value: &_storage._supportsFiles) }()
         case 31: try { try decoder.decodeSingularInt32Field(value: &_storage._maxImages) }()
         case 32: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFiles) }()
         case 33: try { try decoder.decodeSingularInt64Field(value: &_storage._maxFileBytes) }()
-        case 34: try { try decoder.decodeSingularMessageField(value: &_storage._imageUploadBlockedReason) }()
         case 35: try { try decoder.decodeSingularBoolField(value: &_storage._diskFull) }()
-        case 36: try { try decoder.decodeSingularMessageField(value: &_storage._fileUploadBlockedReason) }()
         case 37: try { try decoder.decodeSingularBoolField(value: &_storage._galleryAllowsVideo) }()
         case 38: try { try decoder.decodeSingularStringField(value: &_storage._galleryAcceptMime) }()
-        case 39: try { try decoder.decodeSingularInt32Field(value: &_storage._maxFileNameBytes) }()
-        case 40: try { try decoder.decodeSingularStringField(value: &_storage._maxFileSizeText) }()
-        case 41: try { try decoder.decodeSingularInt64Field(value: &_storage._originalImageMaxBytes) }()
-        case 42: try { try decoder.decodeSingularMessageField(value: &_storage._originalImageHint) }()
         case 43: try { try decoder.decodeSingularMessageField(value: &_storage._fileMetadataNotice) }()
         case 44: try { try decoder.decodeSingularMessageField(value: &_storage._draft) }()
         case 45: try { try decoder.decodeSingularStringField(value: &_storage._orchestratorSummary) }()
@@ -2433,9 +2303,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       } }()
       if !_storage._shortPath.isEmpty {
         try visitor.visitSingularStringField(value: _storage._shortPath, fieldNumber: 4)
-      }
-      if _storage._hasProjects_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasProjects_p, fieldNumber: 5)
       }
       if !_storage._prompt.isEmpty {
         try visitor.visitSingularStringField(value: _storage._prompt, fieldNumber: 6)
@@ -2491,18 +2358,12 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._projectRemoved != false {
         try visitor.visitSingularBoolField(value: _storage._projectRemoved, fieldNumber: 24)
       }
-      if _storage._autoIssue != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._autoIssue, fieldNumber: 25)
-      }
       if _storage._prefsBlocked != false {
         try visitor.visitSingularBoolField(value: _storage._prefsBlocked, fieldNumber: 26)
       }
       try { if let v = _storage._prefsBlockedReason {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
       } }()
-      if _storage._capabilitiesLoaded != false {
-        try visitor.visitSingularBoolField(value: _storage._capabilitiesLoaded, fieldNumber: 28)
-      }
       if _storage._supportsImages != false {
         try visitor.visitSingularBoolField(value: _storage._supportsImages, fieldNumber: 29)
       }
@@ -2518,33 +2379,15 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._maxFileBytes != 0 {
         try visitor.visitSingularInt64Field(value: _storage._maxFileBytes, fieldNumber: 33)
       }
-      try { if let v = _storage._imageUploadBlockedReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
-      } }()
       if _storage._diskFull != false {
         try visitor.visitSingularBoolField(value: _storage._diskFull, fieldNumber: 35)
       }
-      try { if let v = _storage._fileUploadBlockedReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 36)
-      } }()
       if _storage._galleryAllowsVideo != false {
         try visitor.visitSingularBoolField(value: _storage._galleryAllowsVideo, fieldNumber: 37)
       }
       if !_storage._galleryAcceptMime.isEmpty {
         try visitor.visitSingularStringField(value: _storage._galleryAcceptMime, fieldNumber: 38)
       }
-      if _storage._maxFileNameBytes != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._maxFileNameBytes, fieldNumber: 39)
-      }
-      if !_storage._maxFileSizeText.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._maxFileSizeText, fieldNumber: 40)
-      }
-      if _storage._originalImageMaxBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._originalImageMaxBytes, fieldNumber: 41)
-      }
-      try { if let v = _storage._originalImageHint {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
-      } }()
       try { if let v = _storage._fileMetadataNotice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
       } }()
@@ -2585,7 +2428,6 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._projectKey != rhs_storage._projectKey {return false}
         if _storage._projectName != rhs_storage._projectName {return false}
         if _storage._shortPath != rhs_storage._shortPath {return false}
-        if _storage._hasProjects_p != rhs_storage._hasProjects_p {return false}
         if _storage._prompt != rhs_storage._prompt {return false}
         if _storage._drafting != rhs_storage._drafting {return false}
         if _storage._busy != rhs_storage._busy {return false}
@@ -2604,24 +2446,16 @@ extension PBCoreNewSessionViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._disabledReason != rhs_storage._disabledReason {return false}
         if _storage._modelPanel != rhs_storage._modelPanel {return false}
         if _storage._projectRemoved != rhs_storage._projectRemoved {return false}
-        if _storage._autoIssue != rhs_storage._autoIssue {return false}
         if _storage._prefsBlocked != rhs_storage._prefsBlocked {return false}
         if _storage._prefsBlockedReason != rhs_storage._prefsBlockedReason {return false}
-        if _storage._capabilitiesLoaded != rhs_storage._capabilitiesLoaded {return false}
         if _storage._supportsImages != rhs_storage._supportsImages {return false}
         if _storage._supportsFiles != rhs_storage._supportsFiles {return false}
         if _storage._maxImages != rhs_storage._maxImages {return false}
         if _storage._maxFiles != rhs_storage._maxFiles {return false}
         if _storage._maxFileBytes != rhs_storage._maxFileBytes {return false}
-        if _storage._imageUploadBlockedReason != rhs_storage._imageUploadBlockedReason {return false}
         if _storage._diskFull != rhs_storage._diskFull {return false}
-        if _storage._fileUploadBlockedReason != rhs_storage._fileUploadBlockedReason {return false}
         if _storage._galleryAllowsVideo != rhs_storage._galleryAllowsVideo {return false}
         if _storage._galleryAcceptMime != rhs_storage._galleryAcceptMime {return false}
-        if _storage._maxFileNameBytes != rhs_storage._maxFileNameBytes {return false}
-        if _storage._maxFileSizeText != rhs_storage._maxFileSizeText {return false}
-        if _storage._originalImageMaxBytes != rhs_storage._originalImageMaxBytes {return false}
-        if _storage._originalImageHint != rhs_storage._originalImageHint {return false}
         if _storage._fileMetadataNotice != rhs_storage._fileMetadataNotice {return false}
         if _storage._draft != rhs_storage._draft {return false}
         if _storage._orchestratorSummary != rhs_storage._orchestratorSummary {return false}

@@ -17,12 +17,7 @@ import (
 // BuildDirectRouteReport converts a transport.Status snapshot and preference flags
 // into the shared DirectRouteReport proto consumed by machine/session ViewModels.
 func BuildDirectRouteReport(status transport.Status, enabled, daemonDisabled bool, diagnosticsCount int) *corev1.DirectRouteReport {
-	hasDiagnostics := diagnosticsCount > 0 ||
-		status.Reason == transport.ReasonPeerUnsupported ||
-		status.Reason == transport.ReasonNoResponse ||
-		status.Reason == transport.ReasonNoTraversal ||
-		status.Reason == transport.ReasonFailed ||
-		status.Reason == transport.ReasonLost
+	_ = diagnosticsCount
 
 	var state corev1.DirectRouteState
 	switch status.State {
@@ -68,10 +63,6 @@ func BuildDirectRouteReport(status transport.Status, enabled, daemonDisabled boo
 	if status.File == transport.Direct {
 		fileRoute = corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
 	}
-	terminalRoute := corev1.DirectPathChoice_DIRECT_PATH_CHOICE_RELAY
-	if status.Terminal == transport.Direct {
-		terminalRoute = corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
-	}
 
 	m := status.Measured
 	var activeRtt int32
@@ -87,30 +78,24 @@ func BuildDirectRouteReport(status transport.Status, enabled, daemonDisabled boo
 	}
 
 	return &corev1.DirectRouteReport{
-		Enabled:            enabled,
-		Capable:            status.State != transport.StateUnsupported,
-		DaemonDisabled:     daemonDisabled || (status.Reason == transport.ReasonDisabled && enabled),
-		State:              state,
-		Reason:             reason,
-		FileRoute:          fileRoute,
-		ReadRoute:          readRoute,
-		TerminalRoute:      terminalRoute,
-		HasActiveRttMs:     hasActiveRtt,
-		ActiveRttMs:        activeRtt,
-		HasDirectFileMibps: m.HasFileMiBps[transport.Direct],
-		DirectFileMibps:    m.FileMiBps[transport.Direct],
-		HasRelayFileMibps:  m.HasFileMiBps[transport.Relay],
-		RelayFileMibps:     m.FileMiBps[transport.Relay],
-		HasDirectReadMs:    m.HasReadMs[transport.Direct],
-		DirectReadMs:       int32(math.Round(m.ReadMs[transport.Direct])),
-		HasRelayReadMs:     m.HasReadMs[transport.Relay],
-		RelayReadMs:        int32(math.Round(m.ReadMs[transport.Relay])),
-		Warming:            false,
-		Compared:           status.ReadSlow || status.FileSlow,
-		HasDiagnostics:     hasDiagnostics,
-		ReadSlow:           status.ReadSlow,
-		FileSlow:           status.FileSlow,
-		RetryScheduled:     status.RetryScheduled,
+		Enabled:         enabled,
+		Capable:         status.State != transport.StateUnsupported,
+		DaemonDisabled:  daemonDisabled || (status.Reason == transport.ReasonDisabled && enabled),
+		State:           state,
+		Reason:          reason,
+		FileRoute:       fileRoute,
+		ReadRoute:       readRoute,
+		HasActiveRttMs:  hasActiveRtt,
+		ActiveRttMs:     activeRtt,
+		HasDirectReadMs: m.HasReadMs[transport.Direct],
+		DirectReadMs:    int32(math.Round(m.ReadMs[transport.Direct])),
+		HasRelayReadMs:  m.HasReadMs[transport.Relay],
+		RelayReadMs:     int32(math.Round(m.ReadMs[transport.Relay])),
+		Warming:         false,
+		Compared:        status.ReadSlow || status.FileSlow,
+		ReadSlow:        status.ReadSlow,
+		FileSlow:        status.FileSlow,
+		RetryScheduled:  status.RetryScheduled,
 	}
 }
 
@@ -125,7 +110,6 @@ func BuildSessionDirectChip(report *corev1.DirectRouteReport, computerName *core
 	connected := canKeepOpen && report != nil && report.Capable && report.State == corev1.DirectRouteState_DIRECT_ROUTE_STATE_CONNECTED
 	readDirect := connected && report.ReadRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
 	fileDirect := connected && report.FileRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
-	terminalDirect := connected && report.TerminalRoute == corev1.DirectPathChoice_DIRECT_PATH_CHOICE_DIRECT
 	// Match Settings card and ConnCheck: the chat-tab header chip only reports
 	// direct when reads/loads actively use direct (not when reads fell back to
 	// relay and only bulk/terminal remain direct).
@@ -165,7 +149,6 @@ func BuildSessionDirectChip(report *corev1.DirectRouteReport, computerName *core
 		Active:             active,
 		ReadDirect:         readDirect,
 		FileDirect:         fileDirect,
-		TerminalDirect:     terminalDirect,
 		CanKeepPopoverOpen: canKeepOpen,
 		LabelText:          text.Msg(text.KeyTransportDirect),
 		PopoverTitle:       title,
@@ -182,9 +165,6 @@ func BuildDirectDiagnosticsView(
 	platformAgent string, online bool, me *MachineSettingsExtra,
 ) *corev1.DirectDiagnosticsViewModel {
 	report := BuildDirectRouteReport(status, enabled, daemonDisabled, len(rounds))
-	if localNetworkDenied {
-		report.HasDiagnostics = true
-	}
 
 	var chosen *transport.RoundData
 	for _, r := range rounds {
@@ -212,7 +192,6 @@ func BuildDirectDiagnosticsView(
 		pc, att, _ := transport.LeadPc(chosen)
 		groups = diagAddressGroups(pc, att)
 	}
-	resGroup := diagResultGroup(rounds, chosen, connected, nowMs)
 
 	peerOutdated := !connected && (status.Reason == transport.ReasonPeerUnsupported || verdict == transport.VerdictPeerRefused)
 	noReply := !connected && !peerOutdated && (status.Reason == transport.ReasonNoResponse || verdict == transport.VerdictNoReply)
@@ -390,7 +369,6 @@ func BuildDirectDiagnosticsView(
 		VerdictText:         verdictText,
 		Checks:              []*corev1.PlainDiagCheckView{peerCheck, pathCheck, retryCheck},
 		Groups:              groups,
-		ResultGroup:         resGroup,
 		Report:              report,
 		ShowDiagnostics:     showDiag,
 		RetryLabel:          retryLabel,
@@ -614,35 +592,6 @@ func diagPairRows(a *transport.AttemptData) []*corev1.DiagRowView {
 		})
 	}
 	return rows
-}
-
-func diagResultGroup(rounds []*transport.RoundData, chosen *transport.RoundData, connected bool, nowMs int64) *corev1.DiagGroupView {
-	var rows []*corev1.DiagRowView
-	if chosen != nil {
-		_, _, stage := transport.LeadPc(chosen)
-		if stage != transport.StageReady {
-			rows = append(rows, &corev1.DiagRowView{
-				LabelText: text.Msg(text.KeyTransportDiagStage),
-				ValueText: diagStageText(stage),
-			})
-		}
-		rows = append(rows, diagSignalRows(chosen)...)
-	}
-	for i, r := range rounds {
-		if r == nil {
-			continue
-		}
-		ageMs := diagNonNegDiff(nowMs, r.StartedAt)
-		live := connected && i == 0
-		rows = append(rows, &corev1.DiagRowView{
-			LabelText: diagAgeText(ageMs),
-			ValueText: diagRoundSummaryText(r, live, nowMs),
-		})
-	}
-	return &corev1.DiagGroupView{
-		TitleText: text.Msg(text.KeyTransportDiagGResult),
-		Rows:      rows,
-	}
 }
 
 func diagSignalRows(r *transport.RoundData) []*corev1.DiagRowView {

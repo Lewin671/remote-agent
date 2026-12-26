@@ -245,16 +245,9 @@ func TestMissingOrEmptyMachinesReportLoadingUntilListedOrOffline(t *testing.T) {
 				t.Fatalf("Settings offers to add a computer = %v, want %v", svm.GetCanAddDevice(), want)
 			}
 
-			wantDevicesEmpty := tc.wantEmptyKey
-			if wantDevicesEmpty == text.KeySettingsEmptyComputersTitle {
-				wantDevicesEmpty = text.KeySettingsNoComputersYet
-			}
 			dvm := BuildDevices(st, sv, nil)
 			if dvm.MachinesLoading != tc.wantLoading {
 				t.Fatalf("Devices MachinesLoading=%v want %v", dvm.MachinesLoading, tc.wantLoading)
-			}
-			if dvm.GetEmptyComputersText().GetKey() != wantDevicesEmpty {
-				t.Fatalf("Devices EmptyComputersText=%q want %q", dvm.GetEmptyComputersText().GetKey(), wantDevicesEmpty)
 			}
 
 			mvm := BuildMachineSettings(st, sv, nil, "m-missing")
@@ -1258,8 +1251,8 @@ func TestRecoveryBannerAndLeaseEndText(t *testing.T) {
 				t.Fatalf("expected fallback arg key %q, got %+v", tc.wantTextKey, vm.GetRecoveryBannerText())
 			}
 			dvm := BuildDevices(st, sv, nil)
-			if (tc.readyMs > 0) != (dvm.GetLeaseEndText().GetTimestamp().GetUnixMs() == tc.readyMs && tc.readyMs > 0) {
-				t.Fatalf("LeaseEndText=%+v for LeaseEndMs=%d", dvm.GetLeaseEndText(), tc.readyMs)
+			if dvm.GetLeaseEndMs() != tc.readyMs {
+				t.Fatalf("LeaseEndMs=%d want %d", dvm.GetLeaseEndMs(), tc.readyMs)
 			}
 		})
 	}

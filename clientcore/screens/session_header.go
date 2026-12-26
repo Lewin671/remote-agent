@@ -43,13 +43,11 @@ func buildSessionHeader(
 	hasModels bool,
 ) *corev1.SessionHeaderView {
 	out := &corev1.SessionHeaderView{
-		Found:           in.Found,
-		LiveLoaded:      in.LiveLoaded,
-		ConnState:       mapSessionConnState(in.Conn),
-		Agent:           caps.Agent,
-		AgentName:       caps.Name,
-		TerminalReady:   in.TerminalReady,
-		TerminalWaiting: in.TerminalWaiting,
+		Found:      in.Found,
+		LiveLoaded: in.LiveLoaded,
+		ConnState:  mapSessionConnState(in.Conn),
+		Agent:      caps.Agent,
+		AgentName:  caps.Name,
 	}
 	if !in.Found && in.DisconnectedAtMs > 0 {
 		out.FrozenAtMs = in.DisconnectedAtMs
@@ -227,25 +225,9 @@ func buildSessionHeader(
 	out.Exited = lists.Exited(ls)
 	out.EndedAtMs = lists.EndedMs(ls)
 	if meta != nil {
-		out.ForkedFromId = meta.ForkedFrom
 		out.ScheduledTaskId = meta.ScheduledTaskId
 		out.IsScheduled = meta.ScheduledTaskId != ""
 		out.TaskOwned = meta.TaskOwned
-	}
-	if out.ForkedFromId != "" {
-		if in.Projection != nil {
-			if title := in.Projection.ForkSourceTitles[out.ForkedFromId]; title != "" {
-				out.ForkedFromTitle = text.Plain(title)
-			}
-		}
-		if out.ForkedFromTitle == nil {
-			for _, ev := range in.Events {
-				if ev != nil && ev.GetSessionForked() != nil && ev.GetSessionForked().SourceSessionId == out.ForkedFromId {
-					out.ForkedFromTitle = text.Plain(ev.GetSessionForked().SourceTitle)
-					break
-				}
-			}
-		}
 	}
 
 	// Static + live capabilities on this computer and session.
@@ -256,30 +238,20 @@ func buildSessionHeader(
 	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, out.ComputerOnline, unlinked, out.ProtocolMismatch != 0, in.AccountControlLost, in.Removed)
 	attCaps := attachments.ResolveCaps(lm, machineID, out.ComputerOnline, onlineReady)
 	out.Capabilities = &corev1.SessionCapabilitiesView{
-		CanSend:                  onlineReady && !out.Exited,
-		SupportsImages:           attCaps.SupportsImages,
-		SupportsFiles:            attCaps.SupportsFiles,
-		SupportsSendModes:        caps.SteersDuringTurn,
-		SupportsSharedFiles:      mc != nil && mc.SharedFiles,
-		SupportsAlwaysAllow:      mc != nil && mc.ApprovalAlways,
-		SupportsSteer:            caps.SteersDuringTurn,
-		SupportsCompact:          caps.Agent != v1.Agent_AGENT_ANTIGRAVITY,
-		SupportsFork:             caps.Forks,
-		SupportsSchedule:         mc != nil && mc.ScheduledTasks,
-		TerminalAvailable:        meta != nil && meta.Status != v1.SessionStatus_SESSION_STATUS_EXITED,
-		MaxImages:                attCaps.MaxImages,
-		MaxFiles:                 attCaps.MaxFiles,
-		MaxFileBytes:             attCaps.MaxFileBytes,
-		CapabilitiesLoaded:       attCaps.CapabilitiesLoaded,
-		ImageUploadBlockedReason: attCaps.ImageUploadBlockedReason,
-		FileUploadBlockedReason:  attCaps.FileUploadBlockedReason,
-		GalleryAllowsVideo:       attCaps.SupportsFiles,
-		GalleryAcceptMime:        attachments.GalleryAcceptMime(attCaps.SupportsFiles),
-		MaxFileNameBytes:         attachments.MaxFileNameUTF8Bytes,
-		MaxFileSizeText:          attCaps.MaxFileSizeText,
-		OriginalImageMaxBytes:    attachments.OriginalImageMaxBytes,
-		OriginalImageHint:        text.Msg(text.KeyImageOriginalHint),
-		FileMetadataNotice:       text.Msg(text.KeyAttachmentMetadata),
+		CanSend:            onlineReady && !out.Exited,
+		SupportsImages:     attCaps.SupportsImages,
+		SupportsFiles:      attCaps.SupportsFiles,
+		SupportsSendModes:  caps.SteersDuringTurn,
+		SupportsCompact:    caps.Agent != v1.Agent_AGENT_ANTIGRAVITY,
+		SupportsFork:       caps.Forks,
+		SupportsSchedule:   mc != nil && mc.ScheduledTasks,
+		TerminalAvailable:  meta != nil && meta.Status != v1.SessionStatus_SESSION_STATUS_EXITED,
+		MaxImages:          attCaps.MaxImages,
+		MaxFiles:           attCaps.MaxFiles,
+		MaxFileBytes:       attCaps.MaxFileBytes,
+		GalleryAllowsVideo: attCaps.SupportsFiles,
+		GalleryAcceptMime:  attachments.GalleryAcceptMime(attCaps.SupportsFiles),
+		FileMetadataNotice: text.Msg(text.KeyAttachmentMetadata),
 	}
 	var directReport *corev1.DirectRouteReport
 	if st.DirectReportFn != nil && machineID != "" {

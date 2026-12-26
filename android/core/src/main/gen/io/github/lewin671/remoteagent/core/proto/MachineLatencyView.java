@@ -231,54 +231,6 @@ public  final class MachineLatencyView extends
     segments_.remove(index);
   }
 
-  public static final int SUMMARY_OVERRIDE_TEXT_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text summaryOverrideText_;
-  /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSummaryOverrideText() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSummaryOverrideText() {
-    return summaryOverrideText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : summaryOverrideText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSummaryOverrideText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    summaryOverrideText_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSummaryOverrideText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (summaryOverrideText_ != null &&
-        summaryOverrideText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      summaryOverrideText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(summaryOverrideText_).mergeFrom(value).buildPartial();
-    } else {
-      summaryOverrideText_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   */
-  private void clearSummaryOverrideText() {
-    summaryOverrideText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int NOTE_TEXT_FIELD_NUMBER = 6;
   private io.github.lewin671.remoteagent.core.proto.Text noteText_;
   /**
@@ -286,7 +238,7 @@ public  final class MachineLatencyView extends
    */
   @java.lang.Override
   public boolean hasNoteText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text note_text = 6 [json_name = "noteText"];</code>
@@ -302,7 +254,7 @@ public  final class MachineLatencyView extends
   private void setNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     noteText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text note_text = 6 [json_name = "noteText"];</code>
@@ -317,14 +269,14 @@ public  final class MachineLatencyView extends
     } else {
       noteText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text note_text = 6 [json_name = "noteText"];</code>
    */
   private void clearNoteText() {
     noteText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static final int A11Y_TEXT_FIELD_NUMBER = 7;
@@ -334,7 +286,7 @@ public  final class MachineLatencyView extends
    */
   @java.lang.Override
   public boolean hasA11YText() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_text = 7 [json_name = "a11yText"];</code>
@@ -350,7 +302,7 @@ public  final class MachineLatencyView extends
   private void setA11YText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     a11YText_ = value;
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_text = 7 [json_name = "a11yText"];</code>
@@ -365,14 +317,14 @@ public  final class MachineLatencyView extends
     } else {
       a11YText_ = value;
     }
-    bitField0_ |= 0x00000008;
+    bitField0_ |= 0x00000004;
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_text = 7 [json_name = "a11yText"];</code>
    */
   private void clearA11YText() {
     a11YText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int ROUTE_SUMMARY_TEXT_FIELD_NUMBER = 8;
@@ -382,7 +334,7 @@ public  final class MachineLatencyView extends
    */
   @java.lang.Override
   public boolean hasRouteSummaryText() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
@@ -398,7 +350,7 @@ public  final class MachineLatencyView extends
   private void setRouteSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     routeSummaryText_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
@@ -413,14 +365,14 @@ public  final class MachineLatencyView extends
     } else {
       routeSummaryText_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
    */
   private void clearRouteSummaryText() {
     routeSummaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineLatencyView parseFrom(
@@ -744,53 +696,6 @@ public  final class MachineLatencyView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSummaryOverrideText() {
-      return instance.hasSummaryOverrideText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSummaryOverrideText() {
-      return instance.getSummaryOverrideText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-     */
-    public Builder setSummaryOverrideText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSummaryOverrideText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-     */
-    public Builder setSummaryOverrideText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSummaryOverrideText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-     */
-    public Builder mergeSummaryOverrideText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSummaryOverrideText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-     */
-    public Builder clearSummaryOverrideText() {  copyOnWrite();
-      instance.clearSummaryOverrideText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text note_text = 6 [json_name = "noteText"];</code>
      */
     @java.lang.Override
@@ -953,15 +858,13 @@ public  final class MachineLatencyView extends
             "slow_",
             "segments_",
             io.github.lewin671.remoteagent.core.proto.MachineLatencySegment.class,
-            "summaryOverrideText_",
             "noteText_",
             "a11YText_",
             "routeSummaryText_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0001\u0000\u0001\f\u0002\u1009\u0000\u0003" +
-              "\u0007\u0004\u001b\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003\b\u1009" +
-              "\u0004";
+              "\u0000\u0007\u0000\u0001\u0001\b\u0007\u0000\u0001\u0000\u0001\f\u0002\u1009\u0000" +
+              "\u0003\u0007\u0004\u001b\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -562,54 +562,6 @@ public  final class DirectDiagnosticsViewModel extends
     groups_.remove(index);
   }
 
-  public static final int RESULT_GROUP_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.DiagGroupView resultGroup_;
-  /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   */
-  @java.lang.Override
-  public boolean hasResultGroup() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DiagGroupView getResultGroup() {
-    return resultGroup_ == null ? io.github.lewin671.remoteagent.core.proto.DiagGroupView.getDefaultInstance() : resultGroup_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setResultGroup(io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
-    value.getClass();  // minimal bytecode null check
-    resultGroup_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeResultGroup(io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
-    value.getClass();  // minimal bytecode null check
-    if (resultGroup_ != null &&
-        resultGroup_ != io.github.lewin671.remoteagent.core.proto.DiagGroupView.getDefaultInstance()) {
-      resultGroup_ =
-        io.github.lewin671.remoteagent.core.proto.DiagGroupView.newBuilder(resultGroup_).mergeFrom(value).buildPartial();
-    } else {
-      resultGroup_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-   */
-  private void clearResultGroup() {
-    resultGroup_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
   public static final int REPORT_FIELD_NUMBER = 15;
   private io.github.lewin671.remoteagent.core.proto.DirectRouteReport report_;
   /**
@@ -617,7 +569,7 @@ public  final class DirectDiagnosticsViewModel extends
    */
   @java.lang.Override
   public boolean hasReport() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
@@ -633,7 +585,7 @@ public  final class DirectDiagnosticsViewModel extends
   private void setReport(io.github.lewin671.remoteagent.core.proto.DirectRouteReport value) {
     value.getClass();  // minimal bytecode null check
     report_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
@@ -648,14 +600,14 @@ public  final class DirectDiagnosticsViewModel extends
     } else {
       report_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
    */
   private void clearReport() {
     report_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int SHOW_DIAGNOSTICS_FIELD_NUMBER = 16;
@@ -691,7 +643,7 @@ public  final class DirectDiagnosticsViewModel extends
    */
   @java.lang.Override
   public boolean hasRetryLabel() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
@@ -707,7 +659,7 @@ public  final class DirectDiagnosticsViewModel extends
   private void setRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     retryLabel_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
@@ -722,14 +674,14 @@ public  final class DirectDiagnosticsViewModel extends
     } else {
       retryLabel_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
    */
   private void clearRetryLabel() {
     retryLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int PREF_ERROR_FIELD_NUMBER = 18;
@@ -739,7 +691,7 @@ public  final class DirectDiagnosticsViewModel extends
    */
   @java.lang.Override
   public boolean hasPrefError() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
@@ -755,7 +707,7 @@ public  final class DirectDiagnosticsViewModel extends
   private void setPrefError(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     prefError_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
@@ -770,14 +722,14 @@ public  final class DirectDiagnosticsViewModel extends
     } else {
       prefError_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
    */
   private void clearPrefError() {
     prefError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int REPORT_TEXT_FIELD_NUMBER = 19;
@@ -787,7 +739,7 @@ public  final class DirectDiagnosticsViewModel extends
    */
   @java.lang.Override
   public boolean hasReportText() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
@@ -803,7 +755,7 @@ public  final class DirectDiagnosticsViewModel extends
   private void setReportText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     reportText_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
@@ -818,14 +770,14 @@ public  final class DirectDiagnosticsViewModel extends
     } else {
       reportText_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.Text report_text = 19 [json_name = "reportText"];</code>
    */
   private void clearReportText() {
     reportText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static final int EFFECTIVE_FOOTER_TEXT_FIELD_NUMBER = 20;
@@ -835,7 +787,7 @@ public  final class DirectDiagnosticsViewModel extends
    */
   @java.lang.Override
   public boolean hasEffectiveFooterText() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
@@ -851,7 +803,7 @@ public  final class DirectDiagnosticsViewModel extends
   private void setEffectiveFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     effectiveFooterText_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
@@ -866,14 +818,14 @@ public  final class DirectDiagnosticsViewModel extends
     } else {
       effectiveFooterText_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text effective_footer_text = 20 [json_name = "effectiveFooterText"];</code>
    */
   private void clearEffectiveFooterText() {
     effectiveFooterText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel parseFrom(
@@ -1536,53 +1488,6 @@ public  final class DirectDiagnosticsViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-     */
-    @java.lang.Override
-    public boolean hasResultGroup() {
-      return instance.hasResultGroup();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DiagGroupView getResultGroup() {
-      return instance.getResultGroup();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-     */
-    public Builder setResultGroup(io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
-      copyOnWrite();
-      instance.setResultGroup(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-     */
-    public Builder setResultGroup(
-        io.github.lewin671.remoteagent.core.proto.DiagGroupView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setResultGroup(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-     */
-    public Builder mergeResultGroup(io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
-      copyOnWrite();
-      instance.mergeResultGroup(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DiagGroupView result_group = 13 [json_name = "resultGroup"];</code>
-     */
-    public Builder clearResultGroup() {  copyOnWrite();
-      instance.clearResultGroup();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.DirectRouteReport report = 15 [json_name = "report"];</code>
      */
     @java.lang.Override
@@ -1876,7 +1781,6 @@ public  final class DirectDiagnosticsViewModel extends
             io.github.lewin671.remoteagent.core.proto.PlainDiagCheckView.class,
             "groups_",
             io.github.lewin671.remoteagent.core.proto.DiagGroupView.class,
-            "resultGroup_",
             "report_",
             "showDiagnostics_",
             "retryLabel_",
@@ -1885,10 +1789,10 @@ public  final class DirectDiagnosticsViewModel extends
             "effectiveFooterText_",
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0001\u0001\u0014\u0013\u0000\u0002\u0000\u0001\u0208\u0002\u0007" +
+              "\u0000\u0012\u0000\u0001\u0001\u0014\u0012\u0000\u0002\u0000\u0001\u0208\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u1009\u0000\t\u1009" +
-              "\u0001\n\u1009\u0002\u000b\u001b\f\u001b\r\u1009\u0003\u000f\u1009\u0004\u0010\u0007" +
-              "\u0011\u1009\u0005\u0012\u1009\u0006\u0013\u1009\u0007\u0014\u1009\b";
+              "\u0001\n\u1009\u0002\u000b\u001b\f\u001b\u000f\u1009\u0003\u0010\u0007\u0011\u1009" +
+              "\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u1009\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -959,7 +959,7 @@ func (c *Core) handleDraftAddItems(ctx *sync.StepContext, act *corev1.DraftAddIt
 		}
 		itemID := mgr.allocItemID()
 		var kind corev1.AttachmentItemKind
-		if dec.Route == corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_IMAGE {
+		if dec.Route == attachments.CandidateRouteImage {
 			kind = corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE
 		} else {
 			kind = corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_FILE

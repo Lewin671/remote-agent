@@ -80,31 +80,6 @@ public interface SessionComposerViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView getPendingTray();
 
   /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @return A list containing the retainedAttachmentRequestIds.
-   */
-  java.util.List<java.lang.String>
-      getRetainedAttachmentRequestIdsList();
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @return The count of retainedAttachmentRequestIds.
-   */
-  int getRetainedAttachmentRequestIdsCount();
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param index The index of the element to return.
-   * @return The retainedAttachmentRequestIds at the given index.
-   */
-  java.lang.String getRetainedAttachmentRequestIds(int index);
-  /**
-   * <code>repeated string retained_attachment_request_ids = 10 [json_name = "retainedAttachmentRequestIds"];</code>
-   * @param index The index of the element to return.
-   * @return The retainedAttachmentRequestIds at the given index.
-   */
-  com.google.protobuf.ByteString
-      getRetainedAttachmentRequestIdsBytes(int index);
-
-  /**
    * <code>.remoteagent.v1.SendMode default_send_mode = 11 [json_name = "defaultSendMode"];</code>
    * @return The enum numeric value on the wire for defaultSendMode.
    */

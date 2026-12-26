@@ -391,10 +391,9 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 
 	modelChoices := []*corev1.ModelChoiceView{
 		{
-			Id:        "",
-			Label:     text.Msg(text.KeyModelsDefault),
-			Selected:  selModel == "",
-			IsDefault: true,
+			Id:       "",
+			Label:    text.Msg(text.KeyModelsDefault),
+			Selected: selModel == "",
 		},
 	}
 	for _, mod := range models {
@@ -410,10 +409,9 @@ func buildAgentDefaultsView(st *State, m *lists.Machine, ds *v1.DaemonSettings, 
 
 	effortChoices := []*corev1.EffortChoiceView{
 		{
-			Id:        "",
-			Label:     text.Msg(text.KeyModelsEffortDefault),
-			Selected:  selEffort == "",
-			IsDefault: true,
+			Id:       "",
+			Label:    text.Msg(text.KeyModelsEffortDefault),
+			Selected: selEffort == "",
 		},
 	}
 	if pickedModel != nil {
@@ -651,9 +649,6 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 		vm.UnfinishedGroupLabel = text.Msg(text.KeySettingsUnfinishedPairing)
 		vm.UnfinishedGroupHint = text.Msg(text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
 	}
-	if syncView.LeaseEndMs > 0 {
-		vm.LeaseEndText = text.Time(syncView.LeaseEndMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME)
-	}
 	if waitingForDeviceList(st, syncView) {
 		vm.ClientCountText = text.Msg(text.KeyCommonLoading)
 	} else if len(clients) > 0 {
@@ -664,7 +659,6 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	}
 	if len(vm.Computers) == 0 {
 		vm.MachinesLoading = waitingForMachineList(st)
-		vm.EmptyComputersText = noMachineText(st, vm.MachinesLoading, text.KeySettingsNoComputersYet)
 	}
 	if !isMgr && authName != "" {
 		vm.AddDeviceHint = text.Msg(text.KeySecurityAddOnAuthority, text.Str("name", authName))

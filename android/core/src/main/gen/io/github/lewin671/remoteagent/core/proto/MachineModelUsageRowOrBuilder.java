@@ -88,12 +88,6 @@ public interface MachineModelUsageRowOrBuilder extends
   long getSpeedRequestCount();
 
   /**
-   * <code>bool few_speed_samples = 11 [json_name = "fewSpeedSamples"];</code>
-   * @return The fewSpeedSamples.
-   */
-  boolean getFewSpeedSamples();
-
-  /**
    * <code>.remoteagent.core.v1.Text title_text = 12 [json_name = "titleText"];</code>
    * @return Whether the titleText field is set.
    */

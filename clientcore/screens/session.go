@@ -482,14 +482,7 @@ func commandSlotState(ui *SessionUIState, slotKey string, expiredText, unknownTe
 		rec.Frozen || rec.Expired)
 	out.ErrorCode = rec.ErrorCode
 	out.ErrorText = rec.ErrorText
-	out.SubmittedSummary = rec.SubmittedSummary
-	if out.SubmittedSummary == nil && rec.Command != nil {
-		if ra := rec.Command.GetResolveApproval(); ra != nil {
-			out.SubmittedSummary = ApprovalSummaryText(ra.Allow, ra.Always)
-		} else if sm := rec.Command.GetSetModel(); sm != nil && sm.Model != "" {
-			out.SubmittedSummary = text.Plain(sm.Model)
-		}
-	}
+	submittedSummary := commandSubmittedSummary(ui, slotKey)
 	switch rec.Status {
 	case corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED:
 		out.CanRetry = true
@@ -506,7 +499,7 @@ func commandSlotState(ui *SessionUIState, slotKey string, expiredText, unknownTe
 		}
 	}
 	if out.Busy {
-		out.ResultText = out.SubmittedSummary
+		out.ResultText = submittedSummary
 	} else if out.Failed {
 		out.ResultText = firstText(out.StatusText, out.ErrorText)
 		if out.ResultText == nil && out.ErrorCode != "" {
@@ -514,6 +507,25 @@ func commandSlotState(ui *SessionUIState, slotKey string, expiredText, unknownTe
 		}
 	}
 	return out
+}
+
+func commandSubmittedSummary(ui *SessionUIState, slotKey string) *corev1.Text {
+	rec := commandRec(ui, slotKey)
+	if rec == nil {
+		return nil
+	}
+	if rec.SubmittedSummary != nil {
+		return rec.SubmittedSummary
+	}
+	if rec.Command != nil {
+		if ra := rec.Command.GetResolveApproval(); ra != nil {
+			return ApprovalSummaryText(ra.Allow, ra.Always)
+		}
+		if sm := rec.Command.GetSetModel(); sm != nil && sm.Model != "" {
+			return text.Plain(sm.Model)
+		}
+	}
+	return nil
 }
 
 func firstText(ts ...*corev1.Text) *corev1.Text {

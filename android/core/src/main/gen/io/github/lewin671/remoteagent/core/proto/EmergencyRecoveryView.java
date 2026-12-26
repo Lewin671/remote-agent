@@ -235,32 +235,6 @@ public  final class EmergencyRecoveryView extends
     storagePersisted_ = false;
   }
 
-  public static final int READY_MS_FIELD_NUMBER = 7;
-  private long readyMs_;
-  /**
-   * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-   * @return The readyMs.
-   */
-  @java.lang.Override
-  public long getReadyMs() {
-    return readyMs_;
-  }
-  /**
-   * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-   * @param value The readyMs to set.
-   */
-  private void setReadyMs(long value) {
-    
-    readyMs_ = value;
-  }
-  /**
-   * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-   */
-  private void clearReadyMs() {
-
-    readyMs_ = 0L;
-  }
-
   public static final int STATUS_HINT_TEXT_FIELD_NUMBER = 9;
   private io.github.lewin671.remoteagent.core.proto.Text statusHintText_;
   /**
@@ -1121,34 +1095,6 @@ public  final class EmergencyRecoveryView extends
     }
 
     /**
-     * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-     * @return The readyMs.
-     */
-    @java.lang.Override
-    public long getReadyMs() {
-      return instance.getReadyMs();
-    }
-    /**
-     * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-     * @param value The readyMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReadyMs(long value) {
-      copyOnWrite();
-      instance.setReadyMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 ready_ms = 7 [json_name = "readyMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReadyMs() {
-      copyOnWrite();
-      instance.clearReadyMs();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text status_hint_text = 9 [json_name = "statusHintText"];</code>
      */
     @java.lang.Override
@@ -1724,7 +1670,6 @@ public  final class EmergencyRecoveryView extends
             "codeSavedChecked_",
             "hasPersistenceResult_",
             "storagePersisted_",
-            "readyMs_",
             "statusHintText_",
             "busy_",
             "banner_",
@@ -1741,11 +1686,10 @@ public  final class EmergencyRecoveryView extends
             "needsCodeConfirm_",
           };
           java.lang.String info =
-              "\u0000\u0015\u0000\u0001\u0001\u001e\u0015\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0002\t\u1009\u0000\u0012" +
-              "\u0007\u0013\u1009\u0001\u0014\u0007\u0015\f\u0016\u1009\u0002\u0017\u0007\u0018" +
-              "\f\u0019\u1009\u0003\u001a\u0007\u001b\f\u001c\u1009\u0004\u001d\u0007\u001e\u0007" +
-              "";
+              "\u0000\u0014\u0000\u0001\u0001\u001e\u0014\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\t\u1009\u0000\u0012\u0007\u0013" +
+              "\u1009\u0001\u0014\u0007\u0015\f\u0016\u1009\u0002\u0017\u0007\u0018\f\u0019\u1009" +
+              "\u0003\u001a\u0007\u001b\f\u001c\u1009\u0004\u001d\u0007\u001e\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

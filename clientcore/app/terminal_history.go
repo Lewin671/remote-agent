@@ -1072,7 +1072,6 @@ func (c *Core) buildTermHistoryEffect(tid string, h *termhistory.Machine, resetP
 		}
 		upd.CanRetry = h.CanRetry()
 		upd.CanLoadEarlier = h.CanLoadEarlier()
-		upd.HasMore = h.Cursor != ""
 		upd.Pending = h.Pending != ""
 		upd.MaxCells = h.MaxCells
 		if h.HasUI {

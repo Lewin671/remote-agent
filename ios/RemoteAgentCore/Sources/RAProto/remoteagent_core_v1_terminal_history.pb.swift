@@ -609,11 +609,6 @@ public struct PBCoreTerminalHistoryUpdatedEffect: @unchecked Sendable {
     set {_uniqueStorage()._canLoadEarlier = newValue}
   }
 
-  public var hasMore_p: Bool {
-    get {return _storage._hasMore_p}
-    set {_uniqueStorage()._hasMore_p = newValue}
-  }
-
   public var pending: Bool {
     get {return _storage._pending}
     set {_uniqueStorage()._pending = newValue}
@@ -1098,7 +1093,7 @@ extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalHistoryUpdatedEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}phase\0\u{1}status\0\u{3}status_text\0\u{3}can_retry\0\u{3}can_load_earlier\0\u{3}has_more\0\u{1}pending\0\u{3}max_cells\0\u{3}reset_pages\0\u{3}added_page\0\u{1}ui\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}phase\0\u{1}status\0\u{3}status_text\0\u{3}can_retry\0\u{3}can_load_earlier\0\u{2}\u{2}pending\0\u{3}max_cells\0\u{3}reset_pages\0\u{3}added_page\0\u{1}ui\0\u{b}has_more\0\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
     var _terminalID: String = String()
@@ -1107,7 +1102,6 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
     var _statusText: PBCoreText? = nil
     var _canRetry: Bool = false
     var _canLoadEarlier: Bool = false
-    var _hasMore_p: Bool = false
     var _pending: Bool = false
     var _maxCells: Int32 = 0
     var _resetPages: Bool = false
@@ -1129,7 +1123,6 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
       _statusText = source._statusText
       _canRetry = source._canRetry
       _canLoadEarlier = source._canLoadEarlier
-      _hasMore_p = source._hasMore_p
       _pending = source._pending
       _maxCells = source._maxCells
       _resetPages = source._resetPages
@@ -1159,7 +1152,6 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._canLoadEarlier) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._hasMore_p) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._pending) }()
         case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._maxCells) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._resetPages) }()
@@ -1195,9 +1187,6 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
       if _storage._canLoadEarlier != false {
         try visitor.visitSingularBoolField(value: _storage._canLoadEarlier, fieldNumber: 6)
       }
-      if _storage._hasMore_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasMore_p, fieldNumber: 7)
-      }
       if _storage._pending != false {
         try visitor.visitSingularBoolField(value: _storage._pending, fieldNumber: 8)
       }
@@ -1228,7 +1217,6 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._canRetry != rhs_storage._canRetry {return false}
         if _storage._canLoadEarlier != rhs_storage._canLoadEarlier {return false}
-        if _storage._hasMore_p != rhs_storage._hasMore_p {return false}
         if _storage._pending != rhs_storage._pending {return false}
         if _storage._maxCells != rhs_storage._maxCells {return false}
         if _storage._resetPages != rhs_storage._resetPages {return false}

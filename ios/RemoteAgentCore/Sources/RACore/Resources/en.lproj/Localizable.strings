@@ -740,9 +740,6 @@
 "schedule_agent_disabled_list_note" = "%1$@ is disabled on %2$@; enable it or switch CLI to resume";
 "schedule_agent_disabled_pre_run" = "%1$@ is disabled on %2$@. Enable that CLI or edit the task to use another CLI before resuming";
 "schedule_agent_disabled_reason" = "%1$@ is disabled";
-"schedule_android_agent_notification" = "agent notification";
-"schedule_android_agent_notification_completion_notification" = "agent notification, completion notification";
-"schedule_android_cannot_request_notification" = "Cannot request notification";
 "schedule_android_choose_a_time_type" = "Choose a time type";
 "schedule_android_computer_offline_tasks_cannot_be_edited" = "Computer offline. Tasks cannot be edited";
 "schedule_android_connect_value1_to_edit_run_or_delete" = "Connect %1$@ to edit, run, or delete.";
@@ -832,7 +829,6 @@
 "schedule_mark_all_as_read" = "Mark all as read";
 "schedule_mark_as_read" = "Mark as read";
 "schedule_mark_as_unread" = "Mark as unread";
-"schedule_message_required" = "Enter what the agent should do";
 "schedule_message_submission_unconfirmed" = "Could not confirm whether the message reached the CLI";
 "schedule_messages_go_to_the_current_conversation_and_wait_for" = "Messages go to the current conversation and wait for the current turn to end.";
 "schedule_messages_will_go_to_the_current_conversation_and_wait" = "Messages will go to the current conversation and wait for the running turn to end.";
@@ -863,11 +859,9 @@
 "schedule_paused_the_schedule_expired_in_the_meantime" = "Paused: the schedule expired in the meantime";
 "schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" = "Plan mode cannot create execution tasks. Choose other permissions first.";
 "schedule_project" = "Project";
-"schedule_project_required" = "Choose a project first";
 "schedule_prompt_example" = "Check project updates and notify me of noteworthy changes.";
 "schedule_queued_event_recording_failed" = "Message queued, but event recording did not complete";
 "schedule_random_window" = "%2$@–%1$@ (random)";
-"schedule_read_only_active_run" = "Running; execution settings cannot be edited until it finishes";
 "schedule_read_only_busy" = "Previous operation is still in progress";
 "schedule_read_only_unconfirmed" = "Previous operation result is unconfirmed";
 "schedule_reading_tasks" = "Reading tasks…";
@@ -1434,7 +1428,6 @@
 "settings_name" = "Name";
 "settings_names_sync_encrypted" = "Names sync encrypted; the server cannot read them";
 "settings_new_project_defaults" = "New project defaults";
-"settings_no_computers_yet" = "No computers yet.";
 "settings_no_record" = "No record";
 "settings_nothing_to_clear" = "Nothing to clear";
 "settings_notification_permission_help" = "The browser denied notification permission. In site settings to the left of the address bar, allow Notifications, then return and turn on the switch.";
@@ -1738,7 +1731,6 @@
 "transport_diag_g_checks" = "Connectivity checks";
 "transport_diag_g_local" = "This device's addresses";
 "transport_diag_g_peer" = "The computer's addresses";
-"transport_diag_g_result" = "Result";
 "transport_diag_gather" = "Gathering";
 "transport_diag_hidden" = "Hidden addresses";
 "transport_diag_ice" = "ICE state";

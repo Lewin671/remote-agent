@@ -914,9 +914,6 @@
     <string name="schedule_agent_disabled_list_note">"%2$s 已停用 %1$s，启用或改用其他 CLI 后可恢复"</string>
     <string name="schedule_agent_disabled_pre_run">"%2$s 已停用 %1$s，启用该 CLI 或编辑改用其他 CLI 后才能继续自动运行"</string>
     <string name="schedule_agent_disabled_reason">"%1$s 已停用"</string>
-    <string name="schedule_android_agent_notification" formatted="false">"agent 通知"</string>
-    <string name="schedule_android_agent_notification_completion_notification" formatted="false">"agent 通知、完成后通知"</string>
-    <string name="schedule_android_cannot_request_notification" formatted="false">"无法请求通知"</string>
     <string name="schedule_android_choose_a_time_type" formatted="false">"请选择时间类型"</string>
     <string name="schedule_android_computer_offline_tasks_cannot_be_edited" formatted="false">"电脑不在线，连上后才能修改任务"</string>
     <string name="schedule_android_connect_value1_to_edit_run_or_delete">"%1$s 连上后才能修改、运行或删除。"</string>
@@ -1039,7 +1036,6 @@
     <string name="schedule_mark_all_as_read" formatted="false">"全部标为已读"</string>
     <string name="schedule_mark_as_read" formatted="false">"标为已读"</string>
     <string name="schedule_mark_as_unread" formatted="false">"标为未读"</string>
-    <string name="schedule_message_required" formatted="false">"请输入任务内容"</string>
     <string name="schedule_message_submission_unconfirmed" formatted="false">"无法确认消息是否已送达 CLI"</string>
     <string name="schedule_messages_go_to_the_current_conversation_and_wait_for" formatted="false">"消息发到当前对话，等待当前轮结束。"</string>
     <string name="schedule_messages_will_go_to_the_current_conversation_and_wait" formatted="false">"消息会发到当前对话，等待正在运行的一轮结束。"</string>
@@ -1071,14 +1067,12 @@
     <string name="schedule_paused_the_schedule_expired_in_the_meantime" formatted="false">"已暂停：期间计划已到期"</string>
     <string name="schedule_plan_mode_cannot_create_execution_tasks_choose_other_permissions" formatted="false">"计划模式不能创建执行任务，请先选择其他权限"</string>
     <string name="schedule_project" formatted="false">"项目"</string>
-    <string name="schedule_project_required" formatted="false">"请先选择一个项目"</string>
     <string name="schedule_prompt_example" formatted="false">"检查项目的更新，有值得注意的变化再通知我。"</string>
     <string name="schedule_queued_event_recording_failed" formatted="false">"消息已加入队列，但事件记录未完成"</string>
     <plurals name="schedule_quiet_runs">
         <item quantity="other">"%2$s · %1$d 次，都没有通知"</item>
     </plurals>
     <string name="schedule_random_window">"%2$s–%1$s 随机"</string>
-    <string name="schedule_read_only_active_run" formatted="false">"正在运行，结束前不能修改执行定义"</string>
     <string name="schedule_read_only_busy" formatted="false">"正在处理上一次操作"</string>
     <string name="schedule_read_only_unconfirmed" formatted="false">"上一次操作结果未确认"</string>
     <string name="schedule_reading_tasks" formatted="false">"正在读取任务…"</string>
@@ -1674,7 +1668,6 @@
     <string name="settings_name" formatted="false">"名称"</string>
     <string name="settings_names_sync_encrypted" formatted="false">"名称加密后同步，服务器看不到"</string>
     <string name="settings_new_project_defaults" formatted="false">"新项目默认设置"</string>
-    <string name="settings_no_computers_yet" formatted="false">"还没有电脑"</string>
     <string name="settings_no_record" formatted="false">"没有记录"</string>
     <string name="settings_nothing_to_clear" formatted="false">"没有可清理的"</string>
     <string name="settings_notification_permission_help" formatted="false">"浏览器拒绝了通知权限。在地址栏左边的网站设置里把「通知」改成允许，再回来打开开关。"</string>
@@ -2011,7 +2004,6 @@
     <string name="transport_diag_g_checks" formatted="false">"连通检查"</string>
     <string name="transport_diag_g_local" formatted="false">"本机地址"</string>
     <string name="transport_diag_g_peer" formatted="false">"电脑地址"</string>
-    <string name="transport_diag_g_result" formatted="false">"结果"</string>
     <string name="transport_diag_gather" formatted="false">"收集地址"</string>
     <string name="transport_diag_hidden" formatted="false">"已隐藏的地址"</string>
     <string name="transport_diag_ice" formatted="false">"ICE 状态"</string>

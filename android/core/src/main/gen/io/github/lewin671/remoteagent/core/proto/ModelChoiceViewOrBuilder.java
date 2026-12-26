@@ -38,10 +38,4 @@ public interface ModelChoiceViewOrBuilder extends
    * @return The selected.
    */
   boolean getSelected();
-
-  /**
-   * <code>bool is_default = 5 [json_name = "isDefault"];</code>
-   * @return The isDefault.
-   */
-  boolean getIsDefault();
 }

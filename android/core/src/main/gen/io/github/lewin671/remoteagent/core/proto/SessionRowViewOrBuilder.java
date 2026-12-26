@@ -123,12 +123,6 @@ public interface SessionRowViewOrBuilder extends
   io.github.lewin671.remoteagent.proto.Agent getAgent();
 
   /**
-   * <code>bool multiple_agents = 11 [json_name = "multipleAgents"];</code>
-   * @return The multipleAgents.
-   */
-  boolean getMultipleAgents();
-
-  /**
    * <code>.remoteagent.core.v1.Text meta_line = 12 [json_name = "metaLine"];</code>
    * @return Whether the metaLine field is set.
    */
@@ -144,12 +138,6 @@ public interface SessionRowViewOrBuilder extends
    * @return The selected.
    */
   boolean getSelected();
-
-  /**
-   * <code>bool pending_action = 14 [json_name = "pendingAction"];</code>
-   * @return The pendingAction.
-   */
-  boolean getPendingAction();
 
   /**
    * <code>repeated .remoteagent.core.v1.SessionMenuItemView menu_items = 15 [json_name = "menuItems"];</code>

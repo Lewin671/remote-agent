@@ -53,17 +53,6 @@ public interface MachineLatencyViewOrBuilder extends
   int getSegmentsCount();
 
   /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   * @return Whether the summaryOverrideText field is set.
-   */
-  boolean hasSummaryOverrideText();
-  /**
-   * <code>.remoteagent.core.v1.Text summary_override_text = 5 [json_name = "summaryOverrideText"];</code>
-   * @return The summaryOverrideText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSummaryOverrideText();
-
-  /**
    * <code>.remoteagent.core.v1.Text note_text = 6 [json_name = "noteText"];</code>
    * @return Whether the noteText field is set.
    */

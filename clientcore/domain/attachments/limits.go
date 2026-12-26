@@ -224,6 +224,42 @@ func ResolveCaps(lm *lists.Machine, machineID string, computerOnline, onlineRead
 	}
 }
 
+// CandidateRoute describes how a picked attachment candidate should be routed.
+type CandidateRoute uint8
+
+const (
+	CandidateRouteUnspecified CandidateRoute = iota
+	CandidateRouteImage
+	CandidateRouteVideoFile
+	CandidateRouteFile
+	CandidateRouteRejected
+)
+
+// RejectKind describes why a picked attachment candidate was rejected.
+type RejectKind uint8
+
+const (
+	RejectKindUnspecified RejectKind = iota
+	RejectKindImagesUnsupported
+	RejectKindFilesUnsupported
+	RejectKindDirectory
+	RejectKindImageLimit
+	RejectKindFileLimit
+	RejectKindSizeUnknown
+	RejectKindFileTooLarge
+	RejectKindFilenameInvalid
+)
+
+// CandidateDecision is Core's routing and validation verdict for one picked candidate.
+type CandidateDecision struct {
+	Route        CandidateRoute
+	Accepted     bool
+	RejectKind   RejectKind
+	RejectReason *corev1.Text
+	DisplayName  string
+	IsVideo      bool
+}
+
 // EvaluateCandidates routes and validates a batch of picked candidates against caps and current counts,
 // returning per-candidate verdicts and a single localized notice (or nil when all are accepted).
 // Per docs/session-files.md: images (from gallery, drag-and-drop, or paste) route as IMAGE unless
@@ -233,7 +269,7 @@ func EvaluateCandidates(
 	caps ResolvedCaps,
 	currentImages, currentFiles int32,
 	candidates []*corev1.AttachmentCandidateInput,
-) ([]*corev1.AttachmentCandidateDecision, *corev1.Text) {
+) ([]*CandidateDecision, *corev1.Text) {
 	if len(candidates) == 0 {
 		return nil, nil
 	}
@@ -246,7 +282,7 @@ func EvaluateCandidates(
 	imagesAllowed := caps.SupportsImages && caps.ImageUploadBlockedReason == nil
 	filesAllowed := caps.SupportsFiles && caps.FileUploadBlockedReason == nil
 
-	decisions := make([]*corev1.AttachmentCandidateDecision, 0, len(candidates))
+	decisions := make([]*CandidateDecision, 0, len(candidates))
 	var notices []*corev1.Text
 	seenKeys := make(map[string]bool)
 	addNotice := func(t *corev1.Text, dedup string) {
@@ -276,10 +312,6 @@ func EvaluateCandidates(
 		if strings.TrimSpace(c.Name) == "" {
 			displayName = ""
 		}
-		var formattedSize string
-		if !c.SizeUnknown && c.SizeBytes >= 0 {
-			formattedSize = sharedfiles.FormatFileSize(c.SizeBytes)
-		}
 
 		// Per docs/session-files.md: images route as IMAGE (whether from gallery, drag-and-drop,
 		// or paste) unless force_file is set (explicit "文件" picker). Non-images route as files.
@@ -291,13 +323,12 @@ func EvaluateCandidates(
 				if reason == nil {
 					reason = text.Msg(text.KeyAttachmentPathSpaces, text.Str("name", ""))
 				}
-				decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-					Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-					Accepted:      false,
-					RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_IMAGES_UNSUPPORTED,
-					RejectReason:  reason,
-					DisplayName:   displayName,
-					FormattedSize: formattedSize,
+				decisions = append(decisions, &CandidateDecision{
+					Route:        CandidateRouteRejected,
+					Accepted:     false,
+					RejectKind:   RejectKindImagesUnsupported,
+					RejectReason: reason,
+					DisplayName:  displayName,
 				})
 				addNotice(reason, "images_unsupported")
 				continue
@@ -305,22 +336,20 @@ func EvaluateCandidates(
 			if imgCount >= caps.MaxImages {
 				extraImages++
 				reason := text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
-				decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-					Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-					Accepted:      false,
-					RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_IMAGE_LIMIT,
-					RejectReason:  reason,
-					DisplayName:   displayName,
-					FormattedSize: formattedSize,
+				decisions = append(decisions, &CandidateDecision{
+					Route:        CandidateRouteRejected,
+					Accepted:     false,
+					RejectKind:   RejectKindImageLimit,
+					RejectReason: reason,
+					DisplayName:  displayName,
 				})
 				continue
 			}
 			imgCount++
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_IMAGE,
-				Accepted:      true,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
+			decisions = append(decisions, &CandidateDecision{
+				Route:       CandidateRouteImage,
+				Accepted:    true,
+				DisplayName: displayName,
 			})
 			continue
 		}
@@ -331,42 +360,39 @@ func EvaluateCandidates(
 			if reason == nil {
 				reason = text.Msg(text.KeyAttachmentUpdateRequired)
 			}
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-				Accepted:      false,
-				RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILES_UNSUPPORTED,
-				RejectReason:  reason,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
-				IsVideo:       isVid,
+			decisions = append(decisions, &CandidateDecision{
+				Route:        CandidateRouteRejected,
+				Accepted:     false,
+				RejectKind:   RejectKindFilesUnsupported,
+				RejectReason: reason,
+				DisplayName:  displayName,
+				IsVideo:      isVid,
 			})
 			addNotice(reason, "files_unsupported")
 			continue
 		}
 		if c.IsDirectory {
 			reason := text.Msg(text.KeyAttachmentZipFolder)
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-				Accepted:      false,
-				RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_DIRECTORY,
-				RejectReason:  reason,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
-				IsVideo:       isVid,
+			decisions = append(decisions, &CandidateDecision{
+				Route:        CandidateRouteRejected,
+				Accepted:     false,
+				RejectKind:   RejectKindDirectory,
+				RejectReason: reason,
+				DisplayName:  displayName,
+				IsVideo:      isVid,
 			})
 			addNotice(reason, "directory")
 			continue
 		}
 		if fileCount >= caps.MaxFiles {
 			reason := text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-				Accepted:      false,
-				RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_LIMIT,
-				RejectReason:  reason,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
-				IsVideo:       isVid,
+			decisions = append(decisions, &CandidateDecision{
+				Route:        CandidateRouteRejected,
+				Accepted:     false,
+				RejectKind:   RejectKindFileLimit,
+				RejectReason: reason,
+				DisplayName:  displayName,
+				IsVideo:      isVid,
 			})
 			addNotice(reason, "file_limit")
 			continue
@@ -374,28 +400,26 @@ func EvaluateCandidates(
 		trimmedName := strings.TrimSpace(c.Name)
 		if trimmedName == "" || len(trimmedName) > int(MaxFileNameUTF8Bytes) {
 			reason := text.Msg(text.KeyAttachmentFilenameLimit)
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-				Accepted:      false,
-				RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILENAME_INVALID,
-				RejectReason:  reason,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
-				IsVideo:       isVid,
+			decisions = append(decisions, &CandidateDecision{
+				Route:        CandidateRouteRejected,
+				Accepted:     false,
+				RejectKind:   RejectKindFilenameInvalid,
+				RejectReason: reason,
+				DisplayName:  displayName,
+				IsVideo:      isVid,
 			})
 			addNotice(reason, "filename_invalid")
 			continue
 		}
 		if c.SizeUnknown || c.SizeBytes < 0 {
 			reason := text.Msg(text.KeyAttachmentSizeUnreadable)
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-				Accepted:      false,
-				RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_SIZE_UNKNOWN,
-				RejectReason:  reason,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
-				IsVideo:       isVid,
+			decisions = append(decisions, &CandidateDecision{
+				Route:        CandidateRouteRejected,
+				Accepted:     false,
+				RejectKind:   RejectKindSizeUnknown,
+				RejectReason: reason,
+				DisplayName:  displayName,
+				IsVideo:      isVid,
 			})
 			addNotice(reason, "size_unknown")
 			continue
@@ -407,30 +431,28 @@ func EvaluateCandidates(
 			} else {
 				reason = text.Msg(text.KeyAttachmentSizeLimit, text.Int("limit", maxMB))
 			}
-			decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-				Route:         corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_REJECTED,
-				Accepted:      false,
-				RejectKind:    corev1.AttachmentRejectKind_ATTACHMENT_REJECT_KIND_FILE_TOO_LARGE,
-				RejectReason:  reason,
-				DisplayName:   displayName,
-				FormattedSize: formattedSize,
-				IsVideo:       isVid,
+			decisions = append(decisions, &CandidateDecision{
+				Route:        CandidateRouteRejected,
+				Accepted:     false,
+				RejectKind:   RejectKindFileTooLarge,
+				RejectReason: reason,
+				DisplayName:  displayName,
+				IsVideo:      isVid,
 			})
 			addNotice(reason, "file_too_large:"+displayName)
 			continue
 		}
 
 		fileCount++
-		route := corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_FILE
+		route := CandidateRouteFile
 		if isVid {
-			route = corev1.AttachmentCandidateRoute_ATTACHMENT_CANDIDATE_ROUTE_VIDEO_FILE
+			route = CandidateRouteVideoFile
 		}
-		decisions = append(decisions, &corev1.AttachmentCandidateDecision{
-			Route:         route,
-			Accepted:      true,
-			DisplayName:   displayName,
-			FormattedSize: formattedSize,
-			IsVideo:       isVid,
+		decisions = append(decisions, &CandidateDecision{
+			Route:       route,
+			Accepted:    true,
+			DisplayName: displayName,
+			IsVideo:     isVid,
 		})
 	}
 

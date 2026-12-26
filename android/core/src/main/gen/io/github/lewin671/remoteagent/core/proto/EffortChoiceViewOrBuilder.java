@@ -38,10 +38,4 @@ public interface EffortChoiceViewOrBuilder extends
    * @return The selected.
    */
   boolean getSelected();
-
-  /**
-   * <code>bool is_default = 4 [json_name = "isDefault"];</code>
-   * @return The isDefault.
-   */
-  boolean getIsDefault();
 }
