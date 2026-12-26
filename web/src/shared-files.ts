@@ -69,6 +69,9 @@ export class SharedFileExecutor {
   private writesBlocked = false;
   private blockEpoch = 0;
   private clearEpoch = 0;
+  private invalidateEpoch = 0;
+  private readonly deletedKeyEpoch = new Map<string, number>();
+  private readonly deletedSessionEpoch = new Map<string, number>();
   private clearedWhileBlocked = false;
   private readonly blobCache: BoundedBlobCache;
   private readonly blobListeners = new Set<() => void>();
@@ -98,6 +101,7 @@ export class SharedFileExecutor {
     this.writesBlocked = true;
     this.blockEpoch++;
     this.clearEpoch++;
+    this.invalidateEpoch++;
   }
 
   drainAndClear(blockWrites = false): Promise<void> {
@@ -106,10 +110,14 @@ export class SharedFileExecutor {
       this.blockEpoch++;
     }
     this.clearEpoch++;
+    this.invalidateEpoch++;
     if (blockWrites && this.clearedWhileBlocked) return this.queue;
     if (blockWrites) this.clearedWhileBlocked = true;
     const clear = this.queue.then(async () => {
       this.clearEpoch++;
+      this.invalidateEpoch++;
+      this.deletedKeyEpoch.clear();
+      this.deletedSessionEpoch.clear();
       await this.store.clearAll().catch(() => undefined);
       if (this.blobCache.size > 0) {
         this.blobCache.clear();
@@ -118,6 +126,14 @@ export class SharedFileExecutor {
     });
     this.queue = clear;
     return clear;
+  }
+
+  private markBoundedEpoch(map: Map<string, number>, key: string, epoch: number): void {
+    if (map.size >= 4096) {
+      const oldest = map.keys().next().value;
+      if (oldest !== undefined) map.delete(oldest);
+    }
+    map.set(key, epoch);
   }
 
   private enqueue(work: () => Promise<void>, epoch = this.blockEpoch): Promise<void> {
@@ -131,8 +147,12 @@ export class SharedFileExecutor {
     return this.queue;
   }
 
+  get blobInvalidateEpoch(): number {
+    return this.invalidateEpoch;
+  }
+
   get blobClearEpoch(): number {
-    return this.clearEpoch;
+    return this.invalidateEpoch;
   }
 
   subscribeBlobs(listener: () => void): () => void {
@@ -159,14 +179,21 @@ export class SharedFileExecutor {
     const inflight = this.pendingReads.get(k);
     if (inflight) return inflight;
 
-    const epoch = this.clearEpoch;
+    const clearEpoch = this.clearEpoch;
+    const keyEpoch = this.deletedKeyEpoch.get(k) ?? 0;
+    const sessionEpoch = this.deletedSessionEpoch.get(sessionId) ?? 0;
+    const isInvalidated = () =>
+      this.writesBlocked ||
+      this.clearEpoch !== clearEpoch ||
+      (this.deletedKeyEpoch.get(k) ?? 0) !== keyEpoch ||
+      (this.deletedSessionEpoch.get(sessionId) ?? 0) !== sessionEpoch;
     const job = (async () => {
       await this.queue;
-      if (this.writesBlocked || epoch !== this.clearEpoch) return undefined;
+      if (isInvalidated()) return undefined;
       const again = this.blobCache.get(k);
       if (again) return again;
       const blob = await this.store.getCompletedBlob(sessionId, fileId).catch(() => undefined);
-      if (this.writesBlocked || epoch !== this.clearEpoch) return undefined;
+      if (isInvalidated()) return undefined;
       if (blob) {
         this.blobCache.set(k, blob);
         this.emitBlobs();
@@ -340,9 +367,13 @@ export class SharedFileExecutor {
   handleDeleteLocal(eff: SharedFileDeleteLocalEffect) {
     if (this.writesBlocked) return;
     void this.enqueue(async () => {
+      const k = this.key(eff.sessionId, eff.fileId);
+      const delEpoch = ++this.invalidateEpoch;
+      this.markBoundedEpoch(this.deletedKeyEpoch, k, delEpoch);
+      this.blobCache.delete(k);
       await this.store.deleteLocal(eff.sessionId, eff.fileId).catch(() => undefined);
-      this.clearEpoch++;
-      this.blobCache.delete(this.key(eff.sessionId, eff.fileId));
+      this.blobCache.delete(k);
+      this.invalidateEpoch++;
       this.emitBlobs();
     });
   }
@@ -350,10 +381,13 @@ export class SharedFileExecutor {
   handleDeleteSession(eff: SharedFileDeleteSessionEffect) {
     if (this.writesBlocked) return;
     void this.enqueue(async () => {
-      await this.store.dropSession(eff.sessionId).catch(() => undefined);
       const prefix = eff.sessionId + "\0";
-      this.clearEpoch++;
+      const delEpoch = ++this.invalidateEpoch;
+      this.markBoundedEpoch(this.deletedSessionEpoch, eff.sessionId, delEpoch);
       this.blobCache.deletePrefix(prefix);
+      await this.store.dropSession(eff.sessionId).catch(() => undefined);
+      this.blobCache.deletePrefix(prefix);
+      this.invalidateEpoch++;
       this.emitBlobs();
     });
   }
@@ -363,8 +397,13 @@ export class SharedFileExecutor {
       void this.drainAndClear(true);
       return;
     }
+    this.clearEpoch++;
+    this.invalidateEpoch++;
     void this.enqueue(async () => {
       this.clearEpoch++;
+      this.invalidateEpoch++;
+      this.deletedKeyEpoch.clear();
+      this.deletedSessionEpoch.clear();
       await this.store.clearAll().catch(() => undefined);
       if (this.blobCache.size > 0) { this.blobCache.clear(); this.emitBlobs(); }
     });

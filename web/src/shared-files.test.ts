@@ -1205,4 +1205,38 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
     expect(reloaded?.size).toBe(6);
     expect(getSpy).toHaveBeenCalledTimes(4);
   });
+
+  it("handleDeleteLocal and handleDeleteSession do not abort concurrent ensureBlob for unrelated files or sessions", async () => {
+    const store = new MemorySharedFileStore();
+    store.seedCompleted("s1", "f1", new Blob([new Uint8Array([1, 2, 3])]));
+    store.seedCompleted("s1", "f2", new Blob([new Uint8Array([4, 5])]));
+    store.seedCompleted("s2", "f3", new Blob([new Uint8Array([6, 7, 8, 9])]));
+
+    const readStarted = deferred<void>();
+    const releaseRead = deferred<void>();
+    const origGet = store.getCompletedBlob.bind(store);
+    vi.spyOn(store, "getCompletedBlob").mockImplementation(async (sid, fid) => {
+      if (sid === "s1" && fid === "f1") {
+        readStarted.resolve();
+        await releaseRead.promise;
+      }
+      return origGet(sid, fid);
+    });
+
+    const exec = new SharedFileExecutor({ store, onEvent: () => undefined });
+    const ensureF1 = exec.ensureBlob("s1", "f1");
+    await readStarted.promise;
+
+    // Delete unrelated file f2 in same session AND drop unrelated session s2 while f1 is reading.
+    exec.handleDeleteLocal(create(SharedFileDeleteLocalEffectSchema, { sessionId: "s1", fileId: "f2" }));
+    exec.handleDeleteSession(create(SharedFileDeleteSessionEffectSchema, { sessionId: "s2" }));
+    await exec.whenIdle();
+
+    releaseRead.resolve();
+    const f1Blob = await ensureF1;
+    expect(f1Blob?.size).toBe(3);
+    expect(exec.cachedBlob("s1", "f1")?.size).toBe(3);
+    expect(await store.getCompletedBlob("s1", "f2")).toBeUndefined();
+    expect(await store.getCompletedBlob("s2", "f3")).toBeUndefined();
+  });
 });

@@ -96,7 +96,7 @@ interface HostMediaInitOptions {
  * Defers loading the full attachment-store (OPFS + AES-GCM + SHA-256) chunk
  * out of first-paint until storage is actually probed or accessed.
  */
-class LazyAttachmentStore implements AttachmentStore {
+export class LazyAttachmentStore implements AttachmentStore {
   private real?: AttachmentStore;
   private loading?: Promise<AttachmentStore>;
   private readonly staged = new Map<string, Blob>();
@@ -164,6 +164,12 @@ class LazyAttachmentStore implements AttachmentStore {
           store.releaseStorageLock?.();
           return this.loadReal();
         }
+        if (store.adoptStagedBlob) {
+          for (const [ref, blob] of this.staged.entries()) {
+            store.adoptStagedBlob(ref, blob);
+          }
+          this.staged.clear();
+        }
         store.onOpfsDegraded = this._onOpfsDegraded;
         this.real = store;
         return store;
@@ -202,7 +208,19 @@ class LazyAttachmentStore implements AttachmentStore {
   stageBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): string {
     if (this.real) return this.real.stageBlob(blob, opts);
     const wrapped = blob instanceof Blob ? blob : new Blob([blob as BlobPart], { type: opts?.mimeType ?? "application/octet-stream" });
-    const ext = opts?.ext ? `.${opts.ext.replace(/^\./, "")}` : "";
+    const rawExt = (opts?.ext ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const mime = (opts?.mimeType ?? wrapped.type).toLowerCase().split(";")[0].trim();
+    const mimeExt =
+      mime === "image/jpeg" ? "jpg"
+      : mime === "image/png" ? "png"
+      : mime === "image/webp" ? "webp"
+      : mime === "image/gif" ? "gif"
+      : mime === "video/mp4" ? "mp4"
+      : mime === "video/quicktime" ? "mov"
+      : mime === "video/webm" ? "webm"
+      : mime === "video/x-m4v" ? "m4v"
+      : "";
+    const ext = rawExt && rawExt.length <= 8 ? `.${rawExt}` : mimeExt ? `.${mimeExt}` : "";
     const ref = `mem-${newRequestID()}${ext}`;
     this.staged.set(ref, wrapped);
     return ref;
@@ -247,11 +265,18 @@ class LazyAttachmentStore implements AttachmentStore {
     for (const ref of refs) {
       if (!this.staged.delete(ref)) rest.push(ref);
     }
-    if (rest.length > 0 && this.real) await this.real.deleteLocalRefs(rest);
+    if (rest.length === 0) return;
+    const gen = this.gen;
+    const store = this.real ?? (this.loading ? await this.loading.catch(() => undefined) : undefined);
+    if (store && this.gen === gen) await store.deleteLocalRefs(rest);
   }
 
   async list(): Promise<{ entries: StoredDraftEntry[]; localRefs: string[] }> {
-    return (await this.loadReal()).list();
+    const res = await (await this.loadReal()).list();
+    if (this.staged.size === 0) return res;
+    const merged = new Set(res.localRefs);
+    for (const ref of this.staged.keys()) merged.add(ref);
+    return { entries: res.entries, localRefs: [...merged] };
   }
 
   async read(bucket: DraftStorageBucket, key: string): Promise<ReadDraftRecordResult> {

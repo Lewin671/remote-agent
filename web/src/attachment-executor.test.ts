@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AttachmentExecutor } from "./attachment-executor";
 import { MemoryAttachmentStore, WebAttachmentStore } from "./attachment-store";
 import { CoreHost } from "./core/host";
+import { LazyAttachmentStore } from "./core/host-media";
 import { Remote } from "./remote";
 import { ScreenTarget, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import { deferred, waitForScreen } from "./test/wait";
@@ -1137,5 +1138,192 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const reloaded = await exec.ensureBlob("r2");
     expect(reloaded?.size).toBe(10);
     expect(getSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it("handleReleaseLocal on one ref does not abort unrelated in-flight handlePrepareImage or ensureBlob", async () => {
+    const store = new MemoryAttachmentStore();
+    const events: MediaEvent["event"][] = [];
+    const prepStarted = deferred<void>();
+    const releasePrep = deferred<void>();
+    const readStarted = deferred<void>();
+    const releaseRead = deferred<void>();
+    const exec = new AttachmentExecutor({
+      store,
+      onEvent: (ev) => events.push(ev),
+      prepareImage: async () => {
+        prepStarted.resolve();
+        await releasePrep.promise;
+        return { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), format: "png", width: 16, height: 16 };
+      },
+    });
+
+    const refA = exec.stagePickedBlob(new Blob([new Uint8Array([1, 2])], { type: "image/png" }));
+    const refB = exec.stagePickedBlob(new Blob([new Uint8Array([3, 4])], { type: "image/png" }));
+    store.seedBlob("ref-c", new Blob([new Uint8Array([5, 6, 7])], { type: "image/png" }));
+    const origPeek = store.peekMemoryBlob.bind(store);
+    const origGet = store.getLocalBlob.bind(store);
+    vi.spyOn(store, "peekMemoryBlob").mockImplementation((r) => (r === "ref-c" ? undefined : origPeek(r)));
+    vi.spyOn(store, "getLocalBlob").mockImplementation(async (r) => {
+      if (r === "ref-c") {
+        readStarted.resolve();
+        await releaseRead.promise;
+      }
+      return origGet(r);
+    });
+
+    const blobListeners = vi.fn();
+    exec.subscribeBlobs(blobListeners);
+    const epochBefore = exec.blobInvalidateEpoch;
+
+    exec.handlePrepareImage(
+      create(AttachmentPrepareImageEffectSchema, {
+        opId: 301n,
+        scope: SESSION_SCOPE,
+        itemId: "img-b",
+        sourceRef: refB,
+        original: false,
+        maxOriginalBytes: 20_971_520n,
+        maxDimensionPx: 2048,
+        maxCompressedBytes: 921_600n,
+      }),
+    );
+    const ensureC = exec.ensureBlob("ref-c");
+    await Promise.all([prepStarted.promise, readStarted.promise]);
+
+    // Release unrelated refA while refB is transcoding and ref-c is loading.
+    exec.handleReleaseLocal(create(AttachmentReleaseLocalEffectSchema, { refs: [refA] }));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    releasePrep.resolve();
+    releaseRead.resolve();
+    const [loadedC] = await Promise.all([ensureC, exec.whenIdle()]);
+
+    expect(loadedC?.size).toBe(3);
+    expect(exec.cachedBlob("ref-c")?.size).toBe(3);
+    expect(exec.cachedBlob(refA)).toBeUndefined();
+    expect(await store.getLocalBlob(refA)).toBeUndefined();
+    expect(exec.blobInvalidateEpoch).toBeGreaterThan(epochBefore);
+    expect(blobListeners).toHaveBeenCalled();
+
+    const prepRes = events.find((e) => e.case === "attachmentPrepareImageResult" && e.value.opId === 301n);
+    expect(prepRes?.case === "attachmentPrepareImageResult" && prepRes.value.ok).toBe(true);
+    if (prepRes?.case === "attachmentPrepareImageResult") {
+      expect(await store.getLocalBlob(prepRes.value.preparedRef)).toBeDefined();
+      expect(await store.getLocalBlob(prepRes.value.thumbRef)).toBeDefined();
+    }
+  });
+
+  it("LazyAttachmentStore adopts pre-load staged blobs into real WebAttachmentStore on write/list and awaits in-flight loading on deleteLocalRefs", async () => {
+    const f = await storedSecurity();
+    const prevKeyRange = globalThis.IDBKeyRange;
+    vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+    const idb = indexedDB as unknown as IDBFactory;
+    try {
+      const rawFiles = new Map<string, Uint8Array>();
+      const makeFileHandle = (name: string) => ({
+        kind: "file" as const,
+        name,
+        async getFile() {
+          const data = rawFiles.get(name);
+          if (!data) {
+            const err = new Error("missing");
+            err.name = "NotFoundError";
+            throw err;
+          }
+          return new File([data as Uint8Array<ArrayBuffer>], name);
+        },
+        async move(newName: string) {
+          const prev = rawFiles.get(name);
+          if (prev) {
+            rawFiles.set(newName, prev);
+            rawFiles.delete(name);
+          }
+        },
+        async createWritable() {
+          const chunks: Uint8Array[] = [];
+          return {
+            async write(chunk: Uint8Array | ArrayBuffer | Blob) {
+              if (chunk instanceof Uint8Array) chunks.push(chunk.slice());
+              else if (chunk instanceof ArrayBuffer) chunks.push(new Uint8Array(chunk.slice(0)));
+              else chunks.push(new Uint8Array(await chunk.arrayBuffer()));
+            },
+            async close() {
+              const total = chunks.reduce((s, c) => s + c.byteLength, 0);
+              const out = new Uint8Array(total);
+              let off = 0;
+              for (const c of chunks) { out.set(c, off); off += c.byteLength; }
+              rawFiles.set(name, out);
+            },
+            async abort() { chunks.length = 0; },
+          };
+        },
+      });
+      const blobsDir = {
+        kind: "directory" as const,
+        name: "blobs",
+        async getFileHandle(name: string, opts?: { create?: boolean }) {
+          if (!rawFiles.has(name)) {
+            if (!opts?.create) {
+              const err = new Error("missing");
+              err.name = "NotFoundError";
+              throw err;
+            }
+            rawFiles.set(name, new Uint8Array());
+          }
+          return makeFileHandle(name);
+        },
+        async removeEntry(name: string) { rawFiles.delete(name); },
+        async *entries(): AsyncIterableIterator<[string, FileSystemHandle]> {
+          for (const name of rawFiles.keys()) {
+            yield [name, makeFileHandle(name) as unknown as FileSystemHandle];
+          }
+        },
+      };
+      const rootDir = {
+        kind: "directory" as const,
+        name: "",
+        async getDirectoryHandle() {
+          return {
+            kind: "directory" as const,
+            name: "remote-agent-attachments",
+            async getDirectoryHandle() { return blobsDir; },
+          };
+        },
+        async removeEntry() { rawFiles.clear(); },
+      } as unknown as FileSystemDirectoryHandle;
+
+      const acct = { server: "https://relay.example.com", deviceId: f.memberID };
+      const backing = new WebAttachmentStore(acct, idb, async () => rootDir);
+      const fakeRemote = { account: acct, attachmentStore: backing } as unknown as Remote;
+      const lazy = new LazyAttachmentStore(() => fakeRemote);
+
+      // Stage before loadReal() has ever been called.
+      const payload = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+      const stagedRef = lazy.stageBlob(new Blob([payload], { type: "image/png" }), { mimeType: "image/png" });
+      expect(lazy.peekMemoryBlob(stagedRef)?.size).toBe(payload.byteLength);
+
+      // list() must include the pre-load staged ref.
+      const listed = await lazy.list();
+      expect(listed.localRefs).toContain(stagedRef);
+
+      // write() must persist the adopted staged blob into OPFS so a fresh WebAttachmentStore can decrypt it.
+      await lazy.write(DraftStorageBucket.DRAFT, "session:s1", new Uint8Array([9, 8, 7]), [stagedRef]);
+      const freshStore = new WebAttachmentStore(acct, idb, async () => rootDir);
+      expect(await freshStore.probe()).toBe(true);
+      const decrypted = await freshStore.getLocalBlob(stagedRef);
+      expect(decrypted).toBeDefined();
+      expect(new Uint8Array(await decrypted!.arrayBuffer())).toEqual(payload);
+
+      // deleteLocalRefs while loadReal() is in-flight must await loading and delete from real store.
+      const lazy2 = new LazyAttachmentStore(() => fakeRemote);
+      const existingRef = await backing.putLocalBlob(new Uint8Array([42, 43]), { mimeType: "image/png" });
+      const probePromise = lazy2.probe();
+      const delPromise = lazy2.deleteLocalRefs([existingRef]);
+      await Promise.all([probePromise, delPromise]);
+      expect(await backing.getLocalBlob(existingRef)).toBeUndefined();
+    } finally {
+      vi.stubGlobal("IDBKeyRange", prevKeyRange);
+    }
   });
 });

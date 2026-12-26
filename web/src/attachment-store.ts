@@ -51,6 +51,8 @@ export interface AttachmentStore {
   probe(): Promise<boolean>;
   /** Synchronously mints an opaque ref and holds the Blob in memory until persisted or released. */
   stageBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): string;
+  /** Adopts a pre-staged Blob under its existing opaque ref (e.g. from a lazy wrapper store). */
+  adoptStagedBlob?(ref: string, blob: Blob): void;
   /** Stores a newly prepared/thumbnail blob (persisting encrypted chunks to OPFS when available). */
   putLocalBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): Promise<string>;
   /** Returns a decrypted Blob/File handle for UI preview or image preparation. */
@@ -187,6 +189,13 @@ export class MemoryAttachmentStore implements AttachmentStore {
     this.blobs.set(ref, b);
     this.usedBytes += b.size;
     return ref;
+  }
+
+  adoptStagedBlob(ref: string, blob: Blob): void {
+    const prev = this.blobs.get(ref);
+    if (prev) this.usedBytes = Math.max(0, this.usedBytes - prev.size);
+    this.blobs.set(ref, blob);
+    this.usedBytes += blob.size;
   }
 
   async putLocalBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): Promise<string> {
@@ -675,6 +684,10 @@ export class WebAttachmentStore implements AttachmentStore {
     const ref = mintRef({ mimeType: opts?.mimeType ?? b.type, ext: opts?.ext });
     this.stagedBlobs.set(ref, b);
     return ref;
+  }
+
+  adoptStagedBlob(ref: string, blob: Blob): void {
+    this.stagedBlobs.set(ref, blob);
   }
 
   async putLocalBlob(blob: Blob | Uint8Array, opts?: { mimeType?: string; ext?: string }): Promise<string> {

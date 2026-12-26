@@ -244,6 +244,8 @@ export class AttachmentExecutor {
   private writesBlocked = false;
   private blockEpoch = 0;
   private clearEpoch = 0;
+  private invalidateEpoch = 0;
+  private readonly releasedRefEpoch = new Map<string, number>();
   private clearedWhileBlocked = false;
   private readonly blobCache: BoundedBlobCache;
   private readonly blobLoads = new Map<string, Promise<Blob | undefined>>();
@@ -270,6 +272,7 @@ export class AttachmentExecutor {
     this.writesBlocked = true;
     this.blockEpoch++;
     this.clearEpoch++;
+    this.invalidateEpoch++;
   }
 
   private async clearStoreNow(): Promise<void> {
@@ -279,6 +282,8 @@ export class AttachmentExecutor {
       await Promise.all(io);
     }
     this.clearEpoch++;
+    this.invalidateEpoch++;
+    this.releasedRefEpoch.clear();
     await this.store.clearAll().catch(() => undefined);
     if (this.blobCache.size > 0) {
       this.blobCache.clear();
@@ -292,11 +297,20 @@ export class AttachmentExecutor {
       this.blockEpoch++;
     }
     this.clearEpoch++;
+    this.invalidateEpoch++;
     if (blockWrites && this.clearedWhileBlocked) return this.storageQueue;
     if (blockWrites) this.clearedWhileBlocked = true;
     const clear = this.storageQueue.then(() => this.clearStoreNow());
     this.storageQueue = clear;
     return clear;
+  }
+
+  private markRefReleased(ref: string, epoch: number): void {
+    if (this.releasedRefEpoch.size >= 4096) {
+      const oldest = this.releasedRefEpoch.keys().next().value;
+      if (oldest !== undefined) this.releasedRefEpoch.delete(oldest);
+    }
+    this.releasedRefEpoch.set(ref, epoch);
   }
 
   private enqueueStorage(work: () => Promise<void>, epoch = this.blockEpoch): Promise<void> {
@@ -330,8 +344,12 @@ export class AttachmentExecutor {
     }
   }
 
+  get blobInvalidateEpoch(): number {
+    return this.invalidateEpoch;
+  }
+
   get blobClearEpoch(): number {
-    return this.clearEpoch;
+    return this.invalidateEpoch;
   }
 
   subscribeBlobs(listener: () => void): () => void {
@@ -354,15 +372,21 @@ export class AttachmentExecutor {
     if (cached) return Promise.resolve(cached);
     const inflight = this.blobLoads.get(ref);
     if (inflight) return inflight;
-    const epoch = this.clearEpoch;
+    const clearEpoch = this.clearEpoch;
+    const refReleasedBefore = this.releasedRefEpoch.get(ref) ?? 0;
+    const isValid = () =>
+      !this.writesBlocked &&
+      this.clearEpoch === clearEpoch &&
+      (this.releasedRefEpoch.get(ref) ?? 0) === refReleasedBefore;
     const job = this.store
       .getLocalBlob(ref)
       .then((blob) => {
-        if (blob && this.clearEpoch === epoch) {
+        if (!isValid()) return undefined;
+        if (blob) {
           this.blobCache.set(ref, blob);
           this.emitBlobs();
         }
-        return this.clearEpoch === epoch ? blob : undefined;
+        return blob;
       })
       .catch(() => undefined)
       .finally(() => {
@@ -510,6 +534,7 @@ export class AttachmentExecutor {
       return;
     }
     this.clearEpoch++;
+    this.invalidateEpoch++;
     void this.enqueueStorage(() => this.clearStoreNow());
   }
 
@@ -517,11 +542,16 @@ export class AttachmentExecutor {
     if (this.writesBlocked) return;
     void this.enqueueStorage(async () => {
       if (!eff.refs.length) return;
+      const releaseEpoch = ++this.invalidateEpoch;
+      for (const ref of eff.refs) {
+        this.markRefReleased(ref, releaseEpoch);
+        this.blobCache.delete(ref);
+      }
       await this.store.deleteLocalRefs(eff.refs).catch(() => undefined);
       for (const ref of eff.refs) {
         this.blobCache.delete(ref);
       }
-      this.clearEpoch++;
+      this.invalidateEpoch++;
       this.emitBlobs();
     });
   }
@@ -530,7 +560,11 @@ export class AttachmentExecutor {
 
   handlePrepareImage(eff: AttachmentPrepareImageEffect) {
     if (this.writesBlocked) return;
-    const epoch = this.clearEpoch;
+    const clearEpoch = this.clearEpoch;
+    const sourceReleasedBefore = this.releasedRefEpoch.get(eff.sourceRef) ?? 0;
+    const isAborted = () =>
+      this.clearEpoch !== clearEpoch ||
+      (this.releasedRefEpoch.get(eff.sourceRef) ?? 0) !== sourceReleasedBefore;
     const work = (async () => {
       const base = {
         opId: eff.opId,
@@ -549,7 +583,7 @@ export class AttachmentExecutor {
       let ev: MediaEvent["event"];
       try {
         const source = await this.store.getLocalBlob(eff.sourceRef);
-        if (this.clearEpoch !== epoch) {
+        if (isAborted()) {
           ev = clearedEvent();
         } else if (!source) {
           ev = resultEvent({ ok: false, errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING, isReadingSource: true });
@@ -566,7 +600,7 @@ export class AttachmentExecutor {
             transparentJpegFallback: eff.transparentJpegFallback,
             originalReencodeJpegQuality: eff.originalReencodeJpegQuality,
           });
-          if (this.clearEpoch !== epoch) {
+          if (isAborted()) {
             ev = clearedEvent();
           } else {
             const protoFmt = formatToProto(prepared.format);
@@ -574,7 +608,7 @@ export class AttachmentExecutor {
             const sha256 = await sha256Bytes(prepared.bytes);
             const preparedBlob = new Blob([prepared.bytes as Uint8Array<ArrayBuffer>], { type: mime });
             preparedRef = await this.store.putLocalBlob(preparedBlob, { mimeType: mime, ext: formatToExt(prepared.format) });
-            if (this.clearEpoch !== epoch) {
+            if (isAborted()) {
               await this.store.deleteLocalRefs([preparedRef]).catch(() => undefined);
               preparedRef = "";
               ev = clearedEvent();
@@ -585,7 +619,7 @@ export class AttachmentExecutor {
                 skipBytes: Number(eff.thumbnailSkipBytes),
               });
               thumbRef = await this.store.putLocalBlob(thumb.blob, { mimeType: thumb.blob.type || mime, ext: thumb.ext });
-              if (this.clearEpoch !== epoch) {
+              if (isAborted()) {
                 await this.store.deleteLocalRefs([preparedRef, thumbRef]).catch(() => undefined);
                 preparedRef = "";
                 thumbRef = "";
