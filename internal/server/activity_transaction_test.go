@@ -48,7 +48,11 @@ func TestLoginLeavesGlobalExpiryToMaintenance(t *testing.T) {
 	if _, err := st.db.Exec(`INSERT INTO tokens VALUES (?, ?, ?, ?)`, expired, ts.acct(), id, nowMs()-1000); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.addToken(ctx, []byte("valid"), "other-device", nowMs()+time.Hour.Milliseconds()); err != nil {
+	_, otherID, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.addToken(ctx, []byte("valid"), otherID, nowMs()+time.Hour.Milliseconds()); err != nil {
 		t.Fatal(err)
 	}
 	var n int

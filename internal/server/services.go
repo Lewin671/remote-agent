@@ -210,6 +210,9 @@ func (a *authService) Login(ctx context.Context, req *connect.Request[pb.LoginRe
 	expires := time.Now().Add(a.s.cfg.TokenTTL).UnixMilli()
 	t := a.s.store.tenant(d.account)
 	if err := t.addToken(ctx, hashToken(token), d.id, expires); err != nil {
+		if errors.Is(err, errNoRows) {
+			return nil, denied
+		}
 		return nil, internal(err)
 	}
 	return connect.NewResponse(&pb.LoginResponse{DevicePublicKey: bytes.Clone(d.publicKey), Token: token, ExpiresMs: expires}), nil

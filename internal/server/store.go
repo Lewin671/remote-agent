@@ -532,13 +532,13 @@ func deleteAccountRows(ctx context.Context, tx *sql.Tx, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM pairing_admission_pq WHERE pairing_id IN (SELECT pairing_id FROM pairing_admissions WHERE account_id = ?)`, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM security_recovery_pq WHERE recovery_id IN (SELECT recovery_id FROM security_recovery WHERE account_id = ? UNION SELECT recovery_id FROM security_recovery_completed WHERE account_id = ?)`, id, id); err != nil {
-		return err
-	}
 	for _, t := range accountTables {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+t+` WHERE account_id = ?`, id); err != nil {
 			return err
 		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM security_recovery_pq WHERE recovery_id NOT IN (SELECT recovery_id FROM security_recovery UNION SELECT recovery_id FROM security_recovery_completed)`); err != nil {
+		return err
 	}
 	res, err := tx.ExecContext(ctx, `DELETE FROM accounts WHERE id = ?`, id)
 	if err != nil {
@@ -801,7 +801,8 @@ func (t *tstore) addToken(ctx context.Context, hash []byte, deviceID string, exp
 	}
 	defer tx.Rollback()
 	res, err := tx.ExecContext(ctx, `INSERT INTO tokens (hash, account_id, device_id, expires_ms)
- SELECT ?, a.id, ?, ? FROM accounts a WHERE a.id=?`, hash, deviceID, expires, t.acct)
+		SELECT ?, a.id, d.id, ? FROM devices d JOIN accounts a ON a.id = d.account_id
+		WHERE d.account_id = ? AND d.id = ? AND a.status = 0`, hash, expires, t.acct, deviceID)
 	if err != nil {
 		return err
 	}

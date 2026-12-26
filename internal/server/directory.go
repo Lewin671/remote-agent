@@ -288,9 +288,10 @@ func (c *clientService) PutDevicePQKeys(ctx context.Context, req *connect.Reques
 	if !head.Core.IsPQ() {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 	}
+	notMemberErr := relayError(connect.CodePermissionDenied, errors.New("this device is not a current account member"), pb.RelayErrorReason_RELAY_ERROR_REASON_DEVICE_NOT_MEMBER)
 	member, ok := head.Core.Member(d.id)
 	if !ok || !bytes.Equal(member.EdPublic[:], d.publicKey) {
-		return nil, relayError(connect.CodePermissionDenied, errors.New("this device is not a current account member"), pb.RelayErrorReason_RELAY_ERROR_REASON_DEVICE_NOT_MEMBER)
+		return nil, notMemberErr
 	}
 	msg := devicesec.PQBindSigningBytes(d.account, d.id, member.XPublic, m.PqBindSeq, m.MlkemPublicKey, m.MldsaPublicKey)
 	if !ed25519.Verify(member.EdPublic[:], msg, m.BindSignature) {
@@ -301,6 +302,12 @@ func (c *clientService) PutDevicePQKeys(ctx context.Context, req *connect.Reques
 		return nil, internal(err)
 	}
 	defer tx.Rollback()
+	var active int
+	if err := tx.QueryRowContext(ctx, `SELECT 1 FROM devices d JOIN accounts a ON a.id = d.account_id WHERE d.account_id = ? AND d.id = ? AND a.status = 0`, t.acct, d.id).Scan(&active); errors.Is(err, sql.ErrNoRows) {
+		return nil, notMemberErr
+	} else if err != nil {
+		return nil, internal(err)
+	}
 	var existingSeq uint64
 	var existingMLKEM, existingMLDSA, existingSig []byte
 	err = tx.QueryRowContext(ctx, `SELECT bind_seq, mlkem_pub, mldsa_pub, bind_sig FROM device_pq_keys WHERE account_id = ? AND device_id = ?`, t.acct, d.id).

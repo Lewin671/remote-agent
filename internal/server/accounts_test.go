@@ -486,8 +486,8 @@ func TestOldLayoutIsRefused(t *testing.T) {
 // A notification reaches the devices of its own account only.
 func TestNotificationsStayInTheirAccount(t *testing.T) {
 	ts := newTestServer(t)
-	seedPushAccount(t, ts, "a")
-	seedPushAccount(t, ts, "b")
+	seedPushAccount(t, ts, "a", "client-a")
+	seedPushAccount(t, ts, "b", "client-b")
 	p := ts.srv.push
 	hits := make(chan string, 4)
 	p.client = &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
@@ -506,8 +506,8 @@ func TestNotificationsStayInTheirAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Nor can one account's device take another's subscription.
-	if err := p.subscribe(ctx, ts.srv.store.tenant("b"), "client-a", pushSubscription(t, "https://b-other.example/push"), kinds); err != nil {
-		t.Fatal(err)
+	if err := p.subscribe(ctx, ts.srv.store.tenant("b"), "client-a", pushSubscription(t, "https://b-other.example/push"), kinds); !errors.Is(err, errNoRows) {
+		t.Fatalf("expected errNoRows for cross-account subscribe, got %v", err)
 	}
 	var acct string
 	if err := ts.srv.store.db.QueryRow(`SELECT account_id FROM push_subs WHERE device_id = 'client-a'`).Scan(&acct); err != nil || acct != "a" {

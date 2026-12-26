@@ -434,6 +434,9 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO security_recovery_completed (`+recoveryColumns+`) SELECT `+recoveryColumns+` FROM security_recovery WHERE account_id = ? AND completed_ms != 0`, stmt.Account); err != nil {
 		return nil, internal(err)
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM security_recovery_pq WHERE recovery_id IN (SELECT recovery_id FROM security_recovery WHERE account_id = ? AND completed_ms = 0)`, stmt.Account); err != nil {
+		return nil, internal(err)
+	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO security_recovery (account_id, recovery_id, statement, state, new_recovery_ed, submitted_ms, ready_ms) VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (account_id) DO UPDATE SET recovery_id = excluded.recovery_id, statement = excluded.statement, state = excluded.state, new_recovery_ed = excluded.new_recovery_ed, submitted_ms = excluded.submitted_ms, ready_ms = excluded.ready_ms, completed_ms = 0, rejected_ms = 0`,
 		stmt.Account, recoveryID, stmtRaw, stateRaw, stmt.NewRecoveryEd[:], nowMs(), ready); err != nil {
@@ -630,13 +633,18 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 		}
 	}
 	var recMLKemPub []byte
-	if err := tx.QueryRowContext(ctx, `SELECT mlkem_pub FROM security_recovery_pq WHERE recovery_id = ?`, req.Msg.RecoveryId).Scan(&recMLKemPub); err == nil && len(recMLKemPub) == devicesec.MLKEM768PublicKeySize {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', ?)
-			ON CONFLICT (account_id, device_id) DO UPDATE SET mlkem_pub = excluded.mlkem_pub, mldsa_pub = NULL, bind_seq = 0, bind_sig = X'', updated_ms = excluded.updated_ms`,
-			row.account, row.statement.NewMember.ID, recMLKemPub, nowMs()); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT mlkem_pub FROM security_recovery_pq WHERE recovery_id = ?`, req.Msg.RecoveryId).Scan(&recMLKemPub); err == nil {
+		if len(recMLKemPub) == devicesec.MLKEM768PublicKeySize {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', ?)
+				ON CONFLICT (account_id, device_id) DO UPDATE SET mlkem_pub = excluded.mlkem_pub, mldsa_pub = NULL, bind_seq = 0, bind_sig = X'', updated_ms = excluded.updated_ms`,
+				row.account, row.statement.NewMember.ID, recMLKemPub, nowMs()); err != nil {
+				return nil, internal(err)
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM security_recovery_pq WHERE recovery_id = ?`, req.Msg.RecoveryId); err != nil {
 			return nil, internal(err)
 		}
-	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, internal(err)
 	}
 	res, err = tx.ExecContext(ctx, `UPDATE security_recovery SET completed_ms = ? WHERE recovery_id = ? AND completed_ms = 0 AND rejected_ms = 0`,
@@ -669,7 +677,7 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 }
 
 func (rs *recoveryService) memberMLKemKeys(ctx context.Context, account string) (map[string][]byte, error) {
-	rows, err := rs.s.store.reader.QueryContext(ctx, `SELECT device_id, mlkem_pub FROM device_pq_keys WHERE account_id = ?`, account)
+	rows, err := rs.s.store.reader.QueryContext(ctx, `SELECT k.device_id, k.mlkem_pub FROM device_pq_keys k JOIN devices d ON d.account_id = k.account_id AND d.id = k.device_id WHERE k.account_id = ?`, account)
 	if err != nil {
 		return nil, err
 	}

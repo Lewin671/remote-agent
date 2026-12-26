@@ -90,6 +90,8 @@ func pushTargetError(err error) error {
 	switch {
 	case errors.Is(err, errPushTargetOwned):
 		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, errNoRows):
+		return connect.NewError(connect.CodePermissionDenied, errDeviceRevoked)
 	case errors.As(err, &inv) || errors.Is(err, errPushEndpoint):
 		return invalid("%s", err.Error())
 	default:
@@ -388,15 +390,15 @@ func (p *pusher) subscribe(ctx context.Context, t *tstore, deviceID, sub string,
 		}
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO push_subs (device_id, account_id, subscription, kinds)
- SELECT ?, a.id, ?, ? FROM accounts a WHERE a.id=?
+		SELECT d.id, a.id, ?, ? FROM devices d JOIN accounts a ON a.id = d.account_id
+		WHERE d.account_id = ? AND d.id = ? AND a.status = 0
 		ON CONFLICT (device_id) DO UPDATE SET subscription = excluded.subscription, kinds = excluded.kinds
-		WHERE push_subs.account_id = excluded.account_id`, deviceID, sub, mask, t.acct)
+		WHERE push_subs.account_id = excluded.account_id`, sub, mask, t.acct, deviceID)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		var present int
-		return tx.QueryRowContext(ctx, `SELECT 1 FROM accounts WHERE id=?`, t.acct).Scan(&present)
+		return errNoRows
 	}
 	for _, otherID := range stale {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM push_subs WHERE account_id = ? AND device_id = ?`, t.acct, otherID); err != nil {
@@ -444,15 +446,15 @@ func (p *pusher) setFCM(ctx context.Context, t *tstore, deviceID, token string, 
 		}
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO fcm_targets (device_id, account_id, token, kinds)
- SELECT ?, a.id, ?, ? FROM accounts a WHERE a.id=?
+		SELECT d.id, a.id, ?, ? FROM devices d JOIN accounts a ON a.id = d.account_id
+		WHERE d.account_id = ? AND d.id = ? AND a.status = 0
 		ON CONFLICT (device_id) DO UPDATE SET token = excluded.token, kinds = excluded.kinds
-		WHERE fcm_targets.account_id = excluded.account_id`, deviceID, token, kindMask(kinds), t.acct)
+		WHERE fcm_targets.account_id = excluded.account_id`, token, kindMask(kinds), t.acct, deviceID)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		var present int
-		return tx.QueryRowContext(ctx, `SELECT 1 FROM accounts WHERE id=?`, t.acct).Scan(&present)
+		return errNoRows
 	}
 	if conflictCount > 0 {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM fcm_targets WHERE account_id = ? AND token = ? AND device_id != ?`, t.acct, token, deviceID); err != nil {
@@ -601,10 +603,10 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 
 	type target struct{ device, sub, token string }
 	var targets []target
-	webQuery := `SELECT device_id, subscription FROM push_subs WHERE account_id = ? AND kinds & ? != 0`
+	webQuery := `SELECT p.device_id, p.subscription FROM push_subs p JOIN devices d ON d.account_id = p.account_id AND d.id = p.device_id WHERE p.account_id = ? AND p.kinds & ? != 0`
 	webArgs := []any{st.acct, kindBit(kind)}
 	if deviceID != "" {
-		webQuery += ` AND device_id = ?`
+		webQuery += ` AND p.device_id = ?`
 		webArgs = append(webArgs, deviceID)
 	}
 	webQuery += ` LIMIT ?`
@@ -635,10 +637,10 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 		return err
 	}
 	if p.fcm != nil {
-		fcmQuery := `SELECT device_id, token FROM fcm_targets WHERE account_id = ? AND kinds & ? != 0`
+		fcmQuery := `SELECT f.device_id, f.token FROM fcm_targets f JOIN devices d ON d.account_id = f.account_id AND d.id = f.device_id WHERE f.account_id = ? AND f.kinds & ? != 0`
 		fcmArgs := []any{st.acct, kindBit(kind)}
 		if deviceID != "" {
-			fcmQuery += ` AND device_id = ?`
+			fcmQuery += ` AND f.device_id = ?`
 			fcmArgs = append(fcmArgs, deviceID)
 		}
 		fcmQuery += ` LIMIT ?`
@@ -791,8 +793,8 @@ func (p *pusher) send(st *tstore, deviceID, sub string, payload []byte) {
 func (p *pusher) registeredDevices(ctx context.Context, st *tstore) (uint32, error) {
 	var n uint32
 	err := st.reader.QueryRowContext(ctx, `SELECT COUNT(*) FROM (
-		SELECT device_id FROM push_subs WHERE account_id = ?1
-		UNION SELECT device_id FROM fcm_targets WHERE account_id = ?1 AND ?2)`, st.acct, p.fcm != nil).Scan(&n)
+		SELECT p.device_id FROM push_subs p JOIN devices d ON d.account_id = p.account_id AND d.id = p.device_id WHERE p.account_id = ?1
+		UNION SELECT f.device_id FROM fcm_targets f JOIN devices d ON d.account_id = f.account_id AND d.id = f.device_id WHERE f.account_id = ?1 AND ?2)`, st.acct, p.fcm != nil).Scan(&n)
 	return n, err
 }
 

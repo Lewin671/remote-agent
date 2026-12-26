@@ -1336,3 +1336,278 @@ func TestServerRejectsV3WritesAndPreservesV3PrefixUpgradeContinuity(t *testing.T
 		}
 	})
 }
+
+func TestServerPQRecoveryPQCleanupOnVetoCompleteAndDelete(t *testing.T) {
+	ts, acct, auth, authMLDSA, recEd, recMLDSA, mlkemByID, head, secret, authAPI, _, _ := setupPQUpgradedAccount(t)
+	ctx := context.Background()
+	recAPI := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+
+	buildRecovery := func(parent devicesec.State) ([]byte, []byte, pqMemberKeys, devicesec.State, []byte) {
+		newAuth := newPQMemberKeys(t, true)
+		newRec := newPQMemberKeys(t, true)
+		_, newRecEdPriv, _ := ed25519.GenerateKey(rand.Reader)
+		var newRecEdPub [32]byte
+		copy(newRecEdPub[:], newRecEdPriv.Public().(ed25519.PublicKey))
+		newMember, err := devicesec.NewMember(newAuth.edPriv.Public().(ed25519.PublicKey), newAuth.xPub, devicesec.Client)
+		if err != nil {
+			t.Fatal(err)
+		}
+		newMember.MLKemPubHash = newAuth.mlkemHash
+
+		var kept []devicesec.Member
+		for _, m := range parent.Core.Members {
+			if m.ID != parent.Core.AuthorityID {
+				kept = append(kept, m)
+			}
+		}
+		kept = append(kept, newMember)
+		removed := append([]string(nil), parent.Core.Removed...)
+		removed = append(removed, parent.Core.AuthorityID)
+
+		newAuthPQHash, _ := devicesec.PQPubHashMLDSA65(newAuth.mldsaPub)
+		newRecPQHash, _ := devicesec.PQPubHashMLDSA65(newRec.mldsaPub)
+		ph, _ := parent.Hash()
+		newSecret := make([]byte, 32)
+		_, _ = rand.Read(newSecret)
+		recCore := devicesec.Core{
+			Version:         devicesec.StateVersionPQ,
+			Account:         acct,
+			Domain:          parent.Core.Domain,
+			Epoch:           parent.Core.Epoch + 1,
+			Parent:          ph,
+			ContentEpoch:    parent.Core.ContentEpoch + 1,
+			IssuedAt:        max(uint64(time.Now().UnixMilli()), parent.Core.IssuedAt+1),
+			AuthorityID:     newMember.ID,
+			AuthorityPQHash: newAuthPQHash,
+			RecoveryEd:      newRecEdPub,
+			RecoveryPQHash:  newRecPQHash,
+			Members:         kept,
+			Removed:         removed,
+		}
+		recCore, recCH, err := devicesec.PreparePQCore(recCore, newSecret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keysCopy := make(map[string][]byte, len(mlkemByID)+1)
+		for k, v := range mlkemByID {
+			keysCopy[k] = v
+		}
+		keysCopy[newMember.ID] = newAuth.mlkemPub
+		wraps := buildPQWraps(t, recCore, recCH, keysCopy)
+		recState, err := devicesec.NewStateForCorePQ(recCore, newSecret, nil, wraps, newAuth.mldsaPub, newRec.mldsaPub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		recState = signPQState(t, recState, newAuth.edPriv, newAuth.mldsaSeed)
+		sh, _ := recState.Hash()
+		var recNonce devicesec.Hash
+		_, _ = rand.Read(recNonce[:])
+		stmt := devicesec.RecoveryStatement{
+			Version:            devicesec.StateVersionPQ,
+			Account:            acct,
+			Domain:             parent.Core.Domain,
+			Parent:             ph,
+			NewAuthorityID:     newMember.ID,
+			NewAuthorityPQHash: newAuthPQHash,
+			NewMember:          newMember,
+			NewRecoveryEd:      newRecEdPub,
+			NewRecoveryPQHash:  newRecPQHash,
+			StateHash:          sh,
+			Nonce:              recNonce,
+			IssuedAt:           recState.Core.IssuedAt,
+		}
+		stmtBytes, err := stmt.SigningBytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		stmt.Signature = ed25519.Sign(recEd, stmtBytes)
+		stmt.PQSignature, err = pqcrypto.MLDSA65Sign(recMLDSA.mldsaSeed, stmtBytes, devicesec.PQRecoveryContext)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stmtRaw, _ := stmt.MarshalBinary()
+		stateRaw, _ := recState.MarshalBinary()
+		return stmtRaw, stateRaw, newAuth, recState, newSecret
+	}
+
+	countRecoveryPQ := func() int {
+		var n int
+		if err := ts.srv.store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM security_recovery_pq`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	// 1. Submit first PQ recovery.
+	stmt1, state1, newAuth1, _, _ := buildRecovery(head)
+	if _, err := recAPI.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{
+		Statement:                  stmt1,
+		State:                      state1,
+		NewAuthorityMlkemPublicKey: newAuth1.mlkemPub,
+	})); err != nil {
+		t.Fatalf("SubmitRecovery #1: %v", err)
+	}
+	if got := countRecoveryPQ(); got != 1 {
+		t.Fatalf("security_recovery_pq after submit #1 = %d, want 1", got)
+	}
+
+	// 2. Veto recovery #1 by rotating recovery keys in a membership state update.
+	_, nextRecEdPriv, _ := ed25519.GenerateKey(rand.Reader)
+	var nextRecEd [32]byte
+	copy(nextRecEd[:], nextRecEdPriv.Public().(ed25519.PublicKey))
+	nextRecMLDSA := newPQMemberKeys(t, true)
+	nextRecPQHash, _ := devicesec.PQPubHashMLDSA65(nextRecMLDSA.mldsaPub)
+	ph, _ := head.Hash()
+	vetoCore := head.Core
+	vetoCore.Epoch = head.Core.Epoch + 1
+	vetoCore.Parent = ph
+	vetoCore.IssuedAt = max(uint64(time.Now().UnixMilli()), head.Core.IssuedAt+1)
+	vetoCore.RecoveryEd = nextRecEd
+	vetoCore.RecoveryPQHash = nextRecPQHash
+	vetoCore, vetoCH, err := devicesec.PreparePQCore(vetoCore, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vetoState, err := devicesec.NewStateForCorePQ(vetoCore, secret, nil, buildPQWraps(t, vetoCore, vetoCH, mlkemByID), nil, nextRecMLDSA.mldsaPub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vetoState = signPQState(t, vetoState, auth.phoneEd, authMLDSA.mldsaSeed)
+	vetoRaw, _ := vetoState.MarshalBinary()
+	if _, err := authAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{States: []*pb.SecurityState{{State: vetoRaw}}})); err != nil {
+		t.Fatalf("veto PutSecurityState: %v", err)
+	}
+	recEd = nextRecEdPriv
+	recMLDSA = nextRecMLDSA
+
+	// 3. Submit second PQ recovery replacing the vetoed uncompleted row: old PQ row must be deleted.
+	stmt2, state2, newAuth, recState2, _ := buildRecovery(vetoState)
+	sub2, err := recAPI.SubmitRecovery(ctx, connect.NewRequest(&pb.SubmitRecoveryRequest{
+		Statement:                  stmt2,
+		State:                      state2,
+		NewAuthorityMlkemPublicKey: newAuth.mlkemPub,
+	}))
+	if err != nil {
+		t.Fatalf("SubmitRecovery #2: %v", err)
+	}
+	if got := countRecoveryPQ(); got != 1 {
+		t.Fatalf("security_recovery_pq after replacing vetoed recovery = %d, want 1", got)
+	}
+
+	// 4. Complete recovery #2: consumed PQ row must be deleted after copying to device_pq_keys.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `UPDATE security_recovery SET ready_ms = 1 WHERE recovery_id = ?`, sub2.Msg.RecoveryId); err != nil {
+		t.Fatal(err)
+	}
+	compSig := ed25519.Sign(newAuth.edPriv, append([]byte("ra3/recovery-complete\x00"), []byte(sub2.Msg.RecoveryId)...))
+	if _, err := recAPI.CompleteRecovery(ctx, connect.NewRequest(&pb.CompleteRecoveryRequest{
+		RecoveryId: sub2.Msg.RecoveryId,
+		Signature:  compSig,
+	})); err != nil {
+		t.Fatalf("CompleteRecovery #2: %v", err)
+	}
+	if got := countRecoveryPQ(); got != 0 {
+		t.Fatalf("security_recovery_pq after CompleteRecovery = %d, want 0", got)
+	}
+	var copied int
+	if err := ts.srv.store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM device_pq_keys WHERE account_id = ? AND device_id = ?`, acct, newAuth.id).Scan(&copied); err != nil || copied != 1 {
+		t.Fatalf("recovered device missing device_pq_keys row: count=%d err=%v", copied, err)
+	}
+
+	// 5. Seed a pre-existing dangling row and delete the account: DeleteAccount must leave 0 rows.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO security_recovery_pq (recovery_id, mlkem_pub) VALUES ('dangling-orphan', ?)`, newAuth.mlkemPub); err != nil {
+		t.Fatal(err)
+	}
+	newAuthAPI := remoteagentv1connect.NewClientServiceClient(http.DefaultClient, ts.url, withToken(ts.login(t, newAuth.edPriv, newAuth.id)))
+	chal, err := ts.auth.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: newAuth.id}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	headHash, _ := recState2.Hash()
+	daMsg := e2e.AccountDeletionMessage(acct, headHash[:], chal.Msg.Challenge)
+	daEdSig := ed25519.Sign(newAuth.edPriv, daMsg)
+	daPQSig, err := pqcrypto.MLDSA65Sign(newAuth.mldsaSeed, daMsg, devicesec.PQDeleteAccountCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newAuthAPI.DeleteAccount(ctx, connect.NewRequest(&pb.DeleteAccountRequest{
+		StateHash:   headHash[:],
+		Challenge:   chal.Msg.Challenge,
+		Signature:   daEdSig,
+		PqSignature: daPQSig,
+	})); err != nil {
+		t.Fatalf("DeleteAccount: %v", err)
+	}
+	if got := countRecoveryPQ(); got != 0 {
+		t.Fatalf("security_recovery_pq after DeleteAccount = %d, want 0", got)
+	}
+}
+
+func TestServerPutDevicePQKeysRejectsRemovedDeviceInTxAndFiltersRecoveryContext(t *testing.T) {
+	ts, acct, _, _, recEd, _, mlkemByID, head, _, _, machineID, _ := setupPQUpgradedAccount(t)
+	ctx := context.Background()
+
+	// Seed machine PQ key first and verify an orphan device_pq_keys row is omitted by memberMLKemKeys.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT OR REPLACE INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, ?, ?, 0, X'', 1)`,
+		acct, machineID, mlkemByID[machineID]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO device_pq_keys (account_id, device_id, mlkem_pub, bind_seq, bind_sig, updated_ms) VALUES (?, 'removed-orphan', ?, 1, X'', 1)`,
+		acct, newPQMemberKeys(t, false).mlkemPub); err != nil {
+		t.Fatal(err)
+	}
+	recAPI := remoteagentv1connect.NewRecoveryServiceClient(http.DefaultClient, ts.url)
+	chResp, err := recAPI.GetRecoveryChallenge(ctx, connect.NewRequest(&pb.GetRecoveryChallengeRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	recEdPub := recEd.Public().(ed25519.PublicKey)
+	ctxSig := ed25519.Sign(recEd, recoveryContextBytes(chResp.Msg.Challenge, recEdPub, ""))
+	rc, err := recAPI.GetRecoveryContext(ctx, connect.NewRequest(&pb.GetRecoveryContextRequest{
+		RecoveryEd: recEdPub,
+		Challenge:  chResp.Msg.Challenge,
+		Signature:  ctxSig,
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, leaked := rc.Msg.MemberMlkemPublicKeys["removed-orphan"]; leaked {
+		t.Fatal("GetRecoveryContext leaked removed-orphan from device_pq_keys")
+	}
+	if !bytes.Equal(rc.Msg.MemberMlkemPublicKeys[machineID], mlkemByID[machineID]) {
+		t.Fatal("GetRecoveryContext omitted active machine ML-KEM key")
+	}
+
+	// Simulate the TOCTOU window: remove machine from devices table without invalidating securityHead,
+	// then invoke clientService.PutDevicePQKeys directly with the previously authenticated device context.
+	mMember, ok := head.Core.Member(machineID)
+	if !ok {
+		t.Fatal("machine missing from security head")
+	}
+	mEd := ts.enrollmentKeys[machineID]
+	mPQ := newPQMemberKeys(t, false)
+	mSig := ed25519.Sign(mEd, devicesec.PQBindSigningBytes(acct, machineID, mMember.XPublic, 2, mPQ.mlkemPub, nil))
+	if _, err := ts.srv.store.db.ExecContext(ctx, `DELETE FROM device_pq_keys WHERE account_id = ? AND device_id = ?`, acct, machineID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ts.srv.store.db.ExecContext(ctx, `DELETE FROM devices WHERE account_id = ? AND id = ?`, acct, machineID); err != nil {
+		t.Fatal(err)
+	}
+	cs := &clientService{s: ts.srv}
+	devCtx := context.WithValue(ctx, ctxKey{}, &device{
+		id:        machineID,
+		account:   acct,
+		publicKey: mMember.EdPublic[:],
+		kind:      pb.DeviceKind_DEVICE_KIND_MACHINE,
+	})
+	if _, err := cs.PutDevicePQKeys(devCtx, connect.NewRequest(&pb.PutDevicePQKeysRequest{
+		MlkemPublicKey: mPQ.mlkemPub,
+		PqBindSeq:      2,
+		BindSignature:  mSig,
+	})); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("PutDevicePQKeys after device removal = %v, want PermissionDenied", err)
+	}
+	var count int
+	if err := ts.srv.store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM device_pq_keys WHERE account_id = ? AND device_id = ?`, acct, machineID).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("PutDevicePQKeys wrote orphaned device_pq_keys row: count=%d err=%v", count, err)
+	}
+}

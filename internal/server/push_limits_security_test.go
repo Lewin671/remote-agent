@@ -78,7 +78,7 @@ func TestNotificationDeliveriesAreBoundedAndOverloadIsRetryable(t *testing.T) {
 	// Each account has two clients subscribed, each with its own endpoint.
 	accounts := maxPushDeliveries / maxAccountPushDeliveries
 	for a := range accounts + 1 {
-		seedPushAccount(t, ts, fmt.Sprint("acct-", a))
+		seedPushAccount(t, ts, fmt.Sprint("acct-", a), fmt.Sprint(a, "-client-a"), fmt.Sprint(a, "-client-b"))
 		for _, id := range []string{"a", "b"} {
 			sub := pushSubscription(t, fmt.Sprintf("https://push.example/endpoint/%d/%s", a, id))
 			if err := p.subscribe(context.Background(), st(fmt.Sprint("acct-", a)), fmt.Sprint(a, "-client-", id), sub, []pb.NotifyKind{pb.NotifyKind_NOTIFY_KIND_ATTENTION}); err != nil {
@@ -213,14 +213,18 @@ func TestOwnerCombinedPushTargetsDoNotBlackhole(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusCreated, Body: io.NopCloser(strings.NewReader("")), Header: make(http.Header)}, nil
 	})}
 	acct := "owner-acct"
-	seedPushAccount(t, ts, acct)
+	// Owner plan allows 32 devices; each with both WebPush and FCM gives 64 targets.
+	const ownerDevices = 32
+	devIDs := make([]string, ownerDevices)
+	for i := range ownerDevices {
+		devIDs[i] = fmt.Sprintf("dev-%02d", i)
+	}
+	seedPushAccount(t, ts, acct, devIDs...)
 	st := ts.srv.store.tenant(acct)
 	ctx := context.Background()
 	kinds := []pb.NotifyKind{pb.NotifyKind_NOTIFY_KIND_ATTENTION}
-	// Owner plan allows 32 devices; each with both WebPush and FCM gives 64 targets.
-	const ownerDevices = 32
 	for i := range ownerDevices {
-		devID := fmt.Sprintf("dev-%02d", i)
+		devID := devIDs[i]
 		sub := pushSubscription(t, fmt.Sprintf("https://push.example/endpoint/%d", i))
 		if err := p.subscribe(ctx, st, devID, sub, kinds); err != nil {
 			t.Fatal(err)

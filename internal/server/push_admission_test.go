@@ -68,6 +68,7 @@ func TestPushRechecksAdmissionAfterQuery(t *testing.T) {
 				p := ts.srv.push
 				// A target makes delivery-capacity rejection observable; its invalid
 				// subscription avoids network calls if a broken implementation admits it.
+				seedPushAccount(t, ts, ts.acct(), "phone")
 				if _, err := ts.srv.store.db.Exec(`INSERT INTO push_subs VALUES ('phone', ?, '{}', ?)`, ts.acct(), kindBit(pb.NotifyKind_NOTIFY_KIND_ATTENTION)); err != nil {
 					t.Fatal(err)
 				}

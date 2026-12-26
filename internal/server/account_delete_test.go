@@ -165,10 +165,15 @@ func TestAccountDeletionProofs(t *testing.T) {
 }
 
 // Push-only fixtures do not perform device enrollment, but still own records
-// through real account rows, as every authenticated production request does.
-func seedPushAccount(t *testing.T, ts *testServer, account string) {
+// through real account and device rows, as every authenticated production request does.
+func seedPushAccount(t *testing.T, ts *testServer, account string, devices ...string) {
 	t.Helper()
 	if _, err := ts.srv.store.db.Exec(`INSERT OR IGNORE INTO accounts(id,public_key,plan,created_ms) VALUES (?,?,'trial',1)`, account, []byte("fixture-public-key:"+account)); err != nil {
 		t.Fatal(err)
+	}
+	for _, dev := range devices {
+		if _, err := ts.srv.store.db.Exec(`INSERT OR IGNORE INTO devices(id,account_id,public_key,kind,registration,signature,created_ms) VALUES (?,?,?,2,X'',X'',1)`, dev, account, []byte("fixture-device-key:"+dev)); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

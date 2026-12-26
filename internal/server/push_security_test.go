@@ -117,7 +117,7 @@ func TestPushDeduplicatesWebPushEndpointWithinAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	auth := ts.authority(t)
-	seedPushAccount(t, ts, "other-acct")
+	seedPushAccount(t, ts, "other-acct", "other-device")
 	otherTenant := ts.srv.store.tenant("other-acct")
 	if err := ts.srv.push.subscribe(ctx, otherTenant, "other-device", pushSubscription(t, endpoint), kinds); err != nil {
 		t.Fatal(err)
@@ -223,7 +223,7 @@ func TestPushDeduplicatesFCMTokenWithinAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	auth := ts.authority(t)
-	seedPushAccount(t, ts, "other-acct")
+	seedPushAccount(t, ts, "other-acct", "other-device")
 	otherTenant := ts.srv.store.tenant("other-acct")
 	if err := ts.srv.push.setFCM(ctx, otherTenant, "other-device", token, kinds); err != nil {
 		t.Fatal(err)
@@ -284,6 +284,7 @@ func TestPushDeduplicatesFCMTokenWithinAccount(t *testing.T) {
 func TestPushNotifyDeduplicatesPreexistingDuplicateEndpoints(t *testing.T) {
 	ts := newTestServer(t)
 	ctx := context.Background()
+	seedPushAccount(t, ts, ts.acct(), "old-client", "new-client")
 	sub1 := pushSubscription(t, "https://push.example.com/preexisting")
 	sub2 := pushSubscription(t, "https://push.example.com/preexisting")
 	mask := kindBit(pb.NotifyKind_NOTIFY_KIND_ATTENTION)
@@ -310,5 +311,81 @@ func TestPushNotifyDeduplicatesPreexistingDuplicateEndpoints(t *testing.T) {
 	ts.srv.Close()
 	if len(delivered) != 0 {
 		t.Fatalf("expected single delivery for preexisting duplicates, got %d extra", len(delivered))
+	}
+}
+
+func TestRevokedDeviceCannotResurrectOrReceivePush(t *testing.T) {
+	ts := newTestServer(t)
+	ctx := context.Background()
+	kinds := []pb.NotifyKind{pb.NotifyKind_NOTIFY_KIND_ATTENTION}
+	_, activeID, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "setup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, revokedID, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.push.subscribe(ctx, ts.tenant(), activeID, pushSubscription(t, "https://push.example.com/active"), kinds); err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.push.subscribe(ctx, ts.tenant(), revokedID, pushSubscription(t, "https://push.example.com/revoked"), kinds); err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.srv.push.setFCM(ctx, ts.tenant(), revokedID, "fcm-revoked", kinds); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := ts.removeViaState(t, revokedID); err != nil {
+		t.Fatalf("removeViaState: %v", err)
+	}
+
+	// Late in-flight writes for the revoked device must be rejected.
+	if err := ts.srv.push.subscribe(ctx, ts.tenant(), revokedID, pushSubscription(t, "https://push.example.com/resurrect"), kinds); !errors.Is(err, errNoRows) {
+		t.Fatalf("subscribe for revoked device = %v, want errNoRows", err)
+	}
+	if got := connect.CodeOf(pushTargetError(errNoRows)); got != connect.CodePermissionDenied {
+		t.Fatalf("pushTargetError(errNoRows) code = %v, want PermissionDenied", got)
+	}
+	if err := ts.srv.push.setFCM(ctx, ts.tenant(), revokedID, "fcm-resurrect", kinds); !errors.Is(err, errNoRows) {
+		t.Fatalf("setFCM for revoked device = %v, want errNoRows", err)
+	}
+	if err := ts.tenant().addToken(ctx, []byte("revoked-token"), revokedID, nowMs()+time.Hour.Milliseconds()); !errors.Is(err, errNoRows) {
+		t.Fatalf("addToken for revoked device = %v, want errNoRows", err)
+	}
+	for _, table := range []string{"push_subs", "fcm_targets", "tokens"} {
+		var count int
+		if err := ts.srv.store.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM `+table+` WHERE account_id = ? AND device_id = ?`, ts.acct(), revokedID).Scan(&count); err != nil || count != 0 {
+			t.Fatalf("%s retained %d rows for revoked device (err=%v)", table, count, err)
+		}
+	}
+
+	// Even if a pre-existing orphan row exists in push_subs, notifyTo and registeredDevices must ignore it.
+	if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO push_subs (device_id, account_id, subscription, kinds) VALUES (?, ?, ?, ?)`,
+		revokedID, ts.acct(), pushSubscription(t, "https://push.example.com/orphan"), kindBit(pb.NotifyKind_NOTIFY_KIND_ATTENTION)); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := ts.srv.push.registeredDevices(ctx, ts.tenant()); err != nil || n != 1 {
+		t.Fatalf("registeredDevices = %d, %v; want 1", n, err)
+	}
+	delivered := make(chan string, 4)
+	ts.srv.push.client = &http.Client{Transport: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+		delivered <- r.URL.Path
+		return &http.Response{StatusCode: http.StatusCreated, Body: http.NoBody, Request: r}, nil
+	})}
+	if err := ts.srv.push.notify(ctx, ts.tenant(), "session", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "revoked-orphan"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-delivered:
+		if got != "/active" {
+			t.Fatalf("unexpected delivery path %q", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("missing delivery to active device")
+	}
+	ts.srv.Close()
+	if len(delivered) != 0 {
+		t.Fatalf("orphan revoked device received %d deliveries", len(delivered))
 	}
 }
