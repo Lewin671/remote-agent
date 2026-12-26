@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { WIDE_MEDIA_QUERY } from "./viewport";
 
 /** On a phone, finish dismissing the IME before a picker takes focus.
  * Listen to viewport geometry, rather than racing a fixed animation delay. */
@@ -42,7 +43,7 @@ export function useKeyboardDismiss() {
   }, []);
   return (action: () => void) => {
     pending.current();
-    if (matchMedia("(min-width: 900px)").matches) action();
+    if (matchMedia(WIDE_MEDIA_QUERY).matches) action();
     else pending.current = afterKeyboardHidden(() => { resting.current = undefined; action(); }, resting.current);
   };
 }

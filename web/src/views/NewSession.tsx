@@ -4,7 +4,7 @@ import { t } from "../i18n";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { AgentMark } from "../agent-mark";
 import type { AttachmentExecutor } from "../attachment-executor";
-import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../compat-web";
+import { openCompatWeb, openLatestWeb, protocolMismatchWebAction } from "../compat-web";
 import {
   newSessionDraftScope,
   routeForMachineCli,
@@ -182,10 +182,11 @@ export function NewBoxView(p: {
     let label = renderText(n.actionLabel) || undefined;
     let onBannerAction: (() => void) | undefined;
     if (!label && n.kind === NoticeKind.PROTOCOL_MISMATCH) {
-      if (n.text?.key === "errors.remote_agent_on_is_out_of_date_update_it" && compatWebBase()) {
+      const webAction = protocolMismatchWebAction(n.text?.key);
+      if (webAction === "open_compat") {
         label = t("common.web_open_compat");
         onBannerAction = () => openCompatWeb();
-      } else if (n.text?.key === "errors.client_out_of_date" && isArchivedWeb()) {
+      } else if (webAction === "open_latest") {
         label = t("common.web_open_latest");
         onBannerAction = openLatestWeb;
       }

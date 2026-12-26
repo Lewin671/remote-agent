@@ -38,7 +38,7 @@ import { ChevronLeft, ChevronRight, X } from "../icons";
 import { matchesFormat, mimeOf } from "../imageview";
 import { errorText, type Remote } from "../remote";
 import { saveBlobAsDownload } from "../shared-files";
-import { Exp, GlassButton, useDialogFocus, useEscape } from "../ui";
+import { Exp, GlassButton, useDialogFocus, useEscape, useWide } from "../ui";
 import { useRowExpanded } from "./RowState";
 
 export interface ImageAnchor {
@@ -834,9 +834,10 @@ export function DraftImageViewer({
   onRemove?: (itemId: string) => void;
   onClose: () => void;
 }) {
+  const wide = useWide();
   return (
     <ImageViewer
-      wide={matchMedia("(min-width: 900px)").matches}
+      wide={wide}
       draftViewer={viewer}
       attachments={attachments}
       onNavigate={onNavigate}

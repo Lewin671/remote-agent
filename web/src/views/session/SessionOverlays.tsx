@@ -405,7 +405,8 @@ export function SessionOverlays({
             sessionId={sid}
             go={(route) => {
               onSetScheduling(false);
-              location.hash = "/" + route;
+              if (go) go(route);
+              else location.hash = "/" + route;
             }}
             onBack={() => onSetScheduling(false)}
           />

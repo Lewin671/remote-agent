@@ -8,7 +8,7 @@ import {
   type OrchestratorPanelView,
 } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { Check, ChevronLeft, ChevronRight } from "../icons";
-import { Banner, LoadingRow, Segmented, useScrollEdgeFade } from "../ui";
+import { Banner, LoadingRow, Segmented, useScrollEdgeFade, WIDE_MEDIA_QUERY } from "../ui";
 
 export type OrchestratorRole = "planner" | "executor";
 
@@ -43,7 +43,7 @@ function ModelPanelBody({ children }: { children: ReactNode }) {
       if (controls && !pinned) {
         // The keyboard leaves too little height to show two models under their controls: it goes, and the panel grows.
         const typing = document.activeElement;
-        if (body.scrollHeight > body.clientHeight && typing instanceof HTMLTextAreaElement && !matchMedia("(min-width: 900px)").matches) typing.blur();
+        if (body.scrollHeight > body.clientHeight && typing instanceof HTMLTextAreaElement && !matchMedia(WIDE_MEDIA_QUERY).matches) typing.blur();
         return;
       }
       // Two or three rows show over the keyboard: it opens on the chosen one, clear of the fade.

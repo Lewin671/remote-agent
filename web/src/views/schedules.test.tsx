@@ -1464,3 +1464,57 @@ it("draws running tasks on an offline computer as translucent disconnected tiles
   await act(async () => { pop.querySelector<HTMLButtonElement>(".tile-pop-mi.danger")!.click(); });
   expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
 });
+
+it("reactively updates DraftImageViewer and ScheduleResultCard when viewport crosses 900px breakpoint", async () => {
+  const { DraftImageViewer } = await import("./Images");
+  const { AttachmentDraftItemViewSchema, DraftImageViewerViewSchema } = await import(
+    "../gen/remoteagent/core/v1/attachments_pb"
+  );
+  const { ScheduleResultCardViewSchema } = await import("../gen/remoteagent/core/v1/schedules_view_pb");
+  const { ScheduleResultCard } = await import("./Schedules");
+
+  let wide = false;
+  const listeners = new Set<() => void>();
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    get matches() { return query === "(min-width: 900px)" ? wide : false; },
+    media: query,
+    addEventListener: (_e: string, fn: () => void) => { listeners.add(fn); },
+    removeEventListener: (_e: string, fn: () => void) => { listeners.delete(fn); },
+  }) as unknown as MediaQueryList);
+
+  const viewer = create(DraftImageViewerViewSchema, {
+    open: true,
+    totalCount: 1,
+    currentIndex: 0,
+    currentImage: create(AttachmentDraftItemViewSchema, { itemId: "d1" }),
+  });
+  const card = create(ScheduleResultCardViewSchema, {
+    hasResult: true,
+    markdownBody: "Line 1\n\nLine 2",
+  });
+  const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return { height: this.tagName === "P" ? 150 : 0 } as DOMRect;
+  });
+  try {
+    await mount(
+      <div>
+        <DraftImageViewer viewer={viewer} onClose={() => undefined} />
+        <ScheduleResultCard card={card} onOpenSession={() => undefined} />
+      </div>,
+    );
+    expect(host.querySelector(".viewer")).not.toBeNull();
+    expect(host.querySelector(".lightbox")).toBeNull();
+    expect(host.querySelector(".schedule-expand")).not.toBeNull();
+
+    // Cross into wide viewport -> DraftImageViewer switches to lightbox and ScheduleResultCard hides expand button.
+    await act(async () => {
+      wide = true;
+      for (const fn of listeners) fn();
+    });
+    expect(host.querySelector(".lightbox")).not.toBeNull();
+    expect(host.querySelector(".viewer")).toBeNull();
+    expect(host.querySelector(".schedule-expand")).toBeNull();
+  } finally {
+    rectSpy.mockRestore();
+  }
+});

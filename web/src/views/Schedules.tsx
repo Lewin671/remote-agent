@@ -13,7 +13,6 @@ import {
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { NewSessionModelPanelState, OrchestratorPanelMode } from "../gen/remoteagent/core/v1/new_session_view_pb";
-import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import {
   routeForMachineCli, routeForMachineSettings, routeForSession, routeForTask, useCoreHost, useScheduleDetailView,
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
@@ -21,7 +20,7 @@ import {
 import { renderText } from "../core/text";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
-import { Alert, Banner, DiscardAlert, Exp, GlassButton, InputDialog, LoadingRow, NavBar, Segmented, Sheet, Switch } from "../ui";
+import { Alert, Banner, DiscardAlert, Exp, GlassButton, InputDialog, LoadingRow, NavBar, Segmented, Sheet, Switch, useWide, WIDE_MEDIA_QUERY } from "../ui";
 import { Check, ChevronDown, ChevronRight, Clock, CloudOff, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
 import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
 import { ConnCheck } from "./ConnCheck";
@@ -31,10 +30,6 @@ import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTe
 
 const { t } = l10n;
 const str = renderText;
-const KEY_FREQ_IN_ZONE = "schedule.frequency_in_zone";
-const KEY_NEXT = "schedule.next";
-const KEY_ONCE_AT = "schedule.once_at";
-const KEY_STOPPED = "schedule.stopped";
 const noticeKind = (s: ScheduleFormNoticeSeverity): "" | "err" | "warn" =>
   s === ScheduleFormNoticeSeverity.ERROR ? "err" : s === ScheduleFormNoticeSeverity.WARN ? "warn" : "";
 const unreadDot = (label: string) => <i className="mark unread schedule-unread-dot" role="img" aria-label={label} />;
@@ -255,18 +250,6 @@ export function ScheduleMenu({
   );
 }
 
-function findArgNode(node: Text | undefined, name: string): Text | undefined {
-  const hit = node?.args.find((a) => a.name === name);
-  return hit?.value.case === "textValue" ? hit.value.value : undefined;
-}
-
-function unwrapFrequency(node?: Text): Text | undefined {
-  if (node?.key === KEY_FREQ_IN_ZONE) {
-    return findArgNode(node, "frequency") ?? node;
-  }
-  return node;
-}
-
 /** How each group's row looks: its class, and the state in its leading column. */
 const ROW: Partial<Record<ScheduleDisplayGroup, { cls: string; mark?: string; label?: () => string }>> = {
   [ScheduleDisplayGroup.ATTENTION]: { cls: "attention", mark: "wait", label: () => t("schedule.needs_your_attention") },
@@ -306,7 +289,7 @@ export function ScheduleItemRow({ item, last = false, selected = false, actions 
   return (
     <div className={isSelected ? "schedule-row-wrap schedule-selected" : "schedule-row-wrap"} ref={wrap}>
       <button className={rowCls}
-        onContextMenu={(e) => { if (hasMenu && matchMedia("(min-width: 900px)").matches) { e.preventDefault(); setMenuOpen(true); } }}
+        onContextMenu={(e) => { if (hasMenu && matchMedia(WIDE_MEDIA_QUERY).matches) { e.preventDefault(); setMenuOpen(true); } }}
         onClick={() => (run?.canOpenSession ? actions.onOpenRun(item.machineId, item.taskId, run.runId, run.sessionId) : actions.onSelectTask(item.machineId, item.taskId))}>
         <span className={"sr-ic" + icTone} aria-label={item.disconnected ? t("list_state.unlinked") : look?.label?.()}>
           <ScheduleCliIcon cli={item.cli} />
@@ -723,7 +706,7 @@ export function SchedulesPage({ remote, go, sidebar = false, selected }: { remot
 
   const actions: ScheduleListActions = {
     onSelectTask: (mid, tid) => go(routeForTask(mid, tid)),
-    onOpenRun: (mid, tid, runId, sessionId) => { host.scheduleRunOpenedFromList = sessionId; host.scheduleDetailOpenRun(mid, tid, runId); },
+    onOpenRun: (mid, tid, runId, sessionId) => { host.markScheduleRunOpenedFromList(sessionId); host.scheduleDetailOpenRun(mid, tid, runId); },
     onMarkAllRead: () => host.scheduleMarkRead([], true),
     onMarkRead: (mid, tid) => host.scheduleMarkRead([{ machineId: mid, taskId: tid }], false),
     onMarkUnread: (mid, tid, leaving = false) => { host.scheduleMarkUnread(mid, tid, leaving); if (leaving) go("tasks"); },
@@ -1108,6 +1091,7 @@ function TaskNameDialog({ vm, onSetTitle, onSave, onClose }: { vm: ScheduleFormV
 export function ScheduleResultCard({ card, onOpenSession }: {
   card: ScheduleResultCardView; onOpenSession: (sessionId: string, runId: string, firstSeq: bigint) => void;
 }) {
+  const wide = useWide();
   const [expanded, setExpanded] = useState(false), [long, setLong] = useState(false), body = useRef<HTMLDivElement>(null);
   const fallback = !card.markdownBody ? renderText(card.fallbackReasonText) : "";
   const text = card.markdownBody || fallback;
@@ -1117,7 +1101,7 @@ export function ScheduleResultCard({ card, onOpenSession }: {
     const measure = () => {
       const children = [...el.children] as HTMLElement[];
       children.forEach((c) => { c.hidden = false; c.classList.remove("schedule-first-block-clipped"); });
-      if (expanded || matchMedia("(min-width: 900px)").matches) { setLong(false); return; }
+      if (expanded || wide) { setLong(false); return; }
       const limit = (parseFloat(getComputedStyle(el).lineHeight) || 24) * 8;
       el.style.setProperty("--schedule-result-limit", `${limit}px`);
       let height = 0, cut = false;
@@ -1133,7 +1117,7 @@ export function ScheduleResultCard({ card, onOpenSession }: {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [text, expanded]);
+  }, [text, expanded, wide]);
 
   return (
     <section className="schedule-result">
@@ -1201,8 +1185,14 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
     );
   }
   const machineErr = str(vm.machineError), takeover = vm.takeover;
-  const isRedundantOnceSub = unwrapFrequency(vm.timingText)?.key === KEY_ONCE_AT && vm.subtitle?.join[1]?.key === KEY_NEXT;
-  const headerSub = str((vm.attention?.show && vm.subtitle?.key === KEY_STOPPED) || isRedundantOnceSub ? vm.timingText : vm.subtitle);
+  const hasPauseAction = vm.actions?.menuItems.some((m) => m.kind === ScheduleMenuItemKind.PAUSE) ?? false;
+  const isRedundantOnceSub =
+    !vm.repeats &&
+    vm.targetType !== ScheduleTargetType.RESUME_SESSION &&
+    !vm.stopped &&
+    !vm.activeRun?.hasActive &&
+    hasPauseAction;
+  const headerSub = str((vm.attention?.show && vm.stopped) || isRedundantOnceSub ? vm.timingText : vm.subtitle);
   const readOnlyStr = str(vm.readOnlyNotice);
   const attnMsgStr = str(vm.attention?.message);
   const attnActStr = str(vm.attention?.primaryActionLabel);

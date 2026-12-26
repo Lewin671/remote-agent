@@ -9,6 +9,9 @@ import { useExit, useKnob, useMarkSwap } from "./motion";
 import type { Tone } from "./model";
 import type { Remote } from "./remote";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, CloudOff, ExclamationMark, LoaderCircle, WifiOff, X } from "./icons";
+import { WIDE_MEDIA_QUERY } from "./viewport";
+
+export { WIDE_MEDIA_QUERY };
 
 const NOOP_SUB = () => () => {};
 const NOOP_SNAP = () => 0;
@@ -132,7 +135,7 @@ export function GlassButton({ label, onClick, children, disabled, className = ""
 }
 
 // Asked when a sheet opens, not when this module loads: it is also loaded where there is no window.
-export const wideQuery = () => matchMedia("(min-width: 900px)");
+export const wideQuery = () => matchMedia(WIDE_MEDIA_QUERY);
 function subscribeWide(fn: () => void) {
   const q = wideQuery();
   q.addEventListener?.("change", fn);
@@ -190,7 +193,7 @@ export function Sheet({
   // control, as a menu, not as a dialog in the middle of the window; from
   // the control's left edge, or from its right edge where the widest menu
   // would not fit to the right of the left one.
-  const wide = useSyncExternalStore(subscribeWide, () => wideQuery().matches);
+  const wide = useWide();
   const anchored = wide && !!anchor;
   const [, follow] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {

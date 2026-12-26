@@ -373,6 +373,7 @@ export class CoreHost {
     this.started = false;
     this.startGen++;
     this.pendingStartProjectKey = undefined;
+    this._scheduleRunOpenedFromList = "";
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     this.notifyRemoteChanged();
@@ -657,7 +658,12 @@ export class CoreHost {
   onScheduleFormClose(formKey: string, fn: () => void): () => void { return this.storage.onScheduleFormClose(formKey, fn); }
   onScheduleFormOpenTiming(formKey: string, fn: (formKey: string) => void): () => void { return this.storage.onScheduleFormOpenTiming(formKey, fn); }
   /** The run conversation last opened straight from the schedules list: going back returns there, not to its task. */
-  scheduleRunOpenedFromList = "";
+  private _scheduleRunOpenedFromList = "";
+  markScheduleRunOpenedFromList(sessionId: string): void { this._scheduleRunOpenedFromList = sessionId; }
+  isScheduleRunOpenedFromList(sessionId: string): boolean { return !!sessionId && this._scheduleRunOpenedFromList === sessionId; }
+  clearScheduleRunOpenedFromList(sessionId?: string): void {
+    if (!sessionId || this._scheduleRunOpenedFromList === sessionId) this._scheduleRunOpenedFromList = "";
+  }
   getScheduleFocus(sessionId: string) { return this.storage.getScheduleFocus(sessionId); }
   clearScheduleFocus(sessionId: string): void { this.storage.clearScheduleFocus(sessionId); }
   hasUnsavedScheduleDrafts(): boolean { return this.storage.hasUnsavedScheduleDrafts(); }

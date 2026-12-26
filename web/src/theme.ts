@@ -1,6 +1,7 @@
 // Light, dark or following the system, paired with a per-device color palette.
 
 import { DEFAULT_PALETTE, PALETTE_CHROME, PALETTES, type Palette } from "./palettes.generated";
+import { WIDE_MEDIA_QUERY } from "./viewport";
 
 export type Theme = "auto" | "light" | "dark";
 export type WallKind = "home" | "read";
@@ -46,7 +47,7 @@ function currentWall(): WallKind {
 }
 
 function isWideViewport(): boolean {
-  return typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;
+  return typeof matchMedia === "function" && matchMedia(WIDE_MEDIA_QUERY).matches;
 }
 
 export function syncThemeColor(t: Theme = activeTheme(), p: Palette = activePalette(), wall: WallKind = currentWall()) {
@@ -78,7 +79,7 @@ export function setWallKind(wall: WallKind) {
 /** Keeps <meta name="theme-color"> synced when the viewport crosses the 900px wide breakpoint. */
 export function watchThemeColorViewport(): () => void {
   if (typeof matchMedia !== "function") return () => {};
-  const mq = matchMedia("(min-width: 900px)");
+  const mq = matchMedia(WIDE_MEDIA_QUERY);
   const onChange = () => syncThemeColor();
   mq.addEventListener?.("change", onChange);
   return () => mq.removeEventListener?.("change", onChange);

@@ -440,9 +440,7 @@ export function SessionScreenView({
                 <ScheduleStrip
                   remote={remote}
                   sessionId={sid}
-                  go={(route) => {
-                    location.hash = "/" + route;
-                  }}
+                  go={go ?? ((route) => { location.hash = "/" + route; })}
                 />
               </Suspense>
             )}

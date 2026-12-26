@@ -1,6 +1,6 @@
 import { equals, type DescMessage, type MessageShape } from "@bufbuild/protobuf";
 import * as i18n from "../../i18n";
-import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../../compat-web";
+import { openCompatWeb, openLatestWeb, protocolMismatchWebAction } from "../../compat-web";
 import { renderText } from "../../core/text";
 import {
   SessionPendingTrayViewSchema,
@@ -181,15 +181,21 @@ export const ChatBody = memo(function ChatBody({
   const focusKey = timeline?.anchorItemId || undefined;
 
   const protocolNotice = header?.protocolMismatch ? renderText(header.protocolMismatchText) : "";
-  const protocolKey = header?.protocolMismatch ? header.protocolMismatchText?.key : undefined;
-  const protocolCompat = protocolKey === "session.update_computer" && !!compatWebBase();
-  const protocolLatest = protocolKey === "common.android_this_app_version_is_old_update_and_retry" && isArchivedWeb();
-  const protocolAction = protocolCompat
-    ? i18n.t("common.web_open_compat")
-    : protocolLatest
-      ? i18n.t("common.web_open_latest")
-      : undefined;
-  const onProtocolAction = protocolCompat ? () => openCompatWeb() : protocolLatest ? openLatestWeb : undefined;
+  const protocolWebAction = header?.protocolMismatch
+    ? protocolMismatchWebAction(header.protocolMismatchText?.key)
+    : undefined;
+  const protocolAction =
+    protocolWebAction === "open_compat"
+      ? i18n.t("common.web_open_compat")
+      : protocolWebAction === "open_latest"
+        ? i18n.t("common.web_open_latest")
+        : undefined;
+  const onProtocolAction =
+    protocolWebAction === "open_compat"
+      ? () => openCompatWeb()
+      : protocolWebAction === "open_latest"
+        ? openLatestWeb
+        : undefined;
   const historyNotice = renderText(timeline?.historyNotice);
   const topBanner = timeline?.topBanner;
   const bottomBanner = timeline?.bottomBanner;

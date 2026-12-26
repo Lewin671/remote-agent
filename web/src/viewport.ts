@@ -1,3 +1,6 @@
+/** Breakpoint where the shell switches from mobile single-column to wide desktop layout. */
+export const WIDE_MEDIA_QUERY = "(min-width: 900px)";
+
 /** Keep the app in the visible viewport when a mobile keyboard covers the
  * layout viewport. No easing: the browser already moves the keyboard.
  * offsetTop also accounts for Safari panning to reveal a focused field.
