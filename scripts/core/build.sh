@@ -136,10 +136,13 @@ core_output_current() {
 }
 
 # Disable inlining in our own packages (clientcore, gen, shared) while keeping
-# stdlib, crypto, and google.golang.org/protobuf inlined. gomobile bind accepts
-# a single -gcflags value, so one module-prefix pattern works identically for
-# go build and gomobile bind across web, android, android-host, and ios.
+# stdlib, runtime, crypto/*, and circl/* inlined. On Web, Android, and
+# android-host we also disable inlining in google.golang.org/protobuf/...
+# (PROTO_GCFLAGS) and strip Go build IDs (-buildid=); go build accepts repeated
+# -gcflags, and Android gomobile bind merges GOFLAGS with -gcflags (iOS gomobile
+# overrides GOFLAGS=-tags=ios, so iOS stays on CORE_GCFLAGS).
 CORE_GCFLAGS="github.com/Lewin671/remote-agent/...=-l"
+PROTO_GCFLAGS="google.golang.org/protobuf/...=-l"
 
 # Size ceilings for the shipped core libraries, first frozen at their
 # 2026-12-04 size and raised on 2026-12-19 for the post-quantum primitives
@@ -208,7 +211,7 @@ build_web() {
   CLEANUP_DIRS+=("$raw_tmp")
   (
     cd "$CORE_ROOT"
-    GOOS=js GOARCH=wasm go build -trimpath -gcflags="$CORE_GCFLAGS" -ldflags="-s -w" -o "$raw_tmp" ./cmd/corewasm
+    GOOS=js GOARCH=wasm go build -trimpath -gcflags="$CORE_GCFLAGS" -gcflags="$PROTO_GCFLAGS" -ldflags="-s -w -buildid=" -o "$raw_tmp" ./cmd/corewasm
   )
   # Optional wasm-opt post-pass when binaryen is on PATH (RA_WASM_OPT=0 disables,
   # or pass an explicit level like RA_WASM_OPT=-Oz). Default -O1 cuts both raw
@@ -254,14 +257,16 @@ build_android() {
   fi
   (
     cd_published_core
-    env ${host_cc:+CC="$host_cc"} CGO_LDFLAGS="${CGO_LDFLAGS:-} -Wl,-z,max-page-size=16384 -Wl,--pack-dyn-relocs=android" \
+    env ${host_cc:+CC="$host_cc"} \
+      GOFLAGS="${GOFLAGS:+$GOFLAGS }-gcflags=$PROTO_GCFLAGS" \
+      CGO_LDFLAGS="${CGO_LDFLAGS:-} -Wl,-z,max-page-size=16384 -Wl,--pack-dyn-relocs=android" \
       "$CORE_TOOL_BIN/gomobile" bind \
       -target=android/arm64,android/amd64 \
       -androidapi=26 \
       -javapkg=io.github.lewin671.remoteagent \
       -trimpath \
       -gcflags="$CORE_GCFLAGS" \
-      -ldflags="-s -w" \
+      -ldflags="-s -w -buildid=" \
       -o "$out/corebind.aar" \
       ./corebind
   )
@@ -405,7 +410,7 @@ PY
     # when CI restores a Go cache that omits transitive test-only deps (e.g. go-cmp).
     GOPROXY=off go mod tidy 2>/dev/null || go mod tidy
     env CGO_ENABLED=1 ${host_cc:+CC="$host_cc"} CGO_CFLAGS="${CGO_CFLAGS:-} $cflags" \
-      go build -trimpath -gcflags="$CORE_GCFLAGS" -ldflags="-s -w" -buildmode=c-shared -o "$work/$lib_name" ./gobind
+      go build -trimpath -gcflags="$CORE_GCFLAGS" -gcflags="$PROTO_GCFLAGS" -ldflags="-s -w -buildid=" -buildmode=c-shared -o "$work/$lib_name" ./gobind
   )
   cp -f "$work/$lib_name" "$out/$lib_name"
   echo "built android-host: $out/$lib_name"
