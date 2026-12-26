@@ -336,6 +336,15 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error, forceSca
 			return approx, nil
 		}
 	}
+	seqBefore := u.cacheBytesSeq.Load()
+	publishApprox := func(v int64) {
+		if u.cacheBytesSeq.Load() == seqBefore {
+			u.approxCacheBytes.Store(v)
+			u.cacheBytesKnown.Store(true)
+		} else {
+			u.cacheBytesKnown.Store(false)
+		}
+	}
 	u.storesMu.Lock()
 	stores := make(map[string]*ImageStore, len(u.stores))
 	for k, st := range u.stores {
@@ -347,8 +356,7 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error, forceSca
 	var total int64
 	entries, err := os.ReadDir(sessionsDir)
 	if os.IsNotExist(err) {
-		u.approxCacheBytes.Store(0)
-		u.cacheBytesKnown.Store(true)
+		publishApprox(0)
 		return 0, nil
 	}
 	if err != nil {
@@ -392,8 +400,7 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error, forceSca
 		st.mu.Unlock()
 	}
 	if total <= limit {
-		u.approxCacheBytes.Store(total)
-		u.cacheBytesKnown.Store(true)
+		publishApprox(total)
 		return total, nil
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].at.Before(files[j].at) })
@@ -409,8 +416,7 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error, forceSca
 		err := os.Remove(f.path)
 		if err != nil && !os.IsNotExist(err) {
 			f.store.mu.Unlock()
-			u.approxCacheBytes.Store(total)
-			u.cacheBytesKnown.Store(true)
+			publishApprox(total)
 			return total, err
 		}
 		total -= f.size
@@ -426,8 +432,7 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error, forceSca
 		}
 		f.store.mu.Unlock()
 	}
-	u.approxCacheBytes.Store(total)
-	u.cacheBytesKnown.Store(true)
+	publishApprox(total)
 	return total, nil
 }
 

@@ -146,6 +146,7 @@ type Uploads struct {
 	byFileID         map[string]string
 	cacheMu          sync.Mutex
 	cacheBytesKnown  atomic.Bool
+	cacheBytesSeq    atomic.Uint64
 	approxCacheBytes atomic.Int64
 	storesMu         sync.Mutex
 	stores           map[string]*ImageStore
@@ -235,7 +236,11 @@ func (u *Uploads) ResetIndex() {
 }
 
 func (u *Uploads) addApproxCacheBytes(delta int64) {
-	if !u.cacheBytesKnown.Load() || delta == 0 {
+	if delta == 0 {
+		return
+	}
+	u.cacheBytesSeq.Add(1)
+	if !u.cacheBytesKnown.Load() {
 		return
 	}
 	u.approxCacheBytes.Add(delta)

@@ -30,6 +30,11 @@ var managedMCPTools = map[string]bool{
 	"schedule_update": true,
 	"schedule_cancel": true,
 	"schedule_run":    true,
+	// Retained for historical agy transcripts and long-running sessions opened
+	// before these tools were merged into schedule_list and schedule_update.
+	"schedule_get":    true,
+	"schedule_pause":  true,
+	"schedule_resume": true,
 }
 
 func managedMCPTool(name string) (string, bool) {

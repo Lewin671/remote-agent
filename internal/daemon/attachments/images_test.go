@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -88,5 +89,43 @@ func TestImageStore(t *testing.T) {
 	}
 	if fi, err := os.Stat(filepath.Join(dir, "images", "key")); err != nil || fi.Mode().Perm() != 0o600 {
 		t.Fatalf("key file: %v", err)
+	}
+}
+
+func TestTrimImageCacheDoesNotCacheStaleTotalAfterConcurrentWrite(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	u := New(root, nil)
+	sdir := filepath.Join(root, "sessions", "s1")
+	if err := os.MkdirAll(filepath.Join(sdir, "images"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	st := u.OpenImageStore(sdir)
+	if err := os.WriteFile(filepath.Join(sdir, "images", "a.display"), make([]byte, 128), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Hold st.mu during the scan and bump cacheBytesSeq via addApproxCacheBytes before releasing
+	// so trimImageCacheLocked sees a concurrent cache write while scanning.
+	st.mu.Lock()
+	done := make(chan struct{})
+	var gotTotal int64
+	var gotErr error
+	go func() {
+		defer close(done)
+		gotTotal, gotErr = u.TrimImageCache(1 << 20)
+	}()
+	// Wait until trimImageCacheLocked acquires cacheMu (and blocks on st.mu).
+	for u.cacheMu.TryLock() {
+		u.cacheMu.Unlock()
+		runtime.Gosched()
+	}
+	u.addApproxCacheBytes(512)
+	st.mu.Unlock()
+	<-done
+	if gotErr != nil || gotTotal != 128 {
+		t.Fatalf("TrimImageCache = (%d, %v), want (128, nil)", gotTotal, gotErr)
+	}
+	if u.cacheBytesKnown.Load() {
+		t.Fatal("cacheBytesKnown must remain false when a concurrent write occurred during scan")
 	}
 }
