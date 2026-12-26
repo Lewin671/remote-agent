@@ -1647,6 +1647,10 @@ func (e *Engine) cancelNonClearTasksForClear(target taskTarget) {
 	wf.syncInFlight = false
 	wf.syncStartedAtMs = 0
 
+	pqWaiters := wf.pqBindWaiters
+	wf.pqBindWaiters = nil
+	wf.pqBindInFlight = false
+
 	unlockWaiters := e.onUnlock
 	e.onUnlock = nil
 
@@ -1664,6 +1668,11 @@ func (e *Engine) cancelNonClearTasksForClear(target taskTarget) {
 			continue
 		}
 		e.cancelTargetForClear(w.target, seenActions)
+	}
+	for _, w := range pqWaiters {
+		if w.target.kind != targetNone {
+			e.cancelTargetForClear(w.target, seenActions)
+		}
 	}
 	for _, w := range unlockWaiters {
 		if w.target.kind != targetNone {
@@ -1715,7 +1724,7 @@ func (t *clearLocalSecurityTask) step(e *Engine, ev *secEvent) error {
 	e.invalidateAccountAuthLocked()
 	e.resetChainState()
 	e.loaded, e.isMember, e.removed, e.cleared, e.securityLocked = false, false, false, true, false
-	wf.bootstrapInvalid, wf.bootstrapError = false, ""
+	wf.bootstrapInvalid, wf.bootstrapErrReason, wf.bootstrapError = false, WorkflowReasonNone, ""
 	wf.record, wf.recordRev, wf.pendingOp, wf.pendingOpRev, wf.regIntent, wf.regIntentRev, wf.codeDraft = nil, "", nil, "", nil, "", nil
 	wf.cachedToken, wf.tokenExpiresMs = "", 0
 	wf.deviceEdPresent, wf.deviceEdPub, wf.deviceXPresent, wf.deviceXPub = false, nil, false, nil

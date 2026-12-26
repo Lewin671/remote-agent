@@ -1142,3 +1142,166 @@ func TestUpdatePQSyncFixture(t *testing.T) {
 		}
 	}
 }
+
+func TestEnsurePQKeysStaleMembershipAndAccountGenResetsInFlight(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	fix := seedUpgradedV3ToV4Fixture(t, relay, 0x31)
+
+	findKeyGenOpID := func(effs []*corev1.Effect) uint64 {
+		for _, eff := range effs {
+			if kg := eff.GetSecurity().GetSecurityKeyGenerate(); kg != nil {
+				return kg.OpId
+			}
+		}
+		return 0
+	}
+
+	t.Run("advance_revoked_membership_fails_target_and_waiter", func(t *testing.T) {
+		h := attachPQHarness(t, relay, 0x32, fix.member, false, fix.memRecord)
+		if res := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !res.Ok {
+			t.Fatalf("bootstrap failed: %+v", res)
+		}
+		wf := h.eng.ensureWF()
+		// Force ML-KEM generation so advance pauses waiting for keygen.
+		wf.deviceMLKemPresent, wf.deviceMLKemPub = false, nil
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9001, targetAction))
+		if !wf.pqBindInFlight {
+			t.Fatal("expected pqBindInFlight=true while awaiting ML-KEM keygen")
+		}
+		// Queue a second waiter while in-flight.
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9002, targetAction))
+		if len(wf.pqBindWaiters) != 1 {
+			t.Fatalf("expected 1 queued waiter, got %d", len(wf.pqBindWaiters))
+		}
+		// Revoke membership before keygen completes so advance hits the stale guard.
+		h.eng.isMember = false
+		keyGenOpID := findKeyGenOpID(h.eng.DrainEffects())
+		if keyGenOpID == 0 {
+			t.Fatal("expected ML-KEM keygen effect")
+		}
+		h.eng.HandleKeyGenerated(relay.nowMs+10, &corev1.SecurityKeyGeneratedEvent{
+			OpId:      keyGenOpID,
+			PublicKey: fix.member.mlkemPub,
+		})
+		if wf.pqBindInFlight {
+			t.Fatal("pqBindInFlight must be cleared when advance sees revoked membership")
+		}
+		if len(wf.pqBindWaiters) != 0 {
+			t.Fatalf("pqBindWaiters must be drained, got %d", len(wf.pqBindWaiters))
+		}
+		results := map[uint64]WorkflowResult{}
+		for _, r := range h.eng.DrainWorkflowResults() {
+			results[r.ID] = r
+		}
+		for _, id := range []uint64{9001, 9002} {
+			r, ok := results[id]
+			if !ok || r.Ok || r.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STALE {
+				t.Fatalf("action %d = %+v, want STALE failure", id, r)
+			}
+		}
+	})
+
+	t.Run("step_stale_accountGen_fails_with_ErrStale_not_success", func(t *testing.T) {
+		h := attachPQHarness(t, relay, 0x33, fix.member, false, fix.memRecord)
+		if res := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !res.Ok {
+			t.Fatalf("bootstrap failed: %+v", res)
+		}
+		wf := h.eng.ensureWF()
+		wf.deviceMLKemPresent, wf.deviceMLKemPub = false, nil
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9101, targetAction))
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9102, targetAction))
+		keyGenOpID := findKeyGenOpID(h.eng.DrainEffects())
+		if keyGenOpID == 0 {
+			t.Fatal("expected ML-KEM keygen effect")
+		}
+		wf.accountGen++
+		h.eng.HandleKeyGenerated(relay.nowMs+10, &corev1.SecurityKeyGeneratedEvent{
+			OpId:      keyGenOpID,
+			PublicKey: fix.member.mlkemPub,
+		})
+		if wf.pqBindInFlight {
+			t.Fatal("pqBindInFlight must be false after stale accountGen step")
+		}
+		results := map[uint64]WorkflowResult{}
+		for _, r := range h.eng.DrainWorkflowResults() {
+			results[r.ID] = r
+		}
+		for _, id := range []uint64{9101, 9102} {
+			r, ok := results[id]
+			if !ok || r.Ok || r.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STALE {
+				t.Fatalf("action %d = %+v, want STALE failure (not success)", id, r)
+			}
+		}
+	})
+
+	t.Run("clear_all_failure_drains_pqBind_waiters_and_allows_retry", func(t *testing.T) {
+		h := attachPQHarness(t, relay, 0x34, fix.member, false, fix.memRecord)
+		if res := h.runAction(WorkflowRequest{Kind: WorkflowBootstrap}); !res.Ok {
+			t.Fatalf("bootstrap failed: %+v", res)
+		}
+		wf := h.eng.ensureWF()
+		wf.deviceMLKemPresent, wf.deviceMLKemPub = false, nil
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9201, targetAction))
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9202, targetAction))
+		_ = h.eng.DrainEffects()
+
+		// Start ClearSecurity while PQ bind is in flight, then fail CLEAR_ALL storage op.
+		clearActionID := uint64(9203)
+		clearEffs := h.eng.RunWorkflow(relay.nowMs+20, WorkflowRequest{ID: clearActionID, Kind: WorkflowClearSecurity}, nil)
+		if wf.pqBindInFlight {
+			t.Fatal("cancelNonClearTasksForClear must reset pqBindInFlight")
+		}
+		if len(wf.pqBindWaiters) != 0 {
+			t.Fatalf("cancelNonClearTasksForClear must drain pqBindWaiters, got %d", len(wf.pqBindWaiters))
+		}
+		var clearOpID uint64
+		for _, eff := range clearEffs {
+			if se := eff.GetSecurity().GetSecurityStorage(); se != nil && se.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL {
+				clearOpID = se.OpId
+			}
+		}
+		if clearOpID == 0 {
+			t.Fatal("expected CLEAR_ALL storage effect")
+		}
+		h.eng.HandleStorageResult(relay.nowMs+30, &corev1.SecurityStorageResultEvent{
+			OpId:  clearOpID,
+			Error: "disk-busy",
+		})
+		results := map[uint64]WorkflowResult{}
+		for _, r := range h.eng.DrainWorkflowResults() {
+			results[r.ID] = r
+		}
+		for _, id := range []uint64{9201, 9202} {
+			r, ok := results[id]
+			if !ok || r.Ok || r.ErrorCode != corev1.SecurityErrorCode_SECURITY_ERROR_CODE_STALE {
+				t.Fatalf("PQ action %d = %+v, want STALE failure", id, r)
+			}
+		}
+		if r := results[clearActionID]; r.Ok {
+			t.Fatalf("expected CLEAR_ALL action to fail on storage error, got %+v", r)
+		}
+
+		// Subsequent ensurePQKeysForTarget must proceed rather than hanging behind a stuck pqBindInFlight flag.
+		h.eng.ensurePQKeysForTarget(false, actionTarget(9204, targetAction))
+		if !wf.pqBindInFlight {
+			t.Fatal("expected subsequent ensurePQKeysForTarget to start cleanly")
+		}
+		if effs := h.eng.DrainEffects(); len(effs) == 0 {
+			t.Fatal("expected subsequent ensurePQKeysForTarget to emit keygen effect")
+		}
+	})
+
+	t.Run("clear_local_security_clears_bootstrapErrReason", func(t *testing.T) {
+		h := attachPQHarness(t, relay, 0x35, fix.member, false, fix.memRecord)
+		wf := h.eng.ensureWF()
+		wf.bootstrapInvalid = true
+		wf.bootstrapError = "corrupt"
+		wf.bootstrapErrReason = WorkflowReasonCommandFailed
+		if res := h.runAction(WorkflowRequest{Kind: WorkflowClearSecurity}); !res.Ok {
+			t.Fatalf("ClearSecurity failed: %+v", res)
+		}
+		if meta := h.eng.BootstrapError(); meta.Reason != WorkflowReasonNone || meta.Raw != "" {
+			t.Fatalf("BootstrapError after clear = %+v, want empty/None", meta)
+		}
+	})
+}

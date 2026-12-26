@@ -192,14 +192,19 @@ func (t *ensurePQKeysTask) onError(e *Engine, err error) {
 	e.drainPQBindWaiters(err)
 }
 
+func (t *ensurePQKeysTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	if e.wf != nil {
+		e.wf.pqBindInFlight = false
+	}
+	if t.target.kind != targetNone {
+		e.cancelTargetForClear(t.target, seenActions)
+	}
+}
+
 func (t *ensurePQKeysTask) advance(e *Engine) {
 	wf := e.ensureWF()
 	if wf.accountGen != t.accountGen || wf.record == nil || !e.hasHead || !e.isMember {
-		if t.target.kind != targetNone {
-			e.failTarget(t.target, devicesec.ErrStale)
-		} else {
-			t.finish(e)
-		}
+		t.onError(e, devicesec.ErrStale)
 		return
 	}
 	if len(t.mlkemPub) != devicesec.MLKEM768PublicKeySize {
@@ -240,7 +245,7 @@ func (t *ensurePQKeysTask) advance(e *Engine) {
 func (t *ensurePQKeysTask) startSign(e *Engine) {
 	m, ok := e.head.Core.Member(e.selfDeviceID)
 	if !ok {
-		t.finish(e)
+		t.onError(e, devicesec.ErrStale)
 		return
 	}
 	msg := devicesec.PQBindSigningBytes(e.pin.Account, e.selfDeviceID, m.XPublic, t.seq, t.mlkemPub, t.mldsaPub)
@@ -251,7 +256,7 @@ func (t *ensurePQKeysTask) startSign(e *Engine) {
 func (t *ensurePQKeysTask) step(e *Engine, ev *secEvent) error {
 	wf := e.ensureWF()
 	if wf.accountGen != t.accountGen {
-		t.finish(e)
+		t.onError(e, devicesec.ErrStale)
 		return nil
 	}
 	if ev != nil && ev.err != nil {
