@@ -301,4 +301,87 @@ class VaultCacheTest {
         assertEquals(2, decrypts.get())
         assertEquals(2, parses.get())
     }
+
+    @Test
+    fun concurrentReadNotifyBlobWithClearMemoryCacheAndWritesNeverThrowsOrCorrupts() {
+        val context = RuntimeEnvironment.getApplication()
+        val keys = java.util.concurrent.ConcurrentHashMap<String, SecretKey>()
+        val vault = Vault(
+            context = context,
+            loadSecretKeyOverride = { alias -> keys[alias] },
+            createSecretKeyOverride = { alias, _ -> keys.computeIfAbsent(alias) { freshAesKey() } },
+            deleteSecretKeysOverride = { keys.clear() },
+            syncDirectoryOverride = {},
+        )
+        vault.clear()
+
+        val payloadA = "notify-payload-alpha".toByteArray()
+        val payloadB = "notify-payload-beta".toByteArray()
+        val initial = vault.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(1L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_WRITE_CAS)
+                .setBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_NOTIFY_RECORD)
+                .setKey("notify")
+                .setCreateOnly(true)
+                .setNextRevision("r0")
+                .setData(ByteString.copyFrom(payloadA))
+                .build(),
+        )
+        assertFalse(initial.conflict)
+        assertEquals("", initial.error)
+
+        val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+        val stop = java.util.concurrent.atomic.AtomicBoolean(false)
+        val reader = Thread {
+            try {
+                var iterations = 0
+                while (!stop.get() || iterations < 2_000) {
+                    val blob = vault.readNotifyBlob()
+                    if (blob != null && !blob.contentEquals(payloadA) && !blob.contentEquals(payloadB)) {
+                        throw AssertionError("Corrupted notify payload: ${blob.decodeToString()}")
+                    }
+                    iterations++
+                    if (iterations >= 4_000) break
+                }
+            } catch (t: Throwable) {
+                failure.compareAndSet(null, t)
+            }
+        }
+        val writer = Thread {
+            try {
+                var rev = "r0"
+                for (i in 1..400) {
+                    vault.clearMemoryCache()
+                    val nextPayload = if (i % 2 == 0) payloadA else payloadB
+                    val nextRev = "r$i"
+                    val res = vault.executeStorage(
+                        SecurityStorageEffect.newBuilder()
+                            .setOpId(100L + i)
+                            .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_WRITE_CAS)
+                            .setBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_NOTIFY_RECORD)
+                            .setKey("notify")
+                            .setExpectedRevision(rev)
+                            .setNextRevision(nextRev)
+                            .setData(ByteString.copyFrom(nextPayload))
+                            .build(),
+                    )
+                    assertFalse("Unexpected CAS conflict at $i", res.conflict)
+                    assertEquals("", res.error)
+                    rev = nextRev
+                }
+            } catch (t: Throwable) {
+                failure.compareAndSet(null, t)
+            } finally {
+                stop.set(true)
+            }
+        }
+        reader.start()
+        writer.start()
+        writer.join(15_000L)
+        reader.join(15_000L)
+        assertFalse("Writer thread must finish", writer.isAlive)
+        assertFalse("Reader thread must finish", reader.isAlive)
+        failure.get()?.let { throw AssertionError("Concurrent Vault notify access failed", it) }
+    }
 }

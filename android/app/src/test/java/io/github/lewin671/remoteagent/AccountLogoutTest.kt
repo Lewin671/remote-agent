@@ -513,4 +513,53 @@ class AccountLogoutTest {
         assertFalse("Vault CLEAR_ALL must wipe connection-quality.json immediately", cqFile.exists())
         assertTrue("Vault CLEAR_ALL must wipe schedule-seen immediately", scheduleSeen.all.isEmpty())
     }
+
+    @Test
+    fun awaitReadyRemoteReturnsPromptlyOnStageLeaveErrorOrTimeout() = runBlocking {
+        val app = appFixture.app
+        val remoteFlow = kotlinx.coroutines.flow.MutableStateFlow<io.github.lewin671.remoteagent.core.Remote?>(null)
+        val ready = io.github.lewin671.remoteagent.core.proto.AppRootViewModel.newBuilder()
+            .setStage(AppRootStage.APP_ROOT_STAGE_READY)
+            .build()
+        val onboarding = io.github.lewin671.remoteagent.core.proto.AppRootViewModel.newBuilder()
+            .setStage(AppRootStage.APP_ROOT_STAGE_ONBOARDING)
+            .build()
+        val bootErr = io.github.lewin671.remoteagent.core.proto.AppRootViewModel.newBuilder()
+            .setStage(AppRootStage.APP_ROOT_STAGE_BOOTSTRAP_ERROR)
+            .build()
+
+        // 1. Leaving READY while remote is null returns null immediately.
+        val rootFlow1 = kotlinx.coroutines.flow.MutableStateFlow(ready)
+        val waiter1 = async(Dispatchers.Default) { app.awaitReadyRemote(remoteFlow, rootFlow1, timeoutMs = 5_000L) }
+        rootFlow1.value = onboarding
+        assertEquals(null, waiter1.await())
+
+        // 2. Transitioning to BOOTSTRAP_ERROR while remote is null throws IllegalStateException.
+        val rootFlow2 = kotlinx.coroutines.flow.MutableStateFlow(ready)
+        val waiter2 = async(Dispatchers.Default) {
+            runCatching { app.awaitReadyRemote(remoteFlow, rootFlow2, timeoutMs = 5_000L) }.exceptionOrNull()
+        }
+        rootFlow2.value = bootErr
+        assertTrue(waiter2.await() is IllegalStateException)
+
+        // 3. Staying READY with null remote times out cleanly instead of hanging indefinitely.
+        val rootFlow3 = kotlinx.coroutines.flow.MutableStateFlow(ready)
+        assertEquals(null, app.awaitReadyRemote(remoteFlow, rootFlow3, timeoutMs = 60L))
+    }
+
+    @Test
+    fun vaultClearWithNotifyCallbackFalseDoesNotDoubleInvokeOnClearAll() {
+        val app = appFixture.app
+        val callbacks = java.util.concurrent.atomic.AtomicInteger(0)
+        val vault = io.github.lewin671.remoteagent.data.Vault(
+            context = app,
+            onClearAll = { callbacks.incrementAndGet() },
+            deleteSecretKeysOverride = {},
+            syncDirectoryOverride = {},
+        )
+        vault.clear(notifyCallback = false)
+        assertEquals(0, callbacks.get())
+        vault.clear(notifyCallback = true)
+        assertEquals(1, callbacks.get())
+    }
 }

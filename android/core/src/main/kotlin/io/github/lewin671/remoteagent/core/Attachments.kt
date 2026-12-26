@@ -45,6 +45,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -220,6 +221,7 @@ class AttachmentIoExecutor(
     private val fifo = Channel<() -> Unit>(Channel.UNLIMITED)
     private val closed = AtomicBoolean(false)
     private val clearEpoch = AtomicLong(0L)
+    private val blobKeyLock = Any()
     private val pendingBarriers = LinkedHashSet<CompletableDeferred<Unit>>()
     private var consumerExited = false
 
@@ -365,6 +367,12 @@ class AttachmentIoExecutor(
 
     /** Wipes all persisted drafts, outbox records, blobs, key, and URI grants on the FIFO queue and suspends until done. */
     suspend fun clearAllAndWait() {
+        synchronized(blobKeyLock) {
+            clearEpoch.incrementAndGet()
+        }
+        val activeWork = workScope.coroutineContext[Job]?.children?.toList().orEmpty()
+        activeWork.forEach { it.cancel() }
+        activeWork.forEach { it.join() }
         enqueueAndAwaitBarrier {
             executeClearAll(DraftStorageClearAllEffect.getDefaultInstance(), wipeKey = true)
         }
@@ -579,18 +587,20 @@ class AttachmentIoExecutor(
     }
 
     internal fun executeClearAll(@Suppress("UNUSED_PARAMETER") eff: DraftStorageClearAllEffect, wipeKey: Boolean = false) {
-        clearEpoch.incrementAndGet()
-        runCatching {
-            if (rootDir.exists()) {
-                for (child in rootDir.listFiles().orEmpty()) {
-                    if (wipeKey || child.name != KEY_FILE_NAME) {
-                        child.deleteRecursively()
+        synchronized(blobKeyLock) {
+            clearEpoch.incrementAndGet()
+            runCatching {
+                if (rootDir.exists()) {
+                    for (child in rootDir.listFiles().orEmpty()) {
+                        if (wipeKey || child.name != KEY_FILE_NAME) {
+                            child.deleteRecursively()
+                        }
                     }
                 }
             }
-        }
-        if (wipeKey) {
-            runCatching { keyProvider.clearKey() }
+            if (wipeKey) {
+                runCatching { keyProvider.clearKey() }
+            }
         }
         runCatching { platformIo.releaseAllExternalRefs() }
         runCatching { platformIo.onAllCleared() }
@@ -618,7 +628,7 @@ class AttachmentIoExecutor(
         val createdBlobs = ArrayList<String>(2)
         val outcome = try {
             platformIo.prepareImage(eff) { suffix, bytes ->
-                val ref = writeEncryptedBlob(suffix, bytes)
+                val ref = writeEncryptedBlob(suffix, bytes, expectedClearEpoch = epoch)
                 createdBlobs += ref
                 ref
             }
@@ -735,45 +745,50 @@ class AttachmentIoExecutor(
     // --- Chunked AES-256-GCM Blob Store (O(1) range reads, zero plaintext on disk) ---
 
     /** Encrypts [plain] in 256 KiB AES-GCM chunks, writes atomically under `blobs/`, and returns its opaque ref. */
-    fun writeEncryptedBlob(suffix: String, plain: ByteArray): String {
+    fun writeEncryptedBlob(suffix: String, plain: ByteArray, expectedClearEpoch: Long? = null): String {
         val safeSuffix = suffix.filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
         val fileName = UUID.randomUUID().toString().replace("-", "") + safeSuffix
-        val target = File(blobsDir().apply { mkdirs() }, fileName)
-        val key = keyProvider.ensureKey()
-        try {
-            val totalSize = plain.size.toLong()
-            val chunkCount = if (plain.isEmpty()) 0 else (plain.size + BLOB_CHUNK_PLAIN_BYTES - 1) / BLOB_CHUNK_PLAIN_BYTES
-            val estimatedSize = BLOB_HEADER_BYTES.toLong() + totalSize + chunkCount.toLong() * (GCM_IV_BYTES + GCM_TAG_BYTES)
-            requireRoomForWrite(target, estimatedSize)
-            writeFileAtomic(target) { rawOut ->
-                rawOut.buffered().use { out ->
-                    val header = ByteBuffer.allocate(BLOB_HEADER_BYTES)
-                        .put(BLOB_MAGIC)
-                        .putLong(totalSize)
-                        .putInt(BLOB_CHUNK_PLAIN_BYTES)
-                        .array()
-                    out.write(header)
-                    val keySpec = SecretKeySpec(key, "AES")
-                    var chunkIdx = 0
-                    var pos = 0
-                    while (pos < plain.size) {
-                        val len = minOf(BLOB_CHUNK_PLAIN_BYTES, plain.size - pos)
-                        val iv = randomBytes(GCM_IV_BYTES)
-                        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                        cipher.init(Cipher.ENCRYPT_MODE, keySpec, GCMParameterSpec(GCM_TAG_BITS, iv))
-                        cipher.updateAAD(blobChunkAad(totalSize, chunkIdx))
-                        val sealed = cipher.doFinal(plain, pos, len)
-                        out.write(iv)
-                        out.write(sealed)
-                        pos += len
-                        chunkIdx++
-                    }
-                    out.flush()
-                }
+        return synchronized(blobKeyLock) {
+            if (expectedClearEpoch != null && clearEpoch.get() != expectedClearEpoch) {
+                throw CancellationException("attachment store cleared during write")
             }
-            return LOCAL_BLOB_REF_PREFIX + fileName
-        } finally {
-            key.fill(0)
+            val target = File(blobsDir().apply { mkdirs() }, fileName)
+            val key = keyProvider.ensureKey()
+            try {
+                val totalSize = plain.size.toLong()
+                val chunkCount = if (plain.isEmpty()) 0 else (plain.size + BLOB_CHUNK_PLAIN_BYTES - 1) / BLOB_CHUNK_PLAIN_BYTES
+                val estimatedSize = BLOB_HEADER_BYTES.toLong() + totalSize + chunkCount.toLong() * (GCM_IV_BYTES + GCM_TAG_BYTES)
+                requireRoomForWrite(target, estimatedSize)
+                writeFileAtomic(target) { rawOut ->
+                    rawOut.buffered().use { out ->
+                        val header = ByteBuffer.allocate(BLOB_HEADER_BYTES)
+                            .put(BLOB_MAGIC)
+                            .putLong(totalSize)
+                            .putInt(BLOB_CHUNK_PLAIN_BYTES)
+                            .array()
+                        out.write(header)
+                        val keySpec = SecretKeySpec(key, "AES")
+                        var chunkIdx = 0
+                        var pos = 0
+                        while (pos < plain.size) {
+                            val len = minOf(BLOB_CHUNK_PLAIN_BYTES, plain.size - pos)
+                            val iv = randomBytes(GCM_IV_BYTES)
+                            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                            cipher.init(Cipher.ENCRYPT_MODE, keySpec, GCMParameterSpec(GCM_TAG_BITS, iv))
+                            cipher.updateAAD(blobChunkAad(totalSize, chunkIdx))
+                            val sealed = cipher.doFinal(plain, pos, len)
+                            out.write(iv)
+                            out.write(sealed)
+                            pos += len
+                            chunkIdx++
+                        }
+                        out.flush()
+                    }
+                }
+                LOCAL_BLOB_REF_PREFIX + fileName
+            } finally {
+                key.fill(0)
+            }
         }
     }
 

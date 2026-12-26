@@ -855,4 +855,59 @@ class AttachmentsIoExecutorTest {
             exec.close()
         }
     }
+
+    @Test
+    fun clearAllAndWaitCancelsInFlightPrepareImageAndNeverRecreatesKeyOrBlobs() = withTempDir { root ->
+        val enteredPrepare = java.util.concurrent.CountDownLatch(1)
+        val allowWriteBlob = java.util.concurrent.CountDownLatch(1)
+        val keyProvider = InMemoryAttachmentKeyProvider()
+        val platformIo = object : AttachmentPlatformIo {
+            override fun prepareImage(
+                eff: AttachmentPrepareImageEffect,
+                storeBlob: (String, ByteArray) -> String,
+            ): PreparedImageOutcome {
+                enteredPrepare.countDown()
+                allowWriteBlob.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                val ref = storeBlob(".prep", ByteArray(128) { 7 })
+                return PreparedImageOutcome(ok = true, preparedRef = ref)
+            }
+            override fun hashFile(eff: AttachmentHashFileEffect) = HashedFileOutcome(ok = false)
+            override fun readFileChunk(eff: AttachmentReadChunkEffect) = ReadChunkOutcome(ok = false)
+        }
+        val exec = AttachmentIoExecutor(rootDir = root, keyProvider = keyProvider, platformIo = platformIo)
+        val host = CoreHost(workerDispatcher = kotlinx.coroutines.Dispatchers.Unconfined)
+        try {
+            exec.attach(host)
+            // Seed an initial key so we verify clearAllAndWait wipes it cleanly.
+            keyProvider.ensureKey()
+            assertNotNull(keyProvider.loadExistingKey())
+
+            // Start an in-flight prepareImage on workScope.
+            host.onAttachmentPrepareImage(
+                AttachmentPrepareImageEffect.newBuilder()
+                    .setOpId(1L)
+                    .setItemId("img-1")
+                    .setSourceRef("content://img/1")
+                    .build(),
+            )
+            assertTrue(enteredPrepare.await(5, java.util.concurrent.TimeUnit.SECONDS))
+
+            kotlinx.coroutines.runBlocking {
+                val clearJob = async(kotlinx.coroutines.Dispatchers.IO) { exec.clearAllAndWait() }
+                // Let clearAllAndWait increment clearEpoch and await the in-flight prepareImage job.
+                kotlinx.coroutines.delay(40L)
+                allowWriteBlob.countDown()
+                kotlinx.coroutines.withTimeout(5_000) { clearJob.await() }
+            }
+
+            assertNull("clearAllAndWait must leave keyProvider wiped with no recreated key", keyProvider.loadExistingKey())
+            val remainingBlobs = File(root, "blobs").listFiles().orEmpty()
+            assertTrue("clearAllAndWait must leave zero blobs on disk, found: ${remainingBlobs.toList()}", remainingBlobs.isEmpty())
+            assertFalse("key.bin must not exist after clearAllAndWait", File(root, "key.bin").exists())
+        } finally {
+            allowWriteBlob.countDown()
+            exec.close()
+            host.close()
+        }
+    }
 }

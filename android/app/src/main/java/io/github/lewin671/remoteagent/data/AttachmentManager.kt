@@ -307,6 +307,8 @@ class AttachmentManager(
 
     suspend fun clearAllOnDisk() {
         executor.clearAllAndWait()
+        thumbCache.evictAll()
+        VideoFrames.clear()
     }
 
     fun usedBytes(): Long = executor.usedBytes()

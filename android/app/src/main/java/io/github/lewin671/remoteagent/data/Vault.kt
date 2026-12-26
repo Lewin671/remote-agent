@@ -112,7 +112,8 @@ class Vault internal constructor(
             }
             if (unlockedOnly) requireDeviceUnlocked()
             val curStamp = readFileStamp(file, writeGen.get())
-            if (curStamp != null && curStamp == stamp && value != null) return snapshot(value!!)
+            val cached = value
+            if (curStamp != null && curStamp == stamp && cached != null) return snapshot(cached)
             val data = readFileBytes(file)
             if (ciphertext?.contentEquals(data) == true) {
                 stamp = curStamp
@@ -177,6 +178,8 @@ class Vault internal constructor(
     private val stores = listOf(bucketsStore, keysStore, notifyStore)
     private var inTransaction: Boolean = false
     private var transactionUnlocked: Boolean = false
+    private var pendingClearAllCallback: Boolean = false
+    private var pendingLegacyWipeCallback: Boolean = false
 
     override val securityCore = SecurityStoreV4Core(
         backend = object : SecurityStoreV4Backend {
@@ -185,7 +188,7 @@ class Vault internal constructor(
             override fun writeBuckets(buckets: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>) = bucketsStore.writeValue(buckets)
             override fun readKeys() = keysStore.readOrNull().orEmpty()
             override fun writeKeys(keys: Map<SecurityStoreKeyId, SecurityStoreStoredKey>) = keysStore.writeValue(keys)
-            override fun readNotifyBlob(): ByteArray? = notifyStore.readOrNull()
+            override fun readNotifyBlob(): ByteArray? = synchronized(SECURITY_LOCK) { notifyStore.readOrNull() }
             override fun writeNotifyBlob(blob: ByteArray) = writeNotifyBlobUnlocked(blob)
             override fun deleteNotifyBlob() = deleteNotifyBlobUnlocked()
             override fun deleteLoginToken() = deleteLoginTokenUnlocked()
@@ -193,7 +196,7 @@ class Vault internal constructor(
             override fun detectAndClearLegacy(): Boolean = detectAndClearLegacyUnlocked()
             override fun clearAll() {
                 clearAllUnlocked()
-                onClearAll?.invoke()
+                pendingClearAllCallback = true
             }
         },
         onLoadLoginToken = ::loadLoginTokenImpl,
@@ -227,8 +230,10 @@ class Vault internal constructor(
         }
     }
 
-    private fun <T> securityTransaction(block: () -> T): T =
-        synchronized(SECURITY_LOCK) {
+    private fun <T> securityTransaction(block: () -> T): T {
+        var invokeClearAll = false
+        var invokeLegacyWipe = false
+        val result = synchronized(SECURITY_LOCK) {
             dir.mkdirs()
             FileOutputStream(File(dir, "security-v4.lock"), true).channel.use { channel ->
                 channel.lock().use {
@@ -243,11 +248,19 @@ class Vault internal constructor(
                         if (!outer) {
                             inTransaction = false
                             transactionUnlocked = false
+                            invokeClearAll = pendingClearAllCallback
+                            pendingClearAllCallback = false
+                            invokeLegacyWipe = pendingLegacyWipeCallback
+                            pendingLegacyWipeCallback = false
                         }
                     }
                 }
             }
         }
+        if (invokeClearAll) onClearAll?.invoke()
+        if (invokeLegacyWipe) onLegacyWipe?.invoke()
+        return result
+    }
 
     private fun loadLoginTokenImpl(server: String, deviceId: String): LoginToken? =
         securityTransaction {
@@ -314,10 +327,10 @@ class Vault internal constructor(
             }
         }
 
-    fun clear() = securityTransaction {
+    fun clear(notifyCallback: Boolean = true) = securityTransaction {
         securityCore.clearEphemeralKeys()
         clearAllUnlocked()
-        onClearAll?.invoke()
+        if (notifyCallback) pendingClearAllCallback = true
     }
 
     private fun clearAllUnlocked() {
@@ -366,7 +379,7 @@ class Vault internal constructor(
         keysFile.delete()
         upgradeNoticeFile.writeBytes(byteArrayOf(1))
         syncDirectory()
-        onLegacyWipe?.invoke()
+        pendingLegacyWipeCallback = true
         return true
     }
 

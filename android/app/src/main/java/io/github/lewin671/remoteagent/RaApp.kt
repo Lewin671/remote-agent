@@ -39,11 +39,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 
 /**
@@ -72,7 +74,7 @@ class RaApp : Application() {
         Vault(
             context = this,
             onLegacyWipe = { clearNonSettingsCaches() },
-            onClearAll = { clearNonSettingsCaches() },
+            onClearAll = { onVaultClearAll() },
             deleteSecretKeysOverride = deleteSecretKeysOverride,
             syncDirectoryOverride = syncDirectoryOverride,
         )
@@ -426,11 +428,11 @@ class RaApp : Application() {
         }
     }
 
-    private fun clearAuxiliaryAccountCaches() {
+    private suspend fun clearAuxiliaryAccountCachesSync() {
         runCatching { eventAccess.clear() }
         runCatching { imageEnvelopes.clear() }
-        runCatching { attachments.clearAllOnDiskAsync() }
-        runCatching { sharedFiles.clearAllOnDiskAsync() }
+        runCatching { attachments.clearAllOnDisk() }
+        runCatching { sharedFiles.clearAllOnDisk() }
         runCatching { directPrefs.clear() }
         runCatching { io.github.lewin671.remoteagent.ui.HomeScopes.clear(this@RaApp) }
         runCatching { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() }
@@ -438,14 +440,48 @@ class RaApp : Application() {
     }
 
     private fun clearNonSettingsCaches() {
-        runCatching {
-            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-                kotlinx.coroutines.runBlocking(Dispatchers.IO) { db.clearAllTables() }
-            } else {
-                db.clearAllTables()
+        kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+            runCatching { db.clearAllTables() }
+            clearAuxiliaryAccountCachesSync()
+        }
+    }
+
+    private fun onVaultClearAll() {
+        // Vault invokes onClearAll after releasing SECURITY_LOCK. Serialize with accountLock so
+        // any active Remote detaches and drains in-flight RoomCache writes before tables are wiped.
+        kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+            accountLock.withLock {
+                val active = _remote.value
+                if (active != null) {
+                    _remote.value = null
+                    remoteLeases.detach(active)
+                    Push.close()
+                    io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
+                    active.closeAndDrainCache()
+                }
+                runCatching { db.clearAllTables() }
+                clearAuxiliaryAccountCachesSync()
             }
         }
-        clearAuxiliaryAccountCaches()
+    }
+
+    internal suspend fun awaitReadyRemote(
+        remoteFlow: StateFlow<Remote?>,
+        appRootFlow: StateFlow<AppRootViewModel>,
+        timeoutMs: Long = BACKGROUND_REMOTE_WAIT_TIMEOUT_MS,
+    ): Remote? {
+        val result = withTimeoutOrNull(timeoutMs) {
+            combine(remoteFlow, appRootFlow) { remote, root -> remote to root }
+                .first { (remote, root) ->
+                    remote != null || root.stage != AppRootStage.APP_ROOT_STAGE_READY
+                }
+        } ?: return null
+        val (remote, root) = result
+        if (remote != null) return remote
+        if (root.stage == AppRootStage.APP_ROOT_STAGE_BOOTSTRAP_ERROR) {
+            throw IllegalStateException("account bootstrap failed or keystore locked")
+        }
+        return null
     }
 
     /**
@@ -454,25 +490,29 @@ class RaApp : Application() {
      * Keystore unlock failure when locked propagates so callers retry after unlock; empty store
      * returns null. Never called by lock-screen push display.
      */
-    suspend fun ensureRemoteForBackgroundWork(): Remote? {
+    suspend fun ensureRemoteForBackgroundWork(
+        timeoutMs: Long = BACKGROUND_REMOTE_WAIT_TIMEOUT_MS,
+    ): Remote? {
         _remote.value?.let { return it }
         if (testSecurityStore == null && !vault.hasAccount()) return null
         if (isDeviceLocked()) throw IllegalStateException("device locked")
         val wasDispatched = clientInitDispatched
         val host = ensureForegroundCoreHost()
-        val root = if (wasDispatched && host.appRootView.value.isStorageBootstrapError()) {
-            host.retryBootstrapAndAwait()
-        } else {
-            host.appRootView.first {
-                it.stage != AppRootStage.APP_ROOT_STAGE_LOADING &&
-                    it.stage != AppRootStage.APP_ROOT_STAGE_UNSPECIFIED
+        val root = withTimeoutOrNull(timeoutMs) {
+            if (wasDispatched && host.appRootView.value.isStorageBootstrapError()) {
+                host.retryBootstrapAndAwait()
+            } else {
+                host.appRootView.first {
+                    it.stage != AppRootStage.APP_ROOT_STAGE_LOADING &&
+                        it.stage != AppRootStage.APP_ROOT_STAGE_UNSPECIFIED
+                }
             }
-        }
+        } ?: return null
         if (root.stage == AppRootStage.APP_ROOT_STAGE_BOOTSTRAP_ERROR) {
             throw IllegalStateException("account bootstrap failed or keystore locked")
         }
         if (root.stage != AppRootStage.APP_ROOT_STAGE_READY) return null
-        return _remote.first { it != null }
+        return awaitReadyRemote(_remote, host.appRootView, timeoutMs)
     }
 
     private suspend fun handleAccountRuntimeChanged(host: CoreHost, eff: AccountRuntimeChangedEffect) {
@@ -526,7 +566,7 @@ class RaApp : Application() {
             host.clearAllSharedFilesAndWait()
             try {
                 withContext(Dispatchers.IO) {
-                    if (testSecurityStore == null) vault.clear()
+                    if (testSecurityStore == null) vault.clear(notifyCallback = false)
                     everyStep(
                         { db.clearAllTables() },
                         { eventAccess.clear() },
@@ -552,7 +592,7 @@ class RaApp : Application() {
         val cacheDb = withContext(Dispatchers.IO) { db }
         val ownerKey = "${acct.server}\n${acct.deviceId}\n${acct.accountId}"
         if (cacheDb.ensureAccountOwner(ownerKey)) {
-            withContext(Dispatchers.IO) { clearAuxiliaryAccountCaches() }
+            withContext(Dispatchers.IO) { clearAuxiliaryAccountCachesSync() }
         }
         val cacheDao = testCacheDaoDecorator?.invoke(cacheDb.dao()) ?: cacheDb.dao()
         // Local drafts and pending sends belong to this account.
@@ -647,6 +687,7 @@ class RaApp : Application() {
 
     companion object {
         const val TAG = "remote-agent"
+        internal const val BACKGROUND_REMOTE_WAIT_TIMEOUT_MS = 15_000L
         lateinit var instance: RaApp
             private set
 
