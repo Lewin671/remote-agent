@@ -6,6 +6,7 @@ import Observation
 @Observable
 final class ObservableSlot<Value> {
     var value: Value?
+    @ObservationIgnored var revision: UInt64 = 0
 
     init(_ value: Value? = nil) {
         self.value = value
@@ -31,12 +32,21 @@ final class KeyedObservableMap<Key: Hashable, Value> {
         get { slot(for: key).value }
         set {
             if let newValue {
-                slot(for: key).value = newValue
+                let s = slot(for: key)
+                s.revision &+= 1
+                s.value = newValue
             } else if let existing = slots[key] {
+                existing.revision &+= 1
                 existing.value = nil
                 slots.removeValue(forKey: key)
             }
         }
+    }
+
+    /// Returns the monotonic write revision for `key` if present, without registering observation.
+    func revisionIfPresent(for key: Key) -> UInt64? {
+        guard let existing = slots[key], existing.value != nil else { return nil }
+        return existing.revision
     }
 
     @discardableResult

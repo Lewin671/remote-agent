@@ -90,6 +90,44 @@ final class DraftTextRelay {
     }
 }
 
+/// Caches `UIPasteboard.general.hasImages` on `@MainActor`, refreshing only when the
+/// pasteboard changes or the app returns to foreground so composer keystrokes never
+/// trigger synchronous `pasteboardd` XPC round-trips.
+@MainActor
+@Observable
+final class ClipboardImageObserver {
+    static let shared = ClipboardImageObserver()
+
+    private(set) var hasImages: Bool
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    init(notificationCenter: NotificationCenter = .default) {
+        self.hasImages = UIPasteboard.general.hasImages
+        let pasteObs = notificationCenter.addObserver(
+            forName: UIPasteboard.changedNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        let activeObs = notificationCenter.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+        observers = [pasteObs, activeObs]
+    }
+
+    func refresh() {
+        let next = UIPasteboard.general.hasImages
+        if next != hasImages {
+            hasImages = next
+        }
+    }
+}
+
 /// Thin adapter passing Core's `PBAttachmentDraftView` and `CoreHost` / `ImageCenter`
 /// to `AttachMenu` and `ImageStrip` for both session and new-session composers.
 @MainActor
@@ -125,8 +163,8 @@ struct ComposerAttachments {
         draft.hasFileMetadataNotice ? draft.fileMetadataNotice.rendered() : ""
     }
 
-    /// Checking whether the clipboard has an image does not read it, so no system prompt appears yet.
-    var clipboardHasImage: Bool { UIPasteboard.general.hasImages }
+    /// Cached clipboard image availability; avoids per-keystroke pasteboard XPC.
+    var clipboardHasImage: Bool { ClipboardImageObserver.shared.hasImages }
 
     func pick() { center.plus(scope: scope, draft: draft) }
     func pickLibrary() { center.library(scope: scope, draft: draft) }

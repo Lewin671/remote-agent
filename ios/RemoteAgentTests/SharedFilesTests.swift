@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import Observation
+import os
 import RACore
 import RAProto
 import SwiftUI
@@ -212,8 +214,10 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             let downloaded = try #require(h.item())
             #expect(downloaded.primaryAction == .open)
 
-            // Tapping 打开 later opens the committed copy again.
+            // Tapping 打开 later opens the committed copy again (off-main existence check).
             h.center.tap(downloaded, sessionId: "s1")
+            let reopenedURL = try #require(await h.opened.next())
+            #expect(reopenedURL == openedURL)
             #expect(h.opened.urls.count == 2)
 
             // If the OS reclaims the cached file, opening reports SharedFileLocalMissingEvent back to Core.
@@ -576,5 +580,69 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         let small = render(SharedFileCardBody(item: vm, width: 200), size: .large)
         let large = render(SharedFileCardBody(item: vm, width: 200), size: .accessibility3)
         #expect((large?.height ?? 0) > (small?.height ?? 0))
+    }
+
+    @Test func thumbnailCacheRespectsLRUCapAndIsolatesObservationByKey() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("sf-lru-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = SharedFileStore(root: root)
+        let payload = Data("img".utf8)
+        let hash = Data(SHA256.hash(data: payload))
+        let thumb = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { ctx in
+            UIColor.green.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        }
+        let center = SharedFileCenter(
+            store: store,
+            allowMissingReports: false,
+            readMedia: { _, _ in SharedFileMedia(thumbnail: thumb, durationMs: nil) }
+        )
+        defer { center.close() }
+
+        let total = SharedFileCenter.maxCachedThumbnails + 20
+        for i in 0..<total {
+            let fid = "f-\(i)"
+            let name = "p-\(i).png"
+            #expect(store.writeChunk(.with {
+                $0.opID = UInt64(i * 2 + 1); $0.sessionID = "s1"; $0.fileID = fid; $0.displayName = name
+                $0.offset = 0; $0.data = payload; $0.totalSizeBytes = Int64(payload.count)
+                $0.chunkBytes = 100; $0.committedOffset = Int64(payload.count)
+                $0.expectedSha256 = hash; $0.resetPartial = true
+            }).ok)
+            #expect(store.verifyAndCommit(.with {
+                $0.opID = UInt64(i * 2 + 2); $0.sessionID = "s1"; $0.fileID = fid; $0.displayName = name
+                $0.totalSizeBytes = Int64(payload.count); $0.expectedSha256 = hash
+            }).ok)
+            await center.loadMedia(SharedFileKey(sessionId: "s1", fileId: fid), name: name, kind: .image)
+        }
+
+        #expect(center.cachedThumbnailCountForTesting == SharedFileCenter.maxCachedThumbnails)
+        #expect(center.thumbnail(SharedFileKey(sessionId: "s1", fileId: "f-0")) == nil)
+        #expect(center.thumbnail(SharedFileKey(sessionId: "s1", fileId: "f-\(total - 1)")) != nil)
+
+        // Updating thumbnail for key B must NOT invalidate observation on key A.
+        let keyA = SharedFileKey(sessionId: "s1", fileId: "obs-a")
+        let keyB = SharedFileKey(sessionId: "s1", fileId: "obs-b")
+        for (idx, fid) in ["obs-a", "obs-b"].enumerated() {
+            #expect(store.writeChunk(.with {
+                $0.opID = UInt64(1000 + idx * 2); $0.sessionID = "s1"; $0.fileID = fid; $0.displayName = "\(fid).png"
+                $0.offset = 0; $0.data = payload; $0.totalSizeBytes = Int64(payload.count)
+                $0.chunkBytes = 100; $0.committedOffset = Int64(payload.count)
+                $0.expectedSha256 = hash; $0.resetPartial = true
+            }).ok)
+            #expect(store.verifyAndCommit(.with {
+                $0.opID = UInt64(1001 + idx * 2); $0.sessionID = "s1"; $0.fileID = fid; $0.displayName = "\(fid).png"
+                $0.totalSizeBytes = Int64(payload.count); $0.expectedSha256 = hash
+            }).ok)
+        }
+        let invalidations = OSAllocatedUnfairLock<Int>(initialState: 0)
+        withObservationTracking {
+            _ = center.thumbnail(keyA)
+        } onChange: {
+            invalidations.withLock { $0 += 1 }
+        }
+        await center.loadMedia(keyB, name: "obs-b.png", kind: .image)
+        #expect(invalidations.withLock { $0 } == 0)
+        await center.loadMedia(keyA, name: "obs-a.png", kind: .image)
+        #expect(invalidations.withLock { $0 } == 1)
     }
 }

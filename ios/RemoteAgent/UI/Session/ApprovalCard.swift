@@ -175,7 +175,7 @@ struct ApprovalDecision: View {
 
     private func decide(_ allow: Bool, message: String = "", always: Bool = false) {
         guard !target.isSkeleton, !allow || target.actions.allowEnabled else { return }
-        SessionHaptics.tap()
+        Haptics.light()
         onDecided()
         let host = context.coreHost
         let target = target

@@ -154,6 +154,10 @@ final class CoreScreens {
             pendingCleanup = nil
         }
     }
+
+    func sessionRevisionIfPresent(for sid: String) -> UInt64? {
+        sessions.revisionIfPresent(for: sid)
+    }
 }
 
 private let monotonicOrigin = ContinuousClock.now

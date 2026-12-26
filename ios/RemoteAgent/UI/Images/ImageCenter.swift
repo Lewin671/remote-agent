@@ -348,7 +348,8 @@ final class ImageCenter {
             }
             return
         }
-        picking[key] = UIPasteboard.general.hasImages ? .choose : .photos
+        ClipboardImageObserver.shared.refresh()
+        picking[key] = ClipboardImageObserver.shared.hasImages ? .choose : .photos
     }
 
     func library(scope: PBDraftScope, draft: PBAttachmentDraftView, offerPaste: Bool = false) {
@@ -360,7 +361,8 @@ final class ImageCenter {
             }
             return
         }
-        picking[key] = (offerPaste && UIPasteboard.general.hasImages) ? .choose : .photos
+        if offerPaste { ClipboardImageObserver.shared.refresh() }
+        picking[key] = (offerPaste && ClipboardImageObserver.shared.hasImages) ? .choose : .photos
     }
 
     func documents(scope: PBDraftScope, draft: PBAttachmentDraftView) {

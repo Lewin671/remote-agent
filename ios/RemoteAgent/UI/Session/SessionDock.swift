@@ -9,13 +9,6 @@ import RAProto
 import SwiftUI
 import UIKit
 
-/// The taps of the session screens (docs: iOS-native polish). A decision
-/// ticks when it is made; the success tick waits for the computer's answer.
-@MainActor
-enum SessionHaptics {
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-}
-
 extension EnvironmentValues {
     /// How tall the chat pane is that the dock sits in: an open item's body takes up to about 60% of it.
     @Entry var chatHeight: CGFloat = 0
@@ -444,7 +437,7 @@ struct QuestionBody: View {
 
     private func submitSingle(_ optionNum: Int32) {
         if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
-        SessionHaptics.tap()
+        Haptics.light()
         Task {
             await context.coreHost.answerQuestion(sessionID: sessionID, questionID: qid, optionNum: optionNum)
         }
@@ -453,7 +446,7 @@ struct QuestionBody: View {
     private func submitMulti(_ optionNums: [Int32]) {
         guard !optionNums.isEmpty else { return }
         if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
-        SessionHaptics.tap()
+        Haptics.light()
         Task {
             await context.coreHost.answerQuestion(sessionID: sessionID, questionID: qid, optionNums: optionNums)
         }
@@ -677,7 +670,7 @@ struct PlanButtons: View {
     private func answer(_ choice: PBPlanChoice) {
         guard !plan.markdown.isEmpty else { return }
         if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
-        SessionHaptics.tap()
+        Haptics.light()
         Task {
             await context.coreHost.answerPlan(sessionID: sessionID, choice: choice)
         }

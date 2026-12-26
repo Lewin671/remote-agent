@@ -75,6 +75,8 @@ final class SharedFileCenter {
 
     // MARK: State
 
+    static let maxCachedThumbnails = 64
+
     @ObservationIgnored let store: SharedFileStore
     @ObservationIgnored private weak var coreHost: CoreHost?
     @ObservationIgnored private let present: @MainActor (URL) -> Void
@@ -84,9 +86,14 @@ final class SharedFileCenter {
     @ObservationIgnored private var probedDurations = Set<SharedFileKey>()
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
-    /// Pictures and first frames of copies that are on the phone.
-    private(set) var thumbnails: [SharedFileKey: UIImage] = [:]
+    /// Pictures and first frames of copies that are on the phone, bounded by LRU and isolated per key.
+    @ObservationIgnored private let thumbnailMap = KeyedObservableMap<SharedFileKey, UIImage>()
+    @ObservationIgnored private var thumbnailOrder: [SharedFileKey] = []
     private(set) var notice: SharedFileNotice?
+
+    #if DEBUG
+    var cachedThumbnailCountForTesting: Int { thumbnailOrder.count }
+    #endif
 
     /// `open` shows a finished copy (Quick Look); a test gives its own.
     init(
@@ -114,12 +121,36 @@ final class SharedFileCenter {
         )
     }
 
+    private func storeThumbnail(_ image: UIImage, for key: SharedFileKey) {
+        thumbnailMap[key] = image
+        if let idx = thumbnailOrder.firstIndex(of: key) {
+            thumbnailOrder.remove(at: idx)
+        }
+        thumbnailOrder.append(key)
+        while thumbnailOrder.count > Self.maxCachedThumbnails {
+            let evicted = thumbnailOrder.removeFirst()
+            thumbnailMap.removeValue(forKey: evicted)
+        }
+    }
+
+    private func removeThumbnail(for key: SharedFileKey) {
+        thumbnailMap.removeValue(forKey: key)
+        if let idx = thumbnailOrder.firstIndex(of: key) {
+            thumbnailOrder.remove(at: idx)
+        }
+    }
+
+    private func removeAllThumbnails() {
+        thumbnailMap.removeAll()
+        thumbnailOrder.removeAll()
+    }
+
     func close() {
         noticeTask?.cancel()
         noticeTask = nil
         for entry in loadingTasks.values { entry.task.cancel() }
         loadingTasks.removeAll()
-        thumbnails.removeAll()
+        removeAllThumbnails()
         probedDurations.removeAll()
     }
 
@@ -152,7 +183,7 @@ final class SharedFileCenter {
 
     func clearThumbnail(_ key: SharedFileKey) {
         loadingTasks.removeValue(forKey: key)?.task.cancel()
-        thumbnails.removeValue(forKey: key)
+        removeThumbnail(for: key)
         probedDurations.remove(key)
     }
 
@@ -160,16 +191,17 @@ final class SharedFileCenter {
         for key in Array(loadingTasks.keys) where key.sessionId == sessionID {
             loadingTasks.removeValue(forKey: key)?.task.cancel()
         }
-        for key in Array(thumbnails.keys) where key.sessionId == sessionID {
-            thumbnails.removeValue(forKey: key)
+        for key in thumbnailOrder where key.sessionId == sessionID {
+            thumbnailMap.removeValue(forKey: key)
         }
+        thumbnailOrder.removeAll { $0.sessionId == sessionID }
         probedDurations = probedDurations.filter { $0.sessionId != sessionID }
     }
 
     func clearAllThumbnails() {
         for entry in loadingTasks.values { entry.task.cancel() }
         loadingTasks.removeAll()
-        thumbnails.removeAll()
+        removeAllThumbnails()
         probedDurations.removeAll()
     }
 
@@ -232,7 +264,7 @@ final class SharedFileCenter {
 
     /// 清理 in the storage settings.
     func clearAll() async {
-        thumbnails.removeAll()
+        removeAllThumbnails()
         if let host = coreHost {
             await host.clearAllSharedFiles()
         } else {
@@ -243,8 +275,12 @@ final class SharedFileCenter {
 
     // MARK: Using a copy
 
-    private func existingCopy(_ key: SharedFileKey, name: String) -> URL? {
-        if let url = store.existingLocalURL(key, name: name) {
+    private func existingCopyAsync(_ key: SharedFileKey, name: String) async -> URL? {
+        let store = self.store
+        let url = await Task.detached(priority: .userInitiated) {
+            store.existingLocalURL(key, name: name)
+        }.value
+        if let url {
             return url
         }
         reportMissingIfNeeded(key)
@@ -258,34 +294,47 @@ final class SharedFileCenter {
     }
 
     func open(_ key: SharedFileKey, name: String) {
-        if let url = existingCopy(key, name: name) { present(url) }
+        Task { [weak self] in
+            guard let self, let url = await self.existingCopyAsync(key, name: name) else { return }
+            self.present(url)
+        }
     }
 
     func openWith(_ key: SharedFileKey, name: String) {
-        if let url = existingCopy(key, name: name) { SystemSheets.openWith(url) }
+        Task { [weak self] in
+            guard let self, let url = await self.existingCopyAsync(key, name: name) else { return }
+            SystemSheets.openWith(url)
+        }
     }
 
     func share(_ key: SharedFileKey, name: String) {
-        if let url = existingCopy(key, name: name) { SystemSheets.share(url) }
+        Task { [weak self] in
+            guard let self, let url = await self.existingCopyAsync(key, name: name) else { return }
+            SystemSheets.share(url)
+        }
     }
 
     /// 存到「文件」 / 保存到本机: the system's export panel, which says itself how it went.
     func saveToFiles(_ key: SharedFileKey, name: String) {
-        if let url = existingCopy(key, name: name) { SystemSheets.export(url) }
+        Task { [weak self] in
+            guard let self, let url = await self.existingCopyAsync(key, name: name) else { return }
+            SystemSheets.export(url)
+        }
     }
 
     func saveToPhotos(_ key: SharedFileKey, item: PBSessionSharedFileItem) {
-        guard let url = existingCopy(key, name: item.displayName) else { return }
+        let name = item.displayName
         let isVideo = item.kind == .video
-        Task {
+        Task { [weak self] in
+            guard let self, let url = await self.existingCopyAsync(key, name: name) else { return }
             do {
                 try await PhotoLibrary.add(url, video: isVideo)
-                show(SharedFileNotice(text: L10n.sharedFileToastSavedToAlbum(), failed: false))
+                self.show(SharedFileNotice(text: L10n.sharedFileToastSavedToAlbum(), failed: false))
                 Haptics.confirm()
             } catch is PhotoAccessDenied {
-                show(SharedFileNotice(text: L10n.imageIosSavePermission(), failed: true))
+                self.show(SharedFileNotice(text: L10n.imageIosSavePermission(), failed: true))
             } catch {
-                show(SharedFileNotice(text: L10n.commonIosSaveFailed(reason: errorText(error)), failed: true))
+                self.show(SharedFileNotice(text: L10n.commonIosSaveFailed(reason: errorText(error)), failed: true))
             }
         }
     }
@@ -314,25 +363,30 @@ final class SharedFileCenter {
             await existing.task.value
             if Task.isCancelled { return }
         }
-        let needsThumbnail = (kind == .image || kind == .video) && thumbnails[key] == nil
+        let needsThumbnail = (kind == .image || kind == .video) && thumbnailMap[key] == nil
         let needsDuration = hasMediaDuration && !hasDurationText && !probedDurations.contains(key)
         guard needsThumbnail || needsDuration else { return }
         #if DEBUG
         if SharedFileDebug.hasForcedStates { return }
         #endif
-        guard let url = existingCopy(key, name: name) else { return }
         let loadID = UUID()
         let reader = self.readMedia
+        let store = self.store
         let task = Task { [weak self] in
             defer {
                 if let self, self.loadingTasks[key]?.id == loadID {
                     self.loadingTasks.removeValue(forKey: key)
                 }
             }
-            let media = await reader(url, kind)
             guard let self, !Task.isCancelled else { return }
-            guard self.store.existingLocalURL(key, name: name) != nil else { return }
-            if needsThumbnail, let image = media.thumbnail { self.thumbnails[key] = image }
+            guard let url = await self.existingCopyAsync(key, name: name) else { return }
+            let media = await reader(url, kind)
+            guard !Task.isCancelled else { return }
+            let stillExists = await Task.detached(priority: .utility) {
+                store.existingLocalURL(key, name: name) != nil
+            }.value
+            guard stillExists, !Task.isCancelled else { return }
+            if needsThumbnail, let image = media.thumbnail { self.storeThumbnail(image, for: key) }
             if needsDuration {
                 self.probedDurations.insert(key)
                 if let ms = media.durationMs, ms > 0, let host = self.coreHost {
@@ -344,7 +398,7 @@ final class SharedFileCenter {
         await task.value
     }
 
-    func thumbnail(_ key: SharedFileKey) -> UIImage? { thumbnails[key] }
+    func thumbnail(_ key: SharedFileKey) -> UIImage? { thumbnailMap[key] }
 }
 
 /// The photo library, written to with the access that only adds. Off the main actor: the library runs its change block on
@@ -406,11 +460,6 @@ struct SharedFileMedia: Sendable {
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
     }
-}
-
-extension Haptics {
-    /// A download finished.
-    static func light() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
 }
 
 // MARK: Quick Look and the system's sheets

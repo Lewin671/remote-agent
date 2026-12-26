@@ -219,7 +219,7 @@ struct SessionComposer: View {
     private func send(_ mode: PBSendMode) {
         guard composer.canSend else { return }
         let currentText = textSync.text
-        SessionHaptics.tap()
+        Haptics.light()
         onSent()
         let host = context.coreHost
         let sid = sessionID

@@ -40,17 +40,25 @@ extension EnvironmentValues {
     /// The plan waiting for approval is open in the dock below: the same plan in the chat is only a line that opens it, not a second copy.
 }
 
-/// Which rows are opened in place, by row key.
+/// Which rows are opened in place, by row key. Uses per-key observable cells so
+/// toggling one row only invalidates that row rather than every visible row.
 @MainActor
 @Observable
 final class ChatOpen {
-    private var keys = Set<String>()
+    @ObservationIgnored private let states = KeyedObservableMap<String, Bool>()
+    @ObservationIgnored private var openCount = 0
 
-    func isOpen(_ key: String) -> Bool { keys.contains(key) }
+    func isOpen(_ key: String) -> Bool { states[key] == true }
 
     func toggle(_ key: String) {
-        if keys.remove(key) == nil { keys.insert(key) }
-        ChatDiagnosticRing.shared.record(.collapseToggle, Double(keys.count))
+        if states[key] == true {
+            states.removeValue(forKey: key)
+            openCount = max(0, openCount - 1)
+        } else {
+            states[key] = true
+            openCount += 1
+        }
+        ChatDiagnosticRing.shared.record(.collapseToggle, Double(openCount))
     }
 }
 
@@ -63,7 +71,6 @@ struct ChatRowView: View, Equatable {
     let env: ChatEnv
 
     @Environment(\.chatActions) private var actions
-    @Environment(ChatOpen.self) private var open
 
     nonisolated static func == (a: ChatRowView, b: ChatRowView) -> Bool { a.row == b.row && a.env == b.env }
 

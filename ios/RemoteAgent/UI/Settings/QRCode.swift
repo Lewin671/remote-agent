@@ -5,6 +5,12 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
 
+enum SharedCoreImage {
+    /// Shared CoreImage context reused across QR rendering and menu blurs to avoid
+    /// compiling a fresh Metal pipeline on every render or long press.
+    static let context = CIContext(options: [.cacheIntermediates: false])
+}
+
 enum QRCode {
     /// The code for `text`, one pixel a module, or nil when it does not fit a code.
     static func image(_ text: String) -> CGImage? {
@@ -12,7 +18,7 @@ enum QRCode {
         filter.message = Data(text.utf8)
         filter.correctionLevel = "M"
         guard let output = filter.outputImage else { return nil }
-        return CIContext().createCGImage(output, from: output.extent)
+        return SharedCoreImage.context.createCGImage(output, from: output.extent)
     }
 }
 
@@ -21,14 +27,18 @@ enum QRCode {
 struct QRCodeView: View {
     let text: String
     let label: String
+    @State private var renderedImage: CGImage?
 
     var body: some View {
         Group {
-            if let image = QRCode.image(text) {
+            if let image = renderedImage {
                 Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
             } else {
                 Color.white
             }
+        }
+        .onChange(of: text, initial: true) { _, next in
+            renderedImage = QRCode.image(next)
         }
         .padding(12)
         .frame(width: 170, height: 170)

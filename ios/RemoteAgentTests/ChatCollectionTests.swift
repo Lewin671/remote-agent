@@ -1,3 +1,5 @@
+import Observation
+import os
 import RACore
 import SwiftUI
 import Testing
@@ -313,5 +315,24 @@ import UIKit
         let frame = try #require(h.list.layoutAttributesForItem(at: path)).frame
         #expect(abs(frame.width - 720) < 1)
         #expect(abs(frame.midX - h.list.bounds.midX) < 1)
+    }
+
+    @Test func chatOpenIsolatesObservationPerRowKey() {
+        let open = ChatOpen()
+        let invalidations = OSAllocatedUnfairLock<Int>(initialState: 0)
+        withObservationTracking {
+            _ = open.isOpen("row-a")
+        } onChange: {
+            invalidations.withLock { $0 += 1 }
+        }
+
+        open.toggle("row-b")
+        #expect(open.isOpen("row-b"))
+        #expect(!open.isOpen("row-a"))
+        #expect(invalidations.withLock { $0 } == 0)
+
+        open.toggle("row-a")
+        #expect(open.isOpen("row-a"))
+        #expect(invalidations.withLock { $0 } == 1)
     }
 }

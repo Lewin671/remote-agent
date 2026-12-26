@@ -87,8 +87,31 @@ final class TerminalHistoryTextView: UITextView, UITextViewDelegate {
     /// so the offset survives even when the captured lines are shorter than the window.
     var liveGridWidth: CGFloat = 0
 
+    private struct MetricsKey: Equatable {
+        let points: CGFloat
+        let cellWidth: CGFloat
+        let cellHeight: CGFloat
+    }
+
+    private struct StatusKey: Equatable {
+        let status: PBCoreTerminalHistoryStatus
+        let canRetry: Bool
+        let online: Bool
+        let locale: String
+        let statusRendered: String
+    }
+
+    private struct ShownKey: Equatable {
+        let pageIDs: [String]
+        let status: StatusKey
+        let metrics: MetricsKey
+        let width: Int
+        let height: Int
+        let gridWidth: Int
+    }
+
     /// What is on screen, so a redraw that changes nothing re-lays out nothing.
-    private var shown = ""
+    private var shown: ShownKey?
     private var placed = false
     private var updating = false
     private var leaving = false
@@ -98,16 +121,38 @@ final class TerminalHistoryTextView: UITextView, UITextViewDelegate {
     /// little drift is not read as a pull past the bottom.
     private var dragAxis: TerminalDrag?
 
+    private struct CachedPage {
+        let lineCount: Int
+        let text: NSAttributedString
+        let width: CGFloat
+    }
+
+    private var pageCache: [String: CachedPage] = [:]
+    private var renderedPageIDs: [String] = []
+    private var renderedMetricsKey: MetricsKey?
+    private var renderedStatusKey: StatusKey?
+    private var renderedStatusLength = 0
+    private var maxContentWidth: CGFloat = 0
+
+    #if DEBUG
+    private(set) var incrementalPrependCountForTesting = 0
+    #endif
+
     init() {
-        super.init(frame: .zero, textContainer: nil)
+        let storage = NSTextStorage()
+        let layout = NSLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = false
+        container.lineBreakMode = .byClipping
+        storage.addLayoutManager(layout)
+        layout.addTextContainer(container)
+        super.init(frame: .zero, textContainer: container)
         isEditable = false
         isSelectable = true
         backgroundColor = TerminalHistoryText.background
         textColor = TerminalHistoryText.foreground
         // The live terminal's own margin, so a line lands where it was.
         textContainerInset = UIEdgeInsets(top: 4, left: 4, bottom: 12, right: 4)
-        // Lines are the pane's width already: they do not wrap (the width is set in `show`).
-        textContainer.lineBreakMode = .byClipping
         showsHorizontalScrollIndicator = true
         alwaysBounceHorizontal = false
         // A drag that has begun one way keeps to it, so a sideways pan does not also move up and down.
@@ -129,31 +174,125 @@ final class TerminalHistoryTextView: UITextView, UITextViewDelegate {
         show()
     }
 
+    private func renderedPage(_ page: PBCoreTerminalHistoryParsedPage, points: CGFloat, cell: CGSize) -> CachedPage {
+        if let cached = pageCache[page.id], cached.lineCount == page.lines.count {
+            return cached
+        }
+        let text = TerminalHistoryText.page(page, points: points, cell: cell)
+        let width = TerminalHistoryText.measureWidth(text)
+        let entry = CachedPage(lineCount: page.lines.count, text: text, width: width)
+        pageCache[page.id] = entry
+        return entry
+    }
+
     func show() {
         let (points, cell) = metrics()
         let pages = content.pages
         let locale = MessageLocale.current
-        let key = pages.map(\.id).joined(separator: "|")
-            + "#\(content.status.rawValue)#\(content.canRetry)#\(content.online)#\(locale)#\(points)/\(cell.height)/\(Int(bounds.width))x\(Int(bounds.height))/\(Int(liveGridWidth))"
+        let pageIDs = pages.map(\.id)
+        let metricsKey = MetricsKey(points: points, cellWidth: cell.width, cellHeight: cell.height)
+        let statusKey = StatusKey(
+            status: content.status,
+            canRetry: content.canRetry,
+            online: content.online,
+            locale: locale,
+            statusRendered: renderCoreText(content.statusText)
+        )
+        let key = ShownKey(
+            pageIDs: pageIDs,
+            status: statusKey,
+            metrics: metricsKey,
+            width: Int(bounds.width),
+            height: Int(bounds.height),
+            gridWidth: Int(liveGridWidth)
+        )
         guard key != shown else { return }
         // Not laid out yet: place nothing, and mark nothing done, so the first
         // real layout places the entry pull and the live offset.
         guard bounds.width > 0, bounds.height > 0 else { return }
         lineHeight = max(1, cell.height)
         let anchor = placed ? topAnchor() : nil
-        let text = TerminalHistoryText.document(
-            pages: pages,
-            statusText: content.statusText,
-            canRetry: content.canRetry,
-            online: content.online,
-            points: points,
-            cell: cell)
         linkTextAttributes = [.foregroundColor: content.online ? TerminalHistoryText.link : TerminalHistoryText.status]
         updating = true
-        // The container is sized before the text goes in, so the layout the text
-        // view does on assignment already measures the whole, unwrapped line.
-        attributedText = text
-        sizeContainer(to: text)
+
+        if metricsKey != renderedMetricsKey {
+            pageCache.removeAll(keepingCapacity: true)
+            renderedPageIDs.removeAll(keepingCapacity: true)
+            renderedStatusKey = nil
+            renderedStatusLength = 0
+            maxContentWidth = 0
+        }
+
+        let isPrepend = placed
+            && metricsKey == renderedMetricsKey
+            && !renderedPageIDs.isEmpty
+            && pageIDs.count > renderedPageIDs.count
+            && Array(pageIDs.suffix(renderedPageIDs.count)) == renderedPageIDs
+        let isSamePages = placed
+            && metricsKey == renderedMetricsKey
+            && !renderedPageIDs.isEmpty
+            && pageIDs == renderedPageIDs
+
+        if isPrepend {
+            let addedCount = pages.count - renderedPageIDs.count
+            let nl = TerminalHistoryText.newline(points: points, cell: cell)
+            let prefix = NSMutableAttributedString()
+            for page in pages.prefix(addedCount) {
+                let rendered = renderedPage(page, points: points, cell: cell)
+                prefix.append(nl)
+                prefix.append(rendered.text)
+                maxContentWidth = max(maxContentWidth, rendered.width)
+            }
+            let updatedStatus: NSAttributedString? = if statusKey != renderedStatusKey {
+                TerminalHistoryText.statusLine(text: content.statusText, canRetry: content.canRetry, online: content.online)
+            } else {
+                nil
+            }
+            if let updatedStatus {
+                maxContentWidth = max(maxContentWidth, TerminalHistoryText.measureWidth(updatedStatus))
+            }
+            textStorage.beginEditing()
+            textStorage.insert(prefix, at: renderedStatusLength)
+            if let updatedStatus {
+                textStorage.replaceCharacters(in: NSRange(location: 0, length: renderedStatusLength), with: updatedStatus)
+                renderedStatusLength = updatedStatus.length
+                renderedStatusKey = statusKey
+            }
+            textStorage.endEditing()
+            renderedPageIDs = pageIDs
+            #if DEBUG
+            incrementalPrependCountForTesting += 1
+            #endif
+        } else if isSamePages {
+            if statusKey != renderedStatusKey {
+                let updatedStatus = TerminalHistoryText.statusLine(text: content.statusText, canRetry: content.canRetry, online: content.online)
+                maxContentWidth = max(maxContentWidth, TerminalHistoryText.measureWidth(updatedStatus))
+                textStorage.beginEditing()
+                textStorage.replaceCharacters(in: NSRange(location: 0, length: renderedStatusLength), with: updatedStatus)
+                textStorage.endEditing()
+                renderedStatusLength = updatedStatus.length
+                renderedStatusKey = statusKey
+            }
+        } else {
+            let statusAttr = TerminalHistoryText.statusLine(text: content.statusText, canRetry: content.canRetry, online: content.online)
+            var width = TerminalHistoryText.measureWidth(statusAttr)
+            let out = NSMutableAttributedString(attributedString: statusAttr)
+            let nl = TerminalHistoryText.newline(points: points, cell: cell)
+            for page in pages {
+                let rendered = renderedPage(page, points: points, cell: cell)
+                out.append(nl)
+                out.append(rendered.text)
+                width = max(width, rendered.width)
+            }
+            maxContentWidth = width
+            renderedMetricsKey = metricsKey
+            renderedStatusKey = statusKey
+            renderedStatusLength = statusAttr.length
+            renderedPageIDs = pageIDs
+            attributedText = out
+        }
+
+        sizeContainer(width: maxContentWidth)
         layoutManager.ensureLayout(for: textContainer)
         layoutIfNeeded()
         // With the width no longer tracking the view, the text view leaves the
@@ -174,24 +313,16 @@ final class TerminalHistoryTextView: UITextView, UITextViewDelegate {
     }
 
     /// Gives the text container the whole width of the longest line, so nothing
-    /// wraps; the height of the text is the container's too, so the reader scrolls.
-    private func sizeContainer(to text: NSAttributedString) {
+    /// wraps, and unbounded vertical height so every line is laid out in a single pass.
+    private func sizeContainer(width contentWidth: CGFloat) {
         guard bounds.width > 0 else { return }
         let insets = textContainerInset
         let room = max(1, bounds.width - insets.left - insets.right)
-        // Measured with no bound on either axis: a line is drawn as long as it is,
-        // and every line is laid out however many there are (100,000 tmux rows is
-        // well past a million points, and a cap there would leave the newest of
-        // them unreachable).
-        let drawn = text.boundingRect(
-            with: CGSize(width: 1_000_000, height: CGFloat.greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
-        ).size
         let padding = textContainer.lineFragmentPadding
         textContainer.widthTracksTextView = false
         textContainer.size = CGSize(
-            width: max(room, ceil(drawn.width) + padding * 2 + 1),
-            height: max(bounds.height - insets.top - insets.bottom, ceil(drawn.height) + 1))
+            width: max(room, ceil(contentWidth) + padding * 2 + 1),
+            height: CGFloat.greatestFiniteMagnitude)
     }
 
     /// The size the laid-out text needs, margins included: what can be scrolled to.

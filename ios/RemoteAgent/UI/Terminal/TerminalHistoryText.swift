@@ -108,15 +108,36 @@ enum TerminalHistoryText {
         return out
     }
 
-    /// The reader's one status line: the mockup's own small grey line, first in
-    /// the flow, with 重试 beside it after a failure.
-    static func statusLine(text: PBCoreText?, canRetry: Bool, online: Bool) -> NSAttributedString {
+    /// Reusable immutable paragraph style for the reader's one status line.
+    private static let statusParagraphStyle: NSParagraphStyle = {
         let paragraph = NSMutableParagraphStyle()
         paragraph.minimumLineHeight = 18
         paragraph.maximumLineHeight = 18
         paragraph.paragraphSpacing = 6
+        return paragraph.copy() as! NSParagraphStyle
+    }()
+
+    /// Cached immutable paragraph styles keyed by terminal line height so per-run
+    /// rendering does not allocate a fresh `NSMutableParagraphStyle` on every run.
+    private static var lineParagraphStyles: [CGFloat: NSParagraphStyle] = [:]
+
+    private static func lineParagraphStyle(height: CGFloat) -> NSParagraphStyle {
+        if let existing = lineParagraphStyles[height] { return existing }
+        if lineParagraphStyles.count >= 32 { lineParagraphStyles.removeAll(keepingCapacity: true) }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.minimumLineHeight = height
+        paragraph.maximumLineHeight = height
+        paragraph.lineBreakMode = .byClipping
+        let immutable = paragraph.copy() as! NSParagraphStyle
+        lineParagraphStyles[height] = immutable
+        return immutable
+    }
+
+    /// The reader's one status line: the mockup's own small grey line, first in
+    /// the flow, with 重试 beside it after a failure.
+    static func statusLine(text: PBCoreText?, canRetry: Bool, online: Bool) -> NSAttributedString {
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 12), .foregroundColor: self.status, .paragraphStyle: paragraph,
+            .font: UIFont.systemFont(ofSize: 12), .foregroundColor: self.status, .paragraphStyle: statusParagraphStyle,
         ]
         let out = NSMutableAttributedString(string: renderCoreText(text), attributes: attributes)
         guard canRetry else { return out }
@@ -130,6 +151,21 @@ enum TerminalHistoryText {
         return out
     }
 
+    /// A single newline carrying the terminal's line height and font attributes.
+    static func newline(points: CGFloat, cell: CGSize) -> NSAttributedString {
+        NSAttributedString(string: "\n", attributes: plain(points: points, cell: cell))
+    }
+
+    /// Measures the maximum unwrapped line width of an attributed chunk (single page or status line).
+    static func measureWidth(_ text: NSAttributedString) -> CGFloat {
+        guard text.length > 0 else { return 0 }
+        return text.boundingRect(
+            with: CGSize(width: 1_000_000, height: CGFloat.greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            context: nil
+        ).width
+    }
+
     /// The whole reader: the status line, then the pages from oldest to newest.
     static func document(
         pages: [PBCoreTerminalHistoryParsedPage],
@@ -141,8 +177,9 @@ enum TerminalHistoryText {
     ) -> NSAttributedString {
         let out = NSMutableAttributedString()
         out.append(statusLine(text: statusText, canRetry: canRetry, online: online))
+        let nl = newline(points: points, cell: cell)
         for page in pages {
-            out.append(NSAttributedString(string: "\n", attributes: plain(points: points, cell: cell)))
+            out.append(nl)
             out.append(self.page(page, points: points, cell: cell))
         }
         return out
@@ -150,14 +187,10 @@ enum TerminalHistoryText {
 
     /// The attributes everything shares: the font, the colour, the one line height.
     private static func plain(points: CGFloat, cell: CGSize, font: UIFont? = nil) -> [NSAttributedString.Key: Any] {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.minimumLineHeight = cell.height
-        paragraph.maximumLineHeight = cell.height
-        paragraph.lineBreakMode = .byClipping
-        return [
+        [
             .font: font ?? self.font(points: points, bold: false, italic: false),
             .foregroundColor: foreground,
-            .paragraphStyle: paragraph,
+            .paragraphStyle: lineParagraphStyle(height: cell.height),
         ]
     }
 
@@ -200,12 +233,20 @@ enum TerminalHistoryText {
         }
     }
 
-    /// How wide the monospaced font draws a cluster. Measured once each, as it is the same in every line.
+    /// How wide the monospaced font draws a cluster. Measured once each, bounded to cap memory.
+    private static let maxCachedWidths = 4_096
     private static var widths: [String: CGFloat] = [:]
+
+    #if DEBUG
+    static var widthCacheCountForTesting: Int { widths.count }
+    #endif
 
     private static func measure(_ cluster: String, font: UIFont) -> CGFloat {
         let key = "\(font.pointSize)/\(font.fontDescriptor.symbolicTraits.rawValue)/\(cluster)"
         if let w = widths[key] { return w }
+        if widths.count >= maxCachedWidths {
+            widths.removeAll(keepingCapacity: true)
+        }
         let w = (cluster as NSString).size(withAttributes: [.font: font]).width
         widths[key] = w
         return w

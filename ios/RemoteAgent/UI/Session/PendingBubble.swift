@@ -96,7 +96,7 @@ private struct BubbleButton: View {
     var body: some View {
         let wide = width == .regular
         Button {
-            SessionHaptics.tap()
+            Haptics.light()
             action.run()
         } label: {
             HStack(spacing: 4) {

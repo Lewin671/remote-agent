@@ -25,6 +25,8 @@ struct ChatCollection: UIViewControllerRepresentable {
     let joins: Int
     let prepended: Int
     let count: Int
+    var revision: UInt64? = nil
+    var hasTerminal: Bool = false
     let interaction: (Bool) -> Void
     var onNearTop: () -> Void = {}
 
@@ -45,7 +47,15 @@ struct ChatCollection: UIViewControllerRepresentable {
 
 /// A row's cell. A reused cell starts from nothing of an entrance that was cut short.
 final class ChatCell: UICollectionViewCell {
+    var boundRowID: String?
+    var onReuse: ((String, UIView) -> Void)?
+
     override func prepareForReuse() {
+        let oldID = boundRowID
+        boundRowID = nil
+        if let oldID {
+            onReuse?(oldID, contentView)
+        }
         super.prepareForReuse()
         contentView.layer.removeAllAnimations()
         contentView.alpha = 1
@@ -98,6 +108,10 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
     private var visibleFrames: [String: CGRect] = [:]
     private var joins: Int?
     private var rowCount = 0
+    private var lastRevision: UInt64?
+    private var lastReady = false
+    private var lastPrepended = 0
+    private var lastHasTerminal = false
     private var opened = false
     private var updating = false
     private var interaction: (Bool) -> Void = { _ in }
@@ -146,7 +160,14 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         collection.register(ChatCell.self, forCellWithReuseIdentifier: "row")
         source = UICollectionViewDiffableDataSource<Int, String>(collectionView: collection) { [weak self] list, path, id in
             guard let self, let item = self.items[id] else { return nil }
-            let cell = list.dequeueReusableCell(withReuseIdentifier: "row", for: path)
+            let cell = list.dequeueReusableCell(withReuseIdentifier: "row", for: path) as! ChatCell
+            if let staleID = cell.boundRowID {
+                self.cancelEntrance(id: staleID, view: cell.contentView)
+            }
+            cell.boundRowID = id
+            cell.onReuse = { [weak self] reusedID, view in
+                self?.cancelEntrance(id: reusedID, view: view)
+            }
             let entity = self.entities[id] ?? ChatDiagnosticRing.shared.identity()
             self.entities[id] = entity
             cell.contentConfiguration = UIHostingConfiguration {
@@ -169,24 +190,54 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
 
     func update(_ input: ChatCollection, environment: EnvironmentValues) {
         loadViewIfNeeded()
-        updating = true
-        defer { updating = false; schedule() }
         interaction = input.interaction
         onNearTop = input.onNearTop
-        self.environment = environment
         let nextEnvSignature = EnvironmentSignature(environment)
         let changedEnvironment = env != input.env || envSignature != nextEnvSignature
+        let joined = joins != nil && joins != input.joins
+        if let rev = input.revision,
+           rev == lastRevision,
+           !changedEnvironment,
+           !joined,
+           opened,
+           input.ready == lastReady,
+           input.count == rowCount,
+           input.prepended == lastPrepended,
+           input.hasTerminal == lastHasTerminal
+        {
+            self.environment = environment
+            return
+        }
+        updating = true
+        defer { updating = false; schedule() }
+        self.environment = environment
         env = input.env
         envSignature = nextEnvSignature
         rowCount = input.count
+        lastRevision = input.revision
+        lastReady = input.ready
+        lastPrepended = input.prepended
+        lastHasTerminal = input.hasTerminal
         let old = items
         let ids = input.items.map(\.id)
         let new = Dictionary(uniqueKeysWithValues: input.items.map { ($0.id, $0) })
-        let joined = joins != nil && joins != input.joins
         if joins != input.joins {
             ChatDiagnosticRing.shared.record(.joins, entity: tracker.diagnosticEntity, Double(input.joins))
         }
         joins = input.joins
+        let reconfigured = ids.filter { id in
+            guard let previous = old[id], let next = new[id] else { return false }
+            // Only reconfigure rows whose model or rendering environment actually
+            // changed, plus auxiliary rows (pending, outgoing, banners) that have
+            // no comparable row value. Unchanged visible and offscreen cells retain
+            // their hosted views and measured sizes across streaming updates.
+            return changedEnvironment || next.row == nil || previous.row != next.row
+        }
+        let structureChanged = ids != order || joined
+        if !structureChanged && reconfigured.isEmpty && opened {
+            items = new
+            return
+        }
         // Save a surviving visible row before applying the prepend. New rows
         // may also replace a folded row at the join, so total height is not an anchor.
         let place = joined && !tracker.scroll.following && !moving ? anchor(surviving: Set(ids)) : nil
@@ -202,14 +253,7 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         var snapshot = NSDiffableDataSourceSnapshot<Int, String>()
         snapshot.appendSections([0])
         snapshot.appendItems(ids)
-        snapshot.reconfigureItems(ids.filter { id in
-            guard let previous = old[id], let next = new[id] else { return false }
-            // Only reconfigure rows whose model or rendering environment actually
-            // changed, plus auxiliary rows (pending, outgoing, banners) that have
-            // no comparable row value. Unchanged visible and offscreen cells retain
-            // their hosted views and measured sizes across streaming updates.
-            return changedEnvironment || next.row == nil || previous.row != next.row
-        })
+        snapshot.reconfigureItems(reconfigured)
         source.apply(snapshot, animatingDifferences: false)
         collection.layoutIfNeeded()
         if let place {
@@ -255,11 +299,29 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
         }
     }
 
+    private func cancelEntrance(id: String, view: UIView) {
+        if let entry = waiting[id], entry.1 === view {
+            waiting.removeValue(forKey: id)
+        }
+        for (otherID, entry) in waiting where entry.1 === view {
+            waiting.removeValue(forKey: otherID)
+        }
+        if let animator = animators.removeValue(forKey: id) {
+            animator.stopAnimation(true)
+        }
+        view.layer.removeAllAnimations()
+        view.alpha = 1
+        view.transform = .identity
+    }
+
     /// A row whose cell is made now begins its entrance unseen (clear) and plays it once the list has moved to its
     /// end, so that the entrance is what the reader sees and is not over by the time the row is in sight.
     private func enter(_ cell: UICollectionViewCell, _ id: String) {
-        guard let (kind, since) = entering.removeValue(forKey: id), CACurrentMediaTime() - since < 0.6 else { return }
         let view = cell.contentView
+        for (otherID, entry) in waiting where entry.1 === view {
+            waiting.removeValue(forKey: otherID)
+        }
+        guard let (kind, since) = entering.removeValue(forKey: id), CACurrentMediaTime() - since < 0.6 else { return }
         view.alpha = 0
         if kind == .rise && !Motion.reduced { view.transform = CGAffineTransform(translationX: 0, y: Motion.bubbleRise) }
         waiting[id] = (kind, view)

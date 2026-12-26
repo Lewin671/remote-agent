@@ -231,6 +231,7 @@ import UIKit
         show(view, [older, recent], status: .loadingEarlier, cell: cell, entry: 0)
         #expect(visibleText() == before)
         #expect(view.contentOffset.y > 70)
+        #expect(view.incrementalPrependCountForTesting == 1)
     }
 
     /// A line wider than the area is panned to, not wrapped or clipped, and the

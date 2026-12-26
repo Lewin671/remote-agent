@@ -116,6 +116,7 @@ extension String {
     func or(_ other: @autoclosure () -> String) -> String { isEmpty ? other() : self }
 }
 
+#if DEBUG
 /// Bytes as Core writes them on the storage rows: one decimal, and anything under a tenth of a MB said as such.
 func imageBytes(_ n: Int64) -> String {
     if n == 0 { return "0 MB" }
@@ -123,6 +124,7 @@ func imageBytes(_ n: Int64) -> String {
     if n >= 1 << 30 { return String(format: "%.1f GB", Double(n) / 1_073_741_824) }
     return String(format: "%.1f MB", Double(n) / 1_048_576)
 }
+#endif
 
 extension PBMachineStatusDot {
     var color: Color? {

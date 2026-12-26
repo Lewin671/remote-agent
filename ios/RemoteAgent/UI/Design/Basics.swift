@@ -51,12 +51,20 @@ struct RowPressStyle: ButtonStyle {
 /// menu send them); ordinary navigation does not.
 @MainActor
 enum Haptics {
+    private static let notificationGenerator = UINotificationFeedbackGenerator()
+    private static let selectionGenerator = UISelectionFeedbackGenerator()
+    private static let lightImpactGenerator = UIImpactFeedbackGenerator(style: .light)
+
     /// A confirmation went through.
-    static func confirm() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func confirm() { notificationGenerator.notificationOccurred(.success) }
     /// Something that cannot be taken back was confirmed.
-    static func destructive() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    static func destructive() { notificationGenerator.notificationOccurred(.warning) }
+    /// Primes the selection feedback engine before continuous scrubbing begins.
+    static func prepareSelection() { selectionGenerator.prepare() }
     /// One of several was chosen.
-    static func selection() { UISelectionFeedbackGenerator().selectionChanged() }
+    static func selection() { selectionGenerator.selectionChanged() }
+    /// A light tap or completion tick (message sent, decision tapped, download finished).
+    static func light() { lightImpactGenerator.impactOccurred() }
 }
 
 /// A status dot: a drawn circle, not an icon; a status word always stands next to it (design-system §2, §5).

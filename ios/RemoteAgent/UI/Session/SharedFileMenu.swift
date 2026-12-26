@@ -39,20 +39,22 @@ enum SharedFileMenu {
         top.present(host, animated: false)
     }
 
-    /// The window as it is, blurred 14 points.
+    /// The window as it is, blurred 14 points at 1x scale to avoid 3x full-screen blur cost on main.
     private static func snapshot(_ window: UIWindow) -> UIImage? {
         let bounds = window.bounds
-        let image = UIGraphicsImageRenderer(bounds: bounds).image { _ in
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
             window.drawHierarchy(in: bounds, afterScreenUpdates: false)
         }
         guard let input = CIImage(image: image) else { return image }
         let blur = CIFilter.gaussianBlur()
         blur.inputImage = input.clampedToExtent()
-        blur.radius = Float(14 * image.scale)
+        blur.radius = 14
         guard let output = blur.outputImage?.cropped(to: input.extent),
-              let cg = CIContext().createCGImage(output, from: input.extent)
+              let cg = SharedCoreImage.context.createCGImage(output, from: input.extent)
         else { return image }
-        return UIImage(cgImage: cg, scale: image.scale, orientation: .up)
+        return UIImage(cgImage: cg, scale: 1.0, orientation: .up)
     }
 }
 
@@ -65,6 +67,7 @@ private struct SharedFileMenuView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var shown = false
+    @State private var dismissing = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var menuHeight: CGFloat = 0
 
@@ -134,6 +137,8 @@ private struct SharedFileMenuView: View {
     }
 
     private func dismiss(then action: @escaping () -> Void = {}) {
+        guard !dismissing else { return }
+        dismissing = true
         withAnimation(Motion.exit()) { shown = false }
         DispatchQueue.main.asyncAfter(deadline: .now() + Motion.base * 0.8) { close(action) }
     }

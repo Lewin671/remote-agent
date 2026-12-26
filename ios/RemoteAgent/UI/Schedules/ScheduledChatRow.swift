@@ -165,21 +165,23 @@ struct ScheduleResultBody: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topLeading) {
-            VStack(spacing: 0) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                    MarkdownView(blocks: [block], selectable: false)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { g in
-                            ChatDiagnosticRing.shared.measure(.scheduleBlock) { g.size.height }
-                        } action: {
-                            ChatDiagnosticRing.shared.record(.scheduleBlock, Double(index), Double($0))
-                            heights[index] = $0
-                        }
+            if folds && !expanded {
+                VStack(spacing: 0) {
+                    ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                        MarkdownView(blocks: [block], selectable: false)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) { g in
+                                ChatDiagnosticRing.shared.measure(.scheduleBlock) { g.size.height }
+                            } action: {
+                                ChatDiagnosticRing.shared.record(.scheduleBlock, Double(index), Double($0))
+                                heights[index] = $0
+                            }
+                    }
                 }
+                .hidden()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
-            .hidden()
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
         }
     }
 }

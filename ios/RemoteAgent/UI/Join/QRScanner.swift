@@ -153,36 +153,46 @@ private final class ScanSession: NSObject, AVCaptureMetadataOutputObjectsDelegat
     private weak var layer: AVCaptureVideoPreviewLayer?
 
     func start(showing layer: AVCaptureVideoPreviewLayer) {
-        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
-              let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input)
-        else {
-            // After this pass: the view is being made.
-            Task { @MainActor in self.onMissing() }
-            return
-        }
-        let output = AVCaptureMetadataOutput()
-        session.beginConfiguration()
-        session.addInput(input)
-        guard session.canAddOutput(output) else {
-            session.commitConfiguration()
-            Task { @MainActor in self.onMissing() }
-            return
-        }
-        session.addOutput(output)
-        output.setMetadataObjectsDelegate(self, queue: .main)
-        if output.availableMetadataObjectTypes.contains(.qr) { output.metadataObjectTypes = [.qr] }
-        session.commitConfiguration()
-        layer.session = session
         self.layer = layer
-        // The picture stays upright whichever way the device is held.
-        let rotation = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: layer)
-        self.rotation = rotation
-        turnPicture()
-        rotationWatch = rotation.observe(\.videoRotationAngleForHorizonLevelPreview) { [weak self] _, _ in
-            Task { @MainActor in self?.turnPicture() }
+        layer.session = session
+        nonisolated(unsafe) let session = self.session
+        nonisolated(unsafe) let delegate: any AVCaptureMetadataOutputObjectsDelegate = self
+        queue.async { [weak self] in
+            guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+                  let input = try? AVCaptureDeviceInput(device: camera),
+                  session.canAddInput(input)
+            else {
+                Task { @MainActor [weak self] in self?.onMissing() }
+                return
+            }
+            let output = AVCaptureMetadataOutput()
+            session.beginConfiguration()
+            session.addInput(input)
+            guard session.canAddOutput(output) else {
+                session.commitConfiguration()
+                Task { @MainActor [weak self] in self?.onMissing() }
+                return
+            }
+            session.addOutput(output)
+            output.setMetadataObjectsDelegate(delegate, queue: .main)
+            if output.availableMetadataObjectTypes.contains(.qr) { output.metadataObjectTypes = [.qr] }
+            session.commitConfiguration()
+            session.startRunning()
+            nonisolated(unsafe) let device = camera
+            Task { @MainActor [weak self] in
+                guard let self, !self.done, let previewLayer = self.layer else {
+                    self?.queue.async { if session.isRunning { session.stopRunning() } }
+                    return
+                }
+                // The picture stays upright whichever way the device is held.
+                let rotation = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
+                self.rotation = rotation
+                self.turnPicture()
+                self.rotationWatch = rotation.observe(\.videoRotationAngleForHorizonLevelPreview) { [weak self] _, _ in
+                    Task { @MainActor in self?.turnPicture() }
+                }
+            }
         }
-        let session = session
-        queue.async { session.startRunning() }
     }
 
     private func turnPicture() {

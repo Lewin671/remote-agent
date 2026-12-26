@@ -58,9 +58,6 @@ struct NewSessionBox: View {
             unconsumedFocusTrigger: unconsumedFocusTrigger,
             onConsumeFocusTrigger: onConsumeFocusTrigger,
             images: images,
-            onPromptChanged: { prompt in
-                updateText(scope: scope, next: prompt)
-            },
             onSelectAgent: { agent in
                 context.dispatch { $0.navigation.newSessionSelectAgent.agent = agent }
             },
@@ -157,7 +154,6 @@ struct NewSessionContent: View {
     var unconsumedFocusTrigger = 0
     var onConsumeFocusTrigger: (Int) -> Void = { _ in }
     var images: ComposerAttachments? = nil
-    var onPromptChanged: (String) -> Void = { _ in }
     var onSelectAgent: (PBAgent) -> Void = { _ in }
     var onSelectMachineChoice: (String) -> Void = { _ in }
     var onRetryModels: () -> Void = {}
@@ -182,9 +178,6 @@ struct NewSessionContent: View {
     var body: some View {
         let canSend = vm.canStart
         taskPage(canSend: canSend)
-        .onChange(of: text) { _, next in
-            onPromptChanged(next)
-        }
         .background {
             Button(L10n.newSessionIosStart(), action: onSubmit)
                 .keyboardShortcut(.return, modifiers: .command)
@@ -203,7 +196,6 @@ struct NewSessionContent: View {
             #if DEBUG
             if let prefill = HomeLaunch.value("-projectDraft"), text.isEmpty {
                 text = prefill
-                onPromptChanged(prefill)
             }
             #endif
             guard focus else {

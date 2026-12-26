@@ -380,27 +380,6 @@ struct ChatPane: View {
         }
     }
 
-    @ViewBuilder
-    private func bottomInset(
-        header: PBSessionHeaderView,
-        dock: PBSessionDockView?,
-        composer: PBSessionComposerView,
-        actions: PBSessionActionsView,
-        bottomCard: PBSessionBottomCardView,
-        height: CGFloat
-    ) -> some View {
-        bottom(header: header, dock: dock, composer: composer, actions: actions, bottomCard: bottomCard, height: height)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .top) {
-                pill { followEnd() }
-                    .alignmentGuide(.top) { $0[.bottom] + 8 }
-                    .animation(Motion.enter(), value: tracker.fresh > 0)
-                    .animation(Motion.enter(), value: tracker.away)
-            }
-            .offset(y: keyboard.lag)
-    }
-
     private func followEnd() {
         tracker.jump()
         toEnd()
@@ -430,6 +409,8 @@ struct ChatPane: View {
         let openTerminal: (@MainActor @Sendable () -> Void)? = header.capabilities.terminalAvailable ? onTerminal : nil
         let rowIDs = rows.map(\.id)
         let pending = composer.trayVisible ? composer.pendingTray : PBSessionPendingTrayView()
+        let revision = vm != nil ? context.core.sessionRevisionIfPresent(for: sessionID) : nil
+        let hasTerminalAction = !header.exited && openTerminal != nil
         return ChatCollection(
             items: listItems(tl: tl, rows: rows, env: env, pending: pending, onTerminal: header.exited ? nil : openTerminal),
             env: env,
@@ -438,6 +419,8 @@ struct ChatPane: View {
             joins: joins,
             prepended: prepended,
             count: rows.count,
+            revision: revision,
+            hasTerminal: hasTerminalAction,
             interaction: { _ in },
             onNearTop: {
                 if tl.canAutoLoadEarlier {
@@ -447,14 +430,16 @@ struct ChatPane: View {
         )
         .edgeFadeMask(.bottom)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomInset(
-                header: header,
-                dock: dock,
-                composer: composer,
-                actions: actions,
-                bottomCard: vm?.bottomCard ?? PBSessionBottomCardView(),
-                height: height
-            )
+            ChatBottomInsetView(keyboard: keyboard, tracker: tracker, onFollowEnd: { followEnd() }) {
+                bottom(
+                    header: header,
+                    dock: dock,
+                    composer: composer,
+                    actions: actions,
+                    bottomCard: vm?.bottomCard ?? PBSessionBottomCardView(),
+                    height: height
+                )
+            }
         }
         .onChange(of: rowIDs, initial: true) { oldIDs, newIDs in
             let newFirstSeq = tl.windowFirstSeq
@@ -614,36 +599,6 @@ struct ChatPane: View {
         )
         if let word, UIAccessibility.isVoiceOverRunning {
             AccessibilityNotification.Announcement(word).post()
-        }
-    }
-
-    @ViewBuilder private func pill(_ action: @escaping () -> Void) -> some View {
-        if tracker.fresh > 0 {
-            Button(action: action) {
-                Label(L10n.sessionNewMessages(count: Int(tracker.fresh)), systemImage: "arrow.down")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(DS.ink)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .glass(Capsule())
-                    .frame(minHeight: DS.minHit)
-            }
-            .buttonStyle(.plain)
-            .transition(Motion.appear(rise: Motion.bubbleRise))
-        } else if tracker.away {
-            Button(action: action) {
-                Image(systemName: "arrow.down")
-                    // A fixed size: it sits on a 36 circle, and the text size must not grow it past its glass.
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(DS.ink)
-                    .frame(width: 36, height: 36)
-                    .glass(Circle())
-                    .frame(minWidth: DS.minHit, minHeight: DS.minHit)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.sessionLatest())
-            .transition(Motion.appear(rise: Motion.bubbleRise))
         }
     }
 
@@ -827,5 +782,57 @@ struct ScheduledJumpObserver: ViewModifier {
     }
     func body(content: Content) -> some View {
         content.onChange(of: Input(rowIDs: rowIDs, loaded: loaded, jump: jump, anchorID: anchorID), initial: true) { _, _ in apply() }
+    }
+}
+
+/// Isolates `@Observable` reads of `keyboard.lag`, `tracker.fresh`, and `tracker.away`
+/// so interactive keyboard drags and jump-to-bottom pill changes never re-evaluate `ChatPane.body`.
+private struct ChatBottomInsetView<Content: View>: View {
+    let keyboard: KeyboardTrack
+    let tracker: ChatScrollTracker
+    let onFollowEnd: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .top) {
+                pill
+                    .alignmentGuide(.top) { $0[.bottom] + 8 }
+                    .animation(Motion.enter(), value: tracker.fresh > 0)
+                    .animation(Motion.enter(), value: tracker.away)
+            }
+            .offset(y: keyboard.lag)
+    }
+
+    @ViewBuilder private var pill: some View {
+        if tracker.fresh > 0 {
+            Button(action: onFollowEnd) {
+                Label(L10n.sessionNewMessages(count: Int(tracker.fresh)), systemImage: "arrow.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(DS.ink)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 36)
+                    .glass(Capsule())
+                    .frame(minHeight: DS.minHit)
+            }
+            .buttonStyle(.plain)
+            .transition(Motion.appear(rise: Motion.bubbleRise))
+        } else if tracker.away {
+            Button(action: onFollowEnd) {
+                Image(systemName: "arrow.down")
+                    // A fixed size: it sits on a 36 circle, and the text size must not grow it past its glass.
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(DS.ink)
+                    .frame(width: 36, height: 36)
+                    .glass(Circle())
+                    .frame(minWidth: DS.minHit, minHeight: DS.minHit)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.sessionLatest())
+            .transition(Motion.appear(rise: Motion.bubbleRise))
+        }
     }
 }
