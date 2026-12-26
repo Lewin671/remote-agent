@@ -6,18 +6,16 @@ import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.transport.*
 import io.github.lewin671.remoteagent.core.transport.Link as DeviceLink
 import io.github.lewin671.remoteagent.proto.*
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.WebSocket
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 
 /** Shared blob key templates for [CipherCache] implementations and [Remote]. */
 object CacheBlobKeys {
@@ -92,30 +90,21 @@ class TermConn internal constructor(
     fun confirmRebuild() = confirmRebuildAction()
 }
 
-private const val STREAM_PING_SECONDS = 20L
-private const val STREAM_FRAME_BYTES = 2 * 1024 * 1024
-// Frames now wait for Core to process each one (so the direct-signal lane can overtake them), so
-// a catch-up burst queues here: match the iOS budget so large histories do not overflow the leg.
-private const val STREAM_QUEUE_BYTES = 32L * 1024 * 1024
-private const val STREAM_SIGNAL_QUEUE_FRAMES = 64
-private const val STREAM_SIGNAL_QUEUE_BYTES = 4L * 1024 * 1024
-private const val POLICY_VIOLATION = 1008
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class Remote(
     val account: Account,
     private val http: OkHttpClient,
-    private val cache: CipherCache? = null,
+    internal val cache: CipherCache? = null,
     private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
-    private val frameQueue: Int = 1024,
+    internal val frameQueue: Int = 1024,
     internal val securityStore: SecurityStoreV4 = MemorySecurityStoreV4(),
     private val scheduleSeenStore: ScheduleSeenStore? = null,
     private val connectionQualityStore: ConnectionQualityStore? = null,
     private val onDismissScheduleNotifications: (List<ScheduleNotificationRef>) -> Unit = {},
-    dispatcher: kotlinx.coroutines.CoroutineDispatcher? = null,
+    dispatcher: CoroutineDispatcher? = null,
     private val socketFactory: WebSocket.Factory? = null,
-    private val onSessionRemoved: suspend (String) -> Unit = {},
+    internal val onSessionRemoved: suspend (String) -> Unit = {},
     private val monotonic: () -> Long = { System.nanoTime() / 1_000_000 },
     private val rtcFactory: RtcFactory? = null,
     internal val directPrefs: DirectPreferenceStore = InMemoryDirectPreferenceStore(),
@@ -125,10 +114,10 @@ class Remote(
     sharedCoreHost: CoreHost? = null,
     private val directLog: (String) -> Unit = {},
 ) {
-    private val dispatcher = dispatcher ?: Dispatchers.IO.limitedParallelism(1)
+    internal val dispatcher = dispatcher ?: Dispatchers.IO.limitedParallelism(1)
     private val bulkCpuDispatcher =
-        if (dispatcher == null) io.github.lewin671.remoteagent.core.transport.CpuLanes.bulk else this.dispatcher
-    private val directDispatcher =
+        if (dispatcher == null) CpuLanes.bulk else this.dispatcher
+    internal val directDispatcher =
         if (dispatcher == null || dispatcher === Dispatchers.Unconfined) Dispatchers.IO.limitedParallelism(1)
         else this.dispatcher
 
@@ -139,96 +128,21 @@ class Remote(
     private val directServerHost: String =
         if (stunUrls != null) "" else runCatching { java.net.URI(account.server).host.orEmpty() }.getOrDefault("")
     private val directConfiguredStun: String = stunUrls?.joinToString(",") ?: ""
-    private val scope = CoroutineScope(SupervisorJob() + this.dispatcher)
-    private val usageHydratedMachines = ConcurrentHashMap.newKeySet<String>()
-
-    private suspend fun removeUsageBlobs(machineId: String) {
-        usageHydratedMachines.remove(machineId)
-        for (key in CacheBlobKeys.usageKeys(machineId)) {
-            cache?.removeBlob(key)
-        }
-    }
+    internal val scope = CoroutineScope(SupervisorJob() + this.dispatcher)
+    internal val usageHydratedMachines = ConcurrentHashMap.newKeySet<String>()
 
     // --- Token & stream runtime state ---
 
     @Volatile internal var cachedToken: LoginToken? = null
     @Volatile private var running = false
-    @Volatile private var closed = false
+    @Volatile internal var closed = false
 
-    private class ActiveStreamLeg(val legId: Long) {
-        @Volatile var socket: FrameStream? = null
-        @Volatile var job: Job? = null
-        var detached: Boolean = false
-    }
+    internal val streamLock = Any()
+    internal var activeLeg: ActiveStreamLeg? = null
 
-    private val streamLock = Any()
-    private var activeLeg: ActiveStreamLeg? = null
-
-    private sealed interface CacheWritePayload {
-        class MachineWrite(val machineId: String, val raw: ByteArray) : CacheWritePayload
-        class SessionWrite(val sessionId: String, val machineId: String, val raw: ByteArray) : CacheWritePayload
-        class KeepOwnerWrite(val sessionId: String, val machineId: String) : CacheWritePayload
-        class EventsWrite(val sessionId: String, val rows: List<Pair<Long, ByteArray>>, val rawSnapshot: ByteArray? = null) : CacheWritePayload
-        class PrefsWrite(val raw: ByteArray) : CacheWritePayload
-        class SessionOpenWrite(val sessionId: String, val open: Boolean) : CacheWritePayload
-    }
-
-    private class CacheOp(
-        val run: suspend () -> Unit,
-        val onDrop: (() -> Unit)? = null,
-    )
-
-    private val pendingCacheOps = ArrayDeque<CacheOp>()
-    private var cacheWriterJob: Job? = null
-    private var cacheClosed = false
-
-    private fun enqueueCacheOp(onDrop: (() -> Unit)? = null, op: suspend () -> Unit) {
-        var dropped = false
-        val toStart = synchronized(pendingCacheOps) {
-            if (cacheClosed) {
-                dropped = true
-                null
-            } else {
-                pendingCacheOps.addLast(CacheOp(op, onDrop))
-                if (cacheWriterJob != null) {
-                    null
-                } else {
-                    lateinit var job: Job
-                    job = scope.launch(start = CoroutineStart.LAZY) {
-                        try {
-                            while (true) {
-                                val next = synchronized(pendingCacheOps) {
-                                    if (cacheClosed || pendingCacheOps.isEmpty()) {
-                                        if (cacheWriterJob === job) cacheWriterJob = null
-                                        null
-                                    } else {
-                                        pendingCacheOps.removeFirst()
-                                    }
-                                } ?: break
-                                try {
-                                    next.run()
-                                } catch (e: Exception) {
-                                    if (e is CancellationException) throw e
-                                    report(e)
-                                }
-                            }
-                        } finally {
-                            synchronized(pendingCacheOps) {
-                                if (cacheWriterJob === job) cacheWriterJob = null
-                            }
-                        }
-                    }
-                    cacheWriterJob = job
-                    job
-                }
-            }
-        }
-        if (dropped) {
-            onDrop?.invoke()
-            return
-        }
-        toStart?.start()
-    }
+    internal val pendingCacheOps = ArrayDeque<CacheOp>()
+    internal var cacheWriterJob: Job? = null
+    internal var cacheClosed = false
 
     // --- Direct peer executor & Security ---
 
@@ -252,22 +166,9 @@ class Remote(
         )
     } else null
 
-    private class PendingTerminalOpen(
-        val onOpenSocket: (TerminalOpenSocketEffect) -> Unit,
-        val onStateChanged: (TerminalStateChangedEffect) -> Unit,
-    )
-
-    private class ActiveTerminalStream(
-        val onRelaySend: (TerminalRelaySendEffect) -> Unit,
-        val onOpenSocket: (TerminalOpenSocketEffect) -> Unit,
-        val onCloseSocket: (TerminalCloseSocketEffect) -> Unit,
-        val onDeliver: (TerminalDeliverOutputEffect) -> Unit,
-        val onStateChanged: (TerminalStateChangedEffect) -> Unit,
-    )
-
-    private val nextTerminalOpId = AtomicLong(1L)
-    private val pendingTerminalOpens = ConcurrentHashMap<Long, PendingTerminalOpen>()
-    private val activeTerminals = ConcurrentHashMap<String, ActiveTerminalStream>()
+    internal val nextTerminalOpId = AtomicLong(1L)
+    internal val pendingTerminalOpens = ConcurrentHashMap<Long, PendingTerminalOpen>()
+    internal val activeTerminals = ConcurrentHashMap<String, ActiveTerminalStream>()
 
     internal val directExecutor: DirectExecutor = DirectExecutor(
         emit = { ev -> coreHost.dispatch(ev) },
@@ -281,7 +182,7 @@ class Remote(
 
     internal var deviceLink = DeviceLink(RelayPath(sockets = { socketFactory ?: streamHttp }))
 
-    private fun ensureSecurityConfigured() {
+    internal fun ensureSecurityConfigured() {
         if (closed) return
         if (securityConfigured.compareAndSet(false, true)) {
             coreHost.sendSecurityConfig(
@@ -345,7 +246,7 @@ class Remote(
             coreHost.resolveUiMessage = value
         }
 
-    private val _bootstrapped = MutableStateFlow(cache == null)
+    internal val _bootstrapped = MutableStateFlow(cache == null)
     /** True once the initial encrypted cache bootstrap has been loaded and rendered into Core views. */
     val bootstrapped: StateFlow<Boolean> = _bootstrapped.asStateFlow()
 
@@ -411,7 +312,7 @@ class Remote(
         wireCoreHost()
     }
 
-    // --- M2 Effect executors ---
+    // --- Effect Executors ---
 
     private fun wireCoreHost() {
         coreHost.onDirectPreference = { eff ->
@@ -574,7 +475,7 @@ class Remote(
             if (mid.isNotEmpty() && cache != null && usageHydratedMachines.add(mid)) {
                 enqueueCacheOp {
                     for (preset in CacheBlobKeys.usagePresets) {
-                        val bytes = runCatchingCancellable { cache?.blob(CacheBlobKeys.usage(mid, preset)) }.getOrNull() ?: continue
+                        val bytes = runCatchingCancellable { cache.blob(CacheBlobKeys.usage(mid, preset)) }.getOrNull() ?: continue
                         if (bytes.isNotEmpty()) {
                             coreHost.deliverUsageCacheLoadedRaw(mid, preset, bytes)
                         }
@@ -646,399 +547,17 @@ class Remote(
         coreHost.dispatchAndWait(CoreEvent.getDefaultInstance())
     }
 
-    // --- Stream Driver ---
-
     internal suspend fun openStreamLeg(
         legId: Long,
         helloFrame: ByteArray,
         onRawFrame: suspend (Long, ByteArray) -> Unit = { id, raw -> coreHost.dispatchStreamRawFrame(id, raw) },
         onClosed: (StreamClosedEvent) -> Unit = { ev -> sendEvent { setTransport(TransportEvent.newBuilder().setStreamClosed(ev)) } },
-    ) {
-        if (this.closed) return
-        if (helloFrame.isEmpty()) {
-            closeStreamLeg(0L)
-            onClosed(
-                StreamClosedEvent.newBuilder()
-                    .setLegId(legId)
-                    .setReason(StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR)
-                    .build(),
-            )
-            return
-        }
-        val url = account.server.replaceFirst(Regex("^http"), "ws") + "/v1/stream"
-        val queuedBytes = AtomicLong()
-        val frames = Channel<ByteArray>(frameQueue, onUndeliveredElement = { queuedBytes.addAndGet(-it.size.toLong()) })
-        val signalQueuedBytes = AtomicLong()
-        val signalFrames = Channel<ByteArray>(STREAM_SIGNAL_QUEUE_FRAMES, onUndeliveredElement = { signalQueuedBytes.addAndGet(-it.size.toLong()) })
-        val leg = ActiveStreamLeg(legId)
-        val overflowed = AtomicBoolean(false)
-        val closeCode = AtomicInteger(0)
-        val streamError = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+    ) = openStreamLegInternal(legId, helloFrame, onRawFrame, onClosed)
 
-        val prevLeg = synchronized(streamLock) {
-            if (this.closed) return
-            val prev = activeLeg
-            if (prev != null) {
-                prev.detached = true
-                prev.socket?.let { directExecutor.detachLeg(it) }
-            }
-            activeLeg = leg
-            prev
-        }
-        prevLeg?.let { old ->
-            old.job?.cancel()
-            old.socket?.cancel()
-        }
-
-        val listener = object : FrameListener() {
-            override fun onOpen(stream: FrameStream) {
-                val valid = synchronized(streamLock) {
-                    if (this@Remote.closed || leg.detached || activeLeg !== leg) {
-                        false
-                    } else if (leg.socket != null && leg.socket !== stream) {
-                        false
-                    } else {
-                        if (leg.socket == null) leg.socket = stream
-                        true
-                    }
-                }
-                if (!valid) {
-                    stream.cancel()
-                    return
-                }
-                if (helloFrame.isEmpty()) {
-                    streamError.compareAndSet(null, IllegalStateException("missing_hello_frame"))
-                    cleanup({ stream.cancel() }, { frames.close() }, { signalFrames.close() })
-                    return
-                }
-                stream.send(helloFrame)
-                val attached = synchronized(streamLock) {
-                    if (!this@Remote.closed && !leg.detached && activeLeg === leg && leg.socket === stream) {
-                        directExecutor.attachLeg(stream)
-                        true
-                    } else {
-                        directExecutor.detachLeg(stream)
-                        false
-                    }
-                }
-                if (!attached) {
-                    stream.cancel()
-                }
-            }
-
-            override fun onFrame(stream: FrameStream, bytes: ByteArray) {
-                if (isDirectSignalServerFrame(bytes)) {
-                    if (signalQueuedBytes.addAndGet(bytes.size.toLong()) <= STREAM_SIGNAL_QUEUE_BYTES) {
-                        if (signalFrames.trySend(bytes).isFailure) {
-                            signalQueuedBytes.addAndGet(-bytes.size.toLong())
-                        }
-                    } else {
-                        signalQueuedBytes.addAndGet(-bytes.size.toLong())
-                    }
-                    return
-                }
-                fun dropStream() {
-                    overflowed.set(true)
-                    cleanup({ stream.cancel() }, { frames.close() }, { signalFrames.close() })
-                }
-                if (bytes.size > STREAM_FRAME_BYTES) {
-                    dropStream()
-                    return
-                }
-                if (queuedBytes.addAndGet(bytes.size.toLong()) > STREAM_QUEUE_BYTES) {
-                    queuedBytes.addAndGet(-bytes.size.toLong())
-                    dropStream()
-                    return
-                }
-                if (frames.trySend(bytes).isFailure) {
-                    queuedBytes.addAndGet(-bytes.size.toLong())
-                    dropStream()
-                }
-            }
-
-            override fun onClosing(stream: FrameStream, code: Int) {
-                closeCode.compareAndSet(0, code)
-                cleanup({ stream.close() }, { frames.close() }, { signalFrames.close() })
-            }
-
-            override fun onEnd(stream: FrameStream, code: Int) {
-                closeCode.compareAndSet(0, code)
-                cleanup({ frames.close() }, { signalFrames.close() })
-            }
-
-            override fun onFailure(stream: FrameStream, error: Throwable) {
-                streamError.compareAndSet(null, error)
-                cleanup({ frames.close() }, { signalFrames.close() })
-            }
-        }
-
-        val socket = deviceLink.path.openStream(url, listener)
-        // Registered as the active leg before it runs: a stream that fails at once
-        // must still find itself current and report its close to Core.
-        val legJob = scope.launch(start = CoroutineStart.LAZY) {
-            var notifyClose = true
-            val signalJob = launch(directDispatcher) {
-                for (raw in signalFrames) {
-                    ensureActive()
-                    signalQueuedBytes.addAndGet(-raw.size.toLong())
-                    onRawFrame(legId, raw)
-                }
-            }
-            try {
-                for (raw in frames) {
-                    ensureActive()
-                    queuedBytes.addAndGet(-raw.size.toLong())
-                    if (overflowed.get()) break
-                    onRawFrame(legId, raw)
-                }
-            } catch (e: CancellationException) {
-                notifyClose = false
-                throw e
-            } catch (e: Exception) {
-                streamError.compareAndSet(null, e)
-            } finally {
-                cleanup({ signalJob.cancel() }, { signalFrames.cancel() })
-                val wasCurrent = synchronized(streamLock) {
-                    leg.detached = true
-                    directExecutor.detachLeg(socket)
-                    if (activeLeg === leg) {
-                        activeLeg = null
-                        true
-                    } else {
-                        false
-                    }
-                }
-                cleanup({ socket.cancel() }, { frames.cancel() })
-                if (notifyClose && wasCurrent) {
-                    val code = closeCode.get()
-                    val err = streamError.get()
-                    val reason = when {
-                        overflowed.get() -> StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW
-                        code == POLICY_VIOLATION -> StreamCloseReason.STREAM_CLOSE_REASON_POLICY_VIOLATION
-                        err != null && unresolvedHost(err) -> StreamCloseReason.STREAM_CLOSE_REASON_UNRESOLVED_HOST
-                        err is java.io.InterruptedIOException -> StreamCloseReason.STREAM_CLOSE_REASON_TIMEOUT
-                        err != null -> StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR
-                        else -> StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED
-                    }
-                    onClosed(
-                        StreamClosedEvent.newBuilder()
-                            .setLegId(legId)
-                            .setReason(reason)
-                            .setWsCloseCode(if (code > 0) code else 0)
-                            .build(),
-                    )
-                }
-            }
-        }
-
-        val stillActive = synchronized(streamLock) {
-            if (this.closed || leg.detached || activeLeg !== leg) {
-                false
-            } else {
-                leg.socket = socket
-                leg.job = legJob
-                true
-            }
-        }
-        if (!stillActive) {
-            directExecutor.detachLeg(socket)
-            legJob.cancel()
-            socket.cancel()
-            cleanup({ frames.cancel() }, { signalFrames.cancel() })
-            return
-        }
-        legJob.start()
-    }
-
-    private fun closeStreamLeg(legId: Long) {
-        val toClose = synchronized(streamLock) {
-            val cur = activeLeg
-            if (cur != null && (legId == 0L || cur.legId == legId)) {
-                cur.detached = true
-                activeLeg = null
-                cur.socket?.let { directExecutor.detachLeg(it) }
-                cur
-            } else {
-                null
-            }
-        }
-        toClose?.let {
-            it.job?.cancel()
-            it.socket?.cancel()
-        }
-    }
-
-    // --- Security Gate: Opening wire & cached objects ---
-
-    private fun sessionMachineId(sessionId: String): String =
+    internal fun sessionMachineId(sessionId: String): String =
         coreHost.currentSessionView(sessionId)?.header?.machineId.orEmpty()
 
-    // --- Storage Executor ---
-
-    private fun replySkippedCacheRead(eff: CacheReadEffect) {
-        when (eff.kindCase) {
-            CacheReadEffect.KindCase.BOOTSTRAP -> {
-                sendEvent {
-                    setLifecycle(
-                        LifecycleEvent.newBuilder().setCacheBootstrapLoaded(
-                            CacheBootstrapLoadedEvent.newBuilder()
-                                .setOpId(eff.bootstrap.opId)
-                                .setError("cache_cleared"),
-                        ),
-                    )
-                }
-                _bootstrapped.value = true
-            }
-            CacheReadEffect.KindCase.EVENTS -> {
-                val req = eff.events
-                sendEvent {
-                    setLifecycle(
-                        LifecycleEvent.newBuilder().setCacheEventsLoaded(
-                            CacheEventsLoadedEvent.newBuilder()
-                                .setOpId(req.opId)
-                                .setSessionId(req.sessionId),
-                        ),
-                    )
-                }
-            }
-            else -> {}
-        }
-    }
-
-    private suspend fun executeCacheRead(eff: CacheReadEffect) {
-        when (eff.kindCase) {
-            CacheReadEffect.KindCase.BOOTSTRAP -> {
-                val b = CacheBootstrapLoadedEvent.newBuilder().setOpId(eff.bootstrap.opId)
-                try {
-                    ensureSecurityBootstrapped()
-                    b.addAllRawMachines(cache?.machines().orEmpty().map { ByteString.copyFrom(it) })
-                        .addAllRawSessions(cache?.sessions().orEmpty().map { ByteString.copyFrom(it) })
-                    cache?.blob(PROJECT_PREFS)?.let { b.setRawPrefs(ByteString.copyFrom(it)) }
-                    homeScopeStore?.readToken()?.takeIf { it.isNotEmpty() }?.let { b.setHomeScopeToken(it) }
-                    deriveScopeKey(account.localKey, "home-scope").takeIf { it.isNotEmpty() }?.let { b.setScopeHmacKey(ByteString.copyFrom(it)) }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    report(e)
-                    b.setError(e.message ?: e.javaClass.simpleName)
-                }
-                try {
-                    coreHost.dispatchAndWait(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(b)).build())
-                } finally {
-                    _bootstrapped.value = true
-                }
-            }
-            CacheReadEffect.KindCase.EVENTS -> {
-                val req = eff.events
-                val sid = req.sessionId
-                val b = CacheEventsLoadedEvent.newBuilder().setOpId(req.opId).setSessionId(sid)
-                try {
-                    val raw = if (req.beforeSeq != 0L) {
-                        cache?.eventsBefore(sid, req.beforeSeq, if (req.limit > 0) req.limit else 200).orEmpty()
-                    } else if (req.newest) {
-                        cache?.newestEvents(sid, if (req.limit > 0) req.limit else CACHE_EVENT_PAGE).orEmpty()
-                    } else {
-                        cache?.eventPage(sid, req.afterSeq, if (req.limit > 0) req.limit else CACHE_EVENT_PAGE).orEmpty()
-                    }
-                    b.addAllRawEvents(raw.map { ByteString.copyFrom(it) })
-                    if (req.includeSnapshot) {
-                        cache?.blob(CacheBlobKeys.snapshot(sid))?.takeIf { it.isNotEmpty() }?.let {
-                            b.setRawSnapshot(ByteString.copyFrom(it))
-                        }
-                    }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    report(e)
-                    b.setError(e.message ?: e.javaClass.simpleName)
-                }
-                sendEvent { setLifecycle(LifecycleEvent.newBuilder().setCacheEventsLoaded(b)) }
-            }
-            else -> {}
-        }
-    }
-
-    private fun extractCacheWrite(eff: CacheWriteEffect): CacheWritePayload? {
-        if (cache == null) return null
-        return when (eff.kindCase) {
-            CacheWriteEffect.KindCase.PUT_MACHINE -> {
-                val m = eff.putMachine
-                if (m.machineId.isNotEmpty() && !m.raw.isEmpty) {
-                    CacheWritePayload.MachineWrite(m.machineId, m.raw.toByteArray())
-                } else null
-            }
-            CacheWriteEffect.KindCase.PUT_SESSION -> {
-                val s = eff.putSession
-                if (s.sessionId.isNotEmpty() && !s.raw.isEmpty) {
-                    CacheWritePayload.SessionWrite(s.sessionId, s.machineId, s.raw.toByteArray())
-                } else null
-            }
-            CacheWriteEffect.KindCase.KEEP_OWNER -> {
-                val k = eff.keepOwner
-                if (k.sessionId.isNotEmpty() && k.machineId.isNotEmpty()) {
-                    CacheWritePayload.KeepOwnerWrite(k.sessionId, k.machineId)
-                } else null
-            }
-            CacheWriteEffect.KindCase.WRITE_STORED_EVENTS -> {
-                val we = eff.writeStoredEvents
-                val rows = we.rowsList.mapNotNull { row ->
-                    if (row.seq == 0L || row.raw.isEmpty) null else row.seq to row.raw.toByteArray()
-                }
-                val rawSnap = we.rawSnapshot.takeIf { !it.isEmpty }?.toByteArray()
-                if (we.sessionId.isNotEmpty() && (rows.isNotEmpty() || rawSnap != null)) {
-                    CacheWritePayload.EventsWrite(we.sessionId, rows, rawSnap)
-                } else null
-            }
-            CacheWriteEffect.KindCase.RAW_WRITE_PREFS -> {
-                if (!eff.rawWritePrefs.isEmpty) CacheWritePayload.PrefsWrite(eff.rawWritePrefs.toByteArray()) else null
-            }
-            CacheWriteEffect.KindCase.SET_SESSION_OPEN -> {
-                CacheWritePayload.SessionOpenWrite(eff.setSessionOpen.sessionId, eff.setSessionOpen.open)
-            }
-            else -> null
-        }
-    }
-
-    private suspend fun writeCachePayload(payload: CacheWritePayload) {
-        when (payload) {
-            is CacheWritePayload.MachineWrite -> cache?.putMachine(payload.machineId, payload.raw)
-            is CacheWritePayload.SessionWrite -> cache?.putSession(payload.sessionId, payload.machineId, payload.raw)
-            is CacheWritePayload.KeepOwnerWrite -> cache?.keepOwner(payload.sessionId, payload.machineId)
-            is CacheWritePayload.EventsWrite -> {
-                if (payload.rows.isNotEmpty()) cache?.putEvents(payload.sessionId, payload.rows)
-                if (payload.rawSnapshot != null) cache?.putBlob(CacheBlobKeys.snapshot(payload.sessionId), payload.rawSnapshot)
-            }
-            is CacheWritePayload.PrefsWrite -> cache?.putBlob(PROJECT_PREFS, payload.raw)
-            is CacheWritePayload.SessionOpenWrite -> cache?.setSessionOpen(payload.sessionId, payload.open)
-        }
-    }
-
-    private suspend fun executeCacheDelete(eff: CacheDeleteEffect) {
-        try {
-            when (eff.kindCase) {
-                CacheDeleteEffect.KindCase.DROP_EVENTS_SESSION_ID ->
-                    cache?.dropEvents(eff.dropEventsSessionId)
-                CacheDeleteEffect.KindCase.REMOVE_SESSION_ID -> {
-                    val sid = eff.removeSessionId
-                    cache?.removeSession(sid)
-                    runCatchingCancellable { onSessionRemoved(sid) }
-                }
-                CacheDeleteEffect.KindCase.UNLIST_SESSION_ID ->
-                    cache?.unlistSession(eff.unlistSessionId)
-                CacheDeleteEffect.KindCase.REMOVE_MACHINE_ID -> {
-                    val mid = eff.removeMachineId
-                    usageHydratedMachines.remove(mid)
-                    cache?.removeMachine(mid)
-                }
-                CacheDeleteEffect.KindCase.DROP_MACHINE_EVENT_CACHES_ID ->
-                    cache?.dropMachineEventCaches(eff.dropMachineEventCachesId)
-                else -> {}
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            report(e)
-        }
-    }
-
-    private inline fun sendEvent(
+    internal inline fun sendEvent(
         block: CoreEvent.Builder.() -> Unit,
     ) = coreHost.dispatch(CoreEvent.newBuilder().apply(block).build())
 
@@ -1240,7 +759,7 @@ class Remote(
         }
     }
 
-    // --- S6 Security Management & Recovery (delegated to Core SecurityClient) ---
+    // --- Security Management & Recovery (delegated to Core SecurityClient) ---
 
     private suspend inline fun <T> withSecurity(block: suspend SecurityClient.() -> T): T {
         ensureSecurityBootstrapped()
@@ -1290,342 +809,27 @@ class Remote(
         data class Unavailable(val note: MessageText, val canRetry: Boolean) : ImageResult
     }
 
-    suspend fun image(sid: String, imageId: String): ImageResult = withContext(dispatcher) {
-        ensureSecurityConfigured()
-        val cacheKey = "$sid/$imageId"
-        val cachedBytes = runCatchingCancellable { cache?.image(cacheKey) }.getOrNull()
-        val res = coreHost.fetchSessionImage(
-            sessionId = sid,
-            imageId = imageId,
-            cachedEnvelope = cachedBytes,
-            machineId = sessionMachineId(sid),
-        )
-        if (res.status == SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK) {
-            if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
-                val envBytes = res.cacheEnvelopeBytes.toByteArray()
-                enqueueCacheOp { runCatchingCancellable { cache?.putImage(cacheKey, envBytes) } }
-            }
-            ImageResult.Loaded(
-                data = res.data,
-                format = res.format,
-                width = res.width,
-                height = res.height,
-            )
-        } else {
-            ImageResult.Unavailable(coreTextToMessageText(res.noteText), res.canRetry)
-        }
-    }
+    suspend fun image(sid: String, imageId: String): ImageResult = fetchImageInternal(sid, imageId)
 
     suspend fun reportImageFetchFailure(
         sid: String,
         imageId: String,
         online: Boolean,
         reason: String,
-    ): ImageResult.Unavailable = withContext(dispatcher) {
-        val res = coreHost.fetchSessionImage(
-            sessionId = sid,
-            imageId = imageId,
-            machineId = sessionMachineId(sid),
-            shellStatus = SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_ERROR,
-            shellErrorCode = if (online) "" else "offline",
-            shellErrorReason = if (online) reason else "",
-        )
-        ImageResult.Unavailable(coreTextToMessageText(res.noteText), res.canRetry)
-    }
+    ): ImageResult.Unavailable = reportImageFetchFailureInternal(sid, imageId, online, reason)
 
-    suspend fun openTerminal(sid: String, listener: TermListener, terminalId: String = ""): TermConn {
-        if (this.closed) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
-        ensureSecurityConfigured()
-        if (this.closed) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
-        val sessionMachineId = sessionMachineId(sid)
-        val opId = nextTerminalOpId.getAndIncrement()
-        val opened = CompletableDeferred<Unit>()
-        val closed = AtomicBoolean(false)
-        val streamIdRef = java.util.concurrent.atomic.AtomicReference("")
-        class LegEntry {
-            @Volatile var stream: FrameStream? = null
-            @Volatile var onReportClose: ((String, Boolean, Boolean) -> Unit)? = null
-            val ended = AtomicBoolean(false)
-            fun closeNow() {
-                if (ended.compareAndSet(false, true)) {
-                    stream?.cancel()
-                }
-            }
-        }
-        val sockets = ConcurrentHashMap<ByteString, LegEntry>()
-        val url = account.server.replaceFirst(Regex("^http"), "ws") + "/v1/term"
-        val inPendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
-        val inPendingBytes = AtomicLong(0L)
-        val maxInboundFrames = java.util.concurrent.atomic.AtomicInteger(512)
-        val maxInboundBytes = AtomicLong(2L shl 20)
-        val maxInboundFrameBytes = java.util.concurrent.atomic.AtomicInteger(1 shl 20)
+    suspend fun openTerminal(sid: String, listener: TermListener, terminalId: String = ""): TermConn =
+        openTerminalInternal(sid, listener, terminalId)
 
-        fun closeSocket(legId: ByteString) {
-            if (legId.isEmpty) {
-                for (key in sockets.keys.toList()) {
-                    sockets.remove(key)?.let { entry -> runCatching { entry.closeNow() } }
-                }
-                return
-            }
-            sockets.remove(legId)?.let { entry -> runCatching { entry.closeNow() } }
-        }
-
-        val closeReasonRef = java.util.concurrent.atomic.AtomicReference(TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED)
-        val stream = deviceLink.openStream(stop = { reason ->
-            if (closed.compareAndSet(false, true)) {
-                pendingTerminalOpens.remove(opId)
-                val sidStr = streamIdRef.get()
-                if (sidStr.isNotEmpty()) activeTerminals.remove(sidStr)
-                coreHost.terminalClose(sidStr, opId)
-                val remaining = ArrayList<LegEntry>()
-                for (key in sockets.keys.toList()) {
-                    sockets.remove(key)?.let { remaining.add(it) }
-                }
-                val actions = ArrayList<() -> Unit>(remaining.size + 1)
-                for (entry in remaining) actions.add { entry.closeNow() }
-                actions.add {
-                    opened.completeExceptionally(MessageException(reason ?: UiMessages.terminalAndroidClosed().messageText()))
-                }
-                cleanup(*actions.toTypedArray())
-            }
-        }, onClose = { reason -> listener.onClose(reason, closeReasonRef.get()) })
-        fun finish(reason: MessageText? = null, closeReason: TerminalStateReason = TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) {
-            if (closeReason != TerminalStateReason.TERMINAL_STATE_REASON_UNSPECIFIED) {
-                closeReasonRef.set(closeReason)
-            }
-            stream.end(reason)
-        }
-        fun reserveInbound(size: Int): Boolean {
-            if (size > maxInboundFrameBytes.get() ||
-                inPendingFrames.incrementAndGet() > maxInboundFrames.get() ||
-                inPendingBytes.addAndGet(size.toLong()) > maxInboundBytes.get()
-            ) {
-                finish(UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText(), TerminalStateReason.TERMINAL_STATE_REASON_OUTPUT_BACKLOG)
-                return false
-            }
-            return true
-        }
-
-        fun openSocket(eff: TerminalOpenSocketEffect) {
-            if (closed.get()) return
-            if (eff.maxInboundFrames > 0) maxInboundFrames.set(eff.maxInboundFrames)
-            if (eff.maxInboundBytes > 0) maxInboundBytes.set(eff.maxInboundBytes.toLong())
-            if (eff.maxInboundFrameBytes > 0) maxInboundFrameBytes.set(eff.maxInboundFrameBytes)
-            val sidStr = eff.streamId
-            val legId = eff.legId
-            val legBytes = legId.toByteArray()
-            val helloBytes = eff.helloBytes.toByteArray()
-            val entry = LegEntry()
-            sockets.put(legId, entry)?.let { prev -> runCatching { prev.closeNow() } }
-            if (closed.get()) {
-                if (sockets.remove(legId, entry)) runCatching { entry.closeNow() }
-                return
-            }
-            fun reportClose(error: String = "", transportError: Boolean = false, policyViolation: Boolean = false) {
-                if (!sockets.remove(legId, entry)) return
-                entry.ended.set(true)
-                if (closed.get()) return
-                coreHost.terminalSocket(
-                    streamId = sidStr,
-                    legId = legBytes,
-                    closed = true,
-                    policyViolation = policyViolation,
-                    error = error,
-                    transportError = transportError,
-                )
-            }
-            entry.onReportClose = ::reportClose
-            val nextWs = try {
-                deviceLink.path.openStream(
-                    url,
-                    object : FrameListener() {
-                        override fun onOpen(stream: FrameStream) {
-                            if (closed.get() || sockets[legId] !== entry) {
-                                runCatching { stream.cancel() }
-                                return
-                            }
-                            entry.stream = stream
-                            try {
-                                stream.send(helloBytes)
-                                coreHost.terminalSocket(sidStr, legBytes, opened = true)
-                            } catch (e: Throwable) {
-                                runCatching { stream.cancel() }
-                                reportClose(error = e.message.orEmpty(), transportError = true)
-                            }
-                        }
-                        override fun onFrame(stream: FrameStream, bytes: ByteArray) {
-                            if (closed.get() || sockets[legId] !== entry) return
-                            if (!reserveInbound(bytes.size)) return
-                            coreHost.terminalInboundBytes(sidStr, bytes)
-                        }
-                        override fun onClosing(stream: FrameStream, code: Int) {
-                            if (sockets[legId] !== entry) return
-                            runCatching { stream.close() }
-                            reportClose(policyViolation = code == POLICY_VIOLATION)
-                        }
-                        override fun onEnd(stream: FrameStream, code: Int) {
-                            reportClose(policyViolation = code == POLICY_VIOLATION)
-                        }
-                        override fun onFailure(stream: FrameStream, error: Throwable) {
-                            reportClose(error = error.message.orEmpty(), transportError = true)
-                        }
-                    },
-                )
-            } catch (e: Throwable) {
-                reportClose(error = e.message.orEmpty(), transportError = true)
-                return
-            }
-            entry.stream = nextWs
-            if (closed.get() || entry.ended.get() || sockets[legId] !== entry) {
-                sockets.remove(legId, entry)
-                runCatching { nextWs.cancel() }
-            }
-        }
-
-        fun onDeliver(eff: TerminalDeliverOutputEffect) {
-            if (closed.get()) return
-            try {
-                for (f in eff.framesList) {
-                    if (closed.get()) break
-                    if (f.kindCase != TerminalDeliveredFrame.KindCase.KIND_NOT_SET) {
-                        listener.onFrame(f)
-                    }
-                }
-            } finally {
-                if (eff.consumedFrames > 0) inPendingFrames.updateAndGet { maxOf(0, it - eff.consumedFrames) }
-                if (eff.consumedBytes > 0) inPendingBytes.updateAndGet { maxOf(0L, it - eff.consumedBytes.toLong()) }
-            }
-        }
-
-        fun onStateChanged(eff: TerminalStateChangedEffect) {
-            if (closed.get()) return
-            if (eff.unsentInputDraftsCount > 0) {
-                val drafts = eff.unsentInputDraftsList.mapNotNull { bs ->
-                    if (bs.isEmpty) null else bs.toByteArray()
-                }
-                if (drafts.isNotEmpty()) {
-                    listener.onUnsentInputDrafts(drafts)
-                }
-            }
-            if (eff.openSettled && !opened.isCompleted) {
-                if (eff.openOk) {
-                    opened.complete(Unit)
-                    return
-                }
-                val msg = if (eff.hasOpenError()) coreTextToMessageText(eff.openError)
-                else if (eff.hasReasonText()) coreTextToMessageText(eff.reasonText)
-                else UiMessages.errorsTerminalConnectionClosed().messageText()
-                opened.completeExceptionally(TerminalOpenException(eff.reason, msg))
-                finish()
-                return
-            }
-            when (eff.state) {
-                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT ->
-                    listener.onConfirmRebuild(TermConfirmKind.INPUT)
-                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART ->
-                    listener.onConfirmRebuild(TermConfirmKind.RESTART)
-                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_REBUILD -> {
-                    finish()
-                    listener.onRebuildConfirmed()
-                }
-                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_CLOSED -> {
-                    val msg = if (eff.hasReasonText()) coreTextToMessageText(eff.reasonText)
-                    else UiMessages.errorsTerminalConnectionDropped().messageText()
-                    finish(msg, eff.reason)
-                }
-                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_RECOVERING ->
-                    listener.onRecovering()
-                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_RECONCILED ->
-                    listener.onReconciled()
-                else -> {}
-            }
-        }
-
-        if (closed.get() || this.closed) {
-            finish(UiMessages.terminalAndroidClosed().messageText())
-            throw MessageException(UiMessages.terminalAndroidClosed().messageText())
-        }
-        pendingTerminalOpens[opId] = PendingTerminalOpen(
-            onOpenSocket = { eff ->
-                if (!closed.get()) {
-                    streamIdRef.set(eff.streamId)
-                    pendingTerminalOpens.remove(opId)
-                    activeTerminals[eff.streamId] = ActiveTerminalStream(
-                        onRelaySend = { sendEff ->
-                            if (!closed.get()) {
-                                val entry = sockets[sendEff.legId]
-                                val ws = entry?.stream
-                                if (entry != null && ws != null) {
-                                    try {
-                                        ws.send(sendEff.sealedEnvelope.toByteArray())
-                                    } catch (e: Throwable) {
-                                        runCatching { entry.closeNow() }
-                                        entry.onReportClose?.invoke(e.message.orEmpty(), true, false)
-                                    }
-                                }
-                            }
-                        },
-                        onOpenSocket = ::openSocket,
-                        onCloseSocket = { closeEff -> closeSocket(closeEff.legId) },
-                        onDeliver = ::onDeliver,
-                        onStateChanged = ::onStateChanged,
-                    )
-                    openSocket(eff)
-                }
-            },
-            onStateChanged = ::onStateChanged,
-        )
-        if (closed.get() || this.closed) {
-            pendingTerminalOpens.remove(opId)
-            finish(UiMessages.terminalAndroidClosed().messageText())
-            throw MessageException(UiMessages.terminalAndroidClosed().messageText())
-        }
-
-        try {
-            coreHost.terminalOpen(opId, sid, sessionMachineId, terminalId)
-            opened.await()
-            kotlinx.coroutines.currentCoroutineContext().ensureActive()
-            if (closed.get()) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
-            val sidStr = streamIdRef.get()
-            return TermConn(
-                sendInputAction = { data ->
-                    if (!closed.get() && sidStr.isNotEmpty()) {
-                        coreHost.terminalInput { streamId = sidStr; input = ByteString.copyFrom(data) }
-                    }
-                },
-                sendResizeAction = { cols, rows, fit ->
-                    if (!closed.get() && sidStr.isNotEmpty()) {
-                        coreHost.terminalInput {
-                            streamId = sidStr
-                            resize = TerminalResizeInput.newBuilder().setCols(cols).setRows(rows).setFit(fit).build()
-                        }
-                    }
-                },
-                sendHistoryAction = { requestId, cursor ->
-                    if (!closed.get() && sidStr.isNotEmpty()) {
-                        coreHost.terminalInput {
-                            streamId = sidStr
-                            history = TerminalHistoryInput.newBuilder().setRequestId(requestId).setCursor(cursor).build()
-                        }
-                    }
-                },
-                closeLocal = { finish() },
-            ).apply {
-                confirmRebuildAction = { if (!closed.get() && sidStr.isNotEmpty()) coreHost.terminalConfirmRebuild(sidStr) }
-            }
-        } catch (e: Throwable) {
-            finish()
-            throw e
-        }
-    }
-
-    private fun report(e: Throwable) {
+    internal fun report(e: Throwable) {
         log("remote-agent: " + e.javaClass.simpleName)
         if (System.getenv("RA_DEBUG_STACK") != null) e.printStackTrace()
     }
 }
 
 class PushRpcException(message: String, val retryable: Boolean) : Exception(message)
+
+internal const val CACHE_CLEARED_ERROR = "cache_cleared"
 
 /** Cancellation-preserving equivalent of [runCatching] for use inside coroutines and `suspend` calls. */
 internal inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =

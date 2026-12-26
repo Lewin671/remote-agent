@@ -23,22 +23,11 @@ import io.github.lewin671.remoteagent.core.proto.DraftStorageReadResultEvent
 import io.github.lewin671.remoteagent.core.proto.DraftStorageWriteEffect
 import io.github.lewin671.remoteagent.core.proto.DraftStorageWriteResultEvent
 import io.github.lewin671.remoteagent.proto.ImageFormat
-import java.io.ByteArrayOutputStream
-import java.io.EOFException
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.io.RandomAccessFile
-import java.nio.ByteBuffer
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.GeneralSecurityException
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import javax.crypto.Cipher
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -51,20 +40,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
-private const val DRAFTS_DIR_NAME = "drafts"
-private const val OUTBOX_DIR_NAME = "outbox"
-private const val BLOBS_DIR_NAME = "blobs"
-private const val KEY_FILE_NAME = "key.bin"
-private const val RECORD_SUFFIX = ".rec"
-private const val CORRUPT_KEY_PREFIX = "__corrupt__:"
 const val LOCAL_BLOB_REF_PREFIX = "blob:"
-
-private val BLOB_MAGIC = byteArrayOf('R'.code.toByte(), 'A'.code.toByte(), 'B'.code.toByte(), '1'.code.toByte())
-private const val BLOB_HEADER_BYTES = 16
-private const val BLOB_CHUNK_PLAIN_BYTES = 256 * 1024
-private const val GCM_IV_BYTES = 12
-private const val GCM_TAG_BYTES = 16
-private const val GCM_TAG_BITS = 128
 
 fun sessionDraftScope(sessionId: String): DraftScope =
     DraftScope.newBuilder()
@@ -212,7 +188,7 @@ class AttachmentIoExecutor(
     val rootDir: File,
     private val keyProvider: AttachmentStorageKeyProvider,
     private val platformIo: AttachmentPlatformIo,
-    private val draftLimitBytes: Long = ImageDiskPolicy.DRAFT_LIMIT,
+    draftLimitBytes: Long = ImageDiskPolicy.DRAFT_LIMIT,
     storageDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
     workDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -220,10 +196,14 @@ class AttachmentIoExecutor(
     private val workScope = CoroutineScope(SupervisorJob() + workDispatcher)
     private val fifo = Channel<() -> Unit>(Channel.UNLIMITED)
     private val closed = AtomicBoolean(false)
-    private val clearEpoch = AtomicLong(0L)
-    private val blobKeyLock = Any()
     private val pendingBarriers = LinkedHashSet<CompletableDeferred<Unit>>()
     private var consumerExited = false
+    private val blobStore = EncryptedBlobStore(
+        rootDir = rootDir,
+        keyProvider = keyProvider,
+        draftLimitBytes = draftLimitBytes,
+        classifyIoError = ::classifyIoError,
+    )
 
     init {
         storageScope.launch {
@@ -367,9 +347,7 @@ class AttachmentIoExecutor(
 
     /** Wipes all persisted drafts, outbox records, blobs, key, and URI grants on the FIFO queue and suspends until done. */
     suspend fun clearAllAndWait() {
-        synchronized(blobKeyLock) {
-            clearEpoch.incrementAndGet()
-        }
+        blobStore.bumpClearEpoch()
         val activeWork = workScope.coroutineContext[Job]?.children?.toList().orEmpty()
         activeWork.forEach { it.cancel() }
         activeWork.forEach { it.join() }
@@ -418,7 +396,7 @@ class AttachmentIoExecutor(
 
     internal fun pendingBarriersForTest(): Int = synchronized(pendingBarriers) { pendingBarriers.size }
 
-    fun usedBytes(): Long = if (rootDir.exists()) ImageDiskPolicy.bytes(rootDir) else 0L
+    fun usedBytes(): Long = blobStore.usedBytes()
 
     fun close() {
         if (closed.compareAndSet(false, true)) {
@@ -438,19 +416,12 @@ class AttachmentIoExecutor(
 
     fun executeList(eff: DraftStorageListEffect): DraftStorageListedEvent {
         val builder = DraftStorageListedEvent.newBuilder().setOpId(eff.opId)
-        if (rootDir.exists()) {
-            // Drop legacy pre-3C-1 directories/files outside our known v2 layout without migrating.
-            for (child in rootDir.listFiles().orEmpty()) {
-                if (child.name !in KNOWN_ROOT_CHILDREN) {
-                    runCatching { child.deleteRecursively() }
-                }
-            }
-        }
+        blobStore.cleanUnknownRootChildren()
         val key = keyProvider.loadExistingKey()
         try {
             scanBucket(DraftStorageBucket.DRAFT_STORAGE_BUCKET_DRAFT, key, builder)
             scanBucket(DraftStorageBucket.DRAFT_STORAGE_BUCKET_OUTBOX, key, builder)
-            val blobDir = blobsDir()
+            val blobDir = blobStore.blobsDir()
             if (blobDir.isDirectory) {
                 for (f in blobDir.listFiles().orEmpty()) {
                     if (!f.isFile) continue
@@ -475,7 +446,7 @@ class AttachmentIoExecutor(
         key: ByteArray?,
         out: DraftStorageListedEvent.Builder,
     ) {
-        val dir = bucketDir(bucket)
+        val dir = blobStore.bucketDir(bucket)
         if (!dir.isDirectory) return
         for (f in dir.listFiles().orEmpty()) {
             if (!f.isFile) continue
@@ -492,7 +463,7 @@ class AttachmentIoExecutor(
                 )
                 continue
             }
-            val parsed = runCatching { openRecord(f.readBytes(), key, bucket) }.getOrNull()
+            val parsed = runCatching { blobStore.openRecord(f.readBytes(), key, bucket) }.getOrNull()
             if (parsed == null) {
                 out.addEntries(
                     DraftStorageEntry.newBuilder()
@@ -517,7 +488,7 @@ class AttachmentIoExecutor(
             .setOpId(eff.opId)
             .setBucket(eff.bucket)
             .setKey(eff.key)
-        val f = recordFile(eff.bucket, eff.key)
+        val f = blobStore.recordFile(eff.bucket, eff.key)
         if (!f.isFile) {
             return builder.setFound(false).build()
         }
@@ -529,7 +500,7 @@ class AttachmentIoExecutor(
                 .build()
         return try {
             val raw = f.readBytes()
-            val parsed = openRecord(raw, key, eff.bucket)
+            val parsed = blobStore.openRecord(raw, key, eff.bucket)
             if (parsed.first != eff.key) {
                 builder
                     .setFound(false)
@@ -566,9 +537,9 @@ class AttachmentIoExecutor(
             .setKey(eff.key)
         val key = keyProvider.ensureKey()
         return try {
-            val sealed = sealRecord(eff.key, eff.data.toByteArray(), key, eff.bucket)
-            val target = recordFile(eff.bucket, eff.key)
-            writeFileAtomicWithQuota(target, sealed)
+            val sealed = blobStore.sealRecord(eff.key, eff.data.toByteArray(), key, eff.bucket)
+            val target = blobStore.recordFile(eff.bucket, eff.key)
+            blobStore.writeFileAtomicWithQuota(target, sealed)
             builder.setOk(true).build()
         } catch (t: Throwable) {
             builder
@@ -582,26 +553,12 @@ class AttachmentIoExecutor(
     }
 
     internal fun executeDelete(eff: DraftStorageDeleteEffect) {
-        val f = recordFile(eff.bucket, eff.key)
+        val f = blobStore.recordFile(eff.bucket, eff.key)
         runCatching { f.delete() }
     }
 
     internal fun executeClearAll(@Suppress("UNUSED_PARAMETER") eff: DraftStorageClearAllEffect, wipeKey: Boolean = false) {
-        synchronized(blobKeyLock) {
-            clearEpoch.incrementAndGet()
-            runCatching {
-                if (rootDir.exists()) {
-                    for (child in rootDir.listFiles().orEmpty()) {
-                        if (wipeKey || child.name != KEY_FILE_NAME) {
-                            child.deleteRecursively()
-                        }
-                    }
-                }
-            }
-            if (wipeKey) {
-                runCatching { keyProvider.clearKey() }
-            }
-        }
+        blobStore.clearAllOnDisk(wipeKey)
         runCatching { platformIo.releaseAllExternalRefs() }
         runCatching { platformIo.onAllCleared() }
     }
@@ -610,7 +567,7 @@ class AttachmentIoExecutor(
         for (ref in eff.refsList) {
             if (ref.isEmpty()) continue
             if (ref.startsWith(LOCAL_BLOB_REF_PREFIX)) {
-                val f = blobFile(ref)
+                val f = blobStore.blobFile(ref)
                 if (f != null) {
                     runCatching { f.delete() }
                 }
@@ -624,16 +581,16 @@ class AttachmentIoExecutor(
     // --- Media / Chunk Effect Execution (off FIFO queue) ---
 
     internal fun executePrepareImage(eff: AttachmentPrepareImageEffect): AttachmentPrepareImageResultEvent {
-        val epoch = clearEpoch.get()
+        val epoch = blobStore.currentClearEpoch()
         val createdBlobs = ArrayList<String>(2)
         val outcome = try {
             platformIo.prepareImage(eff) { suffix, bytes ->
-                val ref = writeEncryptedBlob(suffix, bytes, expectedClearEpoch = epoch)
+                val ref = blobStore.writeEncryptedBlob(suffix, bytes, expectedClearEpoch = epoch)
                 createdBlobs += ref
                 ref
             }
         } catch (t: Throwable) {
-            for (ref in createdBlobs) blobFile(ref)?.delete()
+            for (ref in createdBlobs) blobStore.blobFile(ref)?.delete()
             return AttachmentPrepareImageResultEvent.newBuilder()
                 .setOpId(eff.opId)
                 .setScope(eff.scope)
@@ -644,8 +601,8 @@ class AttachmentIoExecutor(
                 .setErrorDetail(t.message.orEmpty())
                 .build()
         }
-        if (!outcome.ok || clearEpoch.get() != epoch) {
-            for (ref in createdBlobs) blobFile(ref)?.delete()
+        if (!outcome.ok || blobStore.currentClearEpoch() != epoch) {
+            for (ref in createdBlobs) blobStore.blobFile(ref)?.delete()
             return AttachmentPrepareImageResultEvent.newBuilder()
                 .setOpId(eff.opId)
                 .setScope(eff.scope)
@@ -653,7 +610,7 @@ class AttachmentIoExecutor(
                 .setItemId(eff.itemId)
                 .setOk(false)
                 .setErrorKind(
-                    if (clearEpoch.get() != epoch) AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER
+                    if (blobStore.currentClearEpoch() != epoch) AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER
                     else outcome.errorKind.takeIf { it != AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED }
                         ?: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
                 )
@@ -704,7 +661,7 @@ class AttachmentIoExecutor(
             .setOffset(eff.offset)
         val outcome = when (eff.kind) {
             AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE -> {
-                readBlobRange(
+                blobStore.readBlobRange(
                     blobRef = eff.preparedRef,
                     offset = eff.offset,
                     length = eff.length,
@@ -713,7 +670,7 @@ class AttachmentIoExecutor(
             }
             AttachmentItemKind.ATTACHMENT_ITEM_KIND_FILE -> {
                 if (eff.sourceRef.startsWith(LOCAL_BLOB_REF_PREFIX)) {
-                    readBlobRange(
+                    blobStore.readBlobRange(
                         blobRef = eff.sourceRef,
                         offset = eff.offset,
                         length = eff.length,
@@ -742,74 +699,14 @@ class AttachmentIoExecutor(
         }
     }
 
-    // --- Chunked AES-256-GCM Blob Store (O(1) range reads, zero plaintext on disk) ---
+    // --- Blob Store Forwarding ---
 
     /** Encrypts [plain] in 256 KiB AES-GCM chunks, writes atomically under `blobs/`, and returns its opaque ref. */
-    fun writeEncryptedBlob(suffix: String, plain: ByteArray, expectedClearEpoch: Long? = null): String {
-        val safeSuffix = suffix.filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
-        val fileName = UUID.randomUUID().toString().replace("-", "") + safeSuffix
-        return synchronized(blobKeyLock) {
-            if (expectedClearEpoch != null && clearEpoch.get() != expectedClearEpoch) {
-                throw CancellationException("attachment store cleared during write")
-            }
-            val target = File(blobsDir().apply { mkdirs() }, fileName)
-            val key = keyProvider.ensureKey()
-            try {
-                val totalSize = plain.size.toLong()
-                val chunkCount = if (plain.isEmpty()) 0 else (plain.size + BLOB_CHUNK_PLAIN_BYTES - 1) / BLOB_CHUNK_PLAIN_BYTES
-                val estimatedSize = BLOB_HEADER_BYTES.toLong() + totalSize + chunkCount.toLong() * (GCM_IV_BYTES + GCM_TAG_BYTES)
-                requireRoomForWrite(target, estimatedSize)
-                writeFileAtomic(target) { rawOut ->
-                    rawOut.buffered().use { out ->
-                        val header = ByteBuffer.allocate(BLOB_HEADER_BYTES)
-                            .put(BLOB_MAGIC)
-                            .putLong(totalSize)
-                            .putInt(BLOB_CHUNK_PLAIN_BYTES)
-                            .array()
-                        out.write(header)
-                        val keySpec = SecretKeySpec(key, "AES")
-                        var chunkIdx = 0
-                        var pos = 0
-                        while (pos < plain.size) {
-                            val len = minOf(BLOB_CHUNK_PLAIN_BYTES, plain.size - pos)
-                            val iv = randomBytes(GCM_IV_BYTES)
-                            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                            cipher.init(Cipher.ENCRYPT_MODE, keySpec, GCMParameterSpec(GCM_TAG_BITS, iv))
-                            cipher.updateAAD(blobChunkAad(totalSize, chunkIdx))
-                            val sealed = cipher.doFinal(plain, pos, len)
-                            out.write(iv)
-                            out.write(sealed)
-                            pos += len
-                            chunkIdx++
-                        }
-                        out.flush()
-                    }
-                }
-                LOCAL_BLOB_REF_PREFIX + fileName
-            } finally {
-                key.fill(0)
-            }
-        }
-    }
+    fun writeEncryptedBlob(suffix: String, plain: ByteArray, expectedClearEpoch: Long? = null): String =
+        blobStore.writeEncryptedBlob(suffix, plain, expectedClearEpoch)
 
     /** Reads the entire decrypted bytes of a local blob (for thumbnail or image viewer display). */
-    fun readEncryptedBlobFull(blobRef: String): ByteArray? {
-        val f = blobFile(blobRef) ?: return null
-        if (!f.isFile) return null
-        val key = runCatching { keyProvider.loadExistingKey() }.getOrNull() ?: return null
-        return try {
-            RandomAccessFile(f, "r").use { raf ->
-                val (totalSize, chunkSize) = readBlobHeader(raf) ?: return null
-                if (totalSize == 0L) return ByteArray(0)
-                if (totalSize > Int.MAX_VALUE) return null
-                readBlobRangeFromRaf(raf, key, totalSize, chunkSize, 0L, totalSize.toInt())
-            }
-        } catch (_: Throwable) {
-            null
-        } finally {
-            key.fill(0)
-        }
-    }
+    fun readEncryptedBlobFull(blobRef: String): ByteArray? = blobStore.readEncryptedBlobFull(blobRef)
 
     /** Streams only the encrypted chunks overlapping `[offset, offset + length)` without reading the whole blob. */
     internal fun readBlobRange(
@@ -817,188 +714,9 @@ class AttachmentIoExecutor(
         offset: Long,
         length: Int,
         expectedSizeBytes: Long,
-    ): ReadChunkOutcome {
-        val f = blobFile(blobRef)
-            ?: return ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING, errorDetail = "invalid_blob_ref")
-        if (!f.isFile) {
-            return ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING, errorDetail = "blob_missing")
-        }
-        val key = try {
-            keyProvider.loadExistingKey()
-                ?: return ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE, errorDetail = "missing_storage_key")
-        } catch (t: Throwable) {
-            return ReadChunkOutcome(false, errorKind = classifyIoError(t), errorDetail = t.message.orEmpty())
-        }
-        return try {
-            RandomAccessFile(f, "r").use { raf ->
-                val (totalSize, chunkSize) = readBlobHeader(raf)
-                    ?: return ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE, errorDetail = "corrupt_blob_header")
-                if (expectedSizeBytes >= 0L && totalSize != expectedSizeBytes) {
-                    return ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED, errorDetail = "blob_size_mismatch")
-                }
-                if (offset < 0L || length < 0 || offset + length > totalSize) {
-                    return ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED, errorDetail = "range_out_of_bounds")
-                }
-                if (length == 0) {
-                    return ReadChunkOutcome(true, ByteArray(0))
-                }
-                val slice = readBlobRangeFromRaf(raf, key, totalSize, chunkSize, offset, length)
-                ReadChunkOutcome(true, slice)
-            }
-        } catch (e: FileNotFoundException) {
-            ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING, errorDetail = e.message.orEmpty())
-        } catch (e: GeneralSecurityException) {
-            ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE, errorDetail = e.message.orEmpty())
-        } catch (e: EOFException) {
-            ReadChunkOutcome(false, errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE, errorDetail = e.message.orEmpty())
-        } catch (t: Throwable) {
-            ReadChunkOutcome(false, errorKind = classifyIoError(t), errorDetail = t.message.orEmpty())
-        } finally {
-            key.fill(0)
-        }
-    }
+    ): ReadChunkOutcome = blobStore.readBlobRange(blobRef, offset, length, expectedSizeBytes)
 
-    private fun readBlobHeader(raf: RandomAccessFile): Pair<Long, Int>? {
-        if (raf.length() < BLOB_HEADER_BYTES) return null
-        val hdr = ByteArray(BLOB_HEADER_BYTES)
-        raf.seek(0L)
-        raf.readFully(hdr)
-        if (!hdr.copyOfRange(0, 4).contentEquals(BLOB_MAGIC)) return null
-        val buf = ByteBuffer.wrap(hdr, 4, 12)
-        val totalSize = buf.long
-        val chunkSize = buf.int
-        if (totalSize < 0L || chunkSize <= 0) return null
-        return totalSize to chunkSize
-    }
-
-    private fun readBlobRangeFromRaf(
-        raf: RandomAccessFile,
-        key: ByteArray,
-        totalSize: Long,
-        chunkSize: Int,
-        offset: Long,
-        length: Int,
-    ): ByteArray {
-        val out = ByteArray(length)
-        val keySpec = SecretKeySpec(key, "AES")
-        val fullFrameBytes = (GCM_IV_BYTES + chunkSize + GCM_TAG_BYTES).toLong()
-        val firstChunk = (offset / chunkSize).toInt()
-        val lastChunk = ((offset + length - 1L) / chunkSize).toInt()
-        val totalChunks = ((totalSize + chunkSize - 1L) / chunkSize).toInt()
-        var outPos = 0
-        for (chunkIdx in firstChunk..lastChunk) {
-            val chunkPlainStart = chunkIdx.toLong() * chunkSize
-            val chunkPlainLen = if (chunkIdx == totalChunks - 1) {
-                (totalSize - chunkPlainStart).toInt()
-            } else {
-                chunkSize
-            }
-            val frameOffset = BLOB_HEADER_BYTES.toLong() + chunkIdx.toLong() * fullFrameBytes
-            val iv = ByteArray(GCM_IV_BYTES)
-            val cipherBuf = ByteArray(chunkPlainLen + GCM_TAG_BYTES)
-            raf.seek(frameOffset)
-            raf.readFully(iv)
-            raf.readFully(cipherBuf)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, keySpec, GCMParameterSpec(GCM_TAG_BITS, iv))
-            cipher.updateAAD(blobChunkAad(totalSize, chunkIdx))
-            val plain = cipher.doFinal(cipherBuf)
-            val copyStart = (maxOf(offset, chunkPlainStart) - chunkPlainStart).toInt()
-            val copyEnd = (minOf(offset + length, chunkPlainStart + plain.size) - chunkPlainStart).toInt()
-            val copyLen = copyEnd - copyStart
-            System.arraycopy(plain, copyStart, out, outPos, copyLen)
-            outPos += copyLen
-        }
-        return out
-    }
-
-    private fun blobChunkAad(totalSize: Long, chunkIndex: Int): ByteArray =
-        ByteBuffer.allocate(16)
-            .put(BLOB_MAGIC)
-            .putLong(totalSize)
-            .putInt(chunkIndex)
-            .array()
-
-    // --- Encrypted Record Framing ---
-
-    private fun sealRecord(recordKey: String, data: ByteArray, key: ByteArray, bucket: DraftStorageBucket): ByteArray {
-        val keyBytes = recordKey.toByteArray(Charsets.UTF_8)
-        val plain = ByteBuffer.allocate(4 + keyBytes.size + data.size)
-            .putInt(keyBytes.size)
-            .put(keyBytes)
-            .put(data)
-            .array()
-        val iv = randomBytes(GCM_IV_BYTES)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
-        cipher.updateAAD(recordAad(bucket))
-        val sealed = cipher.doFinal(plain)
-        return ByteArray(GCM_IV_BYTES + sealed.size).also {
-            System.arraycopy(iv, 0, it, 0, GCM_IV_BYTES)
-            System.arraycopy(sealed, 0, it, GCM_IV_BYTES, sealed.size)
-        }
-    }
-
-    private fun openRecord(raw: ByteArray, key: ByteArray, bucket: DraftStorageBucket): Pair<String, ByteArray> {
-        require(raw.size >= GCM_IV_BYTES + GCM_TAG_BYTES + 4) { "record_too_short" }
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, raw, 0, GCM_IV_BYTES))
-        cipher.updateAAD(recordAad(bucket))
-        val plain = cipher.doFinal(raw, GCM_IV_BYTES, raw.size - GCM_IV_BYTES)
-        require(plain.size >= 4) { "record_missing_key_len" }
-        val keyLen = ByteBuffer.wrap(plain, 0, 4).int
-        require(keyLen in 1..(plain.size - 4)) { "record_invalid_key_len" }
-        val recordKey = String(plain, 4, keyLen, Charsets.UTF_8)
-        val payload = plain.copyOfRange(4 + keyLen, plain.size)
-        return recordKey to payload
-    }
-
-    private fun recordAad(bucket: DraftStorageBucket): ByteArray =
-        "RAR1:${bucket.number}".toByteArray(Charsets.UTF_8)
-
-    // --- Path, Atomic Write & Error Classification ---
-
-    private fun bucketDir(bucket: DraftStorageBucket): File = when (bucket) {
-        DraftStorageBucket.DRAFT_STORAGE_BUCKET_DRAFT -> File(rootDir, DRAFTS_DIR_NAME)
-        DraftStorageBucket.DRAFT_STORAGE_BUCKET_OUTBOX -> File(rootDir, OUTBOX_DIR_NAME)
-        else -> File(rootDir, "unknown")
-    }
-
-    private fun blobsDir(): File = File(rootDir, BLOBS_DIR_NAME)
-
-    private fun recordFile(bucket: DraftStorageBucket, key: String): File {
-        val dir = bucketDir(bucket)
-        if (key.startsWith(CORRUPT_KEY_PREFIX)) {
-            val rawName = key.removePrefix(CORRUPT_KEY_PREFIX)
-            // Guard against path traversal in corrupt filename tokens.
-            val safe = File(rawName).name
-            return File(dir, safe)
-        }
-        val hash = sha256(key.toByteArray(Charsets.UTF_8)).hex().take(32)
-        return File(dir, hash + RECORD_SUFFIX)
-    }
-
-    internal fun blobFile(blobRef: String): File? {
-        if (!blobRef.startsWith(LOCAL_BLOB_REF_PREFIX)) return null
-        val name = blobRef.removePrefix(LOCAL_BLOB_REF_PREFIX)
-        if (name.isEmpty() || name.contains('/') || name.contains('\\') || name == "." || name == "..") return null
-        return File(blobsDir(), name)
-    }
-
-    private fun requireRoomForWrite(replacing: File, incomingBytes: Long) {
-        if (draftLimitBytes <= 0L) return
-        val existingTotal = if (rootDir.exists()) ImageDiskPolicy.bytes(rootDir) else 0L
-        val replacingLen = if (replacing.isFile) replacing.length() else 0L
-        if (existingTotal - replacingLen + incomingBytes > draftLimitBytes) {
-            throw AttachmentStorageFullException()
-        }
-    }
-
-    private fun writeFileAtomicWithQuota(target: File, bytes: ByteArray) {
-        target.parentFile?.mkdirs()
-        requireRoomForWrite(target, bytes.size.toLong())
-        writeFileAtomic(target) { it.write(bytes) }
-    }
+    internal fun blobFile(blobRef: String): File? = blobStore.blobFile(blobRef)
 
     /**
      * Classifies local storage/source errors strictly by exception type across the cause chain —
@@ -1017,9 +735,5 @@ class AttachmentIoExecutor(
             cur = cur.cause
         }
         return AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER
-    }
-
-    companion object {
-        private val KNOWN_ROOT_CHILDREN = setOf(DRAFTS_DIR_NAME, OUTBOX_DIR_NAME, BLOBS_DIR_NAME, KEY_FILE_NAME)
     }
 }
