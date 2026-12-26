@@ -516,7 +516,6 @@ class MainActivity : ComponentActivity() {
             approval = { sid, aid -> approvalRoute(sid, aid)?.let { go(it) } },
             plan = { sid -> sanitizeRouteExtra(sid)?.let { go("plan/${routeArg(it)}") } },
             newProject = { go("newproject") },
-            pickProject = {},
             manageProjects = { go("projects") },
             manageMachineProjects = { machineId ->
                 if (machineId.isNotEmpty()) go("projects?machine=${routeArg(machineId)}")

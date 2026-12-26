@@ -1279,6 +1279,7 @@ internal fun SwipeToMarkTile(
     canMarkRead: Boolean,
     onMarkRead: () -> Unit,
     modifier: Modifier = Modifier,
+    markAsRead: Boolean = true,
     content: @Composable (swipeOpen: Boolean, closeSwipe: () -> Unit) -> Unit,
 ) {
     val copy = uiText()
@@ -1331,7 +1332,10 @@ internal fun SwipeToMarkTile(
                         .fillMaxHeight()
                         .clip(Radii.R22)
                         .background(p.link)
-                        .clickable(role = Role.Button, onClickLabel = copy(UiMessages.scheduleMarkAsRead())) {
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = copy(if (markAsRead) UiMessages.scheduleMarkAsRead() else UiMessages.scheduleMarkAsUnread()),
+                        ) {
                             offset = 0f
                             onMarkRead()
                         }
@@ -1343,10 +1347,12 @@ internal fun SwipeToMarkTile(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Ic(Lucide.Check, 16.dp, p.priInk)
-                        Spacer(Modifier.width(4.dp))
+                        if (markAsRead) {
+                            Ic(Lucide.Check, 16.dp, p.priInk)
+                            Spacer(Modifier.width(4.dp))
+                        }
                         Text(
-                            copy(UiMessages.scheduleAndroidRead()),
+                            copy(if (markAsRead) UiMessages.scheduleAndroidRead() else UiMessages.scheduleAndroidUnread()),
                             style = T.s15b,
                             color = p.priInk,
                             maxLines = 1,
@@ -1356,50 +1362,6 @@ internal fun SwipeToMarkTile(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SwipeToMark(
-    canMark: Boolean,
-    markAsRead: Boolean,
-    onMark: () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val copy = uiText()
-    var offset by remember(canMark, markAsRead) { mutableFloatStateOf(0f) }
-    var width by remember { mutableIntStateOf(1) }
-    val reveal = with(LocalDensity.current) { 88.dp.toPx() }
-    val action = if (markAsRead) copy(UiMessages.scheduleMarkAsRead()) else copy(UiMessages.scheduleMarkAsUnread())
-    Box(modifier.fillMaxWidth().onSizeChanged { width = it.width }) {
-        if (canMark && offset < 0) {
-            Row(Modifier.matchParentSize().background(pal.link).padding(end = 16.dp), Arrangement.End, Alignment.CenterVertically) {
-                Row(
-                    Modifier.width(72.dp).fillMaxHeight().clickable { offset = 0f; onMark() },
-                    Arrangement.Center, Alignment.CenterVertically,
-                ) {
-                    if (markAsRead) { Ic(Lucide.Check, 16.dp, pal.priInk); Spacer(Modifier.width(4.dp)) }
-                    Text(if (markAsRead) copy(UiMessages.scheduleAndroidRead()) else copy(UiMessages.scheduleAndroidUnread()), style = T.s15b, color = pal.priInk)
-                }
-            }
-        }
-        Box(
-            Modifier.offset { IntOffset(offset.roundToInt(), 0) }.fillMaxWidth().background(pal.base)
-                .then(
-                    if (!canMark) Modifier else Modifier.draggable(
-                        rememberDraggableState { delta -> offset = (offset + delta).coerceIn(-width.toFloat(), 0f) },
-                        Orientation.Horizontal,
-                        onDragStopped = {
-                            if (-offset >= width * .65f) { offset = 0f; onMark() }
-                            else offset = if (-offset >= reveal / 2) -reveal else 0f
-                        },
-                    ),
-                )
-                .semantics { if (canMark) customActions = listOf(CustomAccessibilityAction(action) { onMark(); true }) }
-                .clickable { if (offset != 0f) offset = 0f else onClick() },
-        ) { content() }
     }
 }
 

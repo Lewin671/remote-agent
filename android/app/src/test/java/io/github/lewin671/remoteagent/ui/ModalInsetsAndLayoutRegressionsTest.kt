@@ -162,7 +162,6 @@ class ModalInsetsAndLayoutRegressionsTest {
         approval = { _, _ -> },
         plan = {},
         newProject = {},
-        pickProject = {},
     )
 
     @After

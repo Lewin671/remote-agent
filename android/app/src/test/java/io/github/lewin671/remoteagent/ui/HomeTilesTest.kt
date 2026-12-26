@@ -36,7 +36,7 @@ class HomeTilesTest {
     private val nav = Nav(
         back = {}, session = { openedSession = it }, project = {}, projectNew = {},
         home = {}, settings = {}, device = {}, pair = {}, approval = { _, _ -> },
-        plan = {}, newProject = {}, pickProject = {}, sessionTerminal = { openedTerminal = it },
+        plan = {}, newProject = {}, sessionTerminal = { openedTerminal = it },
     )
 
     @After

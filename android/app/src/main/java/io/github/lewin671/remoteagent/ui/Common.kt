@@ -47,7 +47,6 @@ data class Nav(
     val approval: (sid: String, aid: String) -> Unit,
     val plan: (String) -> Unit,
     val newProject: () -> Unit,
-    val pickProject: () -> Unit,
     /** The session with its terminal showing. */
     val sessionTerminal: (String) -> Unit = {},
     val manageProjects: () -> Unit = {},

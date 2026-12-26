@@ -81,5 +81,3 @@ object Secret {
 }
 
 fun newRequestId(): String = randomBytes(16).hex()
-
-val RETIRED_HISTORY_ERROR = UiMessages.errorsThisHistoryUsesAnOldEncryptionFormatAndCan().messageText()

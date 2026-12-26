@@ -398,8 +398,6 @@ sealed interface CoreHostMediaOps {
         measured: Boolean,
         overflows: Boolean,
         atBottom: Boolean,
-        setExpanded: Boolean = false,
-        expanded: Boolean = false,
     ) {
         val seq = host.nextApprovalLayoutSeq.incrementAndGet()
         host.send {

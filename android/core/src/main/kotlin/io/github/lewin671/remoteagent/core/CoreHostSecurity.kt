@@ -335,7 +335,6 @@ internal fun CoreHost.handleSecurityEffect(outer: Effect): Boolean {
         SecurityEffect.EffectCase.SECURITY_KEY_GENERATE,
         SecurityEffect.EffectCase.SECURITY_KEY_SIGN,
         SecurityEffect.EffectCase.SECURITY_KEY_AGREE,
-        SecurityEffect.EffectCase.SECURITY_CRYPTO_BATCH,
         SecurityEffect.EffectCase.SECURITY_KEY_ENCAPSULATE,
         SecurityEffect.EffectCase.SECURITY_KEY_DISCARD,
         SecurityEffect.EffectCase.SECURITY_STORAGE -> {
@@ -372,6 +371,8 @@ internal fun CoreHost.handleSecurityEffect(outer: Effect): Boolean {
         }
         SecurityEffect.EffectCase.DISMISS_UPGRADE_NOTICE -> onDismissUpgradeNotice()
         SecurityEffect.EffectCase.PERSIST_LAST_SERVER -> onPersistLastServer(effect.persistLastServer)
+        // Android runs clientcore with inlineCrypto = true; SECURITY_CRYPTO_BATCH is unused.
+        SecurityEffect.EffectCase.SECURITY_CRYPTO_BATCH,
         SecurityEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true

@@ -145,7 +145,6 @@ class WideAndThemeRegressionsTest {
         approval = { _, _ -> },
         plan = {},
         newProject = {},
-        pickProject = {},
         leaveRun = { m, t -> leftRun = m to t },
     )
 

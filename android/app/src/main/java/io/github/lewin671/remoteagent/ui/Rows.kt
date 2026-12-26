@@ -404,13 +404,6 @@ internal fun TitleAndTime(
     }
 }
 
-/** The shape of a row of a grouped list that is drawn a row at a time: its corners only where the list's are. */
-fun groupShape(first: Boolean, last: Boolean, radius: Int = 22): RoundedCornerShape {
-    val top = if (first) radius.dp else 0.dp
-    val bottom = if (last) radius.dp else 0.dp
-    return RoundedCornerShape(top, top, bottom, bottom)
-}
-
 /** Plain footer line at the bottom of an ended list (`14.5sp`, `link` when clickable, else `ink2`). */
 @Composable
 fun ListMore(text: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {

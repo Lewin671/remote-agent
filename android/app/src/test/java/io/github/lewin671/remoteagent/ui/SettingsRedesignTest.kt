@@ -711,7 +711,7 @@ class SettingsRedesignTest {
         var cliJump: Pair<String, Agent>? = null
         val nav = Nav(
             back = {}, session = {}, project = {}, projectNew = {}, home = {},
-            settings = {}, device = {}, pair = {}, approval = { _, _ -> }, plan = {}, newProject = {}, pickProject = {},
+            settings = {}, device = {}, pair = {}, approval = { _, _ -> }, plan = {}, newProject = {},
             machineStatus = { statusTarget = it },
             deviceConnection = { directTarget = it },
             deviceForAgent = { id, ag -> cliJump = id to ag },
