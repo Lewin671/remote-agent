@@ -1045,6 +1045,34 @@ it("protects a name-only schedule draft after leaving the creation form", async 
   expect(core.hasUnsavedScheduleDrafts()).toBe(false);
 });
 
+it("clears the schedule draft when explicitly discarding ScheduleCreate via Close button", async () => {
+  const r = remote([]);
+  const core = getCoreHost(r);
+  const onBack = vi.fn();
+  await mount(<ScheduleCreate remote={r} go={() => {}} onBack={onBack} />);
+  const name = host.querySelector<HTMLInputElement>(".schedule-name input")!;
+  await input(name, "即将放弃的任务");
+  expect(core.hasUnsavedScheduleDrafts()).toBe(true);
+
+  const closeBtn = host.querySelector<HTMLButtonElement>(`button[aria-label="${message("common.close")}"]`)!;
+  await act(async () => { closeBtn.click(); });
+  const discardDialog = document.querySelector('[role="alertdialog"]')!;
+  expect(discardDialog).not.toBeNull();
+  const confirmBtn = discardDialog.querySelector<HTMLButtonElement>(".btn.red, .ab.red, button.danger") ??
+    [...discardDialog.querySelectorAll<HTMLButtonElement>("button")].at(-1)!;
+  await act(async () => { confirmBtn.click(); });
+  await settle();
+
+  expect(onBack).toHaveBeenCalledTimes(1);
+  expect(core.hasUnsavedScheduleDrafts()).toBe(false);
+
+  // Re-opening ScheduleCreate starts fresh with an empty name input.
+  await act(async () => root!.render(<SchedulesPage remote={r} go={() => {}} />));
+  await act(async () => root!.render(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />));
+  await settle();
+  expect(host.querySelector<HTMLInputElement>(".schedule-name input")!.value).toBe("");
+});
+
 it.each(["light", "dark"])("aligns the inline attention callout, compact recovery button and cards within the same capped column (%s)", async (theme) => {
   const t = task({
     status: "failed",

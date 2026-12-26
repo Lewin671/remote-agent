@@ -16,12 +16,12 @@ import { type PlanChoice } from "../../gen/remoteagent/v1/local_pb";
 import { ChevronRight } from "../../icons";
 import { type Remote } from "../../remote";
 import { ModeSheet, RenameDialog, SessionSheet } from "../../sheets";
-import { ActionSheet, Alert, NavBar, OverlayPortal, PathText, StateMark } from "../../ui";
+import { ActionSheet, Alert, NavBar, OverlayPortal, PathText, StateMark, useDialogFocus, useEscape } from "../../ui";
 import { ApprovalPage, PlanPage, QuestionPage } from "../Dock";
 import { ImageViewer } from "../Images";
 import { ScheduleCreate } from "../pages";
 import { SharedFilePreviewOverlay, type SharedFilePreviewTarget } from "../SharedFiles";
-import { Suspense, useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
+import { Suspense, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 export type SessionPageOverlay = "" | "plan" | "question" | { approval: string };
 
@@ -194,6 +194,72 @@ interface SessionOverlaysProps {
   onCloseImageViewer?: () => void;
 }
 
+function DirectPopover({
+  chipLabel,
+  chipTitle,
+  chipBody,
+  chipFoot,
+  directActive,
+  machineId,
+  popStyle,
+  go,
+  directBtnRef,
+  onClose,
+}: {
+  chipLabel: string;
+  chipTitle: string;
+  chipBody: string;
+  chipFoot: string;
+  directActive: boolean;
+  machineId: string;
+  popStyle?: { top: string; left: string };
+  go?: Go;
+  directBtnRef: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}) {
+  const popRef = useRef<HTMLDivElement>(null);
+  const closeAndFocus = useCallback(() => {
+    onClose();
+    directBtnRef.current?.focus();
+  }, [onClose, directBtnRef]);
+  useEscape(closeAndFocus);
+  useDialogFocus(popRef);
+
+  return (
+    <OverlayPortal>
+      <div className="dpop-back" onClick={onClose} />
+      <div
+        ref={popRef}
+        className="dpop"
+        role="dialog"
+        aria-label={chipLabel}
+        style={popStyle}
+      >
+        <div className="dpop-hd">
+          <StateMark kind={directActive ? "online" : "off"} />
+          <span>{chipTitle}</span>
+        </div>
+        <p className="dpop-body">{chipBody}</p>
+        <div className="dpop-foot">
+          <span>{chipFoot}</span>
+          {go && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                go(`m/${encodeURIComponent(machineId)}/direct`);
+              }}
+            >
+              {i18n.t("transport.popover_settings")}
+              <ChevronRight />
+            </button>
+          )}
+        </div>
+      </div>
+    </OverlayPortal>
+  );
+}
+
 export function SessionOverlays({
   sid,
   header,
@@ -243,19 +309,6 @@ export function SessionOverlays({
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [directOpen, directBtnRef]);
-
-  useEffect(() => {
-    if (!directOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCloseDirect();
-        directBtnRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [directOpen, onCloseDirect, directBtnRef]);
 
   const agent = header?.agent ?? Agent.UNSPECIFIED;
   const agentLabel = header?.agentName || "";
@@ -433,36 +486,18 @@ export function SessionOverlays({
         />
       )}
       {directOpen && header && chip && (
-        <OverlayPortal>
-          <div className="dpop-back" onClick={onCloseDirect} />
-          <div
-            className="dpop"
-            role="dialog"
-            aria-label={chipLabel}
-            style={popStyle}
-          >
-            <div className="dpop-hd">
-              <StateMark kind={directActive ? "online" : "off"} />
-              <span>{chipTitle}</span>
-            </div>
-            <p className="dpop-body">{chipBody}</p>
-            <div className="dpop-foot">
-              <span>{chipFoot}</span>
-              {go && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onCloseDirect();
-                    go(`m/${encodeURIComponent(header.machineId)}/direct`);
-                  }}
-                >
-                  {i18n.t("transport.popover_settings")}
-                  <ChevronRight />
-                </button>
-              )}
-            </div>
-          </div>
-        </OverlayPortal>
+        <DirectPopover
+          chipLabel={chipLabel}
+          chipTitle={chipTitle}
+          chipBody={chipBody}
+          chipFoot={chipFoot}
+          directActive={directActive}
+          machineId={header.machineId}
+          popStyle={popStyle}
+          go={go}
+          directBtnRef={directBtnRef}
+          onClose={onCloseDirect}
+        />
       )}
     </>
   );

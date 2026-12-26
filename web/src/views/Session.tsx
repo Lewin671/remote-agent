@@ -169,7 +169,7 @@ export function SessionPage({
   );
   const onRetryCommand = useCallback((slotKey: string) => host.sessionRetryCommand(sessionId, slotKey), [host, sessionId]);
   const onAbandonCommand = useCallback(
-    (slotKey: string) => host.sessionAbandonCommand(slotKey, sessionId),
+    (slotKey: string) => host.sessionAbandonCommand(sessionId, slotKey),
     [host, sessionId],
   );
   const onCancelTrayItem = useCallback((reqId: string) => host.sessionCancelTrayItem(sessionId, reqId), [host, sessionId]);

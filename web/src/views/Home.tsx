@@ -5,8 +5,9 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from "react";
 import { AgentMark } from "../agent-mark";
 import { isArchivedWeb, openLatestWeb } from "../compat-web";
-import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useSchedulesView, type Go } from "../core/host";
+import { getCoreHost, useCoreHost, useHomeView, useNewSessionView, useSchedulesView, useScreenVersion, type CoreHost, type Go } from "../core/host";
 import { renderText } from "../core/text";
+import { ScreenTarget } from "../gen/remoteagent/core/v1/app_pb";
 import { Agent } from "../gen/remoteagent/v1/event_pb";
 import {
   BannerAction,
@@ -551,6 +552,83 @@ function TileMenuPopover({
   );
 }
 
+function SessionRenameModal({ host, sessionId, onClose }: { host: CoreHost; sessionId: string; onClose: () => void }) {
+  useScreenVersion(host, ScreenTarget.SESSION);
+  const vm = host.viewSession(sessionId);
+  return (
+    <RenameDialog
+      header={vm.header}
+      actions={vm.actions}
+      onClose={onClose}
+      onRename={(newTitle) => { host.sessionRename(sessionId, newTitle); }}
+    />
+  );
+}
+
+function SessionEndModal({ host, sessionId, onClose }: { host: CoreHost; sessionId: string; onClose: () => void }) {
+  useScreenVersion(host, ScreenTarget.SESSION);
+  const vm = host.viewSession(sessionId);
+  return (
+    <Alert
+      title={t("session.end_title")}
+      text={renderText(vm.actions?.endConfirmNote)}
+      ok={t("session.end")}
+      danger
+      onCancel={onClose}
+      onOk={() => {
+        onClose();
+        host.sessionSimpleCommand(sessionId, SessionSimpleCommandKind.STOP);
+      }}
+    />
+  );
+}
+
+export function SessionListActionModals({
+  activeMenu,
+  renamingSid,
+  endingSid,
+  remote,
+  onOpenTerminal,
+  onRequestRename,
+  onRequestEnd,
+  onCloseMenu,
+  onCloseRename,
+  onCloseEnd,
+}: {
+  activeMenu?: ResolvedSessionListMenu;
+  renamingSid: string;
+  endingSid: string;
+  remote?: Remote;
+  onOpenTerminal: (sessionId: string) => void;
+  onRequestRename: (sessionId: string) => void;
+  onRequestEnd: (sessionId: string) => void;
+  onCloseMenu: () => void;
+  onCloseRename: () => void;
+  onCloseEnd: () => void;
+}) {
+  const host = remote ? getCoreHost(remote) : undefined;
+  return (
+    <>
+      {activeMenu && (
+        <TileMenuPopover
+          active={activeMenu}
+          remote={remote}
+          onOpenTerminal={onOpenTerminal}
+          onRequestRename={onRequestRename}
+          onRequestEnd={onRequestEnd}
+          onClose={onCloseMenu}
+        />
+      )}
+      {renamingSid && host && (
+        <SessionRenameModal host={host} sessionId={renamingSid} onClose={onCloseRename} />
+      )}
+      {endingSid && host && (
+        <SessionEndModal host={host} sessionId={endingSid} onClose={onCloseEnd} />
+      )}
+    </>
+  );
+}
+
 /** Pure phone Home screen rendered directly from HomeViewModel. */
 export function HomeView(p: {
   vm: HomeViewModel;
@@ -586,11 +664,6 @@ export function HomeView(p: {
   const isOfflineSub = Boolean(vm.connection && vm.connection.state !== ConnState.CONNECTED && !vm.subtitleIsConnecting);
   const hasTiles = Boolean(vm.tiles.length);
   const showEmpty = !hasTiles && vm.endedGroups.length === 0 && !vm.empty?.saidAlready;
-
-  const host = remote ? getCoreHost(remote) : undefined;
-  const renamingVm = host && renamingSid ? host.viewSession(renamingSid) : undefined;
-  const endingVm = host && endingSid ? host.viewSession(endingSid) : undefined;
-  const endConfirmBody = endingVm ? renderText(endingVm.actions?.endConfirmNote) : "";
 
   const openTileMenu = (tile: HomeTileView, el: HTMLElement) => {
     if (tile.menuItems.length === 0) return;
@@ -675,38 +748,18 @@ export function HomeView(p: {
           onClose={() => { setScopeOpen(false); }}
         />
       )}
-      {resolvedTileMenu && (
-        <TileMenuPopover
-          active={resolvedTileMenu}
-          remote={remote}
-          onOpenTerminal={p.onOpenSessionTerminal ?? p.onOpenSession}
-          onRequestRename={(sid) => { setRenamingSid(sid); }}
-          onRequestEnd={(sid) => { setEndingSid(sid); }}
-          onClose={() => { setTileMenu(undefined); }}
-        />
-      )}
-      {renamingSid && host && (
-        <RenameDialog
-          header={renamingVm?.header}
-          actions={renamingVm?.actions}
-          onClose={() => { setRenamingSid(""); }}
-          onRename={(newTitle) => { host.sessionRename(renamingSid, newTitle); }}
-        />
-      )}
-      {endingSid && host && (
-        <Alert
-          title={t("session.end_title")}
-          text={endConfirmBody}
-          ok={t("session.end")}
-          danger
-          onCancel={() => { setEndingSid(""); }}
-          onOk={() => {
-            const sid = endingSid;
-            setEndingSid("");
-            host.sessionSimpleCommand(sid, SessionSimpleCommandKind.STOP);
-          }}
-        />
-      )}
+      <SessionListActionModals
+        activeMenu={resolvedTileMenu}
+        renamingSid={renamingSid}
+        endingSid={endingSid}
+        remote={remote}
+        onOpenTerminal={p.onOpenSessionTerminal ?? p.onOpenSession}
+        onRequestRename={(sid) => { setRenamingSid(sid); }}
+        onRequestEnd={(sid) => { setEndingSid(sid); }}
+        onCloseMenu={() => { setTileMenu(undefined); }}
+        onCloseRename={() => { setRenamingSid(""); }}
+        onCloseEnd={() => { setEndingSid(""); }}
+      />
     </div>
   );
 }
@@ -810,11 +863,6 @@ export function SidebarView(p: {
   const sessionsDot = vm.sessionsTabDot;
   const schedulesDot = vm.schedulesTabDot;
   const waitingHeading = renderText(vm.waitingSectionTitle);
-
-  const host = remote ? getCoreHost(remote) : undefined;
-  const renamingVm = host && renamingSid ? host.viewSession(renamingSid) : undefined;
-  const endingVm = host && endingSid ? host.viewSession(endingSid) : undefined;
-  const endConfirmBody = endingVm ? renderText(endingVm.actions?.endConfirmNote) : "";
 
   const openRowMenu = (sessionId: string, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -947,38 +995,18 @@ export function SidebarView(p: {
         <button type="button" className={"ib" + (p.settingsActive ? " on" : "")} aria-label={t("common.settings")} onClick={p.onOpenSettings}><Settings /></button>
       </div>
       {scopeOpen && <ScopeMenuSheet rows={vm.scopeMenu} anchor={scopeBtn} onSelectScope={p.onSelectScope} onManageProjects={p.onManageProjects} onClose={() => { setScopeOpen(false); }} />}
-      {resolvedRowMenu && (
-        <TileMenuPopover
-          active={resolvedRowMenu}
-          remote={remote}
-          onOpenTerminal={p.onOpenSessionTerminal ?? p.onSelectSession}
-          onRequestRename={(sid) => { setRenamingSid(sid); }}
-          onRequestEnd={(sid) => { setEndingSid(sid); }}
-          onClose={() => { setRowMenu(undefined); }}
-        />
-      )}
-      {renamingSid && host && (
-        <RenameDialog
-          header={renamingVm?.header}
-          actions={renamingVm?.actions}
-          onClose={() => { setRenamingSid(""); }}
-          onRename={(newTitle) => { host.sessionRename(renamingSid, newTitle); }}
-        />
-      )}
-      {endingSid && host && (
-        <Alert
-          title={t("session.end_title")}
-          text={endConfirmBody}
-          ok={t("session.end")}
-          danger
-          onCancel={() => { setEndingSid(""); }}
-          onOk={() => {
-            const sid = endingSid;
-            setEndingSid("");
-            host.sessionSimpleCommand(sid, SessionSimpleCommandKind.STOP);
-          }}
-        />
-      )}
+      <SessionListActionModals
+        activeMenu={resolvedRowMenu}
+        renamingSid={renamingSid}
+        endingSid={endingSid}
+        remote={remote}
+        onOpenTerminal={p.onOpenSessionTerminal ?? p.onSelectSession}
+        onRequestRename={(sid) => { setRenamingSid(sid); }}
+        onRequestEnd={(sid) => { setEndingSid(sid); }}
+        onCloseMenu={() => { setRowMenu(undefined); }}
+        onCloseRename={() => { setRenamingSid(""); }}
+        onCloseEnd={() => { setEndingSid(""); }}
+      />
     </aside>
   );
 }

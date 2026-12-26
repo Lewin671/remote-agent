@@ -877,7 +877,7 @@ export class CoreHost {
   sessionRetryCommand(sessionId: string, slotKey: string): void {
     this.dispatchSession({ case: "sessionRetryCommand", value: create(SessionRetryCommandActionSchema, { sessionId, slotKey }) });
   }
-  sessionAbandonCommand(slotKey: string, sessionId: string): void {
+  sessionAbandonCommand(sessionId: string, slotKey: string): void {
     this.dispatchSession({ case: "sessionAbandonCommand", value: create(SessionSlotActionSchema, { slotKey, sessionId }) });
   }
   private sessionTrayItem(
@@ -1350,7 +1350,7 @@ export function useCoreHost(remote: Remote, go?: Go): CoreHost {
   return host;
 }
 
-function useScreenVersion(host: CoreHost, target: ScreenTarget): number {
+export function useScreenVersion(host: CoreHost, target: ScreenTarget): number {
   const subscribe = useCallback((fn: () => void) => host.subscribe(target, fn), [host, target]);
   const getSnapshot = useCallback(() => host.version(target), [host, target]);
   return useSyncExternalStore(subscribe, getSnapshot);

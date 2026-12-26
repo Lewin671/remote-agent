@@ -10,6 +10,7 @@ import {
   ScheduleCreate, ScheduleDetail, SchedulesPage, SecurityPage, SettingsPage, UsagePage, inOwnFile, page,
 } from "./views/pages";
 import { useConnectionView, useCoreHost, useSchedulesView, type CoreHost } from "./core/host";
+import { safeDecodeRouteSegment } from "./core/host-routes";
 import { renderText } from "./core/text";
 import { Plus } from "./icons";
 import { setWallKind, type WallKind } from "./theme";
@@ -20,18 +21,12 @@ const str = renderText;
 const Setup = page(() => import("./views/Pairing").then(m => ({ default: m.Setup })));
 const loading = <div className="page" aria-hidden="true" />;
 
-export function safeDecodeURIComponent(s: string): string {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-}
+export { safeDecodeRouteSegment as safeDecodeURIComponent };
 
 export function parseRoute(route: string) {
   const [kind, ...rest] = route.split("/");
-  const arg = safeDecodeURIComponent(rest.join("/"));
-  const sub = rest[0] ? safeDecodeURIComponent(rest[0]) : "";
+  const arg = safeDecodeRouteSegment(rest.join("/"));
+  const sub = rest[0] ? safeDecodeRouteSegment(rest[0]) : "";
   const isTab = !kind || (kind === "tasks" && !sub);
   const isSheet = kind === "p" || (kind === "tasks" && sub === "new");
   const depth =
@@ -180,7 +175,7 @@ export default function Workspace({ remote }: { remote: Remote }) {
       />
     );
   else if (kind === "tasks") {
-    const [machineId, taskId] = rest.map(safeDecodeURIComponent);
+    const [machineId, taskId] = rest.map(safeDecodeRouteSegment);
     page = machineId === "new" ? <ScheduleCreate remote={remote} go={go} onBack={() => go("tasks")} />
       : taskId ? <ScheduleDetail key={machineId + taskId} remote={remote} machineId={machineId} id={taskId} go={go} onBack={() => go("tasks")} />
       // Selecting a task marks its results read; a wide window starts with none selected.
@@ -196,7 +191,7 @@ export default function Workspace({ remote }: { remote: Remote }) {
       <ProjectPage key={arg} remote={remote} pkey={arg} go={go} onBack={back} />
     );
   else if (kind === "projects") {
-    page = <ManagePage remote={remote} machineId={rest[0] ? safeDecodeURIComponent(rest[0]) : ""} go={go} onBack={back} />;
+    page = <ManagePage remote={remote} machineId={rest[0] ? safeDecodeRouteSegment(rest[0]) : ""} go={go} onBack={back} />;
   }
   else if (kind === "settings" && arg === "rejoin") {
     page = (
@@ -216,19 +211,20 @@ export default function Workspace({ remote }: { remote: Remote }) {
   else if (kind === "q")
     page = <QuotaPage remote={remote} id={arg} onBack={back} />;
   else if (kind === "c")
-    page = <ClientPage remote={remote} id={arg} onBack={back} />;
+    page = <ClientPage key={arg} remote={remote} id={arg} onBack={back} />;
   else if (kind === "m") {
     const [machineRaw = "", secRaw = "", subRaw = ""] = rest;
-    page = <MachinePage remote={remote} id={safeDecodeURIComponent(machineRaw)} section={safeDecodeURIComponent(secRaw)} subParam={safeDecodeURIComponent(subRaw)} go={go} onBack={back} />;
+    const machineId = safeDecodeRouteSegment(machineRaw);
+    page = <MachinePage key={machineId} remote={remote} id={machineId} section={safeDecodeRouteSegment(secRaw)} subParam={safeDecodeRouteSegment(subRaw)} go={go} onBack={back} />;
   }
   else if (kind === "machine-status")
     page = <MachineStatusPage key={arg} remote={remote} id={arg} go={go} onBack={back} />;
   else if (kind === "u") {
     const [machineRaw = "", agentRaw = "", modelRaw = ""] = rest;
-    const machineId = safeDecodeURIComponent(machineRaw);
-    const parsedAgent = agentRaw ? Number(safeDecodeURIComponent(agentRaw)) : 0;
+    const machineId = safeDecodeRouteSegment(machineRaw);
+    const parsedAgent = agentRaw ? Number(safeDecodeRouteSegment(agentRaw)) : 0;
     const focusAgent = Number.isFinite(parsedAgent) ? (parsedAgent as import("./gen/remoteagent/v1/event_pb").Agent) : undefined;
-    const focusModel = modelRaw ? safeDecodeURIComponent(modelRaw) : undefined;
+    const focusModel = modelRaw ? safeDecodeRouteSegment(modelRaw) : undefined;
     page = <UsagePage key={`${machineId}/${focusAgent ?? ""}/${focusModel ?? ""}`} remote={remote} machineId={machineId} focusAgent={focusAgent} focusModel={focusModel} wide={wide} go={go} onBack={back} />;
   }
   else if (kind.startsWith("pair"))

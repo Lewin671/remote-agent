@@ -1573,9 +1573,13 @@ export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remo
     onRetryMutation: () => host.scheduleRetryMutation(vm.machineId, "", vm.formKey),
     onAbandonMutation: () => host.scheduleAbandonMutation(vm.machineId, "", vm.formKey),
   };
+  const handleDiscardClose = () => {
+    if (formKey) host.scheduleFormClose(formKey, true);
+    onBack();
+  };
   return (
     <>
-      <ScheduleFormView vm={vm} sessionScoped={!!sessionId} actions={actions} onClose={onBack} />
+      <ScheduleFormView vm={vm} sessionScoped={!!sessionId} actions={actions} onClose={handleDiscardClose} />
       {timingOpen && <TimingSheetForm host={host} form={vm} onApplied={() => setTimingOpen(false)} onClose={() => { host.scheduleFormUpdateTiming({ formKey: vm.formKey, resetDraft: true }); setTimingOpen(false); }} />}
       {choosingProject && <ScheduleProjectSheet host={host} vm={vm} onClose={() => setChoosingProject(false)} />}
       {config && <ScheduleConfigSheet host={host} vm={vm} focus={config} onClose={() => setConfig(undefined)} />}

@@ -112,6 +112,10 @@ export function CopyButton({ text }: { text: string }) {
     return () => clearTimeout(timer);
   }, [state]);
   const copy = () => {
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setState("fail");
+      return;
+    }
     navigator.clipboard.writeText(text).then(
       () => setState("ok"),
       () => setState("fail"),

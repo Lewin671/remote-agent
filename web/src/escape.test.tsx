@@ -28,3 +28,24 @@ it("gives Esc to the layer opened last, then to the one under it", async () => {
   await esc();
   expect(closed).toEqual(["inner", "outer"]);
 });
+
+it("ignores Escape while IME composition is active", async () => {
+  const closed: string[] = [];
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () => root.render(<Layer name="dialog" closed={closed} />));
+
+  await act(async () => {
+    dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", isComposing: true }));
+    const kc229 = new KeyboardEvent("keydown", { key: "Escape" });
+    Object.defineProperty(kc229, "keyCode", { value: 229 });
+    dispatchEvent(kc229);
+  });
+  expect(closed).toEqual([]);
+
+  await act(async () => {
+    dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  });
+  expect(closed).toEqual(["dialog"]);
+  await act(async () => root.unmount());
+});

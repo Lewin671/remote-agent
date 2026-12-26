@@ -15,8 +15,11 @@ const NOOP_SNAP = () => 0;
 
 /** True while an input method is composing Pinyin/kana, including Safari/WebKit's
  *  trailing Enter keydown where isComposing already cleared to false with keyCode 229. */
-export function isImeComposing(e: { nativeEvent: { isComposing?: boolean; keyCode?: number } }): boolean {
-  return Boolean(e.nativeEvent.isComposing) || e.nativeEvent.keyCode === 229;
+export function isImeComposing(
+  e: { isComposing?: boolean; keyCode?: number } | { nativeEvent: { isComposing?: boolean; keyCode?: number } },
+): boolean {
+  const native = "nativeEvent" in e ? e.nativeEvent : e;
+  return Boolean(native.isComposing) || native.keyCode === 229;
 }
 
 /** Tracks whether a vertical scroll container still has hidden content above or
@@ -165,7 +168,15 @@ export function Sheet({
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [snapping, setSnapping] = useState(false);
+  const snapTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dragState = useRef<{ startY: number; startAt: number; eligible: boolean; lockedScroll: boolean; dragY: number; dragging: boolean } | null>(null);
+  const clearSnapTimer = useCallback(() => {
+    if (snapTimerRef.current !== undefined) {
+      clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = undefined;
+    }
+  }, []);
+  useEffect(() => clearSnapTimer, [clearSnapTimer]);
 
   const requestClose = useCallback(() => {
     if (dirty) setConfirmDiscard(true);
@@ -205,6 +216,7 @@ export function Sheet({
 
   const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     if (!canPull || e.touches.length !== 1) return;
+    clearSnapTimer();
     const sheet = sheetRef.current;
     const fromHeader = e.target instanceof Element && !!e.target.closest(".grab, .sheet-head");
     const atTop = fromHeader || ((sheet?.scrollTop ?? 0) <= 0 && !hasScrolledDescendant(e.target, sheet));
@@ -261,18 +273,27 @@ export function Sheet({
     const pulledPast = dirty ? dy > 72 : (dy > 88 || velocity > 0.65);
     if (pulledPast) {
       if (dirty) {
+        clearSnapTimer();
         setSnapping(true);
         setDragY(0);
-        setTimeout(() => setSnapping(false), 240);
+        snapTimerRef.current = setTimeout(() => {
+          snapTimerRef.current = undefined;
+          setSnapping(false);
+        }, 240);
         setConfirmDiscard(true);
       } else {
+        clearSnapTimer();
         setDragY(0);
         onClose();
       }
     } else {
+      clearSnapTimer();
       setSnapping(true);
       setDragY(0);
-      setTimeout(() => setSnapping(false), 200);
+      snapTimerRef.current = setTimeout(() => {
+        snapTimerRef.current = undefined;
+        setSnapping(false);
+      }, 200);
     }
   };
 
@@ -379,7 +400,9 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>) {
 /** Esc closes what is on top: of the layers open, only the one opened last
  * hears it, so a picker over a sheet does not take the sheet with it. */
 const escapes: { fn: () => void }[] = [];
-const onEscape = (e: KeyboardEvent) => { if (e.key === "Escape") escapes[escapes.length - 1]?.fn(); };
+const onEscape = (e: KeyboardEvent) => {
+  if (e.key === "Escape" && !isImeComposing(e)) escapes[escapes.length - 1]?.fn();
+};
 export function useEscape(fn: () => void, enabled = true) {
   const cell = useRef({ fn });
   cell.current.fn = fn;

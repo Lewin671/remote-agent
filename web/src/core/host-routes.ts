@@ -186,7 +186,7 @@ export interface ParsedWarmTaskRoute {
   taskId: string;
 }
 
-function safeDecodeRouteSegment(part: string): string {
+export function safeDecodeRouteSegment(part: string): string {
   try {
     return decodeURIComponent(part);
   } catch {

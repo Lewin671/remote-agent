@@ -993,4 +993,69 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
     await submit();
     expect(onUpdateName).toHaveBeenCalledTimes(1);
   });
+
+  it("resets ClientPage and MachinePage local modal state when switching device or machine routes", async () => {
+    const { DemoRemote } = await import("../dev/demo");
+    const { getCoreHost } = await import("../core/host");
+    const { waitForDom } = await import("../test/wait");
+    const { demoMachines } = await import("../test/remote-fixture");
+    const r = DemoRemote.create(new URLSearchParams(), async () => undefined);
+    const core = getCoreHost(r);
+    const clients = core.viewDevices().clients;
+    expect(clients.length).toBeGreaterThanOrEqual(2);
+    const machines = [...demoMachines(r).keys()];
+    expect(machines.length).toBeGreaterThanOrEqual(2);
+    try {
+      // 1) ClientPage: open rename dialog on client 0, navigate to client 1 -> dialog closes.
+      location.hash = `#/c/${encodeURIComponent(clients[0]!.deviceId)}`;
+      await mountAsync(<Workspace remote={r} />);
+      await waitForDom(() => {
+        expect(host.textContent).toContain(clients[0]!.displayName);
+      });
+      const nameRow = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
+        b.textContent?.includes(message("settings.name")),
+      )!;
+      expect(nameRow).toBeDefined();
+      await act(async () => { nameRow.click(); });
+      expect(document.querySelector(".input-dialog")).not.toBeNull();
+
+      await act(async () => {
+        location.hash = `#/c/${encodeURIComponent(clients[1]!.deviceId)}`;
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+      await waitForDom(() => {
+        expect(host.textContent).toContain(clients[1]!.displayName);
+      });
+      expect(document.querySelector(".input-dialog")).toBeNull();
+
+      // 2) MachinePage: open runtime sheet on machine 0, switch to machine 1 -> state resets.
+      location.hash = `#/m/${encodeURIComponent(machines[0]!)}`;
+      await act(async () => {
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+      await waitForDom(() => {
+        const timeoutRow = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
+          b.textContent?.includes(message("settings.approval_timeout")),
+        );
+        expect(timeoutRow).toBeDefined();
+      });
+      const timeoutRow = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
+        b.textContent?.includes(message("settings.approval_timeout")),
+      )!;
+      await act(async () => { timeoutRow.click(); });
+      expect(document.querySelector(".sheet")).not.toBeNull();
+
+      await act(async () => {
+        location.hash = `#/m/${encodeURIComponent(machines[1]!)}`;
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+      await waitForDom(() => {
+        expect(document.querySelector(".sheet")).toBeNull();
+      });
+    } finally {
+      await act(async () => { root?.unmount(); });
+      root = undefined;
+      r.dispose();
+    }
+  });
 });

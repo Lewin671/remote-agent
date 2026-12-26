@@ -26,7 +26,7 @@ import { CommandResultSchema, type CommandResult } from "../gen/remoteagent/v1/r
 import { CommandError, type CommandKind, type RequestSlot } from "../dev/demo";
 import { ModeSheet, SessionSheet } from "../sheets";
 import { Dock, dockContentMax, PlanPage, QuestionPage } from "./Dock";
-import { Home, Sidebar, WideHome } from "./Home";
+import { Home, HomeView, Sidebar, WideHome } from "./Home";
 import { NewBox, NewFlow } from "./NewSession";
 import { ProjectPage } from "./Project";
 import { ManagePage } from "./Projects";
@@ -160,7 +160,7 @@ function HostDock({
       onAnswerQuestion={(questionId, optionNum, optionNums) => host.sessionAnswerQuestion(sid, questionId, optionNum, optionNums ?? [])}
       onAnswerPlan={(choice) => host.sessionAnswerPlan(sid, choice)}
       onRetryCommand={(slotKey) => host.sessionRetryCommand(sid, slotKey)}
-      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(slotKey, sid)}
+      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(sid, slotKey)}
     />
   );
 }
@@ -181,7 +181,7 @@ function HostQuestionPage({ r, sid }: { r: DemoRemote; sid: string }) {
       onToggleQuestionOption={(questionId, optionNum) => host.sessionToggleQuestionOption(sid, questionId, optionNum)}
       onAnswerQuestion={(questionId, optionNum, optionNums) => host.sessionAnswerQuestion(sid, questionId, optionNum, optionNums ?? [])}
       onRetryCommand={(slotKey) => host.sessionRetryCommand(sid, slotKey)}
-      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(slotKey, sid)}
+      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(sid, slotKey)}
     />
   );
 }
@@ -211,7 +211,7 @@ function HostPlanPage({ r, sid, text = "1. do it" }: { r: DemoRemote; sid: strin
       onBack={() => undefined}
       onAnswerPlan={(choice) => host.sessionAnswerPlan(sid, choice)}
       onRetryCommand={(slotKey) => host.sessionRetryCommand(sid, slotKey)}
-      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(slotKey, sid)}
+      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(sid, slotKey)}
     />
   );
 }
@@ -241,7 +241,7 @@ function HostSessionSheet({ r, sid, onClose }: { r: DemoRemote; sid: string; onC
       onRefreshModels={() => host.sessionOpen(sid, true)}
       onSetModel={(model, effort) => host.sessionSetModel(sid, model, effort)}
       onCompact={() => host.sessionSimpleCommand(sid, SessionSimpleCommandKind.COMPACT)}
-      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(slotKey, sid)}
+      onAbandonCommand={(slotKey) => host.sessionAbandonCommand(sid, slotKey)}
     />
   );
 }
@@ -2463,4 +2463,151 @@ it("keeps SessionViewModel stable during typing and flushes debounced draft on b
     await core.attachments.whenIdle();
   });
   expect(writeSpy).toHaveBeenCalledTimes(1);
+});
+
+it("dispatches sessionAbandonCommand with (sessionId, slotKey) from Home tile menu", async () => {
+  const { HomeTileViewSchema, HomeViewModelSchema, SessionMenuItemKind, SessionMenuItemViewSchema } = await import(
+    "../gen/remoteagent/core/v1/home_view_pb"
+  );
+  const r = demo();
+  const core = getCoreHost(r);
+  const dispatchSpy = vi.spyOn(core, "dispatchSession");
+  const vm = create(HomeViewModelSchema, {
+    tiles: [
+      create(HomeTileViewSchema, {
+        sessionId: "s-fork-home",
+        title: create(TextSchema, { literal: "Forked Session" }),
+        menuItems: [
+          create(SessionMenuItemViewSchema, {
+            kind: SessionMenuItemKind.ABANDON_FORK,
+            enabled: true,
+            slotKey: "fork:s-fork-home",
+            label: create(TextSchema, { literal: "Abandon Fork" }),
+          }),
+        ],
+      }),
+    ],
+  });
+  mount(
+    <HomeView
+      vm={vm}
+      remote={r}
+      onSelectScope={() => undefined}
+      onSetFilter={() => undefined}
+      onOpenSession={() => undefined}
+      onOpenSettings={() => undefined}
+      onManageProjects={() => undefined}
+      onAddDevice={() => undefined}
+      onStart={() => undefined}
+      onLoadMoreEnded={() => undefined}
+      onRetryLoad={() => undefined}
+      onOpenDetails={() => undefined}
+    />,
+  );
+  const tile = host.querySelector<HTMLButtonElement>(".home-tile")!;
+  await act(async () => { tile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); });
+  const abandonBtn = [...document.querySelectorAll<HTMLButtonElement>(".tile-pop-mi")].find((b) =>
+    b.textContent?.includes("Abandon Fork"),
+  )!;
+  expect(abandonBtn).toBeDefined();
+  await click(abandonBtn);
+  const call = dispatchSpy.mock.calls.find(([ev]) => ev.case === "sessionAbandonCommand");
+  expect(call).toBeDefined();
+  expect(call![0].case === "sessionAbandonCommand" && call![0].value).toMatchObject({
+    sessionId: "s-fork-home",
+    slotKey: "fork:s-fork-home",
+  });
+});
+
+it("subscribes Home/Sidebar RenameDialog to ScreenTarget.SESSION while open and closes on succeededSeq", async () => {
+  const { HomeTileViewSchema, HomeViewModelSchema, SessionCommandStateSchema, SessionMenuItemKind, SessionMenuItemViewSchema } = await import(
+    "../gen/remoteagent/core/v1/home_view_pb"
+  );
+  const { SessionActionsViewSchema, SessionHeaderViewSchema, SessionViewModelSchema } =
+    await import("../gen/remoteagent/core/v1/session_view_pb");
+  const r = demo();
+  const core = getCoreHost(r);
+  const subSpy = vi.spyOn(core, "subscribe");
+  let sessionVm = create(SessionViewModelSchema, {
+    header: create(SessionHeaderViewSchema, { title: create(TextSchema, { literal: "Old Title" }) }),
+    actions: create(SessionActionsViewSchema, {
+      rename: create(SessionCommandStateSchema, { busy: false, succeededSeq: 0n }),
+    }),
+  });
+  vi.spyOn(core, "viewSession").mockImplementation(() => sessionVm);
+
+  const vm = create(HomeViewModelSchema, {
+    tiles: [
+      create(HomeTileViewSchema, {
+        sessionId: "s-ren",
+        title: create(TextSchema, { literal: "Old Title" }),
+        menuItems: [
+          create(SessionMenuItemViewSchema, {
+            kind: SessionMenuItemKind.RENAME,
+            enabled: true,
+            label: create(TextSchema, { literal: "Rename" }),
+          }),
+        ],
+      }),
+    ],
+  });
+  mount(
+    <HomeView
+      vm={vm}
+      remote={r}
+      onSelectScope={() => undefined}
+      onSetFilter={() => undefined}
+      onOpenSession={() => undefined}
+      onOpenSettings={() => undefined}
+      onManageProjects={() => undefined}
+      onAddDevice={() => undefined}
+      onStart={() => undefined}
+      onLoadMoreEnded={() => undefined}
+      onRetryLoad={() => undefined}
+      onOpenDetails={() => undefined}
+    />,
+  );
+  // Before opening Rename, HomeView must not subscribe to ScreenTarget.SESSION.
+  expect(subSpy.mock.calls.filter(([target]) => target === ScreenTarget.SESSION)).toHaveLength(0);
+
+  const tile = host.querySelector<HTMLButtonElement>(".home-tile")!;
+  await act(async () => { tile.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); });
+  const renameBtn = [...document.querySelectorAll<HTMLButtonElement>(".tile-pop-mi")].find((b) =>
+    b.textContent?.includes("Rename"),
+  )!;
+  await click(renameBtn);
+  expect(document.querySelector(".input-dialog")).not.toBeNull();
+  expect(subSpy.mock.calls.filter(([target]) => target === ScreenTarget.SESSION)).toHaveLength(1);
+
+  const emitSessionOnly = () => {
+    const internal = core as unknown as {
+      invalidateTarget(t: ScreenTarget): void;
+      dirtyTargets: Set<ScreenTarget>;
+      flushRenders(): void;
+    };
+    internal.invalidateTarget(ScreenTarget.SESSION);
+    internal.dirtyTargets.add(ScreenTarget.SESSION);
+    internal.flushRenders();
+  };
+
+  // Emit a rename error on ScreenTarget.SESSION without invalidating ScreenTarget.HOME.
+  sessionVm = create(SessionViewModelSchema, {
+    header: create(SessionHeaderViewSchema, { title: create(TextSchema, { literal: "Old Title" }) }),
+    actions: create(SessionActionsViewSchema, {
+      rename: create(SessionCommandStateSchema, { busy: false, succeededSeq: 0n }),
+      renameErrorText: create(TextSchema, { literal: "Rename failed on daemon" }),
+    }),
+  });
+  await act(async () => { emitSessionOnly(); });
+  expect(document.querySelector(".input-dialog")?.textContent).toContain("Rename failed on daemon");
+
+  // Emit rename success (succeededSeq bump) on ScreenTarget.SESSION -> dialog auto-closes.
+  sessionVm = create(SessionViewModelSchema, {
+    header: create(SessionHeaderViewSchema, { title: create(TextSchema, { literal: "New Title" }) }),
+    actions: create(SessionActionsViewSchema, {
+      rename: create(SessionCommandStateSchema, { busy: false, succeededSeq: 1n }),
+    }),
+  });
+  await act(async () => { emitSessionOnly(); });
+  expect(document.querySelector(".input-dialog")).toBeNull();
 });
