@@ -144,3 +144,54 @@ it("renders dual-role Orchestrator pair card, drills into role subpage, and disp
     act(() => root.unmount()); host.remove();
   }
 });
+
+it("does not recreate ResizeObserver in NewTaskTools or ModelPanelBody on parent re-renders", () => {
+  let roCount = 0;
+  const origRO = globalThis.ResizeObserver;
+  vi.stubGlobal("ResizeObserver", class {
+    constructor() { roCount++; }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const panel = create(NewSessionModelPanelViewSchema, {
+    panelState: NewSessionModelPanelState.READY,
+    panelEnabled: true,
+    models: [create(ModelOptionViewSchema, { slug: "m1", displayName: "Model 1", checked: true })],
+  });
+  try {
+    act(() => root.render(
+      <div>
+        <NewTaskTools>
+          <button className="cli"><span className="cli-name">Codex</span></button>
+          <ConfigSummary bare summary={{ agent: "Codex", model: "Model 1", effort: "" }} />
+        </NewTaskTools>
+        <NewTaskModelPanel panel={panel} onSelectModel={() => {}} onRetryModels={() => {}} onClose={() => {}} />
+        <span>0</span>
+      </div>,
+    ));
+    const afterMount = roCount;
+    expect(afterMount).toBeGreaterThan(0);
+    for (let i = 1; i < 10; i++) {
+      act(() => root.render(
+        <div>
+          <NewTaskTools>
+            <button className="cli"><span className="cli-name">Codex</span></button>
+            <ConfigSummary bare summary={{ agent: "Codex", model: "Model 1", effort: "" }} />
+          </NewTaskTools>
+          <NewTaskModelPanel panel={panel} onSelectModel={() => {}} onRetryModels={() => {}} onClose={() => {}} />
+          <span>{i}</span>
+        </div>,
+      ));
+    }
+    // Zero additional ResizeObservers created across parent re-renders.
+    expect(roCount).toBe(afterMount);
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    vi.stubGlobal("ResizeObserver", origRO);
+  }
+});

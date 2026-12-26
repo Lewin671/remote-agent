@@ -1961,3 +1961,53 @@ test("pendingStart is cleared on failed newSessionSubmit or newSessionClose so l
     host.unwatchSession("s-later");
   }
 });
+
+test("Remote.sessionMachineId reuses cached windowed viewSessionHeader with zero extra core.view(SESSION) calls", async () => {
+  const { Remote } = await import("../remote");
+  class StubRemote extends Remote {
+    constructor() { super({ server: "https://relay.example.com", deviceId: "dev-header" }); }
+    override securityConfig() { return undefined; }
+  }
+  const remote = new StubRemote();
+  const host = new CoreHost(remote, { executor: makeExecutor() });
+  hosts.push(host);
+  host.dispatchSecurity({
+    case: "seedDemoWorld",
+    value: create(SeedDemoWorldEventSchema, {
+      machines: [
+        create(DemoMachineSchema, {
+          machineId: "m-cached",
+          online: true,
+          rawMeta: toBinary(
+            MachineMetaSchema,
+            create(MachineMetaSchema, { hostname: "Studio", protocolVersion: PEER_PROTOCOL_VERSION }),
+          ),
+        }),
+      ],
+      sessions: [
+        create(DemoSessionSchema, {
+          sessionId: "s-cached",
+          machineId: "m-cached",
+          lastSeq: 1n,
+          updatedMs: 1_700_000_000_000n,
+          rawMeta: toBinary(
+            SessionSchema,
+            create(SessionSchema, {
+              id: "s-cached",
+              agent: Agent.CODEX,
+              status: SessionStatus.IDLE,
+            }),
+          ),
+        }),
+      ],
+    }),
+  });
+  // Populate windowed SESSION cache (just as SessionPage does).
+  const windowed = host.viewSession("s-cached", { revealSeq: 0n, revealRunId: "", expandedGroupIds: ["g1"] });
+  expect(windowed.header?.machineId).toBe("m-cached");
+
+  const coreViewSpy = vi.spyOn((host as unknown as { core: { view: (...args: unknown[]) => unknown } }).core, "view");
+  const machineId = (remote as unknown as { sessionMachineId: (sid: string) => string }).sessionMachineId("s-cached");
+  expect(machineId).toBe("m-cached");
+  expect(coreViewSpy).not.toHaveBeenCalled();
+});

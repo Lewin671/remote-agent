@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // What may play an entrance (useFresh), and the stylesheet's motion tokens.
 // The animations themselves need a browser; see docs/design-system.md §4.
-import { act } from "react";
+import { act, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { Swap, useFresh } from "./motion";
+import { Swap, useFresh, useHeightFlip } from "./motion";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,6 +116,49 @@ it("copies the old content of a swap only for the render that changes its key", 
   } finally {
     clones.mockRestore();
     vi.unstubAllEnvs();
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("useHeightFlip performs zero DOM clones while idle instead of polling on a 500ms interval", async () => {
+  vi.useFakeTimers();
+  vi.stubEnv("MODE", "production");
+  const origRO = globalThis.ResizeObserver;
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  function Box({ label }: { label: string }) {
+    const ref = useRef<HTMLDivElement>(null);
+    useHeightFlip(ref);
+    return <div ref={ref}><div className="card">{label}</div></div>;
+  }
+  const cloneSpy = vi.spyOn(Node.prototype, "cloneNode");
+  try {
+    await act(async () => root.render(<Box label="initial" />));
+    // Clear the initial mount snapshot; idle time must incur zero clones.
+    cloneSpy.mockClear();
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(cloneSpy).not.toHaveBeenCalled();
+
+    // A content mutation refreshes the snapshot once after throttle, then stays idle.
+    await act(async () => root.render(<Box label="updated" />));
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    const afterMutation = cloneSpy.mock.calls.length;
+    expect(afterMutation).toBeGreaterThan(0);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(cloneSpy.mock.calls.length).toBe(afterMutation);
+  } finally {
+    cloneSpy.mockRestore();
+    vi.stubGlobal("ResizeObserver", origRO);
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
     await act(async () => root.unmount());
     host.remove();
   }

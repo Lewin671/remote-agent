@@ -627,3 +627,79 @@ it("cleans up video/audio ObjectURLs, timers, handlers, and media src on unmount
     vi.useRealTimers();
   }
 });
+
+it("memoizes canShare in SharedFileCard and moves Pic preview format sniffing out of render", async () => {
+  const { Pic } = await import("./Images");
+  const { ImageFormat } = await import("../gen/remoteagent/v1/event_pb");
+  const { SessionImageViewSchema } = await import("../gen/remoteagent/core/v1/session_view_pb");
+  const imageview = await import("../imageview");
+
+  const r = makeDemo();
+  const core = getCoreHost(r);
+  const blob = new Blob(["abc"], { type: "text/plain" });
+  (core.sharedFiles.store as unknown as { seedCompleted: (s: string, f: string, b: Blob) => void }).seedCompleted(
+    "s-memo",
+    "f-memo",
+    blob,
+  );
+  await core.sharedFiles.ensureBlob("s-memo", "f-memo");
+
+  const canShareSpy = vi.fn(() => true);
+  const prevCanShare = (navigator as { canShare?: unknown }).canShare;
+  Object.defineProperty(navigator, "canShare", { configurable: true, value: canShareSpy });
+  const sniffSpy = vi.spyOn(imageview, "matchesFormat");
+  try {
+    const sfItem = create(SessionSharedFileItemSchema, {
+      fileId: "f-memo",
+      displayName: "report.txt",
+      sizeBytes: 3n,
+      sizeText: create(TextSchema, { literal: "3 B" }),
+      kind: SharedFileKind.UNSPECIFIED,
+      status: SharedFileCardStatus.DOWNLOADED,
+      webPreviewMime: "text/plain",
+    });
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const mkImg = () =>
+      create(SessionImageViewSchema, {
+        width: 100,
+        height: 100,
+        preview: new Uint8Array(pngBytes),
+        previewFormat: ImageFormat.PNG,
+      });
+
+    await mount(
+      <div>
+        <SharedFileCards remote={r} sessionId="s-memo" files={[sfItem]} />
+        <Pic image={mkImg()} />
+      </div>,
+    );
+    // While context menu is closed, SharedFileCard performs zero canShare calls.
+    expect(canShareSpy).toHaveBeenCalledTimes(0);
+    expect(sniffSpy).toHaveBeenCalledTimes(1);
+
+    // Open the context menu once -> canShare evaluated once, then memoized across parent re-renders.
+    const card = host!.querySelector<HTMLElement>(".sf-fc")!;
+    card.getBoundingClientRect = () => new DOMRect(20, 120, 296, 62);
+    await act(async () => {
+      card.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
+    });
+    expect(canShareSpy).toHaveBeenCalledTimes(1);
+
+    // Re-rendering with fresh proto clones carrying identical content must NOT re-call canShare or matchesFormat.
+    for (let i = 0; i < 4; i++) {
+      await act(async () => {
+        root!.render(
+          <div>
+            <SharedFileCards remote={r} sessionId="s-memo" files={[create(SessionSharedFileItemSchema, { ...sfItem })]} />
+            <Pic image={mkImg()} />
+          </div>,
+        );
+      });
+    }
+    expect(canShareSpy).toHaveBeenCalledTimes(1);
+    expect(sniffSpy).toHaveBeenCalledTimes(1);
+  } finally {
+    sniffSpy.mockRestore();
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: prevCanShare });
+  }
+});

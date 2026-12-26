@@ -6,6 +6,7 @@ import * as i18n from "../i18n";
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -59,6 +60,14 @@ function bytesEqual(a: Uint8Array | undefined, b: Uint8Array | undefined): boole
   return true;
 }
 
+function useStableBytes(bytes: Uint8Array | undefined): Uint8Array | undefined {
+  const stableRef = useRef<Uint8Array | undefined>(undefined);
+  if (!bytesEqual(stableRef.current, bytes)) {
+    stableRef.current = bytes;
+  }
+  return stableRef.current;
+}
+
 /** A blob: URL for bytes, made while mounted and revoked after. Made in
  * an effect, not during render, so no URL outlives what shows it. Equal
  * byte slices across view refreshes reuse the same URL without flashing. */
@@ -66,11 +75,7 @@ export function useBlobUrl(
   bytes: Uint8Array | undefined,
   type: string,
 ): string | undefined {
-  const stableRef = useRef<Uint8Array | undefined>(undefined);
-  if (!bytesEqual(stableRef.current, bytes)) {
-    stableRef.current = bytes;
-  }
-  const stableBytes = stableRef.current;
+  const stableBytes = useStableBytes(bytes);
   const [shown, setShown] = useState<{ bytes: Uint8Array; type: string; url: string }>();
   useEffect(() => {
     if (!stableBytes || !stableBytes.length || !type) return setShown(undefined);
@@ -152,13 +157,35 @@ export function useLocalAttachmentBlob(
   return blob;
 }
 
-/** A view's embedded preview, if it is what it claims to be. */
+/** A view's embedded preview, if it is what it claims to be.
+ * Validates format inside an effect (never during render) and only when bytes or format change. */
 function usePreview(
   img: { preview: Uint8Array; previewFormat: ImageFormat } | undefined,
 ): string | undefined {
-  const ok =
-    !!img && img.preview.length > 0 && matchesFormat(img.preview, img.previewFormat);
-  return useBlobUrl(ok ? img.preview : undefined, ok ? mimeOf(img.previewFormat) : "");
+  const stablePreview = useStableBytes(img?.preview);
+  const format = img?.previewFormat;
+  const [shown, setShown] = useState<{ bytes: Uint8Array; format: ImageFormat; url: string }>();
+  useEffect(() => {
+    if (!stablePreview || !stablePreview.length || format === undefined) {
+      setShown(undefined);
+      return;
+    }
+    if (!matchesFormat(stablePreview, format)) {
+      setShown(undefined);
+      return;
+    }
+    const type = mimeOf(format);
+    if (!type) {
+      setShown(undefined);
+      return;
+    }
+    const u = URL.createObjectURL(
+      new Blob([stablePreview as Uint8Array<ArrayBuffer>], { type }),
+    );
+    setShown({ bytes: stablePreview, format, url: u });
+    return () => URL.revokeObjectURL(u);
+  }, [stablePreview, format]);
+  return shown && shown.bytes === stablePreview && shown.format === format ? shown.url : undefined;
 }
 
 /** One preview, laid out at its own proportions before it loads. */
@@ -327,10 +354,15 @@ function useDisplay(
   localBlob?: Blob,
 ): Load {
   const host = remote ? getCoreHost(remote) : undefined;
-  const isOnline = useSyncExternalStore(
-    host ? (cb) => host.subscribe(ScreenTarget.CONNECTION, cb) : NOOP_SUB,
-    host ? () => { return host.viewConnection().connected; } : NOOP_ONLINE,
+  const subscribeConn = useCallback(
+    (cb: () => void) => (host ? host.subscribe(ScreenTarget.CONNECTION, cb) : NOOP_SUB()),
+    [host],
   );
+  const getConnSnapshot = useCallback(
+    () => (host ? host.viewConnection().connected : NOOP_ONLINE()),
+    [host],
+  );
+  const isOnline = useSyncExternalStore(subscribeConn, getConnSnapshot);
   const [state, setState] = useState<Load>({ kind: "idle" });
   const localLoad = useMemo<Load | undefined>(() => {
     if (!local) return;
@@ -460,15 +492,39 @@ export function ImageViewer({
   useEscape(onClose);
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box);
+  const isSharedFile = Boolean(sharedFile);
+  const stepRef = useRef(step);
+  stepRef.current = step;
   useEffect(() => {
-    if (sharedFile) return;
+    if (isSharedFile) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") step(-1);
-      else if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") stepRef.current(-1);
+      else if (e.key === "ArrowRight") stepRef.current(1);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  });
+  }, [isSharedFile]);
+
+  const name = sharedFile
+    ? sharedFile.name
+    : draftViewer
+      ? ""
+      : (img?.downloadName ?? "");
+  const blob = load.kind === "ok" ? load.blob : undefined;
+  const file = useMemo(
+    () => (blob ? new File([blob], name, { type: blob.type }) : undefined),
+    [blob, name],
+  );
+  const canSave = !!full && (sharedFile ? true : !!img?.canSaveOrShare);
+  const canShareFile = useMemo(
+    () =>
+      !!file &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [file] }),
+    [file],
+  );
+  const canShare = canSave && canShareFile;
 
   // Swipes: sideways to page (dispatched on pointerup/settle), down to close. Two fingers zoom.
   const touch = useRef<{ x: number; y: number; d?: number } | undefined>(undefined);
@@ -509,12 +565,6 @@ export function ImageViewer({
   const sourceLabel = draftViewer
     ? i18n.t("image.draft")
     : renderText(img?.sourceLabel);
-  const name = sharedFile
-    ? sharedFile.name
-    : draftViewer
-      ? ""
-      : (img?.downloadName ?? "");
-  const blob = load.kind === "ok" ? load.blob : undefined;
   const save = () => {
     // Agent-sent files are always saved as application/octet-stream, never with the preview MIME.
     if (sharedFile) return saveBlobAsDownload(sharedFile.blob, sharedFile.name);
@@ -524,13 +574,6 @@ export function ImageViewer({
     a.download = name;
     a.click();
   };
-  const file = blob ? new File([blob], name, { type: blob.type }) : undefined;
-  const canSave = !!full && (sharedFile ? true : !!img?.canSaveOrShare);
-  const canShare =
-    canSave &&
-    !!file &&
-    typeof navigator.canShare === "function" &&
-    navigator.canShare({ files: [file] });
   const share = async () => {
     if (!file) return;
     try {

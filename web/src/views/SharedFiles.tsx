@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -518,10 +519,14 @@ export function SharedFileCard({
   const fullPath = file.displayPath || displayName;
   const sourceCaption = renderText(file.sourceCaption);
   const a11yLabel = renderText(file.a11yLabel) || displayName;
-  const canShare =
-    file.status === SharedFileCardStatus.DOWNLOADED && blob
-      ? canSystemShareBlob(blob, displayName, file.webPreviewMime)
-      : false;
+  const isDownloaded = file.status === SharedFileCardStatus.DOWNLOADED;
+  const canShare = useMemo(
+    () =>
+      menuState && isDownloaded && blob
+        ? canSystemShareBlob(blob, displayName, file.webPreviewMime)
+        : false,
+    [menuState, isDownloaded, blob, displayName, file.webPreviewMime],
+  );
 
   const runMenuAction = (action: SharedFileMenuAction) => {
     if (!remote) return;

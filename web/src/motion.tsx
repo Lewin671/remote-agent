@@ -17,7 +17,7 @@
 // Nothing runs where the API is missing (the test DOM), and every
 // animation can be interrupted: the next one starts from what is on screen.
 
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { Component, createRef, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 export type Tier = "fast" | "base" | "slow";
 
@@ -235,6 +235,32 @@ export function useHeightFlip(ref: RefObject<HTMLElement | null>) {
     // A person's touch is what usually changes it: copy what they touched.
     const touched = () => snap();
     for (const type of ["pointerdown", "keydown", "click"]) el.addEventListener(type, touched, true);
+    let snapTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearSnapTimer = () => {
+      if (snapTimer !== undefined) {
+        clearTimeout(snapTimer);
+        snapTimer = undefined;
+      }
+    };
+    const scheduleSnap = () => {
+      if (snapTimer !== undefined || sizing(el)) return;
+      const wait = Math.max(0, 250 - (performance.now() - at));
+      snapTimer = setTimeout(() => {
+        snapTimer = undefined;
+        snap();
+      }, wait);
+    };
+    const isSwapGhost = (n: Node) => n instanceof HTMLElement && n.classList.contains("mo-swap-out");
+    const mo = typeof MutationObserver !== "undefined"
+      ? new MutationObserver((records) => {
+          for (const r of records) {
+            if (r.type === "childList" && [...r.addedNodes, ...r.removedNodes].every(isSwapGhost)) continue;
+            scheduleSnap();
+            return;
+          }
+        })
+      : undefined;
+    mo?.observe(el, { childList: true, subtree: true, characterData: true });
     const ro = new ResizeObserver(() => {
       if (sizing(el)) return;
       const to = el.getBoundingClientRect().height;
@@ -252,6 +278,7 @@ export function useHeightFlip(ref: RefObject<HTMLElement | null>) {
         return snap();
       }
       play(el, [{ height: `${from}px` }, { height: `${to}px` }], sizeMs(), easeOut());
+      void sizing(el)?.finished.then(() => snap(), () => undefined);
       el.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enterMs("base"), easing: easeOut() });
       if (copy) {
         const old = copy;
@@ -263,15 +290,21 @@ export function useHeightFlip(ref: RefObject<HTMLElement | null>) {
       }
     });
     ro.observe(el);
-    // The copy for a change nobody touched is the last one seen, renewed
-    // twice a second at most (the card may be long).
-    const renew = setInterval(() => snap(500), 500);
     return () => {
       ro.disconnect();
-      clearInterval(renew);
+      mo?.disconnect();
+      clearSnapTimer();
       for (const type of ["pointerdown", "keydown", "click"]) el.removeEventListener(type, touched, true);
     };
   }, [ref]);
+}
+
+interface SwapProps {
+  k: string;
+  children: ReactNode;
+  className?: string;
+  hold?: boolean;
+  tier?: Tier;
 }
 
 /** Content that changes in place: the old one stays under the new for the
@@ -279,24 +312,21 @@ export function useHeightFlip(ref: RefObject<HTMLElement | null>) {
  * `hold` keeps the old opaque while the new fades in over it (two buttons
  * of one color, which must not dip in between). `tier` is how long the
  * fade takes (fast by default; base for a word that says a state). */
-export function Swap({ k, children, className = "", hold = false, tier = "fast" }: { k: string; children: ReactNode; className?: string; hold?: boolean; tier?: Tier }) {
-  const box = useRef<HTMLDivElement>(null);
-  const shown = useRef<string>(undefined);
-  const leaving = useRef<HTMLElement>(undefined);
-  // The old content is gone from the page once this render is committed, so
-  // the copy it leaves by is taken now, and only when the key is to change.
-  if (shown.current !== undefined && shown.current !== k && canAnimate()) {
-    const old = box.current?.querySelector<HTMLElement>(":scope > .mo-swap-cur");
-    leaving.current = old ? copyOf(old) : undefined;
+export class Swap extends Component<SwapProps> {
+  private readonly box = createRef<HTMLDivElement>();
+
+  override getSnapshotBeforeUpdate(prevProps: SwapProps): HTMLElement | null {
+    if (prevProps.k === this.props.k || !canAnimate()) return null;
+    const old = this.box.current?.querySelector<HTMLElement>(":scope > .mo-swap-cur");
+    return old ? copyOf(old) : null;
   }
-  useLayoutEffect(() => {
-    const el = box.current;
+
+  override componentDidUpdate(prevProps: SwapProps, _prevState: unknown, old: HTMLElement | null): void {
+    if (prevProps.k === this.props.k || !old || !canAnimate()) return;
+    const el = this.box.current;
     const cur = el?.querySelector<HTMLElement>(":scope > .mo-swap-cur");
-    const old = leaving.current;
-    leaving.current = undefined;
-    const changed = shown.current !== undefined && shown.current !== k;
-    shown.current = k;
-    if (!el || !cur || !canAnimate() || !changed || !old) return;
+    if (!el || !cur) return;
+    const { hold = false, tier = "fast" } = this.props;
     old.classList.add("mo-swap-out");
     el.append(old);
     const ms = enterMs(tier);
@@ -304,50 +334,50 @@ export function Swap({ k, children, className = "", hold = false, tier = "fast" 
     cur.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: easeOut() });
     void Promise.allSettled([...cur.getAnimations()].map((a) => a.finished)).then(() => old.remove());
     setTimeout(() => old.remove(), 1000);
-  });
-  return (
-    <div ref={box} className={"mo-swap " + className}>
-      <div key={k} className="mo-swap-cur">
-        {children}
+  }
+
+  override render() {
+    const { k, children, className = "" } = this.props;
+    return (
+      <div ref={this.box} className={"mo-swap " + className}>
+        <div key={k} className="mo-swap-cur">
+          {children}
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
 }
 
 /** A state graphic that changes shape (spinner, dot, ring) fades into the
  * next one: the old shape stays where it was, fading out under it. */
 export function useMarkSwap(ref: RefObject<HTMLElement | null>, key: string) {
-  const last = useRef<string>(undefined);
-  const leaving = useRef<{ node: HTMLElement; width: number; height: number }>(undefined);
-  // The old shape is gone from the page once this render is committed, so
-  // its copy and its size are taken now, and only when the shape is to change.
-  if (last.current !== undefined && last.current !== key && canAnimate()) {
-    const el = ref.current;
-    leaving.current = el?.offsetParent ? { node: copyOf(el), width: el.offsetWidth, height: el.offsetHeight } : undefined;
-  }
+  const prev = useRef<{ key: string; className: string; visible: boolean; width: number; height: number } | undefined>(undefined);
   useLayoutEffect(() => {
     const el = ref.current;
-    const prev = leaving.current;
-    leaving.current = undefined;
-    const changed = last.current !== undefined && last.current !== key;
-    last.current = key;
-    if (!el || !canAnimate() || !changed || !prev || !el.offsetParent) return;
+    const prior = prev.current;
+    const visible = !!el?.offsetParent;
+    const nextWidth = el?.offsetWidth ?? 0;
+    const nextHeight = el?.offsetHeight ?? 0;
+    const nextClass = el?.className ?? "";
+    prev.current = el ? { key, className: nextClass, visible, width: nextWidth, height: nextHeight } : undefined;
+    if (!el || !canAnimate() || !prior || prior.key === key || !prior.visible || !visible) return;
     // The old shape is centered where the new one now is, whatever moved
     // around them in the same render.
-    const old = prev.node;
+    const old = copyOf(el);
+    old.className = prior.className;
     Object.assign(old.style, {
       position: "absolute",
-      left: `${el.offsetLeft + (el.offsetWidth - prev.width) / 2}px`,
-      top: `${el.offsetTop + (el.offsetHeight - prev.height) / 2}px`,
-      width: `${prev.width}px`,
-      height: `${prev.height}px`,
+      left: `${el.offsetLeft + (nextWidth - prior.width) / 2}px`,
+      top: `${el.offsetTop + (nextHeight - prior.height) / 2}px`,
+      width: `${prior.width}px`,
+      height: `${prior.height}px`,
       margin: "0",
     });
     el.after(old);
     old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: enterMs("fast"), easing: easeOut(), fill: "forwards" });
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enterMs("fast"), easing: easeOut() });
     removeWhenDone(old);
-  });
+  }, [ref, key]);
 }
 
 /** The knob of a segmented control: one element that slides to whichever

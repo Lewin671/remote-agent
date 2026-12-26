@@ -150,8 +150,17 @@ export function resolveZonedWall(dateStr: string, timeStr: string, zone: string,
   return { valid: true, ms: BigInt(best), gap: false };
 }
 
+const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
+
 function weekdayShortLabel(day: number): string {
-  return new Intl.DateTimeFormat(l10n.localeStore.snapshot(), { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 7 + (day % 7))));
+  const loc = l10n.localeStore.snapshot();
+  let fmt = weekdayFormatters.get(loc);
+  if (!fmt) {
+    if (weekdayFormatters.size >= 16) weekdayFormatters.clear();
+    fmt = new Intl.DateTimeFormat(loc, { weekday: "short", timeZone: "UTC" });
+    weekdayFormatters.set(loc, fmt);
+  }
+  return fmt.format(new Date(Date.UTC(2024, 0, 7 + (day % 7))));
 }
 
 function runStatusIcon(status: ScheduleRunStatus, manual: boolean) {

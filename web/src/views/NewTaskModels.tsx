@@ -32,10 +32,12 @@ function ModelPanelBody({ children }: { children: ReactNode }) {
   const { fadeClass, onScroll } = useScrollEdgeFade(root);
   const opened = useRef(false);
   useLayoutEffect(() => {
-    const body = root.current!;
-    const controls = body.querySelector<HTMLElement>(".model-controls");
-    const row = body.querySelector<HTMLElement>(".mi");
+    const body = root.current;
+    if (!body) return;
+    const observed = new Set<Element>();
     const measure = () => {
+      const controls = body.querySelector<HTMLElement>(".model-controls");
+      const row = body.querySelector<HTMLElement>(".mi");
       const pinned = !!controls && shouldPinModelControls(body.clientHeight, controls.offsetHeight, row?.getBoundingClientRect().height ?? 0);
       body.dataset.pinned = String(pinned);
       if (controls && !pinned) {
@@ -50,11 +52,40 @@ function ModelPanelBody({ children }: { children: ReactNode }) {
       const chosen = body.querySelector('.model-list-scroll .mi[aria-pressed="true"]');
       if (chosen) body.scrollTop += chosen.getBoundingClientRect().bottom + 28 - body.getBoundingClientRect().bottom;
     };
-    measure();
     const observer = new ResizeObserver(measure);
-    [body, controls, row].forEach((el) => el && observer.observe(el));
-    return () => observer.disconnect();
-  });
+    const syncObserved = () => {
+      const next = new Set<Element>([body]);
+      const controls = body.querySelector<HTMLElement>(".model-controls");
+      const row = body.querySelector<HTMLElement>(".mi");
+      if (controls) next.add(controls);
+      if (row) next.add(row);
+      for (const el of observed) {
+        if (!next.has(el)) {
+          observer.unobserve(el);
+          observed.delete(el);
+        }
+      }
+      for (const el of next) {
+        if (!observed.has(el)) {
+          observer.observe(el);
+          observed.add(el);
+        }
+      }
+    };
+    syncObserved();
+    measure();
+    const mo = typeof MutationObserver !== "undefined"
+      ? new MutationObserver(() => {
+          syncObserved();
+          measure();
+        })
+      : undefined;
+    mo?.observe(body, { childList: true, subtree: true });
+    return () => {
+      mo?.disconnect();
+      observer.disconnect();
+    };
+  }, []);
   return <div className={"model-panel-body" + fadeClass} ref={root} onScroll={onScroll}>{children}</div>;
 }
 
@@ -295,7 +326,9 @@ export function NewTaskModelPanel({ panel, onSelectModel, onRetryModels, onClose
 export function NewTaskTools({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const box = root.current!;
+    const box = root.current;
+    if (!box) return;
+    const observed = new Set<Element>();
     const measure = () => {
       const cli = box.querySelector<HTMLElement>(".cli");
       const name = cli?.querySelector<HTMLElement>(".cli-name");
@@ -310,12 +343,38 @@ export function NewTaskTools({ children }: { children: ReactNode }) {
       const fullModel = summary.getBoundingClientRect().width + overflow;
       box.dataset.compact = String(fullCLI + fullModel + swarmW + 2 > box.clientWidth + 0.5);
     };
-    measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    box.querySelectorAll(".cli-name, .mdl, .effort, .orch-pair-sum").forEach((el) => observer.observe(el));
+    const syncObserved = () => {
+      const next = new Set<Element>([box]);
+      box.querySelectorAll(".cli-name, .mdl, .effort, .orch-pair-sum").forEach((el) => next.add(el));
+      for (const el of observed) {
+        if (!next.has(el)) {
+          observer.unobserve(el);
+          observed.delete(el);
+        }
+      }
+      for (const el of next) {
+        if (!observed.has(el)) {
+          observer.observe(el);
+          observed.add(el);
+        }
+      }
+    };
+    syncObserved();
+    measure();
+    const mo = typeof MutationObserver !== "undefined"
+      ? new MutationObserver(() => {
+          syncObserved();
+          measure();
+        })
+      : undefined;
+    mo?.observe(box, { childList: true, subtree: true, characterData: true });
     document.fonts?.addEventListener("loadingdone", measure);
-    return () => { observer.disconnect(); document.fonts?.removeEventListener("loadingdone", measure); };
-  });
+    return () => {
+      mo?.disconnect();
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", measure);
+    };
+  }, []);
   return <div className="new-task-tools" ref={root}>{children}</div>;
 }

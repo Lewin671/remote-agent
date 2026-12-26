@@ -1,39 +1,56 @@
 import { localeStore, t, type Locale, type MessageKey } from "../i18n";
 import { TimestampStyle, type Text, type TimestampArg } from "../gen/remoteagent/core/v1/text_pb";
 
+const timestampFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function getTimestampFormatter(loc: Locale, style: TimestampStyle): Intl.DateTimeFormat {
+  const normalized = style === TimestampStyle.UNSPECIFIED ? TimestampStyle.DATE_TIME : style;
+  const key = `${loc}:${normalized}`;
+  let fmt = timestampFormatters.get(key);
+  if (!fmt) {
+    if (timestampFormatters.size >= 32) timestampFormatters.clear();
+    switch (normalized) {
+      case TimestampStyle.TIME:
+        fmt = new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit", hour12: false });
+        break;
+      case TimestampStyle.WEEKDAY:
+        fmt = new Intl.DateTimeFormat(loc, { weekday: "short" });
+        break;
+      case TimestampStyle.MONTH_DAY:
+        fmt = new Intl.DateTimeFormat(loc, { month: "short", day: "numeric" });
+        break;
+      case TimestampStyle.MONTH_DAY_TIME:
+        fmt = new Intl.DateTimeFormat(loc, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+        break;
+      case TimestampStyle.DATE:
+        fmt = new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric" });
+        break;
+      default:
+        fmt = new Intl.DateTimeFormat(loc, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+        break;
+    }
+    timestampFormatters.set(key, fmt);
+  }
+  return fmt;
+}
+
 function formatTimestamp(ts?: TimestampArg, locale?: Locale): string {
   if (!ts) return "";
   const loc = locale ?? localeStore.snapshot();
-  const date = new Date(Number(ts.unixMs));
-  switch (ts.style) {
-    case TimestampStyle.TIME:
-      return new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
-    case TimestampStyle.WEEKDAY:
-      return new Intl.DateTimeFormat(loc, { weekday: "short" }).format(date);
-    case TimestampStyle.MONTH_DAY:
-      return new Intl.DateTimeFormat(loc, { month: "short", day: "numeric" }).format(date);
-    case TimestampStyle.MONTH_DAY_TIME:
-      return new Intl.DateTimeFormat(loc, {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(date);
-    case TimestampStyle.DATE:
-      return new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric" }).format(date);
-    case TimestampStyle.DATE_TIME:
-    case TimestampStyle.UNSPECIFIED: {
-      return new Intl.DateTimeFormat(loc, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).format(date);
-    }
-  }
+  return getTimestampFormatter(loc, ts.style).format(new Date(Number(ts.unixMs)));
 }
 
 /** Renders a core Text protobuf message using the generated Web i18n runtime. */

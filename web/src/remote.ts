@@ -314,7 +314,7 @@ export class Remote implements CoreExecutor {
   }
 
   protected sessionMachineId(sid: string): string {
-    return this.host?.viewSession(sid).header?.machineId || "";
+    return this.host?.viewSessionHeader(sid)?.machineId || "";
   }
 
   get removed(): boolean { return Boolean(this.host?.viewConnection().removed || this.securityStatusSnapshot?.removed || this.removalVerified); }

@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TextArgSchema, TextSchema, TimestampArgSchema, TimestampStyle } from "../gen/remoteagent/core/v1/text_pb";
 import { renderText } from "./text";
 
@@ -95,6 +95,24 @@ describe("renderText", () => {
       });
       expect(renderText(msg, "en").length).toBeGreaterThan(0);
       expect(renderText(msg, "zh-CN").length).toBeGreaterThan(0);
+    }
+  });
+
+  it("caches Intl.DateTimeFormat instances per (locale, style) across repeated renders", () => {
+    const sample = BigInt(new Date(2026, 10, 16, 14, 5, 0, 0).getTime());
+    const msg = create(TextSchema, {
+      timestamp: create(TimestampArgSchema, { unixMs: sample, style: TimestampStyle.TIME }),
+    });
+    // Warm the cache once, then assert repeated formatting constructs zero new formatters.
+    const first = renderText(msg, "en");
+    const spy = vi.spyOn(Intl, "DateTimeFormat");
+    try {
+      for (let i = 0; i < 10; i++) {
+        expect(renderText(msg, "en")).toBe(first);
+      }
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
     }
   });
 });
