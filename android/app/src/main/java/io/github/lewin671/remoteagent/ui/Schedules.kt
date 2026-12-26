@@ -140,8 +140,6 @@ internal fun routeScheduleTask(
 fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val connView by remote.coreHost.connectionView.collectAsState()
-    val homeVm by remote.homeView.collectAsState()
     val vm by remote.schedulesView.collectAsState()
     var serverDetailsOpen by remember { mutableStateOf(false) }
     LifecycleStartEffect(remote) {
@@ -155,7 +153,7 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
     if (wideWindow()) {
         SchedulesWideLayout(
             vm = vm,
-            homeVm = homeVm,
+            homeVm = null,
             onEvent = dispatchEvent,
             onDetails = { serverDetailsOpen = true },
             onScheduleRoute = onScheduleRoute,
@@ -168,6 +166,7 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
         SchedulesScreenContent(
             vm = vm,
             bottom = {
+                val homeVm by remote.homeView.collectAsState()
                 ShellBottom(
                     active = ShellTab.SCHEDULES,
                     action = uiText(UiMessages.homeNewSchedule()),
@@ -187,6 +186,7 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
         )
     }
     if (serverDetailsOpen) {
+        val connView by remote.coreHost.connectionView.collectAsState()
         ServerDetails(connView) { serverDetailsOpen = false }
     }
 }
@@ -194,7 +194,7 @@ fun SchedulesScreen(onScheduleRoute: (((String?) -> Unit)?) -> Unit = {}) {
 @Composable
 internal fun SchedulesWideLayout(
     vm: SchedulesViewModel,
-    homeVm: HomeViewModel = HomeViewModel.getDefaultInstance(),
+    homeVm: HomeViewModel? = HomeViewModel.getDefaultInstance(),
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
     onDetails: () -> Unit = {},
     onScheduleRoute: (((String?) -> Unit)?) -> Unit = {},
@@ -307,9 +307,10 @@ internal fun SchedulesWideLayout(
                             )
                         },
                         bottom = {
+                            val resolvedHome = homeVm ?: remote.homeView.collectAsState().value
                             SidebarBottomBar(
                                 active = ShellTab.SCHEDULES,
-                                home = homeVm,
+                                home = resolvedHome,
                                 schedules = vm,
                                 line = false,
                                 onSelect = { tab -> if (tab == ShellTab.SESSIONS) nav.home() },
@@ -2720,7 +2721,10 @@ internal fun ScheduleTimeSheet(
         }
     }
 
-    val days = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(LocalMessageLocale.current))
+    val localeTag = LocalMessageLocale.current
+    val days = remember(localeTag) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(localeTag))
+    }
     // 2026-12-25 is how the core keeps a day, not how anyone writes one.
     fun inWords(date: String) = runCatching { LocalDate.parse(date).format(days) }.getOrDefault(date)
     val timeRow = @Composable {

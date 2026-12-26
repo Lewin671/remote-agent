@@ -152,8 +152,6 @@ internal fun HomeScreenContent(
 ) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val connView by remote.coreHost.connectionView.collectAsState()
-    val schedulesVm by remote.schedulesView.collectAsState()
 
     var filterText by remember(vm.scopeKey) { mutableStateOf(vm.filterQuery) }
     LaunchedEffect(vm.filterQuery) {
@@ -229,6 +227,7 @@ internal fun HomeScreenContent(
                 }
             },
             bottom = {
+                val schedulesVm by remote.schedulesView.collectAsState()
                 SidebarBottomBar(
                     active = ShellTab.SESSIONS,
                     home = vm,
@@ -354,6 +353,7 @@ internal fun HomeScreenContent(
                 )
             },
             bottom = {
+                val schedulesVm by remote.schedulesView.collectAsState()
                 ShellBottom(
                     active = ShellTab.SESSIONS,
                     action = uiText(UiMessages.homeNewTask()),
@@ -573,7 +573,10 @@ internal fun HomeScreenContent(
     }
 
     if (updating) UpdateSheet { updating = false }
-    if (details) ServerDetails(connView) { details = false }
+    if (details) {
+        val connView by remote.coreHost.connectionView.collectAsState()
+        ServerDetails(connView) { details = false }
+    }
     if (pick) PickProjectSheet(vm.sidebarProjects, onClose = { pick = false }) {
         pick = false
         nav.projectNew(it)

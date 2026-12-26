@@ -258,8 +258,10 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
     val copy = uiText()
     val rows = remember(doc) { spaced(doc.blocksList, Place.REPLY) }
     var expanded by remember(doc) { mutableStateOf(false) }
-    val color = pal.ink
+    val p = pal
+    val color = p.ink
     val density = LocalDensity.current
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
     val limit = with(density) { (T.chat.lineHeight * 8).toPx() }.toInt()
     val windowWidth = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
     val collapse = windowWidth < WIDE_WINDOW_MIN_WIDTH && !expanded
@@ -273,31 +275,41 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
                 for ((index, row) in rows.withIndex()) {
                     val (gap, block) = row
                     val childConstraints = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
-                    var oversizeFirst = false
-                    if (collapse) {
-                        val probe = subcompose("probe-$index") {
-                            Box(Modifier.clearAndSetSemantics {}.padding(top = gap.dp)) {
-                                DisableSelection { Blocks(listOf(block), color, Place.REPLY) }
-                            }
-                        }.single().measure(childConstraints)
-                        if (height + probe.height > limit) {
+                    if (collapse && block.kindCase == MarkdownBlock.KindCase.PARAGRAPH) {
+                        val gapPx = gap.dp.roundToPx()
+                        val paraText = richLines(block.paragraph.linesList, p)
+                        val measuredHeight = textMeasurer.measure(
+                            paraText,
+                            style = T.chat.copy(color = color),
+                            constraints = childConstraints,
+                        ).size.height
+                        if (height + gapPx + measuredHeight > limit) {
                             if (index > 0) break
-                            oversizeFirst = true
-                            clippedParagraph = block.kindCase == MarkdownBlock.KindCase.PARAGRAPH
+                            clippedParagraph = true
+                            val clipped = subcompose("block-$index") {
+                                Box(Modifier.padding(top = gap.dp)) {
+                                    RichText(paraText, T.chat.copy(color = color), maxLines = 8)
+                                }
+                            }.single().measure(childConstraints)
+                            placed += clipped; height += clipped.height; count++
+                            break
                         }
                     }
-                    val previewParagraph = clippedParagraph
-                    val child = subcompose(index) {
+                    val child = subcompose("block-$index") {
                         Box(Modifier.padding(top = gap.dp)) {
-                            if (previewParagraph && block.kindCase == MarkdownBlock.KindCase.PARAGRAPH) {
-                                RichText(richLines(block.paragraph.linesList, pal), T.chat.copy(color = color), maxLines = 8)
-                            } else {
-                                Blocks(listOf(block), color, Place.REPLY)
-                            }
+                            Blocks(listOf(block), color, Place.REPLY)
                         }
                     }.single().measure(childConstraints)
+                    if (collapse && height + child.height > limit) {
+                        if (index > 0) {
+                            // Clear slot so the overflowing block is not kept in semantics or selection.
+                            subcompose("block-$index") {}
+                            break
+                        }
+                        placed += child; height += child.height; count++
+                        break
+                    }
                     placed += child; height += child.height; count++
-                    if (oversizeFirst) break
                 }
                 if (count < rows.size || clippedParagraph) {
                     val more = subcompose("expand") {
@@ -571,7 +583,7 @@ private fun TableBlock(t: MarkdownTable, color: Color, bleed: Dp) {
     if (columns == 0) return
     val rowCount = 1 + t.rowsCount
     val numeric = remember(t) { List(columns) { k -> k < t.numericCount && t.getNumeric(k) } }
-    var heights by remember(t) { mutableStateOf(emptyList<Int>()) }
+    val heightsHolder = remember(t) { object { var values: List<Int> = emptyList() } }
     val scroll = rememberScrollState()
     val headStyle = ts(13.sp, lineHeight = 1.45f).copy(color = p.ink2)
     val cellStyle = ts(13.sp, lineHeight = 1.45f).copy(color = color)
@@ -580,7 +592,7 @@ private fun TableBlock(t: MarkdownTable, color: Color, bleed: Dp) {
         Layout(
             modifier = Modifier.bleed(bleed).fadeEnd(scroll.canScrollForward).horizontalScroll(scroll).padding(horizontal = bleed).drawBehind {
                 var y = 0f
-                for (h in heights.dropLast(1)) {
+                for (h in heightsHolder.values.dropLast(1)) {
                     y += h
                     drawLine(p.hair, Offset(0f, y - 0.25.dp.toPx()), Offset(size.width, y - 0.25.dp.toPx()), 0.5.dp.toPx())
                 }
@@ -615,7 +627,7 @@ private fun TableBlock(t: MarkdownTable, color: Color, bleed: Dp) {
             val widths = tableColumnWidths(preferred, viewport - gap * (columns - 1), 96.sp.roundToPx())
             val placed = cells.mapIndexed { i, cell -> cell.measure(Constraints.fixedWidth(widths[i % columns])) }
             val rowHeights = (0 until rowCount).map { ri -> (0 until columns).maxOf { ci -> placed[ri * columns + ci].height } + if (ri == 0) pad else 2 * pad }
-            heights = rowHeights
+            heightsHolder.values = rowHeights
             layout(constraints.constrainWidth(widths.sum() + gap * (columns - 1)), constraints.constrainHeight(rowHeights.sum())) {
                 var y = 0
                 for (ri in 0 until rowCount) {

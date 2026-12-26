@@ -429,14 +429,17 @@ internal fun TerminalHistoryReader(
             ) {
                 LazyColumn(Modifier.fillMaxSize(), state = list, reverseLayout = true) {
                     itemsIndexed(items, key = { _, pair -> pair.first }) { _, (_, line) ->
-                        Text(
+                        val rendered = remember(line, cellWidth, fontPx, palette) {
                             sgrText(
                                 line = line,
                                 paint = paint,
                                 cellWidth = cellWidth,
                                 fontPx = fontPx,
                                 palette = palette,
-                            ),
+                            )
+                        }
+                        Text(
+                            rendered,
                             style = text,
                             softWrap = false,
                             maxLines = 1,
