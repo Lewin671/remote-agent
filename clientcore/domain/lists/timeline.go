@@ -392,6 +392,106 @@ func searchDayStartIdx(dayStarts []int64, ms int64) int {
 	return lo - 1
 }
 
+func calendarTodayIdx(cal Calendar) int {
+	ds := cal.DayStartsMs
+	n := len(ds)
+	if n == 0 {
+		return -1
+	}
+	switch {
+	case cal.TodayStartMs > 0:
+		return searchDayStartIdx(ds, cal.TodayStartMs)
+	case cal.NowMs > 0:
+		return searchDayStartIdx(ds, cal.NowMs)
+	default:
+		return max(0, n-2)
+	}
+}
+
+// EffectiveUTCOffsetMinutes returns the configured current UTC offset or infers
+// it from TodayStartMs when no explicit offset was provided.
+func (cal Calendar) EffectiveUTCOffsetMinutes() int32 {
+	if cal.HasUTCOffset || cal.UTCOffsetMinutes != 0 {
+		return cal.UTCOffsetMinutes
+	}
+	if cal.TodayStartMs > 0 {
+		rem := ((cal.TodayStartMs/1000)%86400 + 86400) % 86400
+		if rem > 43200 {
+			rem -= 86400
+		}
+		return int32(-rem / 60)
+	}
+	return 0
+}
+
+// OffsetMinutesAt returns the DST-exact local UTC offset (minutes east of UTC)
+// active at Unix timestamp ms by consulting host-supplied TZTransitions and
+// DayStartsMs, falling back to EffectiveUTCOffsetMinutes only when absent.
+func (cal Calendar) OffsetMinutesAt(ms int64) int32 {
+	if trs := cal.TZTransitions; len(trs) > 0 {
+		off := trs[0].OffsetMinutes
+		for _, tr := range trs[1:] {
+			if ms < tr.AtMs {
+				break
+			}
+			off = tr.OffsetMinutes
+		}
+		return off
+	}
+	if ds := cal.DayStartsMs; len(ds) >= 2 && ms >= ds[0] && ms < ds[len(ds)-1] {
+		todayIdx := calendarTodayIdx(cal)
+		idx := searchDayStartIdx(ds, ms)
+		off0 := cal.EffectiveUTCOffsetMinutes()
+		expectedMs := ds[todayIdx] + int64(idx-todayIdx)*86_400_000
+		return off0 + int32((expectedMs-ds[idx])/60_000)
+	}
+	return cal.EffectiveUTCOffsetMinutes()
+}
+
+// LocalDayKey resolves the DST-exact local civil (year, month, day) for Unix
+// timestamp ms using host-supplied TZTransitions and DayStartsMs.
+func (cal Calendar) LocalDayKey(ms int64) (year, month, day int) {
+	if len(cal.TZTransitions) > 0 {
+		y, m, d, _, _, _ := CivilFromUnixMs(ms, cal.OffsetMinutesAt(ms))
+		return y, m, d
+	}
+	if ds := cal.DayStartsMs; len(ds) > 0 {
+		n := len(ds)
+		todayIdx := calendarTodayIdx(cal)
+		offMin := cal.EffectiveUTCOffsetMinutes()
+		todayNoonSec := (ds[todayIdx]+12*3600_000)/1000 + int64(offMin)*60
+		todayDays := todayNoonSec / 86400
+		if todayNoonSec%86400 < 0 {
+			todayDays--
+		}
+		var dayOff int
+		switch {
+		case ms < ds[0]:
+			diff := ms - ds[0]
+			d := diff / 86_400_000
+			if diff%86_400_000 < 0 {
+				d--
+			}
+			dayOff = int(d) - todayIdx
+		case ms >= ds[n-1]:
+			dayOff = (n - 1 - todayIdx) + int((ms-ds[n-1])/86_400_000)
+		default:
+			dayOff = searchDayStartIdx(ds, ms) - todayIdx
+		}
+		y, m, d, _, _, _ := CivilFromUnixMs((todayDays+int64(dayOff))*86_400_000, 0)
+		return y, m, d
+	}
+	y, m, d, _, _, _ := CivilFromUnixMs(ms, cal.EffectiveUTCOffsetMinutes())
+	return y, m, d
+}
+
+// SameLocalDay reports whether aMs and bMs fall on the same DST-exact local calendar day.
+func (cal Calendar) SameLocalDay(aMs, bMs int64) bool {
+	ay, am, ad := cal.LocalDayKey(aMs)
+	by, bm, bd := cal.LocalDayKey(bMs)
+	return ay == by && am == bm && ad == bd
+}
+
 // EndedGroupFor computes the local calendar group (Today, Yesterday, Week, Month) for endedMs.
 func EndedGroupFor(endedMs int64, cal Calendar) EndedGroup {
 	todayStart := cal.TodayStartMs

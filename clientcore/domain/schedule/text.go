@@ -108,17 +108,7 @@ func (b CalendarBounds) bounds() (today, yesterday, week, tomorrow, dayAfter int
 
 // EffectiveOffsetMinutes returns the configured UTC offset or infers it from TodayStartMs.
 func (b CalendarBounds) EffectiveOffsetMinutes() int32 {
-	if b.Cal.UTCOffsetMinutes != 0 {
-		return b.Cal.UTCOffsetMinutes
-	}
-	if b.Cal.TodayStartMs > 0 {
-		rem := ((b.Cal.TodayStartMs/1000)%86400 + 86400) % 86400
-		if rem > 43200 {
-			rem -= 86400
-		}
-		return int32(-rem / 60)
-	}
-	return 0
+	return b.Cal.EffectiveUTCOffsetMinutes()
 }
 
 func (b CalendarBounds) sameYear(ms int64) bool {
@@ -128,11 +118,11 @@ func (b CalendarBounds) sameYear(ms int64) bool {
 	if yr, _, ok := lists.MonthFor(ms, b.Cal); ok {
 		return yr == b.Cal.NowYear
 	}
-	yr, _, _, _, _, _ := lists.CivilFromUnixMs(ms, b.EffectiveOffsetMinutes())
+	yr, _, _ := b.Cal.LocalDayKey(ms)
 	return int32(yr) == b.Cal.NowYear
 }
 
-// DayBucketKey returns a stable local-calendar day key for grouping runs.
+// DayBucketKey returns a stable DST-exact local-calendar day key for grouping runs.
 func (b CalendarBounds) DayBucketKey(ms int64) string {
 	if ms <= 0 {
 		return "unknown"
@@ -149,7 +139,7 @@ func (b CalendarBounds) DayBucketKey(ms int64) string {
 			return "tomorrow"
 		}
 	}
-	yr, mo, day, _, _, _ := lists.CivilFromUnixMs(ms, b.EffectiveOffsetMinutes())
+	yr, mo, day := b.Cal.LocalDayKey(ms)
 	return formatYMD(yr, mo, day)
 }
 

@@ -935,4 +935,35 @@ func TestEndedGroupForDSTTransitionWeeksLosAngeles(t *testing.T) {
 	if gFallback := EndedGroupFor(sat0030Nov, noDayStartsCal); gFallback.Key != "week:2026-10-30" {
 		t.Fatalf("fallback without DayStartsMs got key=%q, want week:2026-10-30", gFallback.Key)
 	}
+
+	// 4. Calendar.OffsetMinutesAt, LocalDayKey, and SameLocalDay across DST transitions.
+	summerNow := time.Date(2026, time.July, 15, 12, 0, 0, 0, loc)
+	calWithTransitions := Calendar{
+		NowMs:            summerNow.UnixMilli(),
+		UTCOffsetMinutes: -420,
+		HasUTCOffset:     true,
+		TZTransitions: []TZTransition{
+			{AtMs: time.Date(2025, time.November, 2, 1, 0, 0, 0, loc).UnixMilli(), OffsetMinutes: -480},
+			{AtMs: time.Date(2026, time.March, 8, 3, 0, 0, 0, loc).UnixMilli(), OffsetMinutes: -420},
+		},
+	}
+	// 2026-01-15 22:00 PST and 23:30 PST (00:30 PDT under buggy summer offset) must stay on Jan 15.
+	winter2200 := time.Date(2026, time.January, 15, 22, 0, 0, 0, loc).UnixMilli()
+	winter2330 := time.Date(2026, time.January, 15, 23, 30, 0, 0, loc).UnixMilli()
+	if got := calWithTransitions.OffsetMinutesAt(winter2330); got != -480 {
+		t.Fatalf("OffsetMinutesAt(winter2330) = %d, want -480", got)
+	}
+	if y, m, d := calWithTransitions.LocalDayKey(winter2330); y != 2026 || m != 1 || d != 15 {
+		t.Fatalf("LocalDayKey(winter2330) = (%d,%d,%d), want (2026,1,15)", y, m, d)
+	}
+	if !calWithTransitions.SameLocalDay(winter2200, winter2330) {
+		t.Fatal("SameLocalDay(22:00 PST, 23:30 PST) under PDT NowMs must be true")
+	}
+	// Using DayStartsMs without TZTransitions across spring-forward must also be DST-exact.
+	if !marCal.SameLocalDay(fri1200Mar, fri2330Mar) {
+		t.Fatal("SameLocalDay via DayStartsMs(Fri 12:00 PST, Fri 23:30 PST) under PDT NowMs must be true")
+	}
+	if marCal.SameLocalDay(fri2330Mar, sat1200Mar) {
+		t.Fatal("SameLocalDay via DayStartsMs(Fri 23:30 PST, Sat 12:00 PST) must be false")
+	}
 }

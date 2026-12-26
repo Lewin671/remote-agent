@@ -127,7 +127,7 @@ func defaultCivilDateStr(ms int64, zone string, bounds CalendarBounds) (dateStr,
 	if ds, ts, ok := utcCivilDateStr(ms, zone); ok {
 		return ds, ts
 	}
-	yr, mo, day, _, hr, min := lists.CivilFromUnixMs(ms, bounds.EffectiveOffsetMinutes())
+	yr, mo, day, _, hr, min := lists.CivilFromUnixMs(ms, bounds.Cal.OffsetMinutesAt(ms))
 	return formatYMD(yr, mo, day), twoDigits(hr) + ":" + twoDigits(min)
 }
 

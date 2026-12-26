@@ -638,9 +638,9 @@ func formatCalendarDay(ms int64, cal lists.Calendar) *corev1.Text {
 	if ms <= 0 {
 		return nil
 	}
-	y, m, d, _, _, _ := lists.CivilFromUnixMs(ms, cal.UTCOffsetMinutes)
+	y, m, d := cal.LocalDayKey(ms)
 	if cal.NowMs > 0 {
-		cy, _, _, _, _, _ := lists.CivilFromUnixMs(cal.NowMs, cal.UTCOffsetMinutes)
+		cy, _, _ := cal.LocalDayKey(cal.NowMs)
 		if cy == y {
 			return text.Msg(text.KeyTimeMonthDay, text.Int("month", int64(m)), text.Int("day", int64(d)))
 		}

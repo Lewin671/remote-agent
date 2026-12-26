@@ -227,9 +227,31 @@ func TestRunGroupsAndQuietSpans(t *testing.T) {
 	if ans := FinalAnswer("r-b", events); ans != "second answer" {
 		t.Fatalf("FinalAnswer(r-b) = %q, want %q", ans, "second answer")
 	}
-	spans := QuietSpans(events, b)
+	spans := QuietSpans(events, nil)
 	if len(spans) != 1 || spans[0].RunID != "r-a" {
 		t.Fatalf("QuietSpans = %+v, want only r-a", spans)
+	}
+
+	// DST-exact DayBucketKey: summer PDT (-420) calendar inspecting a winter PST (-480) timestamp
+	// at 23:30 PST (07:30 UTC next day -> 00:30 under fixed summer offset) must bucket on 2026-01-15.
+	winter2330PST := time.Date(2026, time.January, 16, 7, 30, 0, 0, time.UTC).UnixMilli()
+	summerNow := time.Date(2026, time.July, 15, 19, 0, 0, 0, time.UTC).UnixMilli()
+	dstBounds := CalendarBounds{
+		Cal: lists.Calendar{
+			NowMs:            summerNow,
+			TodayStartMs:     time.Date(2026, time.July, 15, 7, 0, 0, 0, time.UTC).UnixMilli(),
+			YesterdayStartMs: time.Date(2026, time.July, 14, 7, 0, 0, 0, time.UTC).UnixMilli(),
+			NowYear:          2026,
+			UTCOffsetMinutes: -420,
+			HasUTCOffset:     true,
+			TZTransitions: []lists.TZTransition{
+				{AtMs: time.Date(2025, time.November, 2, 9, 0, 0, 0, time.UTC).UnixMilli(), OffsetMinutes: -480},
+				{AtMs: time.Date(2026, time.March, 8, 10, 0, 0, 0, time.UTC).UnixMilli(), OffsetMinutes: -420},
+			},
+		},
+	}
+	if got := dstBounds.DayBucketKey(winter2330PST); got != "2026-01-15" {
+		t.Fatalf("DayBucketKey(23:30 PST under PDT cal) = %q, want 2026-01-15", got)
 	}
 }
 

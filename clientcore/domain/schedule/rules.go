@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -13,8 +12,6 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
-
-const quietSpanPrefix = "quiet-"
 
 // Visible reports whether t should appear in schedule lists.
 // User-cancelled tasks are hidden; system-cancelled tasks with an error reason stay visible for attention.
@@ -195,10 +192,21 @@ func isScheduleTrimRune(r rune) bool {
 	return r == ',' || r == '，' || r == ':' || r == '：' || r == ';' || r == '；' || isScheduleSpace(r)
 }
 
-func runIdentity(task, run string) string { return task + "/" + run }
-
 func scheduleToolOK(tc *v1.ToolCall) bool {
 	return tc != nil && tc.Status != "failed" && tc.Status != "unknown" && tc.Status != "in_progress" && (tc.ExitCode == nil || *tc.ExitCode == 0)
+}
+
+func isCLIErrorTurnReason(reason string) bool {
+	r := strings.TrimSpace(reason)
+	if r == "" {
+		return false
+	}
+	switch strings.ToLower(r) {
+	case "interrupted", "cancelled", "canceled", "user_cancelled", "user_canceled", "no end recorded", "new input after unfinished turn":
+		return false
+	default:
+		return true
+	}
 }
 
 // AllRuns returns active + historical runs deduplicated by ID (active wins) and sorted newest first.
@@ -565,195 +573,139 @@ func FinalAnswer(runID string, events []*v1.Event) string {
 	return answer
 }
 
-// QuietSpans computes consecutive same-day silent completed scheduled turn spans in a transcript.
-func QuietSpans(events []*v1.Event, bounds CalendarBounds) []QuietSpan {
+// QuietSpans identifies individual completed, silent scheduled turns in a
+// session transcript eligible for same-day folding. When p is nil, projection
+// state is derived from events automatically.
+func QuietSpans(events []*v1.Event, p *projection.State) []QuietSpan {
 	if len(events) == 0 {
 		return nil
 	}
+	var starts []int
 	hasScheduled := false
-	notifiedRuns := make(map[string]bool)
-	for _, e := range events {
-		if e == nil {
-			continue
-		}
-		if orig := e.GetOrigin(); orig != nil && orig.ScheduledTaskId != "" && orig.ScheduledRunId != "" {
-			hasScheduled = true
-		}
-		if sn := e.GetScheduledNotification(); sn != nil {
-			notifiedRuns[runIdentity(sn.TaskId, sn.RunId)] = true
-		}
-		if te := e.GetTurnEnded(); te != nil && te.ScheduledNotified {
-			notifiedRuns[runIdentity(te.ScheduledTaskId, te.ScheduledRunId)] = true
+	for i, e := range events {
+		if e != nil && e.GetUserMessage() != nil {
+			starts = append(starts, i)
+			if e.Origin != nil && e.Origin.ScheduledTaskId != "" && e.Origin.ScheduledRunId != "" {
+				hasScheduled = true
+			}
 		}
 	}
 	if !hasScheduled {
 		return nil
 	}
-
-	derived := projection.Derive(events, v1.Agent_AGENT_UNSPECIFIED)
-	toolEnds := make(map[uint64]uint64)
-	// Derive started->completed tool spans directly so we don't depend on unexported reducer maps.
-	openTools := make(map[string]uint64)
-	for _, e := range events {
-		if e == nil {
-			continue
-		}
-		if ts := e.GetToolStarted(); ts != nil && ts.CallId != "" {
-			openTools[ts.CallId] = e.Seq
-		}
-		if tc := e.GetToolCall(); tc != nil && tc.CallId != "" {
-			if startSeq, ok := openTools[tc.CallId]; ok {
-				toolEnds[startSeq] = e.Seq
-				delete(openTools, tc.CallId)
-			}
-		}
+	if p == nil {
+		p = projection.Derive(events, v1.Agent_AGENT_UNSPECIFIED)
 	}
-
-	var spans []QuietSpan
-	var start *v1.Event
-	var taskID, runID string
-	var notified bool
-	safe := true
-	var toolsThrough uint64
-	boundary := true
-	lastDay := ""
-	tailMayContinue := false
-
-	for _, e := range events {
-		if e == nil {
+	var out []QuietSpan
+	for idx, start := range starts {
+		first := events[start]
+		if first.Origin == nil || first.Origin.ScheduledTaskId == "" || first.Origin.ScheduledRunId == "" {
 			continue
 		}
-		oversized := projection.IsSkeleton(e)
-		if e.GetUserMessage() != nil {
-			tailMayContinue = false
-			orig := e.GetOrigin()
-			if orig != nil && orig.ScheduledRunId != "" && orig.ScheduledTaskId != "" {
-				start = e
-				runID = orig.ScheduledRunId
-				taskID = orig.ScheduledTaskId
-				notified = false
-				safe = !oversized && e.Time != nil
-				toolsThrough = 0
-			} else {
-				start = nil
-				runID = ""
-				taskID = ""
-				boundary = true
+		task := first.Origin.ScheduledTaskId
+		run := first.Origin.ScheduledRunId
+		end := len(events)
+		if idx+1 < len(starts) {
+			nextUser := starts[idx+1]
+			end = nextUser
+			beforeNext := events[start:nextUser]
+			lastStarted, lastEnded := -1, -1
+			for bi, be := range beforeNext {
+				if be.GetTurnStarted() != nil {
+					lastStarted = bi
+				}
+				if be.GetTurnEnded() != nil {
+					lastEnded = bi
+				}
 			}
+			if lastEnded >= 0 && lastStarted > lastEnded {
+				end = start + lastStarted
+			}
+		}
+		body := events[start:end]
+		var ended []*v1.Event
+		lastStartedIdx, lastEndedIdx := -1, -1
+		quiet := true
+		for bi, be := range body {
+			if projection.IsSkeleton(be) {
+				quiet = false
+				break
+			}
+			switch k := be.Kind.(type) {
+			case *v1.Event_TurnStarted:
+				lastStartedIdx = bi
+			case *v1.Event_TurnEnded:
+				lastEndedIdx = bi
+				ended = append(ended, be)
+			case *v1.Event_ToolCall:
+				if !scheduleToolOK(k.ToolCall) || (k.ToolCall != nil && k.ToolCall.Background != v1.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED) {
+					quiet = false
+				}
+			case *v1.Event_ToolStarted:
+				// handled after loop once ended seq is known
+			case *v1.Event_TurnContext:
+				if p != nil && p.TerminalChanges[be.Seq] != nil && len(p.TerminalChanges[be.Seq].Changes) > 0 {
+					quiet = false
+				}
+			case *v1.Event_SettingsChanged,
+				*v1.Event_QuestionAnswered,
+				*v1.Event_ImageGenerated,
+				*v1.Event_SessionForked,
+				*v1.Event_ScheduledNotification,
+				*v1.Event_ApprovalRequested,
+				*v1.Event_QuestionAsked,
+				*v1.Event_PlanProposed:
+				quiet = false
+			}
+			if !quiet {
+				break
+			}
+		}
+		if !quiet || len(ended) != 1 || lastStartedIdx > lastEndedIdx {
 			continue
 		}
-
-		if start != nil {
-			if e.GetScheduledNotification() != nil {
-				notified = true
-			} else if oversized || e.Kind == nil {
-				safe = false
-			} else if tc := e.GetToolCall(); tc != nil {
-				if !scheduleToolOK(tc) || projection.WentToBackground(tc) {
-					safe = false
-				}
-			} else if e.GetToolStarted() != nil {
-				endSeq, ok := toolEnds[e.Seq]
-				if !ok {
-					safe = false
-				} else if endSeq > toolsThrough {
-					toolsThrough = endSeq
-				}
-			} else if e.GetTurnContext() != nil {
-				if derived != nil && derived.TerminalChanges[e.Seq] != nil {
-					safe = false
-				}
-			} else if is := e.GetInputState(); is != nil {
-				if is.Paused ||
-					is.Status == v1.InputStatus_INPUT_STATUS_FAILED ||
-					is.Status == v1.InputStatus_INPUT_STATUS_UNCONFIRMED ||
-					is.Status == v1.InputStatus_INPUT_STATUS_CANCELED ||
-					is.Status == v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL ||
-					is.Status == v1.InputStatus_INPUT_STATUS_HELD_BY_CLI {
-					safe = false
-				}
-			} else if e.GetApprovalRequested() != nil ||
-				e.GetQuestionAsked() != nil ||
-				e.GetQuestionAnswered() != nil ||
-				e.GetSettingsChanged() != nil ||
-				e.GetImageGenerated() != nil ||
-				e.GetPlanProposed() != nil ||
-				e.GetSessionState() != nil ||
-				e.GetSessionForked() != nil {
-				safe = false
-			}
-		} else {
-			isFence := oversized || e.Kind == nil ||
-				e.GetScheduledNotification() != nil ||
-				e.GetAgentMessage() != nil ||
-				e.GetReasoning() != nil ||
-				e.GetToolCall() != nil ||
-				e.GetToolStarted() != nil ||
-				e.GetApprovalRequested() != nil ||
-				e.GetQuestionAsked() != nil ||
-				e.GetPlanProposed() != nil ||
-				e.GetSettingsChanged() != nil ||
-				e.GetQuestionAnswered() != nil ||
-				e.GetTurnContext() != nil ||
-				e.GetTurnEnded() != nil ||
-				e.GetImageGenerated() != nil ||
-				e.GetSessionForked() != nil
-			if !isFence {
-				if is := e.GetInputState(); is != nil {
-					isFence = is.Status != v1.InputStatus_INPUT_STATUS_QUEUED &&
-						is.Status != v1.InputStatus_INPUT_STATUS_SUBMITTED &&
-						is.Status != v1.InputStatus_INPUT_STATUS_HELD_BY_CLI
-				} else if ss := e.GetSessionState(); ss != nil && ss.Status == v1.SessionStatus_SESSION_STATUS_EXITED {
-					isFence = true
-				}
-			}
-			if isFence {
-				boundary = true
-				if tailMayContinue && len(spans) > 0 {
-					spans = spans[:len(spans)-1]
-					tailMayContinue = false
-				}
-			}
-		}
-
-		te := e.GetTurnEnded()
-		if te == nil {
+		te := ended[0].GetTurnEnded()
+		if te == nil ||
+			te.ScheduledTaskId != task ||
+			te.ScheduledRunId != run ||
+			te.ScheduledNotified ||
+			te.Outcome != v1.TurnOutcome_TURN_OUTCOME_COMPLETED ||
+			isCLIErrorTurnReason(te.Reason) {
 			continue
 		}
-		if start != nil &&
-			safe &&
-			toolsThrough <= e.Seq &&
-			!notified &&
-			!notifiedRuns[runIdentity(taskID, runID)] &&
-			!te.ScheduledNotified &&
-			te.ScheduledTaskId == taskID &&
-			te.ScheduledRunId == runID &&
-			te.Outcome == v1.TurnOutcome_TURN_OUTCOME_COMPLETED {
-			atMs := start.Time.Seconds*1000 + int64(start.Time.Nanos)/1_000_000
-			day := bounds.DayBucketKey(atMs)
-			if !boundary && len(spans) > 0 && day == lastDay && spans[len(spans)-1].TaskID == taskID {
-				spans[len(spans)-1].Through = e.Seq
-				spans[len(spans)-1].TimesMs = append(spans[len(spans)-1].TimesMs, atMs)
-			} else {
-				spans = append(spans, QuietSpan{
-					Key:     quietSpanPrefix + strconv.FormatUint(start.Seq, 10),
-					TaskID:  taskID,
-					RunID:   runID,
-					From:    start.Seq,
-					Through: e.Seq,
-					TimesMs: []int64{atMs},
-				})
+		endSeq := ended[0].Seq
+		for _, be := range body {
+			if be.GetToolStarted() != nil {
+				var compSeq uint64
+				var ok bool
+				if p != nil {
+					compSeq, ok = p.CompletedAt[be.Seq]
+				}
+				if !ok || compSeq > endSeq {
+					quiet = false
+					break
+				}
 			}
-			lastDay = day
-			boundary = false
-			tailMayContinue = true
-		} else {
-			boundary = true
-			tailMayContinue = false
 		}
-		start = nil
-		taskID = ""
-		runID = ""
+		if !quiet {
+			continue
+		}
+		for _, ae := range body[lastEndedIdx+1:] {
+			if ae.GetAgentMessage() != nil || ae.GetReasoning() != nil || ae.GetToolStarted() != nil || ae.GetToolCall() != nil {
+				quiet = false
+				break
+			}
+		}
+		if !quiet {
+			continue
+		}
+		out = append(out, QuietSpan{
+			TaskID:  task,
+			RunID:   run,
+			FromSeq: first.Seq,
+			EndSeq:  endSeq,
+			TimeMs:  projection.EventTimeMs(first),
+		})
 	}
-	return spans
+	return out
 }

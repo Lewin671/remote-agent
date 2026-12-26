@@ -2050,3 +2050,78 @@ func TestCompareStripTasksRFC3339Offsets(t *testing.T) {
 		t.Fatalf("expected scheduled NextRunAt to sort before empty NextRunAt")
 	}
 }
+
+func TestDSTExactQuietFoldingAndCalendarDayFormatting(t *testing.T) {
+	// America/Los_Angeles:
+	//   Nov 2, 2025 09:00 UTC -> PST (-480) = 1762074000000
+	//   Mar 8, 2026 10:00 UTC -> PDT (-420) = 1772964000000
+	//   Jul 15, 2026 19:00 UTC (summer PDT NowMs) = 1784142000000
+	//   Jan 15, 2026 22:00 PST = Jan 16 06:00 UTC = 1768543200000
+	//   Jan 15, 2026 23:30 PST = Jan 16 07:30 UTC = 1768548600000 (00:30 Jan 16 under buggy -420)
+	const (
+		novTransitionMs int64 = 1762074000000
+		marTransitionMs int64 = 1772964000000
+		summerNowMs     int64 = 1784142000000
+		winter2200PST   int64 = 1768543200000
+		winter2330PST   int64 = 1768548600000
+	)
+	cal := lists.Calendar{
+		NowMs:            summerNowMs,
+		NowYear:          2026,
+		UTCOffsetMinutes: -420,
+		HasUTCOffset:     true,
+		TZTransitions: []lists.TZTransition{
+			{AtMs: novTransitionMs, OffsetMinutes: -480},
+			{AtMs: marTransitionMs, OffsetMinutes: -420},
+		},
+	}
+
+	// 1. formatCalendarDay must format 2026-01-15 23:30 PST as Jan 15 (not Jan 16).
+	gotDay := formatCalendarDay(winter2330PST, cal)
+	if gotDay == nil || gotDay.Key != text.KeyTimeMonthDay {
+		t.Fatalf("formatCalendarDay = %+v, want KeyTimeMonthDay", gotDay)
+	}
+	var monthArg, dayArg int64
+	for _, a := range gotDay.Args {
+		switch a.Name {
+		case "month":
+			monthArg = a.GetIntValue()
+		case "day":
+			dayArg = a.GetIntValue()
+		}
+	}
+	if monthArg != 1 || dayArg != 15 {
+		t.Fatalf("formatCalendarDay args = month=%d day=%d, want 1/15", monthArg, dayArg)
+	}
+
+	// 2. Two winter quiet scheduled turns at 22:00 PST and 23:30 PST viewed during summer PDT
+	//    must fold into a single QuietScheduledGroup because both occurred on Jan 15 local time.
+	st := NewState(nil)
+	st.Cal = cal
+	ls := &lists.Session{
+		ID:        "s-dst",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s-dst", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE},
+	}
+	events := []*v1.Event{
+		{Seq: 1, SessionId: "s-dst", Time: &timestamppb.Timestamp{Seconds: winter2200PST / 1000}, Origin: &v1.Origin{ScheduledTaskId: "t1", ScheduledRunId: "r1"}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "check 1"}}},
+		{Seq: 2, SessionId: "s-dst", Time: &timestamppb.Timestamp{Seconds: winter2200PST/1000 + 5}, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "ok 1"}}},
+		{Seq: 3, SessionId: "s-dst", Time: &timestamppb.Timestamp{Seconds: winter2200PST/1000 + 10}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{ScheduledTaskId: "t1", ScheduledRunId: "r1", Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
+		{Seq: 4, SessionId: "s-dst", Time: &timestamppb.Timestamp{Seconds: winter2330PST / 1000}, Origin: &v1.Origin{ScheduledTaskId: "t1", ScheduledRunId: "r2"}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "check 2"}}},
+		{Seq: 5, SessionId: "s-dst", Time: &timestamppb.Timestamp{Seconds: winter2330PST/1000 + 5}, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "ok 2"}}},
+		{Seq: 6, SessionId: "s-dst", Time: &timestamppb.Timestamp{Seconds: winter2330PST/1000 + 10}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{ScheduledTaskId: "t1", ScheduledRunId: "r2", Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
+	}
+	in := world.SessionSnapshot{
+		Found:      true,
+		LiveLoaded: true,
+		EventRev:   1,
+		Session:    ls,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}
+	vm := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-dst"}, NewSessionUIState())
+	items := vm.GetTimeline().GetItems()
+	if len(items) != 1 || items[0].GetQuietScheduledGroup() == nil || items[0].GetQuietScheduledGroup().GetRunCount() != 2 {
+		t.Fatalf("expected 1 folded QuietScheduledGroup with 2 runs across DST, got %+v", items)
+	}
+}

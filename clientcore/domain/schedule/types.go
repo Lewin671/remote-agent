@@ -189,14 +189,13 @@ type RunGroup struct {
 	Quiet bool
 }
 
-// QuietSpan identifies a foldable span of consecutive quiet scheduled turns in chat.
+// QuietSpan identifies one completed quiet scheduled turn in a session timeline.
 type QuietSpan struct {
-	Key     string
 	TaskID  string
 	RunID   string
-	From    uint64
-	Through uint64
-	TimesMs []int64
+	FromSeq uint64
+	EndSeq  uint64
+	TimeMs  int64
 }
 
 // ParseRFC3339Ms parses an RFC3339/RFC3339Nano timestamp into Unix milliseconds, returning 0 on empty/invalid input.

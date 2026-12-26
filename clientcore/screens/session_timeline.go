@@ -10,6 +10,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/images"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
+	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/domain/usage"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -59,7 +60,7 @@ type timelineCache struct {
 	key               timelineCacheKey
 	forkSources       []forkSourceRef
 	rawItems          []*corev1.SessionTimelineItem
-	spans             []quietSpan
+	spans             []schedule.QuietSpan
 	refsBySeq         map[uint64][]*v1.ImageRef
 	timeBySeq         map[uint64]int64
 	allSharedFiles    []*corev1.SessionSharedFileItem
@@ -1118,7 +1119,7 @@ func buildSessionTimeline(
 	placeReceiptsInTurns(rawItems, turnIDBySeq)
 
 	// Fold contiguous same-day quiet scheduled runs.
-	spans := findQuietSpans(events, p)
+	spans := schedule.QuietSpans(events, p)
 	folded := foldQuietScheduledItemsWithSpans(rawItems, spans, st.Cal, win)
 
 	// Apply window pagination and anchor resolution; viewer_images always covers the full folded timeline.
@@ -2067,143 +2068,18 @@ func cleanImagePlaceholders(msg string, refs []*v1.ImageRef) string {
 	return strings.TrimLeft(t, " \t\r\n")
 }
 
-type quietSpan struct {
-	taskID  string
-	runID   string
-	fromSeq uint64
-	endSeq  uint64
-	timeMs  int64
-}
-
-func findQuietSpans(events []*v1.Event, p *projection.State) []quietSpan {
-	var starts []int
-	for i, e := range events {
-		if e != nil && e.GetUserMessage() != nil {
-			starts = append(starts, i)
-		}
-	}
-	var out []quietSpan
-	for idx, start := range starts {
-		first := events[start]
-		if first.Origin == nil || first.Origin.ScheduledTaskId == "" || first.Origin.ScheduledRunId == "" {
-			continue
-		}
-		task := first.Origin.ScheduledTaskId
-		run := first.Origin.ScheduledRunId
-		end := len(events)
-		if idx+1 < len(starts) {
-			nextUser := starts[idx+1]
-			end = nextUser
-			beforeNext := events[start:nextUser]
-			lastStarted, lastEnded := -1, -1
-			for bi, be := range beforeNext {
-				if be.GetTurnStarted() != nil {
-					lastStarted = bi
-				}
-				if be.GetTurnEnded() != nil {
-					lastEnded = bi
-				}
-			}
-			if lastEnded >= 0 && lastStarted > lastEnded {
-				end = start + lastStarted
-			}
-		}
-		body := events[start:end]
-		var ended []*v1.Event
-		var lastStartedIdx, lastEndedIdx = -1, -1
-		quiet := true
-		for bi, be := range body {
-			if projection.IsSkeleton(be) {
-				quiet = false
-				break
-			}
-			switch k := be.Kind.(type) {
-			case *v1.Event_TurnStarted:
-				lastStartedIdx = bi
-			case *v1.Event_TurnEnded:
-				lastEndedIdx = bi
-				ended = append(ended, be)
-			case *v1.Event_ToolCall:
-				if !toolOk(k.ToolCall) || (k.ToolCall != nil && k.ToolCall.Background != v1.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED) {
-					quiet = false
-				}
-			case *v1.Event_ToolStarted:
-				// handled after loop once ended seq is known
-			case *v1.Event_TurnContext:
-				if p.TerminalChanges[be.Seq] != nil && len(p.TerminalChanges[be.Seq].Changes) > 0 {
-					quiet = false
-				}
-			case *v1.Event_SettingsChanged,
-				*v1.Event_QuestionAnswered,
-				*v1.Event_ImageGenerated,
-				*v1.Event_SessionForked,
-				*v1.Event_ScheduledNotification,
-				*v1.Event_ApprovalRequested,
-				*v1.Event_QuestionAsked,
-				*v1.Event_PlanProposed:
-				quiet = false
-			}
-			if !quiet {
-				break
-			}
-		}
-		if !quiet || len(ended) != 1 || lastStartedIdx > lastEndedIdx {
-			continue
-		}
-		te := ended[0].GetTurnEnded()
-		if te == nil ||
-			te.ScheduledTaskId != task ||
-			te.ScheduledRunId != run ||
-			te.ScheduledNotified ||
-			te.Outcome != v1.TurnOutcome_TURN_OUTCOME_COMPLETED ||
-			cliErrorTurnReason(te.Reason) != "" {
-			continue
-		}
-		endSeq := ended[0].Seq
-		for _, be := range body {
-			if be.GetToolStarted() != nil {
-				compSeq, ok := p.CompletedAt[be.Seq]
-				if !ok || compSeq > endSeq {
-					quiet = false
-					break
-				}
-			}
-		}
-		if !quiet {
-			continue
-		}
-		for _, ae := range body[lastEndedIdx+1:] {
-			if ae.GetAgentMessage() != nil || ae.GetReasoning() != nil || ae.GetToolStarted() != nil || ae.GetToolCall() != nil {
-				quiet = false
-				break
-			}
-		}
-		if !quiet {
-			continue
-		}
-		out = append(out, quietSpan{
-			taskID:  task,
-			runID:   run,
-			fromSeq: first.Seq,
-			endSeq:  endSeq,
-			timeMs:  projection.EventTimeMs(first),
-		})
-	}
-	return out
-}
-
 func foldQuietScheduledItemsWithSpans(
 	items []*corev1.SessionTimelineItem,
-	spans []quietSpan,
+	spans []schedule.QuietSpan,
 	cal lists.Calendar,
 	win *corev1.SessionWindowRequest,
 ) []*corev1.SessionTimelineItem {
 	if len(spans) < 2 {
 		return items
 	}
-	spanByFrom := make(map[uint64]quietSpan, len(spans))
+	spanByFrom := make(map[uint64]schedule.QuietSpan, len(spans))
 	for _, sp := range spans {
-		spanByFrom[sp.fromSeq] = sp
+		spanByFrom[sp.FromSeq] = sp
 	}
 
 	expandedIDs := make(map[string]bool)
@@ -2232,9 +2108,9 @@ func foldQuietScheduledItemsWithSpans(
 		cur := sp
 		next := at
 		for {
-			times = append(times, cur.timeMs)
-			runIDs = append(runIDs, cur.runID)
-			for next < len(items) && items[next].Seq <= cur.endSeq {
+			times = append(times, cur.TimeMs)
+			runIDs = append(runIDs, cur.RunID)
+			for next < len(items) && items[next].Seq <= cur.EndSeq {
 				covered = append(covered, items[next])
 				next++
 			}
@@ -2242,15 +2118,15 @@ func foldQuietScheduledItemsWithSpans(
 				break
 			}
 			following, hasNext := spanByFrom[items[next].Seq]
-			if !hasNext || following.taskID != sp.taskID || !sameCalendarDay(sp.timeMs, following.timeMs, cal.UTCOffsetMinutes) {
+			if !hasNext || following.TaskID != sp.TaskID || !cal.SameLocalDay(sp.TimeMs, following.TimeMs) {
 				break
 			}
 			cur = following
 		}
 		if len(times) > 1 {
-			groupID := "quiet-" + sp.runID
+			groupID := "quiet-" + sp.RunID
 			expanded := expandedIDs[groupID] ||
-				(revealSeq > 0 && revealSeq >= sp.fromSeq && revealSeq <= cur.endSeq) ||
+				(revealSeq > 0 && revealSeq >= sp.FromSeq && revealSeq <= cur.EndSeq) ||
 				(revealRunID != "" && slices.Contains(runIDs, revealRunID))
 			timeParts := make([]*corev1.Text, 0, len(times))
 			for _, tms := range times {
@@ -2259,12 +2135,12 @@ func foldQuietScheduledItemsWithSpans(
 			title := text.Msg(text.KeySessionQuietChecks, text.ArgText("times", text.Join(text.KeyCommonListSeparator, timeParts...)))
 			out = append(out, &corev1.SessionTimelineItem{
 				Id:     groupID,
-				Seq:    sp.fromSeq,
-				EndSeq: cur.endSeq,
+				Seq:    sp.FromSeq,
+				EndSeq: cur.EndSeq,
 				Kind: &corev1.SessionTimelineItem_QuietScheduledGroup{
 					QuietScheduledGroup: &corev1.SessionQuietScheduledGroupItem{
 						GroupId:         groupID,
-						ScheduledTaskId: sp.taskID,
+						ScheduledTaskId: sp.TaskID,
 						RunCount:        int32(len(times)),
 						RunIds:          runIDs,
 						Title:           title,
@@ -2283,13 +2159,6 @@ func foldQuietScheduledItemsWithSpans(
 		}
 	}
 	return out
-}
-
-func sameCalendarDay(aMs, bMs int64, tzOffsetMinutes int32) bool {
-	offsetMs := int64(tzOffsetMinutes) * 60_000
-	dayA := (aMs + offsetMs) / 86_400_000
-	dayB := (bMs + offsetMs) / 86_400_000
-	return dayA == dayB
 }
 
 func applyTimelineWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineItem, win *corev1.SessionWindowRequest, ui *SessionUIState, eventRev uint64) bool {
