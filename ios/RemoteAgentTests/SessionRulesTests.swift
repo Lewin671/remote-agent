@@ -181,21 +181,6 @@ extension Ref<LiveAnnouncer> {
 }
 
 @Suite struct SessionWordsTests {
-    @Test func aLeadingSlashIsWarnedAbout() {
-        #expect(slashWarning("/compact"))
-        #expect(slashWarning("  /model"))
-        #expect(!slashWarning("a/b"))
-        #expect(!slashWarning(""))
-        let agyAllowed = ["/swarm", "/plan", "/boost"]
-        #expect(!slashWarning("/swarm split task", allowed: agyAllowed))
-        #expect(!slashWarning("/swarm", allowed: agyAllowed))
-        #expect(!slashWarning("/plan design api", allowed: agyAllowed))
-        #expect(slashWarning("/swarm board", allowed: agyAllowed))
-        #expect(slashWarning("/swarm board --channel ops", allowed: agyAllowed))
-        #expect(slashWarning("/plan", allowed: agyAllowed))
-        #expect(slashWarning("/mcp", allowed: agyAllowed))
-    }
-
     @Test func voiceOverIsToldOfRepliesAndOfWhatWaitsButNotOfEverything() {
         let say = Ref(LiveAnnouncer())
         let reply = { (n: Int) in

@@ -25,15 +25,14 @@ describe("compat-web", () => {
     expect(compatWebHref("/", loc)).toBe("/?lang=en#/s/abc123");
   });
 
-  it("classifies protocol-mismatch notice keys into compat/latest web actions", () => {
-    expect(protocolMismatchWebAction("session.update_computer", "18", "/")).toBe("open_compat");
-    expect(protocolMismatchWebAction("errors.remote_agent_on_is_out_of_date_update_it", "18", "/")).toBe("open_compat");
-    expect(protocolMismatchWebAction("session.update_computer", "", "/")).toBeUndefined();
-    expect(protocolMismatchWebAction("session.update_computer", "18", "/p18/")).toBeUndefined();
+  it("classifies signed protocol_mismatch values into compat/latest web actions", () => {
+    expect(protocolMismatchWebAction(-1, "18", "/")).toBe("open_compat");
+    expect(protocolMismatchWebAction(-1, "", "/")).toBeUndefined();
+    expect(protocolMismatchWebAction(-1, "18", "/p18/")).toBeUndefined();
 
-    expect(protocolMismatchWebAction("common.android_this_app_version_is_old_update_and_retry", "18", "/p18/")).toBe("open_latest");
-    expect(protocolMismatchWebAction("errors.client_out_of_date", "18", "/p18/")).toBe("open_latest");
-    expect(protocolMismatchWebAction("errors.client_out_of_date", "18", "/")).toBeUndefined();
-    expect(protocolMismatchWebAction("unrelated.key", "18", "/")).toBeUndefined();
+    expect(protocolMismatchWebAction(1, "18", "/p18/")).toBe("open_latest");
+    expect(protocolMismatchWebAction(1, "18", "/")).toBeUndefined();
+    expect(protocolMismatchWebAction(0, "18", "/")).toBeUndefined();
+    expect(protocolMismatchWebAction(undefined, "18", "/")).toBeUndefined();
   });
 });

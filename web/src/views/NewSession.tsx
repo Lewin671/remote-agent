@@ -182,7 +182,7 @@ export function NewBoxView(p: {
     let label = renderText(n.actionLabel) || undefined;
     let onBannerAction: (() => void) | undefined;
     if (!label && n.kind === NoticeKind.PROTOCOL_MISMATCH) {
-      const webAction = protocolMismatchWebAction(n.text?.key);
+      const webAction = protocolMismatchWebAction(n.protocolMismatch);
       if (webAction === "open_compat") {
         label = t("common.web_open_compat");
         onBannerAction = () => openCompatWeb();

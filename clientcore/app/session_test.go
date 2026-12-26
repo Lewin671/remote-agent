@@ -405,8 +405,8 @@ func TestSessionMissingLookupMismatchOfflineAndRichTimeline(t *testing.T) {
 		t.Fatalf("View mismatch: %v", err)
 	}
 	hdrMis := vmMis.GetSession().GetHeader()
-	if !hdrMis.GetProtocolMismatch() || hdrMis.GetProtocolMismatchText().GetKey() != "session.update_computer" {
-		t.Fatalf("expected update_computer mismatch, got %+v", hdrMis)
+	if hdrMis.GetProtocolMismatch() >= 0 || hdrMis.GetProtocolMismatchText().GetKey() != "session.update_computer" {
+		t.Fatalf("expected update_computer mismatch (< 0), got %+v", hdrMis)
 	}
 
 	// 4. Rich session with High Context, SharedFiles, GeneratedImages, AsyncQuestion, TerminalPopup, and TokenUsage.

@@ -428,6 +428,44 @@ public  final class NewSessionNoticeView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
+  public static final int PROTOCOL_MISMATCH_FIELD_NUMBER = 13;
+  private int protocolMismatch_;
+  /**
+   * <pre>
+   * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+   * @return The protocolMismatch.
+   */
+  @java.lang.Override
+  public int getProtocolMismatch() {
+    return protocolMismatch_;
+  }
+  /**
+   * <pre>
+   * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+   * @param value The protocolMismatch to set.
+   */
+  private void setProtocolMismatch(int value) {
+    
+    protocolMismatch_ = value;
+  }
+  /**
+   * <pre>
+   * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+   */
+  private void clearProtocolMismatch() {
+
+    protocolMismatch_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -954,6 +992,46 @@ public  final class NewSessionNoticeView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+     * </pre>
+     *
+     * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+     * @return The protocolMismatch.
+     */
+    @java.lang.Override
+    public int getProtocolMismatch() {
+      return instance.getProtocolMismatch();
+    }
+    /**
+     * <pre>
+     * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+     * </pre>
+     *
+     * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+     * @param value The protocolMismatch to set.
+     * @return This builder for chaining.
+     */
+    public Builder setProtocolMismatch(int value) {
+      copyOnWrite();
+      instance.setProtocolMismatch(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+     * </pre>
+     *
+     * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearProtocolMismatch() {
+      copyOnWrite();
+      instance.clearProtocolMismatch();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NewSessionNoticeView)
   }
   @java.lang.Override
@@ -980,10 +1058,11 @@ public  final class NewSessionNoticeView extends
             io.github.lewin671.remoteagent.core.proto.OfflineMachineChoiceView.class,
             "targetAgent_",
             "actionLabel_",
+            "protocolMismatch_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\f\b\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
-              "\u0004\f\u0005\u0208\t\u001b\u000b\f\f\u1009\u0001";
+              "\u0000\t\u0000\u0001\u0001\r\t\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
+              "\u0004\f\u0005\u0208\t\u001b\u000b\f\f\u1009\u0001\r\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

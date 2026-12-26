@@ -207,18 +207,25 @@ func TestSessionComposerSwarmOneShotAndSlashSuppression(t *testing.T) {
 		t.Fatalf("initial agy composer: SupportsSwarm=%v SwarmEnabled=%v, want true/false", comp.SupportsSwarm, comp.SwarmEnabled)
 	}
 
-	// Typing "/swarm check logs" sets ShowSlashWarning=false; "/swarm board" sets ShowSlashWarning=true.
-	c.Dispatch(&corev1.Event{NowMs: 2001, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{
+	// Typing "/" -> "/swarm check logs" -> "/swarm board" -> "/plan" -> "/plan api"
+	// updates ShowSlashWarning and emits SCREEN_TARGET_SESSION renders on every flip.
+	effSlash := c.Dispatch(&corev1.Event{NowMs: 2000, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{
+		Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "/"}},
+	}}})
+	if !batchHasRenderTarget(effSlash, corev1.ScreenTarget_SCREEN_TARGET_SESSION) || !viewComp().ShowSlashWarning {
+		t.Fatal("expected SESSION render and ShowSlashWarning=true for /")
+	}
+	effSwarm := c.Dispatch(&corev1.Event{NowMs: 2001, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{
 		Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "/swarm check logs"}},
 	}}})
-	if viewComp().ShowSlashWarning {
-		t.Fatal("expected ShowSlashWarning=false for /swarm check logs")
+	if !batchHasRenderTarget(effSwarm, corev1.ScreenTarget_SCREEN_TARGET_SESSION) || viewComp().ShowSlashWarning {
+		t.Fatal("expected SESSION render and ShowSlashWarning=false for /swarm check logs")
 	}
-	c.Dispatch(&corev1.Event{NowMs: 2002, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{
+	effBoard := c.Dispatch(&corev1.Event{NowMs: 2002, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{
 		Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "/swarm board"}},
 	}}})
-	if !viewComp().ShowSlashWarning {
-		t.Fatal("expected ShowSlashWarning=true for /swarm board")
+	if !batchHasRenderTarget(effBoard, corev1.ScreenTarget_SCREEN_TARGET_SESSION) || !viewComp().ShowSlashWarning {
+		t.Fatal("expected SESSION render and ShowSlashWarning=true for /swarm board")
 	}
 
 	// Enable one-shot Swarm toggle, type plain text, send -> sends "/swarm ..." and resets SwarmEnabled to false.

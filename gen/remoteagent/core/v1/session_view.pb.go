@@ -1749,37 +1749,38 @@ func (x *SessionCapabilitiesView) GetFileMetadataNotice() *Text {
 }
 
 type SessionHeaderView struct {
-	state                protoimpl.MessageState   `protogen:"open.v1"`
-	Found                bool                     `protobuf:"varint,1,opt,name=found,proto3" json:"found,omitempty"`
-	LiveLoaded           bool                     `protobuf:"varint,3,opt,name=live_loaded,json=liveLoaded,proto3" json:"live_loaded,omitempty"`
-	Title                *Text                    `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
-	ProjectName          *Text                    `protobuf:"bytes,6,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
-	ProjectKey           string                   `protobuf:"bytes,7,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
-	Cwd                  string                   `protobuf:"bytes,8,opt,name=cwd,proto3" json:"cwd,omitempty"`
-	Agent                v1.Agent                 `protobuf:"varint,9,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
-	AgentName            string                   `protobuf:"bytes,10,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
-	Status               SessionDisplayStatus     `protobuf:"varint,11,opt,name=status,proto3,enum=remoteagent.core.v1.SessionDisplayStatus" json:"status,omitempty"`
-	Tone                 SessionTone              `protobuf:"varint,12,opt,name=tone,proto3,enum=remoteagent.core.v1.SessionTone" json:"tone,omitempty"`
-	StatusText           *Text                    `protobuf:"bytes,13,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	ApprovalMode         v1.ApprovalMode          `protobuf:"varint,15,opt,name=approval_mode,json=approvalMode,proto3,enum=remoteagent.v1.ApprovalMode" json:"approval_mode,omitempty"`
-	ApprovalModeLabel    *Text                    `protobuf:"bytes,17,opt,name=approval_mode_label,json=approvalModeLabel,proto3" json:"approval_mode_label,omitempty"`
-	Model                string                   `protobuf:"bytes,19,opt,name=model,proto3" json:"model,omitempty"`
-	ModelLabel           string                   `protobuf:"bytes,20,opt,name=model_label,json=modelLabel,proto3" json:"model_label,omitempty"`
-	Effort               string                   `protobuf:"bytes,21,opt,name=effort,proto3" json:"effort,omitempty"`
-	EffortLabel          *Text                    `protobuf:"bytes,22,opt,name=effort_label,json=effortLabel,proto3" json:"effort_label,omitempty"`
-	StandardContext      bool                     `protobuf:"varint,23,opt,name=standard_context,json=standardContext,proto3" json:"standard_context,omitempty"`
-	HasContext           bool                     `protobuf:"varint,25,opt,name=has_context,json=hasContext,proto3" json:"has_context,omitempty"`
-	ContextPercent       int32                    `protobuf:"varint,26,opt,name=context_percent,json=contextPercent,proto3" json:"context_percent,omitempty"`
-	ContextTokens        int64                    `protobuf:"varint,27,opt,name=context_tokens,json=contextTokens,proto3" json:"context_tokens,omitempty"`
-	ContextWindow        int64                    `protobuf:"varint,28,opt,name=context_window,json=contextWindow,proto3" json:"context_window,omitempty"`
-	ContextText          *Text                    `protobuf:"bytes,29,opt,name=context_text,json=contextText,proto3" json:"context_text,omitempty"`
-	HighContextWarning   bool                     `protobuf:"varint,30,opt,name=high_context_warning,json=highContextWarning,proto3" json:"high_context_warning,omitempty"`
-	MachineId            string                   `protobuf:"bytes,31,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	ComputerName         *Text                    `protobuf:"bytes,32,opt,name=computer_name,json=computerName,proto3" json:"computer_name,omitempty"`
-	ComputerOnline       bool                     `protobuf:"varint,33,opt,name=computer_online,json=computerOnline,proto3" json:"computer_online,omitempty"`
-	ComputerUnlinked     bool                     `protobuf:"varint,34,opt,name=computer_unlinked,json=computerUnlinked,proto3" json:"computer_unlinked,omitempty"`
-	ConnState            ConnState                `protobuf:"varint,37,opt,name=conn_state,json=connState,proto3,enum=remoteagent.core.v1.ConnState" json:"conn_state,omitempty"`
-	ProtocolMismatch     bool                     `protobuf:"varint,38,opt,name=protocol_mismatch,json=protocolMismatch,proto3" json:"protocol_mismatch,omitempty"`
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Found              bool                   `protobuf:"varint,1,opt,name=found,proto3" json:"found,omitempty"`
+	LiveLoaded         bool                   `protobuf:"varint,3,opt,name=live_loaded,json=liveLoaded,proto3" json:"live_loaded,omitempty"`
+	Title              *Text                  `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	ProjectName        *Text                  `protobuf:"bytes,6,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	ProjectKey         string                 `protobuf:"bytes,7,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	Cwd                string                 `protobuf:"bytes,8,opt,name=cwd,proto3" json:"cwd,omitempty"`
+	Agent              v1.Agent               `protobuf:"varint,9,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
+	AgentName          string                 `protobuf:"bytes,10,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
+	Status             SessionDisplayStatus   `protobuf:"varint,11,opt,name=status,proto3,enum=remoteagent.core.v1.SessionDisplayStatus" json:"status,omitempty"`
+	Tone               SessionTone            `protobuf:"varint,12,opt,name=tone,proto3,enum=remoteagent.core.v1.SessionTone" json:"tone,omitempty"`
+	StatusText         *Text                  `protobuf:"bytes,13,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	ApprovalMode       v1.ApprovalMode        `protobuf:"varint,15,opt,name=approval_mode,json=approvalMode,proto3,enum=remoteagent.v1.ApprovalMode" json:"approval_mode,omitempty"`
+	ApprovalModeLabel  *Text                  `protobuf:"bytes,17,opt,name=approval_mode_label,json=approvalModeLabel,proto3" json:"approval_mode_label,omitempty"`
+	Model              string                 `protobuf:"bytes,19,opt,name=model,proto3" json:"model,omitempty"`
+	ModelLabel         string                 `protobuf:"bytes,20,opt,name=model_label,json=modelLabel,proto3" json:"model_label,omitempty"`
+	Effort             string                 `protobuf:"bytes,21,opt,name=effort,proto3" json:"effort,omitempty"`
+	EffortLabel        *Text                  `protobuf:"bytes,22,opt,name=effort_label,json=effortLabel,proto3" json:"effort_label,omitempty"`
+	StandardContext    bool                   `protobuf:"varint,23,opt,name=standard_context,json=standardContext,proto3" json:"standard_context,omitempty"`
+	HasContext         bool                   `protobuf:"varint,25,opt,name=has_context,json=hasContext,proto3" json:"has_context,omitempty"`
+	ContextPercent     int32                  `protobuf:"varint,26,opt,name=context_percent,json=contextPercent,proto3" json:"context_percent,omitempty"`
+	ContextTokens      int64                  `protobuf:"varint,27,opt,name=context_tokens,json=contextTokens,proto3" json:"context_tokens,omitempty"`
+	ContextWindow      int64                  `protobuf:"varint,28,opt,name=context_window,json=contextWindow,proto3" json:"context_window,omitempty"`
+	ContextText        *Text                  `protobuf:"bytes,29,opt,name=context_text,json=contextText,proto3" json:"context_text,omitempty"`
+	HighContextWarning bool                   `protobuf:"varint,30,opt,name=high_context_warning,json=highContextWarning,proto3" json:"high_context_warning,omitempty"`
+	MachineId          string                 `protobuf:"bytes,31,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	ComputerName       *Text                  `protobuf:"bytes,32,opt,name=computer_name,json=computerName,proto3" json:"computer_name,omitempty"`
+	ComputerOnline     bool                   `protobuf:"varint,33,opt,name=computer_online,json=computerOnline,proto3" json:"computer_online,omitempty"`
+	ComputerUnlinked   bool                   `protobuf:"varint,34,opt,name=computer_unlinked,json=computerUnlinked,proto3" json:"computer_unlinked,omitempty"`
+	ConnState          ConnState              `protobuf:"varint,37,opt,name=conn_state,json=connState,proto3,enum=remoteagent.core.v1.ConnState" json:"conn_state,omitempty"`
+	// Signed protocol version mismatch: < 0 = computer older, > 0 = client older, 0 = match.
+	ProtocolMismatch     int32                    `protobuf:"varint,38,opt,name=protocol_mismatch,json=protocolMismatch,proto3" json:"protocol_mismatch,omitempty"`
 	ProtocolMismatchText *Text                    `protobuf:"bytes,41,opt,name=protocol_mismatch_text,json=protocolMismatchText,proto3" json:"protocol_mismatch_text,omitempty"`
 	Exited               bool                     `protobuf:"varint,42,opt,name=exited,proto3" json:"exited,omitempty"`
 	EndedAtMs            int64                    `protobuf:"varint,43,opt,name=ended_at_ms,json=endedAtMs,proto3" json:"ended_at_ms,omitempty"`
@@ -2037,11 +2038,11 @@ func (x *SessionHeaderView) GetConnState() ConnState {
 	return ConnState_CONN_STATE_UNSPECIFIED
 }
 
-func (x *SessionHeaderView) GetProtocolMismatch() bool {
+func (x *SessionHeaderView) GetProtocolMismatch() int32 {
 	if x != nil {
 		return x.ProtocolMismatch
 	}
-	return false
+	return 0
 }
 
 func (x *SessionHeaderView) GetProtocolMismatchText() *Text {
@@ -4299,7 +4300,6 @@ type SessionComposerView struct {
 	SwarmEnabled                 bool                    `protobuf:"varint,25,opt,name=swarm_enabled,json=swarmEnabled,proto3" json:"swarm_enabled,omitempty"`
 	SwarmLabel                   *Text                   `protobuf:"bytes,26,opt,name=swarm_label,json=swarmLabel,proto3" json:"swarm_label,omitempty"`
 	SwarmA11YLabel               *Text                   `protobuf:"bytes,27,opt,name=swarm_a11y_label,json=swarmA11yLabel,proto3" json:"swarm_a11y_label,omitempty"`
-	PromptSlashCommands          []string                `protobuf:"bytes,28,rep,name=prompt_slash_commands,json=promptSlashCommands,proto3" json:"prompt_slash_commands,omitempty"`
 	ShowSlashWarning             bool                    `protobuf:"varint,29,opt,name=show_slash_warning,json=showSlashWarning,proto3" json:"show_slash_warning,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
@@ -4520,13 +4520,6 @@ func (x *SessionComposerView) GetSwarmLabel() *Text {
 func (x *SessionComposerView) GetSwarmA11YLabel() *Text {
 	if x != nil {
 		return x.SwarmA11YLabel
-	}
-	return nil
-}
-
-func (x *SessionComposerView) GetPromptSlashCommands() []string {
-	if x != nil {
-		return x.PromptSlashCommands
 	}
 	return nil
 }
@@ -8876,7 +8869,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x11computer_unlinked\x18\" \x01(\bR\x10computerUnlinked\x12=\n" +
 	"\n" +
 	"conn_state\x18% \x01(\x0e2\x1e.remoteagent.core.v1.ConnStateR\tconnState\x12+\n" +
-	"\x11protocol_mismatch\x18& \x01(\bR\x10protocolMismatch\x12O\n" +
+	"\x11protocol_mismatch\x18& \x01(\x05R\x10protocolMismatch\x12O\n" +
 	"\x16protocol_mismatch_text\x18) \x01(\v2\x19.remoteagent.core.v1.TextR\x14protocolMismatchText\x12\x16\n" +
 	"\x06exited\x18* \x01(\bR\x06exited\x12\x1e\n" +
 	"\vended_at_ms\x18+ \x01(\x03R\tendedAtMs\x12$\n" +
@@ -9139,7 +9132,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\rordered_items\x18\x02 \x03(\v2(.remoteagent.core.v1.SessionTrayItemViewR\forderedItems\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x05R\n" +
 	"totalCount\x12\x18\n" +
-	"\aoffline\x18\x05 \x01(\bR\aofflineJ\x04\b\x04\x10\x05J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\ffailed_countR\x04undoR\x17collapsed_visible_count\"\xbc\f\n" +
+	"\aoffline\x18\x05 \x01(\bR\aofflineJ\x04\b\x04\x10\x05J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\ffailed_countR\x04undoR\x17collapsed_visible_count\"\xa5\f\n" +
 	"\x13SessionComposerView\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12B\n" +
 	"\x0fdisabled_reason\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x0edisabledReason\x12;\n" +
@@ -9169,9 +9162,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\rswarm_enabled\x18\x19 \x01(\bR\fswarmEnabled\x12:\n" +
 	"\vswarm_label\x18\x1a \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"swarmLabel\x12C\n" +
-	"\x10swarm_a11y_label\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\x0eswarmA11yLabel\x122\n" +
-	"\x15prompt_slash_commands\x18\x1c \x03(\tR\x13promptSlashCommands\x12,\n" +
-	"\x12show_slash_warning\x18\x1d \x01(\bR\x10showSlashWarning\"\xb1\x01\n" +
+	"\x10swarm_a11y_label\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\x0eswarmA11yLabel\x12,\n" +
+	"\x12show_slash_warning\x18\x1d \x01(\bR\x10showSlashWarningJ\x04\b\x1c\x10\x1dR\x15prompt_slash_commands\"\xb1\x01\n" +
 	"\x19SessionTimelineBannerView\x12-\n" +
 	"\x04text\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12\x1b\n" +
 	"\tcan_retry\x18\x02 \x01(\bR\bcanRetry\x12:\n" +

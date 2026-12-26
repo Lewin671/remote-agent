@@ -29,19 +29,6 @@ import { keepComposerFocus, pressToType, useComposerMenuDismiss } from "./Compos
 const DRAFT_MAX = 150;
 const LONG_PRESS_MS = 420;
 
-export function needsSlashWarning(raw: string, allowed?: readonly string[]): boolean {
-  const t = raw.trim();
-  if (!t.startsWith("/")) return false;
-  if (!allowed || allowed.length === 0) return true;
-  const ws = t.search(/[ \t\r\n]/);
-  const cmd = ws >= 0 ? t.slice(0, ws) : t;
-  const rest = ws >= 0 ? t.slice(ws).trim() : "";
-  if (!allowed.includes(cmd)) return true;
-  if (cmd === "/plan") return rest === "";
-  if (cmd === "/swarm") return rest === "board" || /^board[ \t\r\n]/.test(rest);
-  return false;
-}
-
 function sizesItself(el: HTMLElement): boolean {
   return typeof CSS !== "undefined" && !!CSS.supports?.("field-sizing", "content") && getComputedStyle(el).getPropertyValue("field-sizing") === "content";
 }
@@ -153,7 +140,7 @@ export function Composer({
   const submit = (force = false, sendMode: SendMode = defaultMode) => {
     setAltOpen(false);
     if (!canSend) return;
-    if (needsSlashWarning(t, composer?.promptSlashCommands) && !force && !itemCount) return setSlash(sendMode);
+    if (!!composer?.showSlashWarning && !force && !itemCount && !!t) return setSlash(sendMode);
     onSend(t, sendMode);
     if (!draftView) setText("");
   };

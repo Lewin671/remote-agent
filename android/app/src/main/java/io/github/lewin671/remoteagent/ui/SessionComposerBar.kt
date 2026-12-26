@@ -244,7 +244,7 @@ internal fun Composer(
     if (composer.showDisabledReason && composer.hasDisabledReason()) {
         Hint(uiText(composer.disabledReason), Modifier.padding(horizontal = ChatSide), inset = 0.dp)
     }
-    if (draft.itemsCount == 0 && needsSlashWarning(text, composer.promptSlashCommandsList)) {
+    if (draft.itemsCount == 0 && text.isNotBlank() && composer.showSlashWarning) {
         val warn = uiText(composer.slashWarningText)
         if (warn.isNotEmpty()) {
             Text(warn, Modifier.padding(horizontal = ChatSide).padding(bottom = 8.dp), style = T.s13, color = p.waitInk)

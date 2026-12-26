@@ -7,7 +7,7 @@ import { NewSessionViewModelSchema } from "../gen/remoteagent/core/v1/new_sessio
 import { SessionComposerViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { Agent, SendMode } from "../gen/remoteagent/v1/event_pb";
-import { Composer, needsSlashWarning } from "./Composer";
+import { Composer } from "./Composer";
 import { NewBoxView } from "./NewSession";
 
 describe("Swarm UI & slash warning", () => {
@@ -21,16 +21,38 @@ describe("Swarm UI & slash warning", () => {
     host = null;
   });
 
-  it("suppresses slash warning for recognized Antigravity prompt commands", () => {
-    const agyAllowed = ["/swarm", "/plan", "/boost", "/goal", "/teamwork", "/grill-me", "/learn"];
-    expect(needsSlashWarning("/swarm split work", agyAllowed)).toBe(false);
-    expect(needsSlashWarning("/swarm", agyAllowed)).toBe(false);
-    expect(needsSlashWarning("/plan design api", agyAllowed)).toBe(false);
-    expect(needsSlashWarning("/swarm board", agyAllowed)).toBe(true);
-    expect(needsSlashWarning("/swarm board --channel ops", agyAllowed)).toBe(true);
-    expect(needsSlashWarning("/plan", agyAllowed)).toBe(true);
-    expect(needsSlashWarning("/mcp", agyAllowed)).toBe(true);
-    expect(needsSlashWarning("/swarm split work", [])).toBe(true);
+  it("opens slash confirmation modal when Core sets showSlashWarning and submits on confirm", () => {
+    const onSend = vi.fn();
+    const composer = create(SessionComposerViewSchema, {
+      enabled: true,
+      canSend: true,
+      defaultSendMode: SendMode.STEER,
+      showSlashWarning: true,
+    });
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => {
+      root!.render(
+        <Composer
+          ref={{ current: null }}
+          composer={composer}
+          onSend={onSend}
+          onInterrupt={() => {}}
+          draft="/compact"
+          onDraft={() => {}}
+        />,
+      );
+    });
+    const sendBtn = host.querySelector<HTMLButtonElement>(".snd");
+    act(() => { sendBtn!.click(); });
+    expect(onSend).not.toHaveBeenCalled();
+    const modal = document.body.querySelector('[role="alertdialog"]');
+    expect(modal).not.toBeNull();
+    const okBtn = modal!.querySelector<HTMLButtonElement>("button.pri");
+    expect(okBtn).not.toBeNull();
+    act(() => { okBtn!.click(); });
+    expect(onSend).toHaveBeenCalledWith("/compact", SendMode.STEER);
   });
 
   it("renders Swarm toggle in NewBoxView when supported and toggles state", () => {
@@ -78,7 +100,7 @@ describe("Swarm UI & slash warning", () => {
     expect(onSetSwarm).toHaveBeenCalledWith(true);
   });
 
-  it("submits /swarm directly in Composer without slash modal and exposes Swarm toggle", () => {
+  it("submits /swarm directly in Composer when showSlashWarning is false and exposes Swarm toggle", () => {
     const onSend = vi.fn();
     const onSetSwarm = vi.fn();
     const composer = create(SessionComposerViewSchema, {
@@ -89,7 +111,7 @@ describe("Swarm UI & slash warning", () => {
       swarmEnabled: true,
       swarmLabel: create(TextSchema, { key: "composer.swarm_label" }),
       swarmA11yLabel: create(TextSchema, { key: "composer.swarm_a11y" }),
-      promptSlashCommands: ["/swarm", "/plan", "/boost"],
+      showSlashWarning: false,
     });
     host = document.createElement("div");
     document.body.appendChild(host);
@@ -115,6 +137,6 @@ describe("Swarm UI & slash warning", () => {
     const sendBtn = host.querySelector<HTMLButtonElement>(".snd");
     act(() => { sendBtn!.click(); });
     expect(onSend).toHaveBeenCalledWith("/swarm check auth", SendMode.STEER);
-    expect(host.querySelector(".alert")).toBeNull();
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
   });
 });

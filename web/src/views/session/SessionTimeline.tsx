@@ -181,9 +181,7 @@ export const ChatBody = memo(function ChatBody({
   const focusKey = timeline?.anchorItemId || undefined;
 
   const protocolNotice = header?.protocolMismatch ? renderText(header.protocolMismatchText) : "";
-  const protocolWebAction = header?.protocolMismatch
-    ? protocolMismatchWebAction(header.protocolMismatchText?.key)
-    : undefined;
+  const protocolWebAction = protocolMismatchWebAction(header?.protocolMismatch);
   const protocolAction =
     protocolWebAction === "open_compat"
       ? i18n.t("common.web_open_compat")

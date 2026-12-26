@@ -1170,29 +1170,41 @@ public  final class SessionHeaderView extends
   }
 
   public static final int PROTOCOL_MISMATCH_FIELD_NUMBER = 38;
-  private boolean protocolMismatch_;
+  private int protocolMismatch_;
   /**
-   * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+   * <pre>
+   * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
    * @return The protocolMismatch.
    */
   @java.lang.Override
-  public boolean getProtocolMismatch() {
+  public int getProtocolMismatch() {
     return protocolMismatch_;
   }
   /**
-   * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+   * <pre>
+   * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
    * @param value The protocolMismatch to set.
    */
-  private void setProtocolMismatch(boolean value) {
+  private void setProtocolMismatch(int value) {
     
     protocolMismatch_ = value;
   }
   /**
-   * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+   * <pre>
+   * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
    */
   private void clearProtocolMismatch() {
 
-    protocolMismatch_ = false;
+    protocolMismatch_ = 0;
   }
 
   public static final int PROTOCOL_MISMATCH_TEXT_FIELD_NUMBER = 41;
@@ -3225,25 +3237,37 @@ public  final class SessionHeaderView extends
     }
 
     /**
-     * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+     * <pre>
+     * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+     * </pre>
+     *
+     * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
      * @return The protocolMismatch.
      */
     @java.lang.Override
-    public boolean getProtocolMismatch() {
+    public int getProtocolMismatch() {
       return instance.getProtocolMismatch();
     }
     /**
-     * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+     * <pre>
+     * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+     * </pre>
+     *
+     * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
      * @param value The protocolMismatch to set.
      * @return This builder for chaining.
      */
-    public Builder setProtocolMismatch(boolean value) {
+    public Builder setProtocolMismatch(int value) {
       copyOnWrite();
       instance.setProtocolMismatch(value);
       return this;
     }
     /**
-     * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+     * <pre>
+     * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+     * </pre>
+     *
+     * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
      * @return This builder for chaining.
      */
     public Builder clearProtocolMismatch() {
@@ -4098,7 +4122,7 @@ public  final class SessionHeaderView extends
               "\u0000\u0006\u1009\u0001\u0007\u0208\b\u0208\t\f\n\u0208\u000b\f\f\f\r\u1009\u0002" +
               "\u000f\f\u0011\u1009\u0003\u0013\u0208\u0014\u0208\u0015\u0208\u0016\u1009\u0004" +
               "\u0017\u0007\u0019\u0007\u001a\u0004\u001b\u0002\u001c\u0002\u001d\u1009\u0005\u001e" +
-              "\u0007\u001f\u0208 \u1009\u0006!\u0007\"\u0007%\f&\u0007)\u1009\u0007*\u0007+\u0002" +
+              "\u0007\u001f\u0208 \u1009\u0006!\u0007\"\u0007%\f&\u0004)\u1009\u0007*\u0007+\u0002" +
               ".\u0208/\u1009\b0\u00071\u02084\u1009\t6\f7\u1009\n8\u0007;\u0007<\u0208=\u0007>" +
               "\u0007?\u0002@\fA\u1009\u000bB\u1009\fC\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);

@@ -101,4 +101,14 @@ public interface NewSessionNoticeViewOrBuilder extends
    * @return The actionLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getActionLabel();
+
+  /**
+   * <pre>
+   * Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (&lt; 0 = computer older, &gt; 0 = client older, 0 = match).
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 13 [json_name = "protocolMismatch"];</code>
+   * @return The protocolMismatch.
+   */
+  int getProtocolMismatch();
 }

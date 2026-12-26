@@ -90,25 +90,6 @@ private class Above(private val gap: Int, private val shadow: Int, private val e
     }
 }
 
-internal fun needsSlashWarning(raw: String, allowed: List<String>): Boolean {
-    val trimmed = raw.trim()
-    if (!trimmed.startsWith("/")) return false
-    if (allowed.isEmpty()) return true
-    val wsIdx = trimmed.indexOfFirst { it == ' ' || it == '\t' || it == '\n' || it == '\r' }
-    val cmd = if (wsIdx >= 0) trimmed.substring(0, wsIdx) else trimmed
-    val rest = if (wsIdx >= 0) trimmed.substring(wsIdx).trim() else ""
-    if (cmd !in allowed) return true
-    if (cmd == "/plan") return rest.isEmpty()
-    if (cmd == "/swarm") {
-        if (rest == "board") return true
-        if (rest.startsWith("board") && rest.length > 5) {
-            val c = rest[5]
-            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') return true
-        }
-    }
-    return false
-}
-
 @Composable
 internal fun SwarmToggleChip(
     enabled: Boolean,

@@ -232,7 +232,7 @@ struct SessionScreen: View {
                         .accessibilityIdentifier("session-view")
                 }
                 ConnectionStrip()
-                if header.protocolMismatch {
+                if header.protocolMismatch != 0 {
                     GlassStrip(text: header.protocolMismatchText.rendered(), symbol: nil, tone: .attention)
                 }
                 if !actionError.isEmpty { GlassStrip(text: actionError, symbol: "xmark", tone: .error) }

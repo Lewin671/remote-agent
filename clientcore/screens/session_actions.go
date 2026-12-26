@@ -44,7 +44,7 @@ func buildSessionActions(
 		out.ModelsError = text.Msg(text.KeySessionModelsFailed, reasonArg("reason", modelsErrText, modelsErr))
 	}
 
-	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch != 0, in.AccountControlLost, in.Removed)
 	runningTurn := in.Projection != nil && in.Projection.Running
 	hasPendingInputs := in.Projection != nil && len(in.Projection.PendingInputs) > 0
 	exited := header.Exited
@@ -67,7 +67,7 @@ func buildSessionActions(
 		computerOnline:      header.ComputerOnline,
 		computerUnlinked:    header.ComputerUnlinked,
 		reachabilityUnknown: header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
-		protocolMismatch:    header.ProtocolMismatch,
+		protocolMismatch:    header.ProtocolMismatch != 0,
 		accountControlLost:  in.AccountControlLost,
 		removed:             in.Removed,
 		exited:              exited,
@@ -370,7 +370,7 @@ func buildSessionBottomCard(
 	switch {
 	case in.AccountControlLost || in.Removed:
 		out.Body = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
-	case header.ProtocolMismatch:
+	case header.ProtocolMismatch != 0:
 		out.Body = header.ProtocolMismatchText
 	case unlinked || (in.Conn != lists.ConnConnected && !st.DisplayGrace):
 		out.Body = text.Msg(text.KeySessionConnectResume)
@@ -384,7 +384,7 @@ func buildSessionBottomCard(
 		out.Body = text.Msg(text.KeySessionResumeNote, text.Str("name", machineDisplay))
 	}
 
-	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch != 0, in.AccountControlLost, in.Removed)
 	resumeBlocked := resumeCmd != nil && (resumeCmd.Expired || (resumeCmd.Frozen && !resumeCmd.CanAbandon))
 	if reason := commandFailedReason(resumeCmd); reason != nil {
 		out.ErrorText = text.Msg(text.KeySessionResumeFailed, text.ArgText("reason", reason))
@@ -441,7 +441,7 @@ func SessionSimpleCommandAllowed(
 	lm := findListMachine(st, ls, in.Machine)
 	caps := lists.AgentInfo(sessionEffectiveAgent(ls, in.Session))
 	header := buildSessionHeader(in, st, ls, lm, caps, nil, false)
-	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch != 0, in.AccountControlLost, in.Removed)
 	runningTurn := in.Projection != nil && in.Projection.Running
 	exited := header.Exited
 	slotBlocked := func(slotKey string) bool {

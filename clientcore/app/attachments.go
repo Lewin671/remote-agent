@@ -634,7 +634,8 @@ func (c *Core) handleDraftSetText(ctx *sync.StepContext, act *corev1.DraftSetTex
 		}
 		return effects
 	}
-	prevHasText := strings.TrimSpace(d.text) != ""
+	prevText := d.text
+	prevHasText := strings.TrimSpace(prevText) != ""
 	prevLoadState := d.loadState
 	prevHasStorageErr := d.storageError != nil
 	d.text = act.Text
@@ -664,13 +665,30 @@ func (c *Core) handleDraftSetText(ctx *sync.StepContext, act *corev1.DraftSetTex
 		}
 	}
 	nextHasText := strings.TrimSpace(d.text) != ""
-	sessionStateChanged := prevHasText != nextHasText || d.loadState != prevLoadState || (d.storageError != nil) != prevHasStorageErr
+	slashWarnChanged := d.scope.Kind == corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION && len(d.items) == 0 &&
+		c.sessionSlashWarning(d.scope.Id, prevText) != c.sessionSlashWarning(d.scope.Id, d.text)
+	sessionStateChanged := prevHasText != nextHasText || slashWarnChanged || d.loadState != prevLoadState || (d.storageError != nil) != prevHasStorageErr
 	if sessionStateChanged || d.scope.Kind != corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION {
 		c.markDraftDirty(ctx, d.scope)
 	} else {
 		mgr.dirtyDraftScreen = true
 	}
 	return effects
+}
+
+func (c *Core) sessionSlashWarning(sid, raw string) bool {
+	if !strings.HasPrefix(strings.TrimSpace(raw), "/") {
+		return false
+	}
+	w := c.m.sync.World().World
+	ls := lists.FindSession(w.Sessions, sid)
+	if ls == nil {
+		return screens.NeedsSlashWarning(raw, nil)
+	}
+	agent := lists.SessionAgent(ls)
+	lm := lists.FindMachine(w.Machines, ls.MachineID)
+	supportsSwarm := agent == v1.Agent_AGENT_ANTIGRAVITY && !lists.Exited(ls) && screens.MachineSupportsAgySwarm(lm)
+	return screens.NeedsSlashWarning(raw, screens.PromptSlashCommandsFor(agent, supportsSwarm))
 }
 
 func (c *Core) handleDraftAppendText(ctx *sync.StepContext, act *corev1.DraftAppendTextAction) []*corev1.Effect {

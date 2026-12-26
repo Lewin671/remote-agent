@@ -303,7 +303,7 @@ struct SessionComposer: View {
             if !interruptError.isEmpty {
                 Notice(interruptError, tone: .error).padding(.horizontal, DS.Space.m).padding(.bottom, 6)
             }
-            if draft.items.isEmpty && slashWarning(text, allowed: composer.promptSlashCommands) {
+            if draft.items.isEmpty && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && composer.showSlashWarning {
                 let warningText = composer.hasSlashWarningText ? composer.slashWarningText.rendered() : L10n.composerSlashNote()
                 Text(warningText).font(.footnote).foregroundStyle(DS.waitInk)
                     .frame(maxWidth: .infinity, alignment: .leading)

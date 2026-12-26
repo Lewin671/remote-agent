@@ -97,9 +97,8 @@ func buildSessionComposer(
 		out.SwarmLabel = text.Msg(text.KeyComposerSwarmLabel)
 		out.SwarmA11YLabel = text.Msg(text.KeyComposerSwarmA11Y)
 	}
-	out.PromptSlashCommands = PromptSlashCommandsFor(caps.Agent, supportsSwarm)
 	if out.Draft != nil && len(out.Draft.Items) == 0 {
-		out.ShowSlashWarning = NeedsSlashWarning(out.Draft.Text, out.PromptSlashCommands)
+		out.ShowSlashWarning = NeedsSlashWarning(out.Draft.Text, PromptSlashCommandsFor(caps.Agent, supportsSwarm))
 	}
 
 	switch {
@@ -107,7 +106,7 @@ func buildSessionComposer(
 		out.DisabledReason = text.Msg(text.KeySessionEnded)
 	case in.AccountControlLost || in.Removed:
 		out.DisabledReason = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
-	case header.ProtocolMismatch:
+	case header.ProtocolMismatch != 0:
 		out.DisabledReason = header.ProtocolMismatchText
 	case header.ComputerReachability == corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN:
 		out.DisabledReason = text.Msg(text.KeyConnectionConnecting)

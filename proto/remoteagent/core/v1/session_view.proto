@@ -141,7 +141,8 @@ message SessionHeaderView {
   bool computer_unlinked = 34;
   ConnState conn_state = 37;
 
-  bool protocol_mismatch = 38;
+  // Signed protocol version mismatch: < 0 = computer older, > 0 = client older, 0 = match.
+  int32 protocol_mismatch = 38;
   Text protocol_mismatch_text = 41;
 
   bool exited = 42;
@@ -493,6 +494,8 @@ message SessionPendingTrayView {
 }
 
 message SessionComposerView {
+  reserved 28;
+  reserved "prompt_slash_commands";
   bool enabled = 1;
   Text disabled_reason = 2;
   Text placeholder = 3;
@@ -520,7 +523,6 @@ message SessionComposerView {
   bool swarm_enabled = 25;
   Text swarm_label = 26;
   Text swarm_a11y_label = 27;
-  repeated string prompt_slash_commands = 28;
   bool show_slash_warning = 29;
 }
 

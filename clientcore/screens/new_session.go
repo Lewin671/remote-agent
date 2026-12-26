@@ -331,15 +331,17 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	}
 	if res.ProtocolMismatch < 0 && machineName != "" {
 		notices = append(notices, &corev1.NewSessionNoticeView{
-			Kind:     corev1.NoticeKind_NOTICE_KIND_PROTOCOL_MISMATCH,
-			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
-			Text:     text.Msg(text.KeyErrorsRemoteAgentOnIsOutOfDateUpdateIt, text.Str("value", machineName)),
+			Kind:             corev1.NoticeKind_NOTICE_KIND_PROTOCOL_MISMATCH,
+			Severity:         corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
+			Text:             text.Msg(text.KeyErrorsRemoteAgentOnIsOutOfDateUpdateIt, text.Str("value", machineName)),
+			ProtocolMismatch: res.ProtocolMismatch,
 		})
 	} else if res.ProtocolMismatch > 0 {
 		notices = append(notices, &corev1.NewSessionNoticeView{
-			Kind:     corev1.NoticeKind_NOTICE_KIND_PROTOCOL_MISMATCH,
-			Severity: corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
-			Text:     text.Msg(text.KeyErrorsClientOutOfDate),
+			Kind:             corev1.NoticeKind_NOTICE_KIND_PROTOCOL_MISMATCH,
+			Severity:         corev1.NoticeSeverity_NOTICE_SEVERITY_WARN,
+			Text:             text.Msg(text.KeyErrorsClientOutOfDate),
+			ProtocolMismatch: res.ProtocolMismatch,
 		})
 	}
 	disabledFallback := res.DisabledAgent

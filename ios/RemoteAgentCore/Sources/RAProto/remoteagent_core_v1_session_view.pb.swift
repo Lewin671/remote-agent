@@ -1540,7 +1540,8 @@ public struct PBSessionHeaderView: @unchecked Sendable {
     set {_uniqueStorage()._connState = newValue}
   }
 
-  public var protocolMismatch: Bool {
+  /// Signed protocol version mismatch: < 0 = computer older, > 0 = client older, 0 = match.
+  public var protocolMismatch: Int32 {
     get {return _storage._protocolMismatch}
     set {_uniqueStorage()._protocolMismatch = newValue}
   }
@@ -3126,11 +3127,6 @@ public struct PBSessionComposerView: @unchecked Sendable {
   public var hasSwarmA11YLabel: Bool {return _storage._swarmA11YLabel != nil}
   /// Clears the value of `swarmA11YLabel`. Subsequent reads from it will return its default value.
   public mutating func clearSwarmA11YLabel() {_uniqueStorage()._swarmA11YLabel = nil}
-
-  public var promptSlashCommands: [String] {
-    get {return _storage._promptSlashCommands}
-    set {_uniqueStorage()._promptSlashCommands = newValue}
-  }
 
   public var showSlashWarning: Bool {
     get {return _storage._showSlashWarning}
@@ -5664,7 +5660,7 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _computerOnline: Bool = false
     var _computerUnlinked: Bool = false
     var _connState: PBCoreConnState = .unspecified
-    var _protocolMismatch: Bool = false
+    var _protocolMismatch: Int32 = 0
     var _protocolMismatchText: PBCoreText? = nil
     var _exited: Bool = false
     var _endedAtMs: Int64 = 0
@@ -5792,7 +5788,7 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 33: try { try decoder.decodeSingularBoolField(value: &_storage._computerOnline) }()
         case 34: try { try decoder.decodeSingularBoolField(value: &_storage._computerUnlinked) }()
         case 37: try { try decoder.decodeSingularEnumField(value: &_storage._connState) }()
-        case 38: try { try decoder.decodeSingularBoolField(value: &_storage._protocolMismatch) }()
+        case 38: try { try decoder.decodeSingularInt32Field(value: &_storage._protocolMismatch) }()
         case 41: try { try decoder.decodeSingularMessageField(value: &_storage._protocolMismatchText) }()
         case 42: try { try decoder.decodeSingularBoolField(value: &_storage._exited) }()
         case 43: try { try decoder.decodeSingularInt64Field(value: &_storage._endedAtMs) }()
@@ -5912,8 +5908,8 @@ extension PBSessionHeaderView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if _storage._connState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._connState, fieldNumber: 37)
       }
-      if _storage._protocolMismatch != false {
-        try visitor.visitSingularBoolField(value: _storage._protocolMismatch, fieldNumber: 38)
+      if _storage._protocolMismatch != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._protocolMismatch, fieldNumber: 38)
       }
       try { if let v = _storage._protocolMismatchText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
@@ -8094,7 +8090,7 @@ extension PBSessionPendingTrayView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionComposerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{3}prompt_slash_commands\0\u{3}show_slash_warning\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}enabled\0\u{3}disabled_reason\0\u{1}placeholder\0\u{3}has_active_turn\0\u{3}supports_queue_mode\0\u{3}can_attach_images\0\u{3}can_attach_files\0\u{3}interrupt_visible\0\u{3}pending_tray\0\u{3}retained_attachment_request_ids\0\u{3}default_send_mode\0\u{3}is_default_placeholder\0\u{3}slash_warning_title\0\u{3}slash_warning_text\0\u{1}draft\0\u{3}can_send\0\u{3}can_interrupt\0\u{3}interrupt_error\0\u{3}tray_visible\0\u{3}show_disabled_reason\0\u{3}images_wait_idle\0\u{3}images_wait_idle_text\0\u{3}alternate_send_mode\0\u{3}supports_swarm\0\u{3}swarm_enabled\0\u{3}swarm_label\0\u{3}swarm_a11y_label\0\u{4}\u{2}show_slash_warning\0\u{b}prompt_slash_commands\0\u{c}\u{1c}\u{1}")
 
   fileprivate class _StorageClass {
     var _enabled: Bool = false
@@ -8124,7 +8120,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _swarmEnabled: Bool = false
     var _swarmLabel: PBCoreText? = nil
     var _swarmA11YLabel: PBCoreText? = nil
-    var _promptSlashCommands: [String] = []
     var _showSlashWarning: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
@@ -8163,7 +8158,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _swarmEnabled = source._swarmEnabled
       _swarmLabel = source._swarmLabel
       _swarmA11YLabel = source._swarmA11YLabel
-      _promptSlashCommands = source._promptSlashCommands
       _showSlashWarning = source._showSlashWarning
     }
   }
@@ -8210,7 +8204,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 25: try { try decoder.decodeSingularBoolField(value: &_storage._swarmEnabled) }()
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._swarmLabel) }()
         case 27: try { try decoder.decodeSingularMessageField(value: &_storage._swarmA11YLabel) }()
-        case 28: try { try decoder.decodeRepeatedStringField(value: &_storage._promptSlashCommands) }()
         case 29: try { try decoder.decodeSingularBoolField(value: &_storage._showSlashWarning) }()
         default: break
         }
@@ -8305,9 +8298,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       try { if let v = _storage._swarmA11YLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
       } }()
-      if !_storage._promptSlashCommands.isEmpty {
-        try visitor.visitRepeatedStringField(value: _storage._promptSlashCommands, fieldNumber: 28)
-      }
       if _storage._showSlashWarning != false {
         try visitor.visitSingularBoolField(value: _storage._showSlashWarning, fieldNumber: 29)
       }
@@ -8347,7 +8337,6 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._swarmEnabled != rhs_storage._swarmEnabled {return false}
         if _storage._swarmLabel != rhs_storage._swarmLabel {return false}
         if _storage._swarmA11YLabel != rhs_storage._swarmA11YLabel {return false}
-        if _storage._promptSlashCommands != rhs_storage._promptSlashCommands {return false}
         if _storage._showSlashWarning != rhs_storage._showSlashWarning {return false}
         return true
       }

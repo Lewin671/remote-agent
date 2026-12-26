@@ -217,7 +217,7 @@ func buildSessionHeader(
 	}
 
 	mismatch := lists.ProtocolMismatchDirection(lm, in.ProtocolVersion)
-	out.ProtocolMismatch = mismatch != 0
+	out.ProtocolMismatch = mismatch
 	if mismatch < 0 {
 		out.ProtocolMismatchText = text.Msg(text.KeySessionUpdateComputer)
 	} else if mismatch > 0 {
@@ -253,7 +253,7 @@ func buildSessionHeader(
 	if lm != nil && lm.Meta != nil {
 		mc = lm.Meta.Capabilities
 	}
-	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, out.ComputerOnline, unlinked, out.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, out.ComputerOnline, unlinked, out.ProtocolMismatch != 0, in.AccountControlLost, in.Removed)
 	attCaps := attachments.ResolveCaps(lm, machineID, out.ComputerOnline, onlineReady)
 	out.Capabilities = &corev1.SessionCapabilitiesView{
 		CanSend:                  onlineReady && !out.Exited,

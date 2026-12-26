@@ -99,6 +99,8 @@ message NewSessionNoticeView {
   repeated OfflineMachineChoiceView draft_choices = 9;
   remoteagent.v1.Agent target_agent = 11;
   Text action_label = 12;
+  // Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (< 0 = computer older, > 0 = client older, 0 = match).
+  int32 protocol_mismatch = 13;
 }
 
 message AgentOptionView {

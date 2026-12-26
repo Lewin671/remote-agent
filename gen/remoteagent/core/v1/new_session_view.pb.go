@@ -690,8 +690,10 @@ type NewSessionNoticeView struct {
 	DraftChoices    []*OfflineMachineChoiceView `protobuf:"bytes,9,rep,name=draft_choices,json=draftChoices,proto3" json:"draft_choices,omitempty"`
 	TargetAgent     v1.Agent                    `protobuf:"varint,11,opt,name=target_agent,json=targetAgent,proto3,enum=remoteagent.v1.Agent" json:"target_agent,omitempty"`
 	ActionLabel     *Text                       `protobuf:"bytes,12,opt,name=action_label,json=actionLabel,proto3" json:"action_label,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (< 0 = computer older, > 0 = client older, 0 = match).
+	ProtocolMismatch int32 `protobuf:"varint,13,opt,name=protocol_mismatch,json=protocolMismatch,proto3" json:"protocol_mismatch,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *NewSessionNoticeView) Reset() {
@@ -778,6 +780,13 @@ func (x *NewSessionNoticeView) GetActionLabel() *Text {
 		return x.ActionLabel
 	}
 	return nil
+}
+
+func (x *NewSessionNoticeView) GetProtocolMismatch() int32 {
+	if x != nil {
+		return x.ProtocolMismatch
+	}
+	return 0
 }
 
 type AgentOptionView struct {
@@ -2021,7 +2030,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\x05title\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x12-\n" +
-	"\x04note\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04noteJ\x04\b\x04\x10\x05R\x06config\"\xcb\x04\n" +
+	"\x04note\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\x04noteJ\x04\b\x04\x10\x05R\x06config\"\xf8\x04\n" +
 	"\x14NewSessionNoticeView\x123\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1f.remoteagent.core.v1.NoticeKindR\x04kind\x12?\n" +
 	"\bseverity\x18\x02 \x01(\x0e2#.remoteagent.core.v1.NoticeSeverityR\bseverity\x12-\n" +
@@ -2030,7 +2039,8 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x11target_machine_id\x18\x05 \x01(\tR\x0ftargetMachineId\x12R\n" +
 	"\rdraft_choices\x18\t \x03(\v2-.remoteagent.core.v1.OfflineMachineChoiceViewR\fdraftChoices\x128\n" +
 	"\ftarget_agent\x18\v \x01(\x0e2\x15.remoteagent.v1.AgentR\vtargetAgent\x12<\n" +
-	"\faction_label\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\vactionLabelJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\n" +
+	"\faction_label\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\vactionLabel\x12+\n" +
+	"\x11protocol_mismatch\x18\r \x01(\x05R\x10protocolMismatchJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\n" +
 	"\x10\vR\x11has_draft_choicesR\vdraft_titleR\x0edraft_subtitleR\x0fdraft_none_text\"\x9b\x01\n" +
 	"\x0fAgentOptionView\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12!\n" +

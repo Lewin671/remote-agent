@@ -515,6 +515,12 @@ public struct PBCoreNewSessionNoticeView: @unchecked Sendable {
   /// Clears the value of `actionLabel`. Subsequent reads from it will return its default value.
   public mutating func clearActionLabel() {_uniqueStorage()._actionLabel = nil}
 
+  /// Signed protocol version mismatch when kind == NOTICE_KIND_PROTOCOL_MISMATCH (< 0 = computer older, > 0 = client older, 0 = match).
+  public var protocolMismatch: Int32 {
+    get {return _storage._protocolMismatch}
+    set {_uniqueStorage()._protocolMismatch = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1477,7 +1483,7 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionNoticeView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}severity\0\u{1}text\0\u{1}action\0\u{3}target_machine_id\0\u{4}\u{4}draft_choices\0\u{4}\u{2}target_agent\0\u{3}action_label\0\u{b}has_draft_choices\0\u{b}draft_title\0\u{b}draft_subtitle\0\u{b}draft_none_text\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}severity\0\u{1}text\0\u{1}action\0\u{3}target_machine_id\0\u{4}\u{4}draft_choices\0\u{4}\u{2}target_agent\0\u{3}action_label\0\u{3}protocol_mismatch\0\u{b}has_draft_choices\0\u{b}draft_title\0\u{b}draft_subtitle\0\u{b}draft_none_text\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
     var _kind: PBCoreNoticeKind = .unspecified
@@ -1488,6 +1494,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _draftChoices: [PBCoreOfflineMachineChoiceView] = []
     var _targetAgent: PBAgent = .unspecified
     var _actionLabel: PBCoreText? = nil
+    var _protocolMismatch: Int32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1506,6 +1513,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _draftChoices = source._draftChoices
       _targetAgent = source._targetAgent
       _actionLabel = source._actionLabel
+      _protocolMismatch = source._protocolMismatch
     }
   }
 
@@ -1532,6 +1540,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._draftChoices) }()
         case 11: try { try decoder.decodeSingularEnumField(value: &_storage._targetAgent) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._actionLabel) }()
+        case 13: try { try decoder.decodeSingularInt32Field(value: &_storage._protocolMismatch) }()
         default: break
         }
       }
@@ -1568,6 +1577,9 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._actionLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
+      if _storage._protocolMismatch != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._protocolMismatch, fieldNumber: 13)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1585,6 +1597,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._draftChoices != rhs_storage._draftChoices {return false}
         if _storage._targetAgent != rhs_storage._targetAgent {return false}
         if _storage._actionLabel != rhs_storage._actionLabel {return false}
+        if _storage._protocolMismatch != rhs_storage._protocolMismatch {return false}
         return true
       }
       if !storagesAreEqual {return false}

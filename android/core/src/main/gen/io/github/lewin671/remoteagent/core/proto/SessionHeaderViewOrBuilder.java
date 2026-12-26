@@ -287,10 +287,14 @@ public interface SessionHeaderViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ConnState getConnState();
 
   /**
-   * <code>bool protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
+   * <pre>
+   * Signed protocol version mismatch: &lt; 0 = computer older, &gt; 0 = client older, 0 = match.
+   * </pre>
+   *
+   * <code>int32 protocol_mismatch = 38 [json_name = "protocolMismatch"];</code>
    * @return The protocolMismatch.
    */
-  boolean getProtocolMismatch();
+  int getProtocolMismatch();
 
   /**
    * <code>.remoteagent.core.v1.Text protocol_mismatch_text = 41 [json_name = "protocolMismatchText"];</code>

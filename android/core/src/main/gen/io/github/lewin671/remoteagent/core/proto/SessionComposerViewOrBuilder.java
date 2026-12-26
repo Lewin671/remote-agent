@@ -252,31 +252,6 @@ public interface SessionComposerViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getSwarmA11YLabel();
 
   /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @return A list containing the promptSlashCommands.
-   */
-  java.util.List<java.lang.String>
-      getPromptSlashCommandsList();
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @return The count of promptSlashCommands.
-   */
-  int getPromptSlashCommandsCount();
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param index The index of the element to return.
-   * @return The promptSlashCommands at the given index.
-   */
-  java.lang.String getPromptSlashCommands(int index);
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param index The index of the element to return.
-   * @return The promptSlashCommands at the given index.
-   */
-  com.google.protobuf.ByteString
-      getPromptSlashCommandsBytes(int index);
-
-  /**
    * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
    * @return The showSlashWarning.
    */

@@ -16,7 +16,6 @@ public  final class SessionComposerView extends
     SessionComposerViewOrBuilder {
   private SessionComposerView() {
     retainedAttachmentRequestIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
-    promptSlashCommands_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
   }
   private int bitField0_;
   public static final int ENABLED_FIELD_NUMBER = 1;
@@ -1040,101 +1039,6 @@ public  final class SessionComposerView extends
   private void clearSwarmA11YLabel() {
     swarmA11YLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000200);
-  }
-
-  public static final int PROMPT_SLASH_COMMANDS_FIELD_NUMBER = 28;
-  private com.google.protobuf.Internal.ProtobufList<java.lang.String> promptSlashCommands_;
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @return A list containing the promptSlashCommands.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.String> getPromptSlashCommandsList() {
-    return promptSlashCommands_;
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @return The count of promptSlashCommands.
-   */
-  @java.lang.Override
-  public int getPromptSlashCommandsCount() {
-    return promptSlashCommands_.size();
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param index The index of the element to return.
-   * @return The promptSlashCommands at the given index.
-   */
-  @java.lang.Override
-  public java.lang.String getPromptSlashCommands(int index) {
-    return promptSlashCommands_.get(index);
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the promptSlashCommands at the given index.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPromptSlashCommandsBytes(int index) {
-    return com.google.protobuf.ByteString.copyFromUtf8(
-        promptSlashCommands_.get(index));
-  }
-  private void ensurePromptSlashCommandsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
-        promptSlashCommands_;  if (!tmp.isModifiable()) {
-      promptSlashCommands_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param index The index to set the value at.
-   * @param value The promptSlashCommands to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPromptSlashCommands(
-      int index, java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-    ensurePromptSlashCommandsIsMutable();
-    promptSlashCommands_.set(index, value);
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param value The promptSlashCommands to add.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addPromptSlashCommands(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-    ensurePromptSlashCommandsIsMutable();
-    promptSlashCommands_.add(value);
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param values The promptSlashCommands to add.
-   */
-  private void addAllPromptSlashCommands(
-      java.lang.Iterable<java.lang.String> values) {
-    ensurePromptSlashCommandsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, promptSlashCommands_);
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   */
-  private void clearPromptSlashCommands() {
-    promptSlashCommands_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
-  }
-  /**
-   * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-   * @param value The bytes of the promptSlashCommands to add.
-   */
-  private void addPromptSlashCommandsBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    ensurePromptSlashCommandsIsMutable();
-    promptSlashCommands_.add(value.toStringUtf8());
   }
 
   public static final int SHOW_SLASH_WARNING_FIELD_NUMBER = 29;
@@ -2307,98 +2211,6 @@ public  final class SessionComposerView extends
     }
 
     /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @return A list containing the promptSlashCommands.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.String>
-        getPromptSlashCommandsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getPromptSlashCommandsList());
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @return The count of promptSlashCommands.
-     */
-    @java.lang.Override
-    public int getPromptSlashCommandsCount() {
-      return instance.getPromptSlashCommandsCount();
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @param index The index of the element to return.
-     * @return The promptSlashCommands at the given index.
-     */
-    @java.lang.Override
-    public java.lang.String getPromptSlashCommands(int index) {
-      return instance.getPromptSlashCommands(index);
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the promptSlashCommands at the given index.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getPromptSlashCommandsBytes(int index) {
-      return instance.getPromptSlashCommandsBytes(index);
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @param index The index to set the value at.
-     * @param value The promptSlashCommands to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPromptSlashCommands(
-        int index, java.lang.String value) {
-      copyOnWrite();
-      instance.setPromptSlashCommands(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @param value The promptSlashCommands to add.
-     * @return This builder for chaining.
-     */
-    public Builder addPromptSlashCommands(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.addPromptSlashCommands(value);
-      return this;
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @param values The promptSlashCommands to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllPromptSlashCommands(
-        java.lang.Iterable<java.lang.String> values) {
-      copyOnWrite();
-      instance.addAllPromptSlashCommands(values);
-      return this;
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPromptSlashCommands() {
-      copyOnWrite();
-      instance.clearPromptSlashCommands();
-      return this;
-    }
-    /**
-     * <code>repeated string prompt_slash_commands = 28 [json_name = "promptSlashCommands"];</code>
-     * @param value The bytes of the promptSlashCommands to add.
-     * @return This builder for chaining.
-     */
-    public Builder addPromptSlashCommandsBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.addPromptSlashCommandsBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool show_slash_warning = 29 [json_name = "showSlashWarning"];</code>
      * @return The showSlashWarning.
      */
@@ -2470,16 +2282,15 @@ public  final class SessionComposerView extends
             "swarmEnabled_",
             "swarmLabel_",
             "swarmA11YLabel_",
-            "promptSlashCommands_",
             "showSlashWarning_",
           };
           java.lang.String info =
-              "\u0000\u001d\u0000\u0001\u0001\u001d\u001d\u0000\u0002\u0000\u0001\u0007\u0002\u1009" +
+              "\u0000\u001c\u0000\u0001\u0001\u001d\u001c\u0000\u0001\u0000\u0001\u0007\u0002\u1009" +
               "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007" +
               "\t\u1009\u0002\n\u021a\u000b\f\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u1009" +
               "\u0005\u0010\u0007\u0011\u0007\u0012\u1009\u0006\u0013\u0007\u0014\u0007\u0015\u0007" +
-              "\u0016\u1009\u0007\u0017\f\u0018\u0007\u0019\u0007\u001a\u1009\b\u001b\u1009\t\u001c" +
-              "\u021a\u001d\u0007";
+              "\u0016\u1009\u0007\u0017\f\u0018\u0007\u0019\u0007\u001a\u1009\b\u001b\u1009\t\u001d" +
+              "\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
