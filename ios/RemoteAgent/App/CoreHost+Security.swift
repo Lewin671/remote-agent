@@ -236,11 +236,17 @@ extension CoreHost {
         }
     }
 
-    func settleOnboardingEditSeq(_ seq: UInt64) async {
+    func settleOnboardingEditSeq(_ seq: UInt64, code: Bool = false, server: Bool = false) async {
         guard seq > 0 else { return }
-        await MainActor.run { [screens, seq] in
+        await MainActor.run { [screens, seq, code, server] in
             if seq > screens.settledOnboardingEditSeq {
                 screens.settledOnboardingEditSeq = seq
+            }
+            if code && seq > screens.settledOnboardingCodeEditSeq {
+                screens.settledOnboardingCodeEditSeq = seq
+            }
+            if server && seq > screens.settledOnboardingServerEditSeq {
+                screens.settledOnboardingServerEditSeq = seq
             }
         }
     }
@@ -251,6 +257,11 @@ extension CoreHost {
         existingRepair: Bool = false,
         existingServer: String = ""
     ) async {
+        // Fence off any edits queued in a previous screen's OnboardingFieldRelay.
+        let fence = nextOnboardingEditSeq()
+        if fence > lastOnboardingCodeEditSeq { lastOnboardingCodeEditSeq = fence }
+        if fence > lastOnboardingServerEditSeq { lastOnboardingServerEditSeq = fence }
+        if fence > lastOnboardingEditSeq { lastOnboardingEditSeq = fence }
         await dispatch {
             $0.security.onboardingSetMode = .with {
                 $0.mode = mode
@@ -261,26 +272,27 @@ extension CoreHost {
         }
     }
 
-    private func acceptOnboardingEditSeq(_ seq: UInt64, hasCode: Bool, hasServer: Bool) -> Bool {
-        guard seq > 0 else { return true }
-        if hasCode && seq < lastOnboardingCodeEditSeq { return false }
-        if hasServer && seq < lastOnboardingServerEditSeq { return false }
-        if !hasCode && !hasServer && seq < lastOnboardingEditSeq { return false }
-        if hasCode && seq > lastOnboardingCodeEditSeq { lastOnboardingCodeEditSeq = seq }
-        if hasServer && seq > lastOnboardingServerEditSeq { lastOnboardingServerEditSeq = seq }
-        if seq > lastOnboardingEditSeq { lastOnboardingEditSeq = seq }
+    private func acceptFieldEditSeq(_ seq: UInt64, present: Bool, watermark: inout UInt64) -> Bool {
+        guard present else { return false }
+        if seq > 0 {
+            if seq < watermark { return false }
+            if seq > watermark { watermark = seq }
+        }
         return true
     }
 
     func onboardingCreateEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
-        guard acceptOnboardingEditSeq(seq, hasCode: false, hasServer: serverInput != nil) else { return }
+        let acceptServer = acceptFieldEditSeq(seq, present: serverInput != nil, watermark: &lastOnboardingServerEditSeq)
+        let acceptCheck = acceptFieldEditSeq(seq, present: codeSavedChecked != nil, watermark: &lastOnboardingEditSeq)
+        guard acceptServer || acceptCheck else { return }
+        if seq > lastOnboardingEditSeq { lastOnboardingEditSeq = seq }
         await dispatch {
             $0.security.onboardingCreateEdit = .with {
-                if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
-                if let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
+                if acceptServer, let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
+                if acceptCheck, let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
             }
         }
-        await settleOnboardingEditSeq(seq)
+        await settleOnboardingEditSeq(seq, server: acceptServer)
     }
 
     func onboardingCreateSubmit(
@@ -298,14 +310,17 @@ extension CoreHost {
     }
 
     func onboardingJoinEdit(codeInput: String? = nil, serverInput: String? = nil, seq: UInt64 = 0) async {
-        guard acceptOnboardingEditSeq(seq, hasCode: codeInput != nil, hasServer: serverInput != nil) else { return }
+        let acceptCode = acceptFieldEditSeq(seq, present: codeInput != nil, watermark: &lastOnboardingCodeEditSeq)
+        let acceptServer = acceptFieldEditSeq(seq, present: serverInput != nil, watermark: &lastOnboardingServerEditSeq)
+        guard acceptCode || acceptServer else { return }
+        if seq > lastOnboardingEditSeq { lastOnboardingEditSeq = seq }
         await dispatch {
             $0.security.onboardingJoinEdit = .with {
-                if let codeInput { $0.hasCodeInput_p = true; $0.codeInput = codeInput }
-                if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
+                if acceptCode, let codeInput { $0.hasCodeInput_p = true; $0.codeInput = codeInput }
+                if acceptServer, let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
             }
         }
-        await settleOnboardingEditSeq(seq)
+        await settleOnboardingEditSeq(seq, code: acceptCode, server: acceptServer)
     }
 
     func onboardingJoinSubmit(rawLink: String = "", serverInput: String = "", codeInput: String = "") async {
@@ -331,14 +346,17 @@ extension CoreHost {
     }
 
     func onboardingRecoveryEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
-        guard acceptOnboardingEditSeq(seq, hasCode: false, hasServer: serverInput != nil) else { return }
+        let acceptServer = acceptFieldEditSeq(seq, present: serverInput != nil, watermark: &lastOnboardingServerEditSeq)
+        let acceptCheck = acceptFieldEditSeq(seq, present: codeSavedChecked != nil, watermark: &lastOnboardingEditSeq)
+        guard acceptServer || acceptCheck else { return }
+        if seq > lastOnboardingEditSeq { lastOnboardingEditSeq = seq }
         await dispatch {
             $0.security.onboardingRecoveryEdit = .with {
-                if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
-                if let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
+                if acceptServer, let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
+                if acceptCheck, let codeSavedChecked { $0.hasCodeSavedChecked_p = true; $0.codeSavedChecked = codeSavedChecked }
             }
         }
-        await settleOnboardingEditSeq(seq)
+        await settleOnboardingEditSeq(seq, server: acceptServer)
     }
 
     func onboardingRecoveryAction(

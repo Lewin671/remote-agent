@@ -63,7 +63,7 @@ struct CreateAccountScreen: View {
         }
         .navBar(L10n.securityCreateAccount())
         .onChange(of: create.serverInput, initial: true) { _, next in
-            if app.screens.settledOnboardingEditSeq >= lastServerEditSeq && localServer != next {
+            if app.screens.settledOnboardingServerEditSeq >= lastServerEditSeq && localServer != next {
                 localServer = next
             }
         }
@@ -222,7 +222,7 @@ struct EmergencyRecoveryScreen: View {
         }
         .navBar(L10n.securityRecoverManagementWithARecoveryCode())
         .onChange(of: rec.serverInput, initial: true) { _, next in
-            if app.screens.settledOnboardingEditSeq >= lastServerEditSeq && localServer != next {
+            if app.screens.settledOnboardingServerEditSeq >= lastServerEditSeq && localServer != next {
                 localServer = next
             }
         }

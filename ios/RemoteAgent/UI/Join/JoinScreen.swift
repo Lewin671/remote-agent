@@ -311,7 +311,7 @@ private struct JoinFormView: View {
         .padding(.horizontal, 16).padding(.bottom, 10)
         PairingCodeField(
             formattedCode: vm.formattedCode,
-            settledEditSeq: app.screens.settledOnboardingEditSeq,
+            settledEditSeq: app.screens.settledOnboardingCodeEditSeq,
             placeholder: L10n.securityEnterThe8DigitPairingCode(),
             onEdit: { raw in
                 let seq = app.coreHost.nextOnboardingEditSeq()
@@ -351,7 +351,7 @@ private struct JoinFormView: View {
         .disabled(!vm.serverEditable)
         .padding(.horizontal, 16).padding(.bottom, 10)
         .onChange(of: vm.serverInput, initial: true) { _, next in
-            if app.screens.settledOnboardingEditSeq >= lastServerEditSeq && localServer != next {
+            if app.screens.settledOnboardingServerEditSeq >= lastServerEditSeq && localServer != next {
                 localServer = next
             }
         }

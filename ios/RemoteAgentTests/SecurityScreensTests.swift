@@ -547,10 +547,35 @@ private enum SwiftUIViewInspector {
             let codeSeq2 = host.nextOnboardingEditSeq()
             await host.onboardingJoinEdit(codeInput: "12345678", seq: codeSeq2)
             try await waitFor("settled codeSeq2") {
-                screens.settledOnboardingEditSeq >= codeSeq2 && screens.onboarding.join.formattedCode == "1234 5678"
+                screens.settledOnboardingCodeEditSeq >= codeSeq2 && screens.onboarding.join.formattedCode == "1234 5678"
             }
             await host.onboardingJoinEdit(codeInput: "1234", seq: codeSeq1)
             #expect(screens.onboarding.join.formattedCode == "1234 5678")
+
+            // Settling a server edit must not advance settledOnboardingCodeEditSeq past a queued code edit.
+            let pendingCodeSeq = host.nextOnboardingEditSeq()
+            let newerServerSeq = host.nextOnboardingEditSeq()
+            await host.onboardingJoinEdit(serverInput: "https://fresh.example.com", seq: newerServerSeq)
+            try await waitFor("settled newer server") {
+                screens.settledOnboardingServerEditSeq >= newerServerSeq
+                    && screens.onboarding.join.serverInput == "https://fresh.example.com"
+            }
+            #expect(screens.settledOnboardingCodeEditSeq < pendingCodeSeq)
+
+            // Multi-field edit with a fresh code seq and stale server seq applies code without reverting server.
+            await host.onboardingJoinEdit(codeInput: "87654321", serverInput: "https://stale.example.com", seq: pendingCodeSeq)
+            try await waitFor("multi-field partial apply") {
+                screens.settledOnboardingCodeEditSeq >= pendingCodeSeq
+                    && screens.onboarding.join.formattedCode == "8765 4321"
+            }
+            #expect(screens.onboarding.join.serverInput == "https://fresh.example.com")
+
+            // Switching onboarding mode fences off edits minted prior to the switch.
+            let preSwitchSeq = host.nextOnboardingEditSeq()
+            await host.onboardingSetMode(.create)
+            try await waitFor("create mode") { screens.onboarding.mode == .create }
+            await host.onboardingCreateEdit(serverInput: "https://pre-switch.example.com", seq: preSwitchSeq)
+            #expect(screens.onboarding.create.serverInput != "https://pre-switch.example.com")
         }
     }
 

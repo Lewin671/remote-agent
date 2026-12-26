@@ -30,8 +30,10 @@ final class CoreScreens {
     var accountSecurity = PBAccountSecurityViewModel()
     var handoff = PBHandoffViewModel()
     var exitConfirm = PBExitConfirmView()
-    /// Monotonic edit sequence settled back from Core for onboarding fields (pairing code/server).
+    /// Monotonic edit sequences settled back from Core for onboarding fields (pairing code/server).
     var settledOnboardingEditSeq: UInt64 = 0
+    var settledOnboardingCodeEditSeq: UInt64 = 0
+    var settledOnboardingServerEditSeq: UInt64 = 0
     var manageProjects = PBCoreManageProjectsView()
     @ObservationIgnored let dirPickers = KeyedObservableMap<String, PBCoreDirPickerView>()
     var newSession = PBCoreNewSessionViewModel()
