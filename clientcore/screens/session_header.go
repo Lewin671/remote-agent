@@ -253,7 +253,7 @@ func buildSessionHeader(
 	if lm != nil && lm.Meta != nil {
 		mc = lm.Meta.Capabilities
 	}
-	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, out.ComputerOnline, unlinked, out.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, out.ComputerOnline, unlinked, out.ProtocolMismatch, in.AccountControlLost, in.Removed)
 	attCaps := attachments.ResolveCaps(lm, machineID, out.ComputerOnline, onlineReady)
 	out.Capabilities = &corev1.SessionCapabilitiesView{
 		CanSend:                  onlineReady && !out.Exited,

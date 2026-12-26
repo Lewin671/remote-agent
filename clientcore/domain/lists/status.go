@@ -61,6 +61,34 @@ func WorldUnlinked(w *World) bool {
 		(w.Connection == ConnReconnecting && !w.LiveLoaded)
 }
 
+// MachineOnlineReady unifies live send/attachment/file-transfer reachability
+// across screens and app, consistently honoring DisplayGrace and Removed.
+func MachineOnlineReady(
+	conn ConnectionKind,
+	displayGrace bool,
+	computerOnline bool,
+	unlinked bool,
+	protocolMismatch bool,
+	accountControlLost bool,
+	removed bool,
+) bool {
+	return (conn == ConnConnected || displayGrace) &&
+		computerOnline && !unlinked && !protocolMismatch && !accountControlLost && !removed
+}
+
+// MachineWorldOnlineReady derives computerOnline and onlineReady for machine m
+// from World state, displayGrace, and removed status.
+func MachineWorldOnlineReady(w *World, m *Machine, displayGrace, removed bool) (computerOnline, onlineReady bool) {
+	if w == nil {
+		return false, false
+	}
+	computerOnline = MachineReachable(m) || (displayGrace && m != nil && m.Online)
+	unlinked := !displayGrace && (WorldUnlinked(w) || MachineUnlinked(m, w))
+	protoMismatch := m != nil && ProtocolMismatchDirection(m, w.ClientVersion) != 0
+	onlineReady = MachineOnlineReady(w.Connection, displayGrace, computerOnline, unlinked, protoMismatch, w.AccountControlLost, removed)
+	return computerOnline, onlineReady
+}
+
 // CutOff reports that this client does not reach the server, and is no longer only about to.
 func CutOff(w *World) bool {
 	return w.Connection == ConnNoNetwork || w.Connection == ConnOffline

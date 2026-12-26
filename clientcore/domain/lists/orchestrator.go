@@ -53,21 +53,6 @@ func CloneOrchestrator(o *v1.OrchestratorSelection) *v1.OrchestratorSelection {
 	}
 }
 
-// OrchestratorEqual reports whether two OrchestratorSelection values match after normalization.
-func OrchestratorEqual(a, b *v1.OrchestratorSelection) bool {
-	na, nb := CloneOrchestrator(a), CloneOrchestrator(b)
-	if na == nil && nb == nil {
-		return true
-	}
-	if na == nil || nb == nil {
-		return false
-	}
-	return na.PlannerModel == nb.PlannerModel &&
-		na.PlannerEffort == nb.PlannerEffort &&
-		na.ExecutorModel == nb.ExecutorModel &&
-		na.ExecutorEffort == nb.ExecutorEffort
-}
-
 // ShortOrchestratorModelName compacts full family display names for chips and dual-role tabs.
 // Examples: "Gemini 4 Neon" -> "Neon", "Claude Opus 5.5" -> "Opus 5.5".
 func ShortOrchestratorModelName(displayName, slug string) string {

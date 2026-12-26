@@ -330,27 +330,6 @@ func ReadableClientNameText(d *world.SyncDevice, allDevices []*world.SyncDevice)
 	return baseText
 }
 
-// ReadableClientPlainName returns the non-localized string representation for a client device
-// (empty when the canonical display name requires shell localization, unless disambiguated).
-func ReadableClientPlainName(d *world.SyncDevice, allDevices []*world.SyncDevice) string {
-	if d != nil && d.Meta != nil {
-		if name := strings.TrimSpace(d.Meta.Name); name != "" {
-			return name
-		}
-	}
-	base := deviceClientBase(d)
-	if base.kind != clientBaseRaw {
-		if d != nil && d.DeviceID != "" {
-			return Last4(d.DeviceID)
-		}
-		return ""
-	}
-	if d != nil && d.DeviceID != "" && hasDuplicateClientBase(d, base, allDevices) {
-		return base.value + " · " + Last4(d.DeviceID)
-	}
-	return base.value
-}
-
 // SortClients orders clients: self first, then LastSeenMs desc, CreatedMs desc, DeviceID asc.
 func SortClients(devices []*world.SyncDevice, selfID string) []*world.SyncDevice {
 	out := make([]*world.SyncDevice, 0, len(devices))

@@ -7,7 +7,6 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/shared/linkcore"
 )
 
 func (e *Engine) worldUnlinked() bool {
@@ -407,11 +406,6 @@ func (e *Engine) Prefs() PrefsState {
 // Connection returns the current connection state.
 func (e *Engine) Connection() lists.ConnectionKind {
 	return e.w.World.Connection
-}
-
-// RecoveryState exposes the internal Recovery instance for testing/inspection.
-func (e *Engine) RecoveryState() *linkcore.Recovery {
-	return &e.recovery
 }
 
 // ScopeHMACKey returns the cached scope HMAC key (from SyncLifecycleAction or cache bootstrap).

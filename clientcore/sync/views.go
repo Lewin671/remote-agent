@@ -79,14 +79,6 @@ func (e *Engine) ConnectionStep() world.ConnectStep { return e.connStep }
 // DevicesError returns the structured devices list error reason, if any.
 func (e *Engine) DevicesError() world.Reason { return e.devicesError }
 
-// SessionErrorReasons returns the structured error and fetch-error reasons for sessionID.
-func (e *Engine) SessionErrorReasons(sessionID string) (errReason, fetchErrReason world.Reason) {
-	if b := e.buffers[sessionID]; b != nil {
-		return b.errorReason, b.fetchErrorReason
-	}
-	return world.Reason{}, world.Reason{}
-}
-
 // SecurityScreenSnapshot is a lightweight O(devices) read-only projection for security ViewModels.
 type SecurityScreenSnapshot struct {
 	Loaded              bool

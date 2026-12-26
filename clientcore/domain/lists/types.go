@@ -221,21 +221,6 @@ type World struct {
 	MachineReplacements map[string]string
 }
 
-// ProjectAgg is the aggregated cross-machine summary of a project directory.
-type ProjectAgg struct {
-	Key        string
-	Name       string
-	ShortPath  string
-	Machines   []string
-	LiveCount  int32
-	EndedTotal int32
-	LatestMs   int64
-	AnyOnline  bool
-	Live       []*Session
-	Ended      []*Session
-	Prefs      []string
-}
-
 // Scope represents either "all projects" or one resolved project scope.
 type Scope struct {
 	AllProjects bool
@@ -283,30 +268,23 @@ type OfflineMachineChoice struct {
 	LastUsed  int64
 }
 
-// StartResolution is the resolved launch state for starting a new session in a project.
-type StartResolution struct {
-	Config          StartConfig
-	Missing         v1.Agent
-	ConfigFallback  bool
-	DefaultMode     DefaultMode
-	Issue           AutoIssueKind
-	PendingSettled  bool
-	OfflineDraft    bool
-	Choices         []OfflineMachineChoice
-	AllTriedOffline bool
-}
-
-// PrefsOp describes a single project-preference mutation.
-type PrefsOp struct {
-	Kind     PrefsOpKind
-	Path     string
-	Settings *v1.ProjectSettings
-}
-
 // SessionPlace identifies a pagination cursor boundary.
 type SessionPlace struct {
 	EndedMs   int64
 	SessionID string
+}
+
+// FindMachine locates the machine with the given ID in machines.
+func FindMachine(machines []*Machine, id string) *Machine {
+	if id == "" {
+		return nil
+	}
+	for _, m := range machines {
+		if m != nil && m.ID == id {
+			return m
+		}
+	}
+	return nil
 }
 
 // FindSession locates the session with the given ID in sessions.

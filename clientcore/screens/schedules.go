@@ -190,25 +190,9 @@ func agentByIDString(id string) v1.Agent {
 	}
 }
 
-func agentIDString(a v1.Agent) string {
-	return lists.AgentInfo(a).ID
-}
-
 func taskEffectiveCLI(st *State, e schedule.TaskEntry) v1.Agent {
 	_, ag, _ := taskCwdAndAgent(st, e)
 	return lists.EffectiveAgent(ag)
-}
-
-func findMachineInWorld(w *lists.World, machineID string) *lists.Machine {
-	if w == nil || machineID == "" {
-		return nil
-	}
-	for _, m := range w.Machines {
-		if m != nil && m.ID == machineID {
-			return m
-		}
-	}
-	return nil
 }
 
 func approvalModeFromString(s string) v1.ApprovalMode {
@@ -670,7 +654,10 @@ func runTileStatusText(st *State, r *schedule.Run) *corev1.Text {
 }
 
 func scheduleMachineDisconnected(dw *lists.World, machineID string) bool {
-	dwMac := findMachineInWorld(dw, machineID)
+	var dwMac *lists.Machine
+	if dw != nil {
+		dwMac = lists.FindMachine(dw.Machines, machineID)
+	}
 	if dwMac != nil && dwMac.ReachabilityUnknown {
 		return false
 	}

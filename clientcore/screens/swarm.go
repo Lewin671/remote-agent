@@ -22,32 +22,6 @@ func MachineSupportsAgySwarm(m *lists.Machine) bool {
 	return m != nil && m.Meta != nil && m.Meta.GetCapabilities().GetAgySwarm()
 }
 
-// IsSwarmPrompt reports whether raw starts with /swarm (excluding TUI-only "/swarm board").
-func IsSwarmPrompt(raw string) bool {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "/swarm" {
-		return true
-	}
-	if !strings.HasPrefix(trimmed, "/swarm") || len(trimmed) == len("/swarm") {
-		return false
-	}
-	next := trimmed[len("/swarm")]
-	if next != ' ' && next != '\t' && next != '\n' && next != '\r' {
-		return false
-	}
-	rest := strings.TrimSpace(trimmed[len("/swarm"):])
-	if rest == "board" {
-		return false
-	}
-	if strings.HasPrefix(rest, "board") && len(rest) > len("board") {
-		c := rest[len("board")]
-		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
-			return false
-		}
-	}
-	return true
-}
-
 // FormatSwarmPrompt prepends "/swarm " to raw unless raw already starts with /swarm.
 func FormatSwarmPrompt(raw string) string {
 	trimmedLead := strings.TrimLeft(raw, " \t\r\n")

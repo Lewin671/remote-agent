@@ -81,7 +81,7 @@ func UsageLoadingAndEmpty(st *State, req *corev1.UsageScreenRequest) (UsageCache
 		key.CustomStartMs = req.CustomStartMs
 		key.CustomEndMs = req.CustomEndMs
 	}
-	m := findMachineByID(st, req.MachineId)
+	m := findMachine(st, req.MachineId)
 	if m == nil {
 		return key, waitingForMachineList(st)
 	}
@@ -124,7 +124,7 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 		sortBy = ui.SortBy
 	}
 
-	m := findMachineByID(st, req.MachineId)
+	m := findMachine(st, req.MachineId)
 	vm := &corev1.UsageViewModel{
 		MachineId:        req.MachineId,
 		Preset:           preset,

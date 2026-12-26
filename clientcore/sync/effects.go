@@ -17,7 +17,3 @@ func mediaEff(e *corev1.MediaEffect) *corev1.Effect {
 func transportEff(e *corev1.TransportEffect) *corev1.Effect {
 	return &corev1.Effect{Domain: &corev1.Effect_Transport{Transport: e}}
 }
-
-func securityEff(e *corev1.SecurityEffect) *corev1.Effect {
-	return &corev1.Effect{Domain: &corev1.Effect_Security{Security: e}}
-}

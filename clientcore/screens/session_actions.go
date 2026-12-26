@@ -44,7 +44,7 @@ func buildSessionActions(
 		out.ModelsError = text.Msg(text.KeySessionModelsFailed, reasonArg("reason", modelsErrText, modelsErr))
 	}
 
-	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
 	runningTurn := in.Projection != nil && in.Projection.Running
 	hasPendingInputs := in.Projection != nil && len(in.Projection.PendingInputs) > 0
 	exited := header.Exited
@@ -384,7 +384,7 @@ func buildSessionBottomCard(
 		out.Body = text.Msg(text.KeySessionResumeNote, text.Str("name", machineDisplay))
 	}
 
-	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
 	resumeBlocked := resumeCmd != nil && (resumeCmd.Expired || (resumeCmd.Frozen && !resumeCmd.CanAbandon))
 	if reason := commandFailedReason(resumeCmd); reason != nil {
 		out.ErrorText = text.Msg(text.KeySessionResumeFailed, text.ArgText("reason", reason))
@@ -441,7 +441,7 @@ func SessionSimpleCommandAllowed(
 	lm := findListMachine(st, ls, in.Machine)
 	caps := lists.AgentInfo(sessionEffectiveAgent(ls, in.Session))
 	header := buildSessionHeader(in, st, ls, lm, caps, nil, false)
-	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	onlineReady := lists.MachineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
 	runningTurn := in.Projection != nil && in.Projection.Running
 	exited := header.Exited
 	slotBlocked := func(slotKey string) bool {
@@ -507,7 +507,7 @@ func isSlotBlocked(s *corev1.SessionCommandState) bool {
 }
 
 func computeSessionActionMenuGate(in sessionActionMenuGateInput) sessionActionMenuGate {
-	onlineReady := machineOnlineReady(in.conn, in.displayGrace, in.computerOnline, in.computerUnlinked, in.protocolMismatch, in.accountControlLost, in.removed)
+	onlineReady := lists.MachineOnlineReady(in.conn, in.displayGrace, in.computerOnline, in.computerUnlinked, in.protocolMismatch, in.accountControlLost, in.removed)
 	interruptBusy := isCommandBusy(in.interruptCmd)
 	canFork := in.supportsFork && onlineReady && !in.runningTurn && !in.hasPendingInputs
 	var forkBlockedReason *corev1.Text

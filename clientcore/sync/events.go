@@ -395,11 +395,6 @@ func (b *EventBuffer) IsRetired() bool {
 	return b != nil && b.retired
 }
 
-// HasSeq reports whether seq exists in either the contiguous window or pending map.
-func (b *EventBuffer) HasSeq(seq uint64) bool {
-	return b != nil && b.hasSeq(seq)
-}
-
 // ShownEvents returns the events currently displayable for this session.
 func (b *EventBuffer) ShownEvents() []*v1.Event {
 	if b == nil {

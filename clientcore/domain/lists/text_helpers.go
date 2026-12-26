@@ -262,10 +262,16 @@ func TailPath(p string, max int) string {
 	return "…/" + out
 }
 
-// ChildPath appends name to dir without duplicate slashes.
-func ChildPath(dir, name string) string {
-	base := strings.TrimRight(dir, "/")
-	return base + "/" + name
+// ClampRunes truncates s to at most max Unicode runes without splitting a UTF-8 sequence.
+func ClampRunes(s string, max int) string {
+	n := 0
+	for i := range s {
+		if n == max {
+			return s[:i]
+		}
+		n++
+	}
+	return s
 }
 
 // --- Markdown preview flattening ---

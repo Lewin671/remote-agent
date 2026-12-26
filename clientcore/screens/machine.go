@@ -1,7 +1,6 @@
 package screens
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -40,18 +39,6 @@ type MachinePollFeed struct {
 	ScrubMem     int32
 }
 
-func findMachineByID(st *State, machineID string) *lists.Machine {
-	if st == nil || machineID == "" {
-		return nil
-	}
-	for _, m := range st.World.Machines {
-		if m != nil && m.ID == machineID {
-			return m
-		}
-	}
-	return nil
-}
-
 // EffectiveMachinePollState computes the displayed MachinePollState for m and feed.
 func EffectiveMachinePollState(m *lists.Machine, feed *MachinePollFeed) corev1.MachinePollState {
 	if m == nil {
@@ -78,7 +65,7 @@ func EffectiveMachinePollState(m *lists.Machine, feed *MachinePollFeed) corev1.M
 
 // BuildMachineStatus renders the MachineStatus screen ViewModel.
 func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *corev1.MachineStatusViewModel {
-	m := findMachineByID(st, machineID)
+	m := findMachine(st, machineID)
 	mainMetric := corev1.MachineChartKind_MACHINE_CHART_KIND_CPU
 	if feed != nil && feed.MainMetric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
 		mainMetric = corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY
@@ -432,15 +419,12 @@ func lookupUsageSnapshot(st *State, machineID string, preset v1.UsageRangePreset
 	return nil, false, 0, false
 }
 
-// Keep slices import used for future preview filters.
-var _ = slices.Contains[[]v1.Agent]
-
 // BuildQuota renders the per-machine Account Quota screen ViewModel.
 func BuildQuota(st *State, syncView *world.SyncState, machineID string, filterAgent v1.Agent) *corev1.QuotaViewModel {
 	if syncView == nil {
 		syncView = &world.SyncState{}
 	}
-	m := findMachineByID(st, machineID)
+	m := findMachine(st, machineID)
 	removed := st.Removed || syncView.Removed
 	unlinked := removed || syncView.Unlinked || lists.WorldUnlinked(&st.World)
 	vm := &corev1.QuotaViewModel{

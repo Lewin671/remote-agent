@@ -1276,9 +1276,8 @@ func TestSyncStateAndSessionDataTransitionViews(t *testing.T) {
 		},
 		&v1.SessionCursor{EndedMs: now - 10_000, SessionId: "s0"},
 	)
-	targets := listsRes.Dirty.ScreenTargets()
-	if !slices.Contains(targets, corev1.ScreenTarget_SCREEN_TARGET_HOME) || !slices.Contains(targets, corev1.ScreenTarget_SCREEN_TARGET_CONNECTION) {
-		t.Fatalf("expected Home and Connection render targets on ListsFetched, got %v", targets)
+	if !listsRes.Dirty.Home || !listsRes.Dirty.Connection {
+		t.Fatalf("expected Home and Connection dirty on ListsFetched, got %+v", listsRes.Dirty)
 	}
 
 	sv := e.BuildSyncState(SyncStateOpts{IncludeDevices: true})

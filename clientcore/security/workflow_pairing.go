@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -100,17 +101,6 @@ func shortDeviceSuffix(id string) string {
 	return "…" + string(r[len(r)-4:])
 }
 
-func clampRunes(s string, max int) string {
-	n := 0
-	for i := range s {
-		if n == max {
-			return s[:i]
-		}
-		n++
-	}
-	return s
-}
-
 func isGenericModelName(model string) bool {
 	switch model {
 	case "", "iphone", "ipad", "ipod", "ios", "android", "phone", "tablet", "mobile", "unknown":
@@ -192,8 +182,8 @@ func (e *Engine) matchReplacementCandidates(sess *initiatorPairingSession) []*co
 		desc := ""
 		displayName := ""
 		if d.Meta != nil {
-			desc = clampRunes(strings.TrimSpace(d.Meta.Description), 120)
-			displayName = clampRunes(strings.TrimSpace(d.Meta.Name), 120)
+			desc = lists.ClampRunes(strings.TrimSpace(d.Meta.Description), 120)
+			displayName = lists.ClampRunes(strings.TrimSpace(d.Meta.Name), 120)
 		}
 		if displayName == "" {
 			displayName = desc
@@ -236,7 +226,7 @@ func (e *Engine) initiatorSessionToProto(s *initiatorPairingSession) *corev1.Sec
 		ReplacementCandidates: s.replacementCandidates,
 	}
 	if s.joinerMeta != nil {
-		info.JoinerDescription = clampRunes(strings.TrimSpace(s.joinerMeta.Description), 120)
+		info.JoinerDescription = lists.ClampRunes(strings.TrimSpace(s.joinerMeta.Description), 120)
 	}
 	return info
 }

@@ -871,32 +871,6 @@ func (c *PersistedPairingCandidate) Encode() ([]byte, error) {
 	return w.B, nil
 }
 
-// DecodePersistedPairingCandidate decodes a v4 pairing candidate.
-func DecodePersistedPairingCandidate(raw []byte) (*PersistedPairingCandidate, error) {
-	br, ok := newSCReader(raw, 8192, storeMagicCand)
-	if !ok {
-		return nil, errStoreCorrupt
-	}
-	c := PersistedPairingCandidate{
-		Server: br.str(), PairingID: br.str(), EdSlot: br.str(), XSlot: br.str(),
-		EdPublic: br.lp(64), XPublic: br.lp(64), ReusesDeviceEd: br.bool(),
-	}
-	if len(br.b) > 0 {
-		if br.u8() != 1 || br.err != nil {
-			return nil, errStoreCorrupt
-		}
-		c.MLKemSlot = br.str()
-		c.MLKemPublic = br.lp(devicesec.MLKEM768PublicKeySize)
-	}
-	if err := br.done(); err != nil {
-		return nil, err
-	}
-	if c.Server == "" || c.PairingID == "" || len(c.EdPublic) != 32 || len(c.XPublic) != 32 {
-		return nil, errStoreCorrupt
-	}
-	return &c, nil
-}
-
 // PersistedPublicProfile stores the verified public account identity key bound to a pin.
 type PersistedPublicProfile struct {
 	Server           string

@@ -562,7 +562,7 @@ func (c *Coordinator) ProvideRandomBytesWithShared(now int64, raw []byte, append
 // to rounds started afterwards unless the shell configured an override.
 func (c *Coordinator) SetRelayStun(now int64, urls []string) []CoordEffect {
 	c.relayStun = slices.Clone(urls)
-	if newStun := StunServers(c.relayStun, c.cfg.ConfiguredStun); !slicesEqual(newStun, c.stunServers) {
+	if newStun := StunServers(c.relayStun, c.cfg.ConfiguredStun); !slices.Equal(newStun, c.stunServers) {
 		c.stunServers = newStun
 		c.emit(CoordChanged{})
 	}
@@ -572,7 +572,7 @@ func (c *Coordinator) SetRelayStun(now int64, urls []string) []CoordEffect {
 // Configure updates static transport config (such as the STUN override or support flag).
 func (c *Coordinator) Configure(now int64, cfg CoordConfig) []CoordEffect {
 	newStun := StunServers(c.relayStun, cfg.ConfiguredStun)
-	changed := cfg.Supported != c.cfg.Supported || cfg.Account != c.cfg.Account || cfg.ProtocolVersion != c.cfg.ProtocolVersion || !slicesEqual(newStun, c.stunServers)
+	changed := cfg.Supported != c.cfg.Supported || cfg.Account != c.cfg.Account || cfg.ProtocolVersion != c.cfg.ProtocolVersion || !slices.Equal(newStun, c.stunServers)
 	c.cfg = cfg
 	c.stunServers = newStun
 	if changed {
@@ -584,18 +584,6 @@ func (c *Coordinator) Configure(now int64, cfg CoordConfig) []CoordEffect {
 		c.maybeLowWater()
 	}
 	return c.take()
-}
-
-func slicesEqual(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 // SetLifecycle forwards foreground/background state changes.
@@ -2467,11 +2455,6 @@ func (c *Coordinator) lookupPC(pcID uint64) (*pcBinding, *coordRound) {
 		return nil, nil
 	}
 	return b, r
-}
-
-func (c *Coordinator) allocPCID() uint64 {
-	c.nextPCID++
-	return c.nextPCID
 }
 
 func (c *Coordinator) sortedRoundIDs() []RoundID {

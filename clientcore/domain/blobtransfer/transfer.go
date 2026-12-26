@@ -125,11 +125,6 @@ func (w *ReconnectWindow) Enter(nowMonoMs int64, online bool) int64 {
 	return ReconnectWindowMs
 }
 
-// EnterOffline starts a 30s reconnect window when initially waiting for an offline machine.
-func (w *ReconnectWindow) EnterOffline(nowMonoMs int64) int64 {
-	return w.Enter(nowMonoMs, false)
-}
-
 // Clear resets the reconnect window state.
 func (w *ReconnectWindow) Clear() {
 	*w = ReconnectWindow{}

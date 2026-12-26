@@ -821,10 +821,6 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 		if sc.Result != nil && (sc.Result.GetListModels() != nil || sc.Result.GetGetSettings() != nil) {
 			c.m.schedConfigUpdated = true
 		}
-		if meta, ok := c.m.pendingCmdMeta[sc.RequestID]; ok && isScheduleCmdKind(meta.kind) {
-			delete(c.m.pendingCmdMeta, sc.RequestID)
-			c.settleScheduleCommand(sc, meta, effects, dirty)
-		}
 	}
 	configUpdated := c.m.schedConfigUpdated
 	refreshPending := c.m.schedRefreshPending
@@ -2347,76 +2343,69 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 			return
 		}
 
-		// Reusing frozen spec preserves exact RequestID/AttemptID/Spec identity across unknown retries.
-		var rawSpec []byte
-		if mut.Frozen && form.SubmittedSpecJSON != "" {
-			rawSpec = []byte(form.SubmittedSpecJSON)
+		var spec schedule.Spec
+		if form.FrozenSpec != nil {
+			spec = *form.FrozenSpec
 		} else {
-			var spec schedule.Spec
-			if form.FrozenSpec != nil {
-				spec = *form.FrozenSpec
+			name := schedule.ResolveName(form.Title, form.Message)
+			notify := form.NotifyOnFinish
+			var target schedule.Target
+			if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION {
+				if !schedule.MessageValid(form.Message) {
+					return
+				}
+				target = schedule.Target{
+					Type:    "resume_session",
+					Session: form.SessionID,
+				}
 			} else {
-				name := schedule.ResolveName(form.Title, form.Message)
-				notify := form.NotifyOnFinish
-				var target schedule.Target
-				if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION {
-					if !schedule.MessageValid(form.Message) {
-						return
-					}
-					target = schedule.Target{
-						Type:    "resume_session",
-						Session: form.SessionID,
-					}
-				} else {
-					if !schedule.MessageValid(form.Message) || form.ProjectKey == "" {
-						return
-					}
-					mac := c.m.findMachine(effMachineID)
-					mode := form.Config.Mode
-					if mode == v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {
-						mode = lists.DefaultModeOf(mac, form.Config.Agent).Mode
-					}
-					if mode == v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED || mode == v1.ApprovalMode_APPROVAL_MODE_PLAN {
-						return
-					}
-					if mode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !act.Value && !mut.Frozen {
-						return
-					}
-					targetCfg := form.Config
-					targetCfg.MachineID = effMachineID
-					target = schedule.Target{
-						Type:         "new_session",
-						Cwd:          form.ProjectKey,
-						Agent:        schedAgentIDString(form.Config.Agent),
-						Model:        form.Config.Model,
-						Effort:       form.Config.Effort,
-						Mode:         screens.ApprovalModeToScheduleString(mode),
-						Orchestrator: protoOrchToSched(c.m.effectiveWireOrchestrator(targetCfg)),
-					}
+				if !schedule.MessageValid(form.Message) || form.ProjectKey == "" {
+					return
 				}
-				notifyStr := ""
-				if !notify {
-					notifyStr = "agent_only"
+				mac := c.m.findMachine(effMachineID)
+				mode := form.Config.Mode
+				if mode == v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED {
+					mode = lists.DefaultModeOf(mac, form.Config.Agent).Mode
 				}
-				spec = schedule.Spec{
-					Title:   name,
-					Message: form.Message,
-					Notify:  notifyStr,
-					Trigger: form.Trigger,
-					Target:  target,
+				if mode == v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED || mode == v1.ApprovalMode_APPROVAL_MODE_PLAN {
+					return
 				}
-				specCopy := spec
-				form.FrozenSpec = &specCopy
+				if mode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !act.Value {
+					return
+				}
+				targetCfg := form.Config
+				targetCfg.MachineID = effMachineID
+				target = schedule.Target{
+					Type:         "new_session",
+					Cwd:          form.ProjectKey,
+					Agent:        schedAgentIDString(form.Config.Agent),
+					Model:        form.Config.Model,
+					Effort:       form.Config.Effort,
+					Mode:         screens.ApprovalModeToScheduleString(mode),
+					Orchestrator: protoOrchToSched(c.m.effectiveWireOrchestrator(targetCfg)),
+				}
 			}
-			encoded, err := schedule.EncodeSpec(spec)
-			if err != nil {
-				mut.ErrorText = text.Plain(err.Error())
-				c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
-				return
+			notifyStr := ""
+			if !notify {
+				notifyStr = "agent_only"
 			}
-			rawSpec = encoded
-			form.SubmittedSpecJSON = string(encoded)
+			spec = schedule.Spec{
+				Title:   name,
+				Message: form.Message,
+				Notify:  notifyStr,
+				Trigger: form.Trigger,
+				Target:  target,
+			}
+			specCopy := spec
+			form.FrozenSpec = &specCopy
 		}
+		rawSpec, err := schedule.EncodeSpec(spec)
+		if err != nil {
+			mut.ErrorText = text.Plain(err.Error())
+			c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
+			return
+		}
+		form.SubmittedSpecJSON = string(rawSpec)
 
 		cmd := &v1.Command{
 			Kind: &v1.Command_Schedule{

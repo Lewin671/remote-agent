@@ -165,11 +165,6 @@ func DefaultModeOf(m *Machine, agent v1.Agent) DefaultMode {
 	}
 }
 
-// DefaultModeFromSettings returns the daemon setting's default mode for agent, or UNSPECIFIED.
-func DefaultModeFromSettings(settings *v1.DaemonSettings, agent v1.Agent) v1.ApprovalMode {
-	return projection.ModeOf(DefaultsFor(settings, agent).Mode)
-}
-
 // AutoIssue determines whether starting in AUTO mode is blocked by model or account support.
 func AutoIssue(agent v1.Agent, model string, mode v1.ApprovalMode, models []*v1.ModelInfo, hasModels bool) AutoIssueKind {
 	if !AgentInfo(agent).AutoMayBeUnavailable ||

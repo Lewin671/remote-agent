@@ -6,7 +6,6 @@ package sync
 
 import (
 	"slices"
-	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/connquality"
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
@@ -98,11 +97,6 @@ func (d *DirtyFlags) Add(home, project, newSession bool) {
 	if home || project || newSession {
 		d.SyncState = true
 	}
-}
-
-// MarkSyncState marks the transitional SyncState view dirty.
-func (d *DirtyFlags) MarkSyncState() {
-	d.SyncState = true
 }
 
 // MarkSecurity marks security/device-dependent views (AccountSecurity, Handoff, AddDevice) dirty.
@@ -201,27 +195,6 @@ func (d *DirtyFlags) Merge(other DirtyFlags) {
 // Any reports whether at least one screen or shared data domain is dirty.
 func (d DirtyFlags) Any() bool {
 	return d.Home || d.Project || d.NewSession || d.SyncState || d.Connection || d.SessionData || d.Direct || d.Security || d.Machines || d.Sessions || d.Prefs || d.Devices || d.Calendar
-}
-
-// ScreenTargets returns ordered corev1.ScreenTarget entries for RenderEffect.
-func (d DirtyFlags) ScreenTargets() []corev1.ScreenTarget {
-	var out []corev1.ScreenTarget
-	if d.Home {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_HOME)
-	}
-	if d.Project {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_PROJECT)
-	}
-	if d.NewSession {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION)
-	}
-	if d.Connection {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_CONNECTION)
-	}
-	if d.Direct {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS)
-	}
-	return out
 }
 
 // MachineEntry holds plaintext machine state verified by the shell security gate.
@@ -473,80 +446,6 @@ type timerEntry struct {
 	kind     corev1.TimerKind
 	key      string
 	appOwned bool
-}
-
-type entropyPool struct {
-	randomIDs     []string
-	unitFloats    []float64
-	fallbackSeq   uint64
-	needRequested bool
-}
-
-func (p *entropyPool) push(ids []string, floats []float64) {
-	for _, id := range ids {
-		if id != "" {
-			p.randomIDs = append(p.randomIDs, id)
-		}
-	}
-	for _, f := range floats {
-		if f < 0 {
-			f = 0
-		} else if f >= 1 {
-			f = 0.999999999
-		}
-		p.unitFloats = append(p.unitFloats, f)
-	}
-}
-
-func (p *entropyPool) nextID(ctx *StepContext) string {
-	var out string
-	if len(p.randomIDs) > 0 {
-		out = p.randomIDs[0]
-		p.randomIDs = p.randomIDs[1:]
-	} else {
-		p.fallbackSeq++
-		out = "core-" + strconv.FormatUint(p.fallbackSeq, 10)
-	}
-	p.maybeRequest(ctx)
-	return out
-}
-
-func (p *entropyPool) nextFloat(ctx *StepContext) float64 {
-	var out float64
-	if len(p.unitFloats) > 0 {
-		out = p.unitFloats[0]
-		p.unitFloats = p.unitFloats[1:]
-	} else {
-		// Golden ratio fractional progression avoids degenerate zero jitter without Go rand.
-		p.fallbackSeq++
-		f := float64((p.fallbackSeq*618033988749895)%1_000_000) / 1_000_000.0
-		out = f
-	}
-	p.maybeRequest(ctx)
-	return out
-}
-
-func (p *entropyPool) maybeRequest(ctx *StepContext) {
-	if ctx == nil || p.needRequested {
-		return
-	}
-	var needIDs, needFloats int32
-	if len(p.randomIDs) < EntropyLowWater {
-		needIDs = EntropyRefillCount
-	}
-	if len(p.unitFloats) < EntropyLowWater {
-		needFloats = EntropyRefillCount
-	}
-	if needIDs > 0 || needFloats > 0 {
-		p.needRequested = true
-		ctx.emit(lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_RequestEntropy{
-			RequestEntropy: &corev1.RequestEntropyEffect{
-				MinIds:    needIDs,
-				MinFloats: needFloats,
-			},
-		}}),
-		)
-	}
 }
 
 type deferredSyncStatesDone struct {

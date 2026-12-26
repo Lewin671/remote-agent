@@ -430,11 +430,7 @@ func (c *Core) draftSessionExited(d *attDraft) bool {
 func (c *Core) resolveAttachmentCaps(machineID string, putBack bool) (attachments.ResolvedCaps, bool) {
 	lm := c.m.findMachine(machineID)
 	st := c.m.state
-	computerOnline := lists.MachineReachable(lm) || (st.DisplayGrace && lm != nil && lm.Online)
-	unlinked := !st.DisplayGrace && (lists.WorldUnlinked(&st.World) || lists.MachineUnlinked(lm, &st.World))
-	protoMismatch := lm != nil && lists.ProtocolMismatchDirection(lm, st.World.ClientVersion) != 0
-	onlineReady := (st.World.Connection == lists.ConnConnected || st.DisplayGrace) &&
-		computerOnline && !unlinked && !protoMismatch && !st.World.AccountControlLost && !st.Removed
+	computerOnline, onlineReady := lists.MachineWorldOnlineReady(&st.World, lm, st.DisplayGrace, st.Removed)
 	if putBack {
 		return attachments.ResolveCaps(lm, machineID, true, true), onlineReady
 	}

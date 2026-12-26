@@ -549,11 +549,11 @@ func (e *Engine) afterSyncSuccess(rec *PersistedRecord, startedAtMs int64, start
 
 type republishObjsTask struct {
 	taskBase
-	server, boundaryErr string
-	boundary            uint64
-	attempt             int
-	objRev              uint64
-	rawPlain            []byte
+	server   string
+	boundary uint64
+	attempt  int
+	objRev   uint64
+	rawPlain []byte
 }
 
 //go:noinline

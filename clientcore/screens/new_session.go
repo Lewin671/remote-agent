@@ -14,15 +14,10 @@ import (
 )
 
 func findMachine(st *State, id string) *lists.Machine {
-	if st == nil || id == "" {
+	if st == nil {
 		return nil
 	}
-	for _, m := range st.World.Machines {
-		if m != nil && m.ID == id {
-			return m
-		}
-	}
-	return nil
+	return lists.FindMachine(st.World.Machines, id)
 }
 
 func modeNameText(m v1.ApprovalMode) *corev1.Text {
@@ -132,17 +127,6 @@ func BuildNewSessionStartSig(prompt string, cfg lists.StartConfig, draftView *co
 		}
 	}
 	return b.String()
-}
-
-func clampRunes(s string, max int) string {
-	n := 0
-	for i := range s {
-		if n == max {
-			return s[:i]
-		}
-		n++
-	}
-	return s
 }
 
 // BuildNewSession constructs the layout-agnostic NewSessionViewModel.
@@ -429,7 +413,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		msg := text.Msg(text.KeyNewSessionUnknownStartRetry)
 		if draft.Expired {
 			if prompt != "" {
-				msg = text.Msg(text.KeyNewSessionExpiredStartPrompt, text.Str("prompt", clampRunes(prompt, 24)))
+				msg = text.Msg(text.KeyNewSessionExpiredStartPrompt, text.Str("prompt", lists.ClampRunes(prompt, 24)))
 			} else {
 				msg = text.Msg(text.KeyNewSessionExpiredStart)
 			}
@@ -534,7 +518,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	}
 
 	unlinked := !st.DisplayGrace && (lists.WorldUnlinked(&st.World) || lists.MachineUnlinked(machine, &st.World))
-	onlineReady := machineOnlineReady(
+	onlineReady := lists.MachineOnlineReady(
 		st.World.Connection,
 		st.DisplayGrace,
 		computerOnline,

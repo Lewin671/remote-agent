@@ -29,10 +29,6 @@ const (
 	sessionOpeningSlowMs          int64 = 5_000
 )
 
-func approvalSlotKey(sid, aid string) string {
-	return "approval:" + sid + ":" + aid
-}
-
 func isSlotInFlight(ui *screens.SessionUIState, slotKey string) bool {
 	if ui == nil || slotKey == "" {
 		return false

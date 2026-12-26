@@ -1,7 +1,6 @@
 package security
 
 import (
-	"bytes"
 	"encoding/hex"
 	"errors"
 	"slices"
@@ -383,10 +382,9 @@ type workflowState struct {
 	syncGen                 uint64
 	syncWaiters             []syncWaiter
 
-	onStateChanged func()
-	asyncSink      AsyncSink
-	pollObserver   PollObserver
-	devicesSnap    []DeviceOfferInfo
+	asyncSink    AsyncSink
+	pollObserver PollObserver
+	devicesSnap  []DeviceOfferInfo
 
 	initPairings map[string]*initiatorPairingSession
 	joinPairings map[string]*joinerPairingSession
@@ -514,17 +512,12 @@ func (e *Engine) HandleForeground(nowMs int64, fg bool) []*corev1.Effect {
 	return e.DrainEffects()
 }
 
-// SetStateChangedCallback registers a hook invoked whenever verified security state installs or clears.
-func (e *Engine) SetStateChangedCallback(fn func()) { e.ensureWF().onStateChanged = fn }
-
 // SetAsyncSink registers a closure-free sink for async Engine callbacks.
 func (e *Engine) SetAsyncSink(s AsyncSink) { e.ensureWF().asyncSink = s }
 
 func (e *Engine) notifyStateChanged() {
 	wf := e.ensureWF()
-	if wf.onStateChanged != nil {
-		wf.onStateChanged()
-	} else if wf.asyncSink != nil {
+	if wf.asyncSink != nil {
 		wf.asyncSink.OnSecurityStateChanged()
 	}
 }
@@ -1731,18 +1724,6 @@ func asRpcError(err error) *rpcError {
 	return nil
 }
 
-func (e *Engine) currentHeadBytes() []byte {
-	if wf := e.wf; wf != nil && wf.record != nil && len(wf.record.States) > 0 {
-		return wf.record.States[len(wf.record.States)-1]
-	}
-	if e.hasHead {
-		if b, err := e.head.MarshalBinary(); err == nil {
-			return b
-		}
-	}
-	return nil
-}
-
 func (e *Engine) currentSigningTime(nowMs int64) uint64 {
 	var floor, leaseIssued uint64
 	if e.floorMs > 0 {
@@ -2136,8 +2117,4 @@ func needsLeaseRenewal(lease *devicesec.LeaseCertificate, nowMs uint64) bool {
 		return false
 	}
 	return int64(nowMs-lease.IssuedAt) >= leaseRenewAfterMs
-}
-
-func isValidNotifyPrefix(req string) bool {
-	return req != "" && !bytes.ContainsRune([]byte(req), 0)
 }

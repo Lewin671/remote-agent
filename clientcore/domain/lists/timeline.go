@@ -322,16 +322,6 @@ func midnightMsFromDays(days int64, offsetMinutes int32) int64 {
 	return (days*86400 - int64(offsetMinutes)*60) * 1000
 }
 
-// FormatHHMM formats ms in host local offset as "H:MM".
-func FormatHHMM(ms int64, offsetMinutes int32) string {
-	_, _, _, _, h, m := CivilFromUnixMs(ms, offsetMinutes)
-	minStr := strconv.Itoa(m)
-	if m < 10 {
-		minStr = "0" + minStr
-	}
-	return strconv.Itoa(h) + ":" + minStr
-}
-
 // ResolveTitle returns (plainTitle, hasCustomTitle, resolvedFallbackTitle) for s.
 func ResolveTitle(s *Session, cal Calendar) (plainTitle string, hasCustom bool, resolved string) {
 	if s == nil || s.Info == nil {

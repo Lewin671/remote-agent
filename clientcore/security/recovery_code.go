@@ -2,14 +2,12 @@ package security
 
 import (
 	"bytes"
-	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/pqverify"
@@ -390,12 +388,4 @@ func openPairingEnvelopeAESGCM(key, nonce, aad, ct []byte) ([]byte, error) {
 
 func sameBytes(a, b []byte) bool {
 	return bytes.Equal(a, b)
-}
-
-func sortedMembersCopy(members []devicesec.Member) []devicesec.Member {
-	out := slices.Clone(members)
-	slices.SortFunc(out, func(a, b devicesec.Member) int {
-		return cmp.Compare(a.ID, b.ID)
-	})
-	return out
 }

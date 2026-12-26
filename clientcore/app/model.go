@@ -90,7 +90,6 @@ type Model struct {
 	usageSkeletonKey        screens.UsageCacheKey
 	usageSkeletonVisible    bool
 	lastUsageFetchedMs      map[screens.UsageCacheKey]int64
-	activeUsageReq          *corev1.UsageScreenRequest
 	lastUsageParams         map[string]*corev1.UsageScreenOpenEvent
 	waitingPages            map[openedPage]bool
 	homeEndedLimit          int

@@ -419,14 +419,12 @@ func TestOpaqueCache_SingleFormatByRelayPipeMode(t *testing.T) {
 	env := sealAppWireObj(t, trusted, dom, s1, sec, schedPlain, devicesec.Result, trusted.id, "", reqID, 0)
 	c.m.pendingCmdMeta[reqID] = cmdMeta{kind: cmdKindScheduleList, machineID: trusted.id}
 	var schedEffs []*corev1.Effect
-	c.processSchedulesSyncStep(sync.StepResult{
-		Settled: []sync.SettledCommand{{
-			RequestID:    reqID,
-			Category:     outcome.Executed,
-			Result:       schedRes,
-			SealedResult: env,
-		}},
-	}, &schedEffs, nil)
+	c.drainSettledCommands([]sync.SettledCommand{{
+		RequestID:    reqID,
+		Category:     outcome.Executed,
+		Result:       schedRes,
+		SealedResult: env,
+	}}, &schedEffs, nil)
 	var wc *corev1.ScheduleWriteCacheEffect
 	for _, eff := range schedEffs {
 		if w := eff.GetStorage().GetScheduleWriteCache(); w != nil {

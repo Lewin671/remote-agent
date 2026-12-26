@@ -32,15 +32,6 @@ type prefsQueueItem struct {
 	InitialBase    uint64
 }
 
-// PrefsResultCallback can be handled via SettledPrefs if needed by UI drafts.
-type SettledPrefs struct {
-	Path        string
-	DraftKey    string
-	ForSettings bool
-	OK          bool
-	ErrorReason world.Reason
-}
-
 // DismissProjectChangedElsewhere clears the dismissible "changed elsewhere" banner state.
 func (e *Engine) DismissProjectChangedElsewhere(ctx *StepContext) {
 	if !e.w.ProjectChangedElsewhere {

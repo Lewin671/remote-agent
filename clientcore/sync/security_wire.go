@@ -2595,21 +2595,6 @@ func (e *Engine) StopAllForLogout(ctx *StepContext) {
 	e.pendingSyncDone = nil
 }
 
-// DeviceDisplayName returns the human-readable name for a synced device ID, if known.
-func (e *Engine) DeviceDisplayName(deviceID string) string {
-	if e == nil || deviceID == "" {
-		return ""
-	}
-	d := e.devices[deviceID]
-	if d == nil || d.Meta == nil {
-		return ""
-	}
-	if d.Meta.Name != "" {
-		return d.Meta.Name
-	}
-	return d.Meta.Description
-}
-
 // MachineDisplayName returns the human-readable name for a synced machine ID, if known.
 func (e *Engine) MachineDisplayName(machineID string) string {
 	if e == nil || machineID == "" {
@@ -2620,15 +2605,4 @@ func (e *Engine) MachineDisplayName(machineID string) string {
 		return ""
 	}
 	return m.Meta.Hostname
-}
-
-// HasSelfClientDevice reports whether the current device is listed as a client device in the directory.
-func (e *Engine) HasSelfClientDevice(selfID string) bool {
-	if e == nil || selfID == "" {
-		return false
-	}
-	if d := e.devices[selfID]; d != nil {
-		return d.Kind == v1.DeviceKind_DEVICE_KIND_CLIENT
-	}
-	return e.security.TrustedClients[selfID]
 }

@@ -141,14 +141,6 @@ type prepareCreationTask struct {
 	recSeed                                                                        [32]byte
 }
 
-func (t *prepareCreationTask) cleanAbort(e *Engine, hasEd, hasX bool, err error, bufs ...[]byte) {
-	for _, b := range bufs {
-		zeroBytes(b)
-	}
-	t.cleanEd, t.cleanX = hasEd, hasX
-	t.onError(e, err)
-}
-
 func (t *prepareCreationTask) onError(e *Engine, err error) {
 	zeroBytes(t.recSeed[:])
 	ed, x, mlkem, mldsa := "", "", "", ""

@@ -1302,7 +1302,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	if syncView == nil {
 		syncView = &world.SyncState{}
 	}
-	m := findMachineByID(st, machineID)
+	m := findMachine(st, machineID)
 	removed := st.Removed || syncView.Removed
 	unlinked := removed || syncView.Unlinked || lists.WorldUnlinked(&st.World)
 	isMgr := isAccountManager(st, syncView)

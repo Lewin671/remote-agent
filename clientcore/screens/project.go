@@ -93,7 +93,7 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	}
 	var filterMachineName string
 	if filterMachineID != "" {
-		filterMachineName = lists.MachineName(findMachineByID(st, filterMachineID), filterMachineID)
+		filterMachineName = lists.MachineName(findMachine(st, filterMachineID), filterMachineID)
 	}
 	return &corev1.ManageProjectsView{
 		Listing:           buildProjectListing(res, st, true),

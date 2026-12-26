@@ -264,17 +264,13 @@ func localStatesEqual(a, b *sharedfiles.LocalState) bool {
 		a.FailureText == b.FailureText
 }
 
-// isSharedFileMachineOnline mirrors screens/session.go's machineOnlineReady check.
 func (c *Core) isSharedFileMachineOnline(mac *lists.Machine) bool {
 	if mac == nil {
 		return false
 	}
 	st := c.m.state
-	computerOnline := lists.MachineReachable(mac) || (st.DisplayGrace && mac.Online)
-	unlinked := !st.DisplayGrace && (lists.WorldUnlinked(&st.World) || lists.MachineUnlinked(mac, &st.World))
-	protoMismatch := lists.ProtocolMismatchDirection(mac, st.World.ClientVersion) != 0
-	return (st.World.Connection == lists.ConnConnected || st.DisplayGrace) &&
-		computerOnline && !unlinked && !protoMismatch && !st.World.AccountControlLost && !st.Removed
+	_, ready := lists.MachineWorldOnlineReady(&st.World, mac, st.DisplayGrace, st.Removed)
+	return ready
 }
 
 func (c *Core) isSessionMachineOnline(sid, fallbackMachineID string) bool {

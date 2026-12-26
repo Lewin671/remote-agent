@@ -656,14 +656,6 @@ func (e *Engine) finishPushAuth(ctx *StepContext, p *pendingPushRpc, res securit
 }
 
 func (e *Engine) startPushRpcWithToken(ctx *StepContext, p *pendingPushRpc, token string) {
-	if e.demoMode {
-		e.emitPushRpcResult(ctx, &corev1.PushRpcResultEffect{
-			OpId:      p.opID,
-			PublicKey: "AAAA",
-			Enabled:   true,
-		})
-		return
-	}
 	if p.getKey {
 		e.emitRelayRpc(
 			ctx,
