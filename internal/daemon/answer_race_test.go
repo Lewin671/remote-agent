@@ -367,3 +367,97 @@ func TestRemoteMultiQuestionAnswersEachIndex(t *testing.T) {
 		t.Errorf("recorded origin %v, want the last answer", o)
 	}
 }
+
+type blockedNativeApprovalAdapter struct {
+	agent.Adapter
+	entered chan struct{}
+	release chan struct{}
+	failErr error
+}
+
+func (a *blockedNativeApprovalAdapter) MatchApprovals(styled string, cands []*agent.Hook) agent.NativeMatch {
+	return a.Adapter.(agent.NativeApprover).MatchApprovals(styled, cands)
+}
+
+func (a *blockedNativeApprovalAdapter) AnswerApproval(t agent.Term, h *agent.Hook, allow bool, consumed func() bool) error {
+	close(a.entered)
+	<-a.release
+	if a.failErr != nil {
+		return a.failErr
+	}
+	return nil
+}
+
+func TestWaitNativeApprovalDoesNotRaceDeliveringResolve(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name         string
+		failErr      error
+		wantDecision pb.ApprovalDecision
+	}{
+		{"resolve succeeds", nil, pb.ApprovalDecision_APPROVAL_DECISION_ALLOW},
+		{"resolve fails pre-write", errors.New("pre-write capture failure"), pb.ApprovalDecision_APPROVAL_DECISION_CANCELED},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := agyHarness(t)
+			card := nativeCard(t, h)
+			approvalID := card.GetApprovalRequested().ApprovalId
+			h.s.mu.Lock()
+			a := h.s.approvals[approvalID]
+			h.s.mu.Unlock()
+			if a == nil {
+				t.Fatal("missing native approval")
+			}
+
+			adapter := &blockedNativeApprovalAdapter{
+				Adapter: h.s.ag,
+				entered: make(chan struct{}),
+				release: make(chan struct{}),
+				failErr: tc.failErr,
+			}
+			h.s.ag = adapter
+
+			done := make(chan struct{})
+			waitExited := make(chan struct{})
+			go func() {
+				defer close(waitExited)
+				h.s.waitNativeApproval(a, done)
+			}()
+
+			resolveDone := make(chan error, 1)
+			go func() {
+				resolveDone <- h.s.resolveNativeBy(context.Background(), a, true, "", originLocal, false)
+			}()
+
+			<-adapter.entered
+			// Close done while a.delivering == true; s.claim(a) must refuse and waitNativeApproval must wait.
+			if h.s.claim(a) {
+				t.Fatal("s.claim succeeded while a.delivering was true")
+			}
+			close(done)
+
+			close(adapter.release)
+			err := <-resolveDone
+			if tc.failErr == nil && err != nil {
+				t.Fatalf("resolveNativeBy unexpected error: %v", err)
+			}
+			if tc.failErr != nil && !errors.Is(err, tc.failErr) {
+				t.Fatalf("resolveNativeBy error = %v, want %v", err, tc.failErr)
+			}
+			<-waitExited
+
+			var resolved []*pb.ApprovalResolved
+			for _, ev := range h.events() {
+				if r := ev.GetApprovalResolved(); r != nil && r.ApprovalId == approvalID {
+					resolved = append(resolved, r)
+				}
+			}
+			if len(resolved) != 1 {
+				t.Fatalf("got %d ApprovalResolved events, want 1: %+v", len(resolved), resolved)
+			}
+			if resolved[0].Decision != tc.wantDecision {
+				t.Fatalf("decision = %v, want %v", resolved[0].Decision, tc.wantDecision)
+			}
+		})
+	}
+}

@@ -13,10 +13,12 @@ import (
 	"github.com/Lewin671/remote-agent/internal/remoteclient"
 	"github.com/Lewin671/remote-agent/internal/server"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"io"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -325,4 +327,67 @@ func TestTermStreamRestoreWindowSizeSkipsGoneWindow(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTermStreamReadExitsBeforeWaitAndUnblocksOnClose(t *testing.T) {
+	t.Parallel()
+	stdoutR, stdoutW := io.Pipe()
+	stdinR, stdinW := io.Pipe()
+	defer stdinR.Close()
+
+	var waitSawReadDone atomic.Bool
+	waitCalled := make(chan struct{})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	readDone := make(chan struct{})
+	ts := &TermStream{
+		pane:     "%1",
+		stdin:    stdinW,
+		out:      make(chan []byte, termQueue),
+		resize:   make(chan struct{}, 1),
+		done:     make(chan struct{}),
+		readDone: readDone,
+		ready:    make(chan struct{}),
+		results:  make(chan error, 1),
+		ctx:      ctx,
+		cancel:   cancel,
+		waitCmd: func() error {
+			select {
+			case <-readDone:
+				waitSawReadDone.Store(true)
+			default:
+			}
+			close(waitCalled)
+			return nil
+		},
+	}
+
+	go ts.read(stdoutR)
+
+	// Initial attach block marks ready.
+	if _, err := io.WriteString(stdoutW, "%begin 1 1 0\n%end 1 1 0\n"); err != nil {
+		t.Fatal(err)
+	}
+	<-ts.ready
+
+	// Feed two command completions without any reader on ts.results: the first fills
+	// the buffer of size 1, and the second would deadlock ts.read unless it selects
+	// on ts.done / ts.ctx.Done().
+	writeDone := make(chan struct{})
+	go func() {
+		defer close(writeDone)
+		_, _ = io.WriteString(stdoutW, "%begin 2 2 0\n%end 2 2 0\n%begin 3 3 0\n%end 3 3 0\n")
+		_ = stdoutW.Close()
+	}()
+
+	if err := ts.Close(); err != nil {
+		t.Fatal(err)
+	}
+	<-ts.Done()
+	<-ts.readDone
+	<-waitCalled
+	if !waitSawReadDone.Load() {
+		t.Fatal("waitCmd executed before t.read exited")
+	}
+	<-writeDone
 }

@@ -101,6 +101,7 @@ func (u *usageService) bind(ctx context.Context, wg *sync.WaitGroup) {
 
 func (u *usageService) startLocked(uc *usagestats.Collector) {
 	u.running = true
+	uc.MarkBackground()
 	ctx := u.runCtx
 	if u.wg != nil {
 		u.wg.Go(func() { uc.Run(ctx) })

@@ -421,3 +421,19 @@ func TestOrchestratorDisplayNameDrift(t *testing.T) {
 		})
 	}
 }
+
+func TestCanFetchModelsUsesTestSeamNotMagicStrings(t *testing.T) {
+	home := t.TempDir()
+	if !New("agy", home).canFetchModels() {
+		t.Fatal(`New("agy", ...) must allow model fetching`)
+	}
+	if !New("/bin/true", home).canFetchModels() {
+		t.Fatal(`New("/bin/true", ...) must not be special-cased out of model fetching`)
+	}
+	if New("", home).canFetchModels() {
+		t.Fatal(`New("", ...) must not allow model fetching`)
+	}
+	if newTestAdapter(home).canFetchModels() {
+		t.Fatal("newTestAdapter must disable model fetching via explicit test seam")
+	}
+}

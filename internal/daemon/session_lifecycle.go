@@ -197,6 +197,9 @@ func (s *session) markExitedWithCauseLocked(detail string, cause exitCause) erro
 		slog.Error("save session", "session", m.ID, "err", errClass(err))
 	}
 	s.mu.Unlock()
+	if r, ok := s.term.(interface{ ResetPanePID() }); ok {
+		r.ResetPanePID()
+	}
 	for _, a := range canceled {
 		a.decision <- decision{allow: false, message: "remote-agent: session exited"}
 	}
@@ -366,18 +369,26 @@ func (s *session) killFor(ctx context.Context, cause exitCause, idleFor time.Dur
 	// The session is marked exited once the CLI is gone, so the last read
 	// of its transcript sees everything. A host that outlives the wait (one
 	// from an older version never exits) does not keep it running.
+	// Once Kill succeeded, record provenance and exit state even if caller ctx
+	// cancels while waiting for pty-host to exit.
+	var waitErr error
 	if err := s.waitForPTYHostGone(ctx); err != nil {
 		if ctx.Err() != nil {
-			return err
+			waitErr = err
+		} else {
+			slog.Warn("pty-host still running after stop", "session", s.meta.ID, "err", errClass(err))
 		}
-		slog.Warn("pty-host still running after stop", "session", s.meta.ID, "err", errClass(err))
 	}
 	if scheduledOnly {
 		s.mu.Lock()
 		s.meta.TaskCLIClosed = true
 		s.mu.Unlock()
 	}
-	return s.markExitedWithCauseLocked("stopped", cause)
+	markErr := s.markExitedWithCauseLocked("stopped", cause)
+	if waitErr != nil {
+		return errors.Join(waitErr, markErr)
+	}
+	return markErr
 }
 
 func (s *session) waitForPTYHostGone(parent context.Context) error {

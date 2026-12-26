@@ -1418,6 +1418,7 @@ func (s *session) markInflight(offset int64, requestID string) error {
 	}
 	// Queue messages after this one wait for the turn it lands in. Do not
 	// advance this gate for an attempt that never reached the terminal.
+	s.prevGate, s.prevGateAt, s.prevGateReq = s.gate, s.gateAt, requestID
 	s.gate, s.gateAt = s.turnEnds+1, time.Now()
 	return nil
 }
@@ -1439,15 +1440,23 @@ func (s *session) boxHolds(got []int32, footer string) bool {
 }
 
 // unmarkInflight takes back an inflight mark when nothing was written
-// after it.
+// after it, restoring the delivery gate and reporting the reverted stage.
 func (s *session) unmarkInflight(requestID string, stage pb.InputStage) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.queue.Queue) == 0 || s.queue.Queue[0].RequestID != requestID {
 		return
 	}
+	in := s.queue.Queue[0]
 	s.queue.Queue[0].Inflight, s.queue.Queue[0].InflightSeq, s.queue.Queue[0].Stage = nil, 0, stage
-	_, _ = s.saveQueueLocked()
+	if s.prevGateReq == requestID {
+		s.gate, s.gateAt = s.prevGate, s.prevGateAt
+		s.prevGateReq = ""
+	}
+	e := &pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{
+		RequestId: requestID, Status: pb.InputStatus_INPUT_STATUS_QUEUED, Stage: stage, Mode: in.Mode,
+	}}}
+	_, _ = s.saveQueueLocked(e)
 }
 
 func (s *session) inputMatchesEvent(in input, e *pb.Event) bool {

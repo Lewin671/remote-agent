@@ -184,3 +184,75 @@ func TestIdleCloseClearsClaudeBackgroundWhenScreenIdle(t *testing.T) {
 		t.Fatalf("Claude session stayed un-idle-closable after background finished: %v", got)
 	}
 }
+
+type cancelOnHostAliveTerm struct {
+	*fakeTerm
+	cancel  context.CancelFunc
+	entered chan struct{}
+}
+
+func (c *cancelOnHostAliveTerm) HostAlive(ctx context.Context) (bool, error) {
+	select {
+	case <-c.entered:
+	default:
+		close(c.entered)
+	}
+	c.cancel()
+	return false, ctx.Err()
+}
+
+func TestKillForPreservesProvenanceWhenContextCancelsDuringPTYHostWait(t *testing.T) {
+	t.Run("idle close", func(t *testing.T) {
+		h := idleHarness(t)
+		age(h, 7*time.Hour)
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		h.s.term = &cancelOnHostAliveTerm{fakeTerm: h.term, cancel: cancel, entered: make(chan struct{})}
+
+		err := h.s.killFor(ctx, exitIdle, h.d.settingsStore.IdleCloseAfter())
+		if err == nil {
+			t.Fatal("expected context cancellation error from killFor")
+		}
+		if !h.s.meta.Exited || !h.s.meta.IdleClosed || h.s.meta.ScheduledClosed {
+			t.Fatalf("lost idle close provenance: meta=%+v", h.s.meta)
+		}
+		m, err := loadMeta(h.s.dir)
+		if err != nil || !m.Exited || !m.IdleClosed {
+			t.Fatalf("persisted meta lost idle provenance: meta=%+v err=%v", m, err)
+		}
+		events := h.events()
+		state := events[len(events)-1].GetSessionState()
+		if state.GetStatus() != pb.SessionStatus_SESSION_STATUS_EXITED || !state.GetIdleClosed() || state.GetDetail() != "stopped" {
+			t.Fatalf("emitted exit event lost idle provenance: %+v", state)
+		}
+	})
+
+	t.Run("scheduled close", func(t *testing.T) {
+		h := scheduleHarness(t)
+		t.Cleanup(func() { h.s.log.Close() })
+		h.s.mu.Lock()
+		h.s.meta.TaskOwned = true
+		h.s.scheduledClose = true
+		h.s.mu.Unlock()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		h.s.term = &cancelOnHostAliveTerm{fakeTerm: h.term, cancel: cancel, entered: make(chan struct{})}
+
+		err := h.s.killFor(ctx, exitScheduled, 0)
+		if err == nil {
+			t.Fatal("expected context cancellation error from killFor")
+		}
+		if !h.s.meta.Exited || !h.s.meta.ScheduledClosed || !h.s.meta.TaskCLIClosed {
+			t.Fatalf("lost scheduled close provenance: meta=%+v", h.s.meta)
+		}
+		m, err := loadMeta(h.s.dir)
+		if err != nil || !m.Exited || !m.ScheduledClosed || !m.TaskCLIClosed {
+			t.Fatalf("persisted meta lost scheduled provenance: meta=%+v err=%v", m, err)
+		}
+		events := h.events()
+		state := events[len(events)-1].GetSessionState()
+		if state.GetStatus() != pb.SessionStatus_SESSION_STATUS_EXITED || !state.GetScheduledClosed() || state.GetDetail() != "stopped" {
+			t.Fatalf("emitted exit event lost scheduled provenance: %+v", state)
+		}
+	})
+}

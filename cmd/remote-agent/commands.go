@@ -141,6 +141,10 @@ func daemonConfig(agentBins map[string]string, tc *tmux.Client) (daemon.Config, 
 			} else {
 				bin = p
 			}
+		} else if !strings.ContainsRune(bin, os.PathSeparator) {
+			if p, err := exec.LookPath(bin); err == nil {
+				bin = p
+			}
 		}
 		agentHome := ""
 		if spec.HomeEnv != "" {

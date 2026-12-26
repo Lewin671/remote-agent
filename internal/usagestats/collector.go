@@ -33,6 +33,7 @@ type Collector struct {
 	scanMu sync.Mutex
 
 	backfilling   atomic.Bool
+	bgRunning     atomic.Bool
 	scannedDays   atomic.Int32
 	totalDays     atomic.Int32
 	initialDone   atomic.Bool
@@ -109,7 +110,19 @@ func (c *Collector) Close() error {
 	return c.store.close()
 }
 
+// MarkBackground marks that a background Run loop owns the initial backfill,
+// preventing Query/RefreshNow from running the backfill synchronously before
+// the Run goroutine starts.
+func (c *Collector) MarkBackground() {
+	if c == nil {
+		return
+	}
+	c.bgRunning.Store(true)
+}
+
 func (c *Collector) Run(ctx context.Context) {
+	c.bgRunning.Store(true)
+	defer c.bgRunning.Store(false)
 	c.scanOnce(ctx)
 	ticker := time.NewTicker(c.cfg.ScanInterval)
 	defer ticker.Stop()
@@ -128,16 +141,30 @@ func (c *Collector) RefreshNow(ctx context.Context) {
 	if c == nil || c.store == nil {
 		return
 	}
+	if ctx != nil && ctx.Err() != nil {
+		return
+	}
+	// Let the background Run loop perform initial backfill without blocking
+	// Query RPCs or running a 90-day scan under a short RPC context.
+	if !c.initialDone.Load() && c.bgRunning.Load() {
+		return
+	}
+	if !c.scanMu.TryLock() {
+		return
+	}
+	defer c.scanMu.Unlock()
+
+	now := c.cfg.Now()
 	c.refreshMu.Lock()
-	tooSoon := time.Since(c.lastRefreshAt) < 2*time.Second
+	tooSoon := !c.lastRefreshAt.IsZero() && now.Sub(c.lastRefreshAt) < 2*time.Second
 	if !tooSoon {
-		c.lastRefreshAt = time.Now()
+		c.lastRefreshAt = now
 	}
 	c.refreshMu.Unlock()
 	if tooSoon {
 		return
 	}
-	c.scanOnce(ctx)
+	c.scanOnceLocked(ctx)
 }
 
 type logCandidate struct {
@@ -153,6 +180,16 @@ func (c *Collector) scanOnce(ctx context.Context) {
 	}
 	c.scanMu.Lock()
 	defer c.scanMu.Unlock()
+	c.scanOnceLocked(ctx)
+}
+
+func (c *Collector) scanOnceLocked(ctx context.Context) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if ctx.Err() != nil {
+		return
+	}
 
 	now := c.cfg.Now()
 	cutoff := now.Add(-maxRetentionDays * 24 * time.Hour)
@@ -210,6 +247,13 @@ func (c *Collector) scanOnce(ctx context.Context) {
 		c.scannedDays.Store(0)
 		c.backfilling.Store(true)
 	}
+	if isInitial {
+		defer c.backfilling.Store(false)
+	}
+	defer func() {
+		c.dropIdleTails(now)
+		c.forgetStamps(files)
+	}()
 
 	for _, fc := range files {
 		if ctx.Err() != nil {
@@ -266,11 +310,7 @@ func (c *Collector) scanOnce(ctx context.Context) {
 		}
 		c.updateBackfillProgress(now, fc.mtime, isInitial, totalDays)
 	}
-	c.dropIdleTails(now)
-	c.forgetStamps(files)
-
 	_ = c.store.prune(now)
-	c.backfilling.Store(false)
 	c.scannedDays.Store(totalDays)
 	c.initialDone.Store(true)
 	c.lastScanAtMs.Store(now.UnixMilli())

@@ -1078,3 +1078,105 @@ func TestTailStateIsKeptOnlyForFilesBeingWritten(t *testing.T) {
 		t.Fatalf("kept %d states, finished=%v oldest=%v; want the %d most recently written", len(c.tails), c.tails[finished] != nil, c.tails[oldest] != nil, maxTailStates)
 	}
 }
+
+func TestQueryNonBlockingDuringInitialBackfillAndContextCancel(t *testing.T) {
+	dir := t.TempDir()
+	claudeProj := filepath.Join(dir, "claude", "projects", "demo")
+	if err := os.MkdirAll(claudeProj, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	todayPath := filepath.Join(claudeProj, "today.jsonl")
+	todayContent := `{"type":"api-request","timestamp":"2026-11-18T10:00:00.000Z","uuid":"u0"}` + "\n" +
+		`{"type":"assistant","timestamp":"2026-11-18T10:00:01.000Z","uuid":"u1","parentUuid":"u0","requestId":"req_today","message":{"id":"msg_today","model":"claude-opus-5-5","usage":{"input_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":400,"output_tokens":50},"content":[{"type":"text"}]}}` + "\n"
+	if err := os.WriteFile(todayPath, []byte(todayContent), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Date(2026, 11, 18, 12, 0, 0, 0, time.UTC)
+	c, err := New(Config{
+		StateDir:   filepath.Join(dir, "state"),
+		ClaudeHome: filepath.Join(dir, "claude"),
+		HasClaude:  true,
+		Now:        func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Seed one recent sample as if the initial backfill already committed today's file
+	// and is now blocked scanning older days while holding scanMu.
+	cur := fileCursor{path: todayPath, agent: pb.Agent_AGENT_CLAUDE, sizeBytes: int64(len(todayContent)), mtimeNs: now.UnixNano(), lastTotalTokens: -1}
+	sample := requestSample{
+		dedupKey:      "claude:req_today",
+		sourcePath:    todayPath,
+		agent:         pb.Agent_AGENT_CLAUDE,
+		model:         "claude-opus-5-5",
+		tsMs:          time.Date(2026, 11, 18, 10, 0, 1, 0, time.UTC).UnixMilli(),
+		uncachedInput: 100,
+		cacheRead:     400,
+		output:        50,
+	}
+	if err := c.store.applyBatch(context.Background(), cur, []requestSample{sample}, now.Add(-maxRetentionDays*24*time.Hour).UnixMilli(), now.Add(-rawRetentionDays*24*time.Hour).UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+
+	c.MarkBackground()
+	c.backfilling.Store(true)
+	c.totalDays.Store(90)
+	c.scannedDays.Store(1)
+	c.scanMu.Lock()
+
+	// Query must return immediately with Backfilling=true and partial data without waiting on scanMu.
+	resp, err := c.Query(context.Background(), &pb.GetUsageStatsRequest{
+		Preset:   pb.UsageRangePreset_USAGE_RANGE_PRESET_TODAY,
+		Timezone: "UTC",
+	}, QueryOptions{Installed: []pb.Agent{pb.Agent_AGENT_CLAUDE}})
+	if err != nil {
+		c.scanMu.Unlock()
+		t.Fatalf("Query while backfilling failed: %v", err)
+	}
+	if !resp.Backfilling || resp.BackfillScannedDays != 1 || resp.BackfillTotalDays != 90 {
+		c.scanMu.Unlock()
+		t.Fatalf("expected backfilling progress (1/90), got backfilling=%v scanned=%d total=%d", resp.Backfilling, resp.BackfillScannedDays, resp.BackfillTotalDays)
+	}
+	if len(resp.Series) != 1 || resp.Series[0].Current.UsageRequestCount != 1 {
+		c.scanMu.Unlock()
+		t.Fatalf("expected partial today series while backfilling, got %+v", resp.Series)
+	}
+
+	// Canceling Query's ctx while scanMu is held returns immediately with context.Canceled.
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := c.Query(canceledCtx, &pb.GetUsageStatsRequest{}, QueryOptions{}); !errors.Is(err, context.Canceled) {
+		c.scanMu.Unlock()
+		t.Fatalf("canceled Query = %v, want context.Canceled", err)
+	}
+	c.backfilling.Store(false)
+	c.bgRunning.Store(false)
+	c.scanMu.Unlock()
+
+	// Aborting initial scanOnce with a canceled context must never leave backfilling stuck true.
+	c.scanOnce(canceledCtx)
+	if c.backfilling.Load() {
+		t.Fatal("aborted initial scan left backfilling=true")
+	}
+
+	// Synthetic clock drives RefreshNow debounce cleanly.
+	c.initialDone.Store(true)
+	c.RefreshNow(context.Background())
+	firstAt := c.lastRefreshAt
+	if !firstAt.Equal(now) {
+		t.Fatalf("RefreshNow did not use cfg.Now(): got %v want %v", firstAt, now)
+	}
+	now = now.Add(time.Second)
+	c.RefreshNow(context.Background())
+	if !c.lastRefreshAt.Equal(firstAt) {
+		t.Fatalf("RefreshNow within 2s debounce updated lastRefreshAt to %v", c.lastRefreshAt)
+	}
+	now = now.Add(2 * time.Second)
+	c.RefreshNow(context.Background())
+	if !c.lastRefreshAt.Equal(now) {
+		t.Fatalf("RefreshNow after 2s did not refresh: got %v want %v", c.lastRefreshAt, now)
+	}
+}

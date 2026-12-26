@@ -24,6 +24,21 @@ import (
 // on, with a private daemon, state directory and tmux socket, so the
 // running daemon and its sessions are not touched. With no argument it
 // checks every CLI installed.
+func stopPrivateDaemon(cancel context.CancelFunc, done <-chan struct{}, timeout time.Duration) {
+	if cancel != nil {
+		cancel()
+	}
+	if done == nil {
+		return
+	}
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+	}
+}
+
 func runDoctor(args []string) error {
 	fs := flag.NewFlagSet("doctor", flag.ExitOnError)
 	agentFlags := make(map[string]*string)
@@ -72,7 +87,12 @@ func runDoctor(args []string) error {
 	defer cancel()
 	d := daemon.New(tmp, cfg)
 	errc := make(chan error, 1)
-	go func() { errc <- d.Run(ctx) }()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		errc <- d.Run(ctx)
+	}()
+	defer stopPrivateDaemon(cancel, done, 5*time.Second)
 	for i := 0; ; i++ {
 		if _, err := os.Stat(filepath.Join(tmp, "daemon.sock")); err == nil {
 			break

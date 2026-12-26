@@ -31,8 +31,9 @@ type Adapter struct {
 	history      string
 	usageTimeout time.Duration // defaults to usageProbeTimeout when zero
 
-	version agent.BinVersion
-	models  *ModelCache
+	version           agent.BinVersion
+	models            *ModelCache
+	disableModelFetch bool // test seam to prevent invoking external agy binary
 
 	account  string
 	planTier string
@@ -114,13 +115,13 @@ func (a *Adapter) Models(ctx context.Context) (*pb.ListModelsResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	defaultModel := a.readDefaultModel()
-	return a.models.Get(ctx, a.Bin(), a.Version(), defaultModel, a.readUserOrchestrator(), a.execEnv())
+	return a.models.getWithVersionFn(ctx, a.Bin(), a.Version, defaultModel, a.readUserOrchestrator(), a.execEnv())
 }
 
 func (a *Adapter) PrepareReattach(parent context.Context) error {
 	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
-	_, err := a.models.Get(ctx, a.Bin(), a.Version(), a.readDefaultModel(), a.readUserOrchestrator(), a.execEnv())
+	_, err := a.models.getWithVersionFn(ctx, a.Bin(), a.Version, a.readDefaultModel(), a.readUserOrchestrator(), a.execEnv())
 	return err
 }
 

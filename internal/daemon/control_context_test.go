@@ -420,3 +420,89 @@ func TestUnconfirmedNativeApprovalIsNotFinal(t *testing.T) {
 		}
 	})
 }
+
+type raceCheckControl struct {
+	control
+	holds         atomic.Int32
+	renewEntered  chan struct{}
+	renewRelease  chan struct{}
+	released      atomic.Bool
+	closed        atomic.Bool
+	activeOp      int // intentionally non-atomic to let -race catch any overlap
+	holdAfterTear atomic.Bool
+}
+
+func (c *raceCheckControl) Hold(d time.Duration) error {
+	if c.released.Load() || c.closed.Load() {
+		c.holdAfterTear.Store(true)
+	}
+	n := c.holds.Add(1)
+	if n == 2 {
+		close(c.renewEntered)
+		<-c.renewRelease
+	}
+	c.activeOp++
+	return c.control.Hold(d)
+}
+
+func (c *raceCheckControl) Release() error {
+	c.activeOp++
+	c.released.Store(true)
+	return c.control.Release()
+}
+
+func (c *raceCheckControl) Close() error {
+	c.activeOp++
+	c.closed.Store(true)
+	return c.control.Close()
+}
+
+type raceCheckTerm struct {
+	*fakeTerm
+	ctl *raceCheckControl
+}
+
+func (t *raceCheckTerm) Control() (control, error) {
+	base, err := t.fakeTerm.Control()
+	if err != nil {
+		return nil, err
+	}
+	t.ctl.control = base
+	return t.ctl, nil
+}
+
+func TestDriveJoinsHoldRenewerBeforeReleaseAndClose(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		h, _ := controlHarness(t)
+		ctl := &raceCheckControl{
+			renewEntered: make(chan struct{}),
+			renewRelease: make(chan struct{}),
+		}
+		h.s.term = &raceCheckTerm{fakeTerm: h.term, ctl: ctl}
+
+		driveDone := make(chan error, 1)
+		go func() {
+			driveDone <- h.s.drive(context.Background(), func(agent.Term, bool) error {
+				<-ctl.renewEntered
+				return nil
+			})
+		}()
+
+		<-ctl.renewEntered
+		synctest.Wait()
+		if ctl.released.Load() || ctl.closed.Load() {
+			t.Fatal("drive called Release or Close while hold renewer was still running")
+		}
+		close(ctl.renewRelease)
+		if err := <-driveDone; err != nil {
+			t.Fatalf("drive: %v", err)
+		}
+		if !ctl.released.Load() || !ctl.closed.Load() {
+			t.Fatal("drive did not Release and Close control after renewer exited")
+		}
+		if ctl.holdAfterTear.Load() {
+			t.Fatal("hold renewer ran after Release/Close")
+		}
+	})
+}

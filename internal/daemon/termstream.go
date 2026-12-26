@@ -22,16 +22,18 @@ import (
 // changes the window size unless asked to fit a client's screen, which
 // clients ask for when they open it.
 type TermStream struct {
-	d      *Daemon
-	owner  *session // shared terminal synchronization across client streams
-	name   string   // tmux session
-	pane   string
-	cmd    *exec.Cmd
-	stdin  io.WriteCloser
-	out    chan []byte
-	resize chan struct{} // the window's size changed
-	done   chan struct{}
-	closed sync.Once
+	d        *Daemon
+	owner    *session // shared terminal synchronization across client streams
+	name     string   // tmux session
+	pane     string
+	cmd      *exec.Cmd
+	stdin    io.WriteCloser
+	out      chan []byte
+	resize   chan struct{} // the window's size changed
+	done     chan struct{}
+	readDone chan struct{}
+	waitCmd  func() error // defaults to t.cmd.Wait; overridable in tests
+	closed   sync.Once
 
 	commandMu sync.Mutex
 	ready     chan struct{} // initial attach command has completed
@@ -84,7 +86,7 @@ func (d *Daemon) OpenTerminal(sessionID string) (*TermStream, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	t := &TermStream{d: d, owner: s, name: name, pane: strings.TrimSpace(pane), cmd: cmd, stdin: stdin, out: make(chan []byte, termQueue), resize: make(chan struct{}, 1), done: make(chan struct{}), ready: make(chan struct{}), results: make(chan error, 1)}
+	t := &TermStream{d: d, owner: s, name: name, pane: strings.TrimSpace(pane), cmd: cmd, stdin: stdin, out: make(chan []byte, termQueue), resize: make(chan struct{}, 1), done: make(chan struct{}), readDone: make(chan struct{}), ready: make(chan struct{}), results: make(chan error, 1)}
 	t.ctx, t.cancel = context.WithCancel(context.Background())
 	go t.read(stdout)
 	return t, nil
@@ -92,6 +94,13 @@ func (d *Daemon) OpenTerminal(sessionID string) (*TermStream, error) {
 
 // read parses control-mode output until tmux exits.
 func (t *TermStream) read(stdout io.Reader) {
+	if t.readDone != nil {
+		defer close(t.readDone)
+	}
+	var ctxDone <-chan struct{}
+	if t.ctx != nil {
+		ctxDone = t.ctx.Done()
+	}
 	r := bufio.NewReaderSize(stdout, 64<<10)
 	prefix := "%output " + t.pane + " "
 	initial, block := true, ""
@@ -116,7 +125,13 @@ func (t *TermStream) read(stdout io.Reader) {
 						// Do not expose tmux's command/error text: it may echo input.
 						result = errors.New("terminal input command failed")
 					}
-					t.results <- result
+					select {
+					case t.results <- result:
+					case <-t.done:
+						return
+					case <-ctxDone:
+						return
+					}
 				}
 			}
 		} else if strings.HasPrefix(line, prefix) {
@@ -349,12 +364,29 @@ func (t *TermStream) end(reason string) {
 		t.reason = reason
 		fitted := t.fitted
 		t.mu.Unlock()
-		t.stdin.Close() // control mode exits when its input ends
-		go func() {
-			timer := time.AfterFunc(3*time.Second, func() { _ = t.cmd.Process.Kill() })
-			_ = t.cmd.Wait()
-			timer.Stop()
-		}()
+		if t.stdin != nil {
+			t.stdin.Close() // control mode exits when its input ends
+		}
+		if t.cmd != nil || t.waitCmd != nil {
+			readDone := t.readDone
+			waitFn := t.waitCmd
+			if waitFn == nil {
+				waitFn = t.cmd.Wait
+			}
+			go func() {
+				var timer *time.Timer
+				if t.cmd != nil && t.cmd.Process != nil {
+					timer = time.AfterFunc(3*time.Second, func() { _ = t.cmd.Process.Kill() })
+				}
+				if readDone != nil {
+					<-readDone
+				}
+				_ = waitFn()
+				if timer != nil {
+					timer.Stop()
+				}
+			}()
+		}
 		if fitted {
 			t.restoreWindowSize(reason, func(args ...string) error {
 				_, err := t.d.cfg.Tmux.Run(args...)

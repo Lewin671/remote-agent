@@ -1409,6 +1409,9 @@ drain:
 		os.Remove(launchFile)
 		return nil, err
 	}
+	if r, ok := s.term.(interface{ ResetPanePID() }); ok {
+		r.ResetPanePID()
+	}
 	if err := d.cfg.Tmux.SetSessionOption(m.Tmux, "@ra_session_id", id); err != nil {
 		_ = d.cfg.Tmux.KillSession(m.Tmux)
 		return nil, err

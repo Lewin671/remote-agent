@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"sync"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -108,10 +109,13 @@ func (s *session) drive(ctx context.Context, op func(t agent.Term, busy bool) er
 	}
 	defer c.Release()
 	// A hold is bounded so that a stuck daemon cannot swallow local keys;
-	// renew it while the operation runs.
+	// renew it while the operation runs. Join the renewer before Release/Close
+	// so it never overlaps teardown on the control connection.
 	done := make(chan struct{})
-	defer close(done)
+	var renewWG sync.WaitGroup
+	renewWG.Add(1)
 	go func() {
+		defer renewWG.Done()
 		t := time.NewTicker(holdFor / 2)
 		defer t.Stop()
 		for {
@@ -122,6 +126,10 @@ func (s *session) drive(ctx context.Context, op func(t agent.Term, busy bool) er
 				_ = c.Hold(holdFor)
 			}
 		}
+	}()
+	defer func() {
+		close(done)
+		renewWG.Wait()
 	}()
 	s.mu.Lock()
 	s.driving = true

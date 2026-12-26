@@ -81,6 +81,9 @@ func (a *bucketAcc) toPeriodSummary() *pb.UsagePeriodSummary {
 }
 
 func (c *Collector) Query(ctx context.Context, req *pb.GetUsageStatsRequest, opts QueryOptions) (*pb.UsageStatsResponse, error) {
+	if ctx != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if req == nil {
 		req = &pb.GetUsageStatsRequest{}
 	}
@@ -88,6 +91,9 @@ func (c *Collector) Query(ctx context.Context, req *pb.GetUsageStatsRequest, opt
 		return nil, fmt.Errorf("%w: bucket_bounds_ms length %d exceeds max %d", ErrInvalidArgument, len(req.BucketBoundsMs), maxBucketBounds)
 	}
 	c.RefreshNow(ctx)
+	if ctx != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 
 	now := c.cfg.Now()
 	preset := req.Preset
@@ -125,7 +131,7 @@ func (c *Collector) Query(ctx context.Context, req *pb.GetUsageStatsRequest, opt
 
 	recent10BySeries := c.loadRecent10Speeds(enabledMap)
 
-	backfilling := c.backfilling.Load()
+	backfilling := c.backfilling.Load() || (c.bgRunning.Load() && !c.initialDone.Load())
 	scannedDays := c.scannedDays.Load()
 	totalDays := c.totalDays.Load()
 	prevBackfilling := false

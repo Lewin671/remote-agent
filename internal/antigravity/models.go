@@ -282,6 +282,10 @@ func (mc *ModelCache) Resolve(bin, raw string) string {
 // Get returns the cached models response if fresh, or coalesces concurrent
 // refreshes for the same binary without holding mc.mu across subprocess I/O.
 func (mc *ModelCache) Get(ctx context.Context, bin, version, defaultModel string, userOrch *orchestratorSetting, env []string) (*pb.ListModelsResponse, error) {
+	return mc.getWithVersionFn(ctx, bin, func() string { return version }, defaultModel, userOrch, env)
+}
+
+func (mc *ModelCache) getWithVersionFn(ctx context.Context, bin string, versionFn func() string, defaultModel string, userOrch *orchestratorSetting, env []string) (*pb.ListModelsResponse, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -322,6 +326,10 @@ func (mc *ModelCache) Get(ctx context.Context, bin, version, defaultModel string
 				var rawModels []*pb.ModelInfo
 				rawModels, err = ParseModels(string(out))
 				if err == nil {
+					version := ""
+					if versionFn != nil {
+						version = versionFn()
+					}
 					models, a := CollapseOrchestratorModels(rawModels, version)
 					resp = &pb.ListModelsResponse{Models: models}
 					aliases = a

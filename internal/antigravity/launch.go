@@ -212,7 +212,9 @@ func (a *Adapter) Argv(l *agent.Launch) ([]string, error) {
 	// or receiving status callbacks so runtime `agy models` display names take
 	// precedence over fallbacks. Failure leaves the reported model unknown;
 	// never invent a resume slug.
-	_, _ = a.Models(context.Background())
+	if a.canFetchModels() {
+		_, _ = a.Models(context.Background())
+	}
 
 	// 4. Write agy-settings.json
 	permission := a.launchPermission(l.Args)

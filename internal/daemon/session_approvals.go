@@ -36,6 +36,7 @@ type approval struct {
 	native          *agent.Hook
 	withdrawMessage string
 	delivering      bool
+	deliveryDone    chan struct{}
 }
 
 type decision struct {
@@ -63,11 +64,17 @@ func (s *session) trustedHookProcess(ctx context.Context, event string) bool {
 	if !ok || panePID <= 0 {
 		return true
 	}
-	if !isDescendantPID(peerPID, panePID, s.d.pidParent) {
-		slog.Warn("ignoring hook from outside session tmux pane", "session", s.meta.ID, "event", event)
-		return false
+	if isDescendantPID(peerPID, panePID, s.d.pidParent) {
+		return true
 	}
-	return true
+	if r, ok := s.term.(interface{ ResetPanePID() }); ok {
+		r.ResetPanePID()
+		if refreshed, ok := tp.PanePID(); ok && refreshed > 0 && refreshed != panePID && isDescendantPID(peerPID, refreshed, s.d.pidParent) {
+			return true
+		}
+	}
+	slog.Warn("ignoring hook from outside session tmux pane", "session", s.meta.ID, "event", event)
+	return false
 }
 
 func (s *session) trustedHookSource(ctx context.Context, p *agent.Hook) bool {
@@ -326,11 +333,12 @@ func denialFor(d decision) string {
 	return "The user denied this request from remote-agent: " + d.message
 }
 
-// claim settles a for the caller unless someone else already did.
+// claim settles a for the caller unless someone else already did or keys are
+// currently being delivered for it.
 func (s *session) claim(a *approval) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if a.claimed {
+	if a.claimed || a.delivering {
 		return false
 	}
 	a.claimed = true
@@ -413,7 +421,7 @@ func (s *session) watchApprovals(scr agent.Screen, styled string) []*approval {
 	plain := normalizeText(agent.StripANSI(styled))
 	var out []*approval
 	for id, a := range s.approvals {
-		if a.claimed {
+		if a.claimed || a.delivering {
 			continue
 		}
 		shown := scr.PermissionOpen && (a.key == "" || strings.Contains(plain, a.key))
@@ -552,9 +560,23 @@ func (s *session) resolveNativeBy(ctx context.Context, a *approval, allow bool, 
 			return outcome.FinalError(agent.ErrNotAnswering)
 		}
 		s.mu.Lock()
+		if a.claimed || s.approvals[a.id] != a {
+			s.mu.Unlock()
+			return errRemoteAnswerStale
+		}
 		a.delivering = true
+		deliveryDone := make(chan struct{})
+		a.deliveryDone = deliveryDone
 		s.mu.Unlock()
-		defer func() { s.mu.Lock(); a.delivering = false; s.mu.Unlock() }()
+		defer func() {
+			s.mu.Lock()
+			a.delivering = false
+			if a.deliveryDone == deliveryDone {
+				a.deliveryDone = nil
+			}
+			s.mu.Unlock()
+			close(deliveryDone)
+		}()
 		consumed := func() bool {
 			if !s.readRollout() {
 				return false
@@ -570,8 +592,11 @@ func (s *session) resolveNativeBy(ctx context.Context, a *approval, allow bool, 
 			}
 			if attempt.wrote || errors.Is(err, agent.ErrDeliveryUnconfirmed) {
 				s.mu.Lock()
-				a.claimed = true
-				delete(s.approvals, a.id)
+				already := a.claimed
+				if !already {
+					a.claimed = true
+					delete(s.approvals, a.id)
+				}
 				// The same screen and report may remain after a lost key-write
 				// acknowledgement. Fence the candidate as well as this card so
 				// neither a poll, duplicate hook nor restart can rearm it.
@@ -585,15 +610,23 @@ func (s *session) resolveNativeBy(ctx context.Context, a *approval, allow bool, 
 					s.noteStorageLocked(saveErr)
 				}
 				s.mu.Unlock()
-				_ = s.emit(&pb.Event{TurnId: a.turnID, Kind: &pb.Event_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{ApprovalId: a.id, Decision: pb.ApprovalDecision_APPROVAL_DECISION_CANCELED, Message: "去终端处理：按键已发送，结果未确认"}}})
-				a.decision <- decision{recorded: true}
+				if !already {
+					_ = s.emit(&pb.Event{TurnId: a.turnID, Kind: &pb.Event_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{ApprovalId: a.id, Decision: pb.ApprovalDecision_APPROVAL_DECISION_CANCELED, Message: "去终端处理：按键已发送，结果未确认"}}})
+					a.decision <- decision{recorded: true}
+				}
 			}
 			return err
 		}
 		s.mu.Lock()
-		a.claimed = true
-		delete(s.approvals, a.id)
+		already := a.claimed
+		if !already {
+			a.claimed = true
+			delete(s.approvals, a.id)
+		}
 		s.mu.Unlock()
+		if already {
+			return nil
+		}
 		kind := pb.ApprovalDecision_APPROVAL_DECISION_DENY
 		if allow {
 			kind = pb.ApprovalDecision_APPROVAL_DECISION_ALLOW
@@ -651,9 +684,26 @@ func (s *session) waitNativeApproval(a *approval, done <-chan struct{}) {
 				continue // delivery failed; keep trying to deny
 			}
 		case <-done:
-			if !s.claim(a) {
+			s.mu.Lock()
+			if a.claimed {
+				s.mu.Unlock()
 				return
 			}
+			if a.delivering {
+				wait := a.deliveryDone
+				s.mu.Unlock()
+				if wait != nil {
+					<-wait
+				}
+				if !s.claim(a) {
+					return
+				}
+				_ = s.emit(&pb.Event{TurnId: a.turnID, Kind: &pb.Event_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{ApprovalId: a.id, Decision: pb.ApprovalDecision_APPROVAL_DECISION_CANCELED}}})
+				return
+			}
+			a.claimed = true
+			delete(s.approvals, a.id)
+			s.mu.Unlock()
 			_ = s.emit(&pb.Event{TurnId: a.turnID, Kind: &pb.Event_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{ApprovalId: a.id, Decision: pb.ApprovalDecision_APPROVAL_DECISION_CANCELED}}})
 			return
 		}

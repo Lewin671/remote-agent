@@ -153,6 +153,9 @@ type session struct {
 	// which the last message was written has ended (sendmode.go).
 	gate         uint64
 	gateAt       time.Time
+	prevGate     uint64
+	prevGateAt   time.Time
+	prevGateReq  string
 	context      *pb.TurnContext
 	usage        *pb.TokenUsage
 	title        string

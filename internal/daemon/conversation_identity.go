@@ -179,7 +179,7 @@ func (s *session) withdrawNativeRequests(message string) {
 	s.mu.Lock()
 	var out []*approval
 	for id, a := range s.approvals {
-		if a.native != nil && !a.claimed {
+		if a.native != nil && !a.claimed && !a.delivering {
 			a.claimed = true
 			a.withdrawMessage = message
 			out = append(out, a)

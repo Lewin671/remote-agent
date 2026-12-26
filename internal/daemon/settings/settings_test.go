@@ -130,6 +130,32 @@ func TestStoreValidationSubSecondTimeoutAndPersistence(t *testing.T) {
 	}
 }
 
+func TestStoreUpdateAcceptsBracketedModelSuffixAndRejectsUnsafe(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	host := &fakeHost{
+		path:       filepath.Join(dir, "settings.json"),
+		defTimeout: time.Minute,
+		adapters:   []agent.Adapter{&fakeAdapter{kind: pb.Agent(1), bin: "/bin/true", name: "a1"}},
+	}
+	st := New(host)
+	host.store = st
+
+	updated, err := st.UpdateSettings(&pb.DaemonSettings{DefaultModel: "claude-opus-4-6[1m]"})
+	if err != nil {
+		t.Fatalf("expected bracketed [1m] default model to succeed, got %v", err)
+	}
+	if updated.DefaultModel != "claude-opus-4-6[1m]" {
+		t.Fatalf("DefaultModel = %q, want claude-opus-4-6[1m]", updated.DefaultModel)
+	}
+
+	for _, bad := range []string{"claude-opus-4-6;rm -rf /", "bad model", "$(whoami)", "model|cat"} {
+		if _, err := st.UpdateSettings(&pb.DaemonSettings{DefaultModel: bad}); err == nil {
+			t.Fatalf("unsafe model %q unexpectedly accepted", bad)
+		}
+	}
+}
+
 func TestSettingsCommitSerializesDiskAndCache(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

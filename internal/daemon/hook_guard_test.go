@@ -600,3 +600,95 @@ func mustJSON(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
 }
+
+type dynamicPaneTerm struct {
+	*fakeTerm
+	cachedPID  int
+	currentPID int
+	resetCount int
+}
+
+func (d *dynamicPaneTerm) PanePID() (int, bool) {
+	if d.cachedPID > 0 {
+		return d.cachedPID, true
+	}
+	if d.currentPID <= 0 {
+		return 0, false
+	}
+	d.cachedPID = d.currentPID
+	return d.cachedPID, true
+}
+
+func (d *dynamicPaneTerm) ResetPanePID() {
+	d.cachedPID = 0
+	d.resetCount++
+}
+
+func TestTrustedHookProcessResetsStalePanePIDAfterExitAndRefresh(t *testing.T) {
+	t.Run("markExited resets cached panePID so resumed pane is trusted", func(t *testing.T) {
+		h := newHarness(t, Config{})
+		dt := &dynamicPaneTerm{fakeTerm: h.term, currentPID: 1000}
+		h.s.term = dt
+		parents := map[int]int{1001: 1000, 1000: 1, 2001: 2000, 2000: 1}
+		h.d.parentPID = func(pid int) (int, bool) {
+			ppid, ok := parents[pid]
+			return ppid, ok
+		}
+
+		// Prime cached PID = 1000.
+		if !h.s.trustedHookProcess(withHookPeerPID(context.Background(), 1001), "SessionStart") {
+			t.Fatal("child of initial pane rejected")
+		}
+		if dt.cachedPID != 1000 {
+			t.Fatalf("cachedPID = %d, want 1000", dt.cachedPID)
+		}
+
+		// Exit clears cached panePID; resumed pane now runs under PID 2000.
+		if err := h.s.markExited("stopped"); err != nil {
+			t.Fatal(err)
+		}
+		if dt.cachedPID != 0 || dt.resetCount == 0 {
+			t.Fatalf("markExited did not reset panePID: cached=%d resets=%d", dt.cachedPID, dt.resetCount)
+		}
+		dt.currentPID = 2000
+
+		if h.s.trustedHookProcess(withHookPeerPID(context.Background(), 1001), "SessionStart") {
+			t.Fatal("child of dead pre-resume pane was still trusted")
+		}
+		if !h.s.trustedHookProcess(withHookPeerPID(context.Background(), 2001), "SessionStart") {
+			t.Fatal("child of resumed pane was rejected")
+		}
+	})
+
+	t.Run("trustedHookProcess refreshes stale cached panePID once before rejecting", func(t *testing.T) {
+		h := newHarness(t, Config{})
+		dt := &dynamicPaneTerm{fakeTerm: h.term, cachedPID: 1000, currentPID: 2000}
+		h.s.term = dt
+		parents := map[int]int{2001: 2000, 2000: 1, 3001: 3000, 3000: 1}
+		h.d.parentPID = func(pid int) (int, bool) {
+			ppid, ok := parents[pid]
+			return ppid, ok
+		}
+
+		if !h.s.trustedHookProcess(withHookPeerPID(context.Background(), 2001), "SessionStart") {
+			t.Fatal("trustedHookProcess did not refresh stale cached panePID")
+		}
+		if dt.cachedPID != 2000 || dt.resetCount != 1 {
+			t.Fatalf("unexpected cache state after refresh: cached=%d resets=%d", dt.cachedPID, dt.resetCount)
+		}
+		if h.s.trustedHookProcess(withHookPeerPID(context.Background(), 3001), "SessionStart") {
+			t.Fatal("unrelated process tree accepted after refresh")
+		}
+	})
+
+	t.Run("tmuxTerminal ResetPanePID clears cached PID", func(t *testing.T) {
+		tt := &tmuxTerminal{panePID: 4321}
+		if pid, ok := tt.PanePID(); !ok || pid != 4321 {
+			t.Fatalf("PanePID = (%d, %v), want (4321, true)", pid, ok)
+		}
+		tt.ResetPanePID()
+		if pid, ok := tt.PanePID(); ok || pid != 0 {
+			t.Fatalf("after ResetPanePID with nil tmux: PanePID = (%d, %v), want (0, false)", pid, ok)
+		}
+	})
+}

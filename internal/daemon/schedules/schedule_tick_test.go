@@ -53,3 +53,104 @@ func TestScheduleTickPersistsLateCursorWithoutConfirmation(t *testing.T) {
 		t.Fatalf("idle late task changed: %+v", got)
 	}
 }
+
+func TestPrepareDispatchesNoWriteStormOnModeObservationUnavailable(t *testing.T) {
+	h := scheduleHarness(t)
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	due := now.Add(-time.Second)
+	task := &schedule.Task{
+		ID:            "mcp-deferred",
+		Revision:      1,
+		Status:        "scheduled",
+		SourceSession: h.s.meta.ID,
+		ScopedSession: h.s.meta.ID,
+		ScopedMode:    "auto",
+		NextRunAt:     &due,
+		Spec: schedule.Spec{
+			Title:   "wait mode",
+			Message: "ping",
+			Trigger: schedule.Trigger{Type: "at", At: &due},
+			Target:  schedule.Target{Type: "resume_session", Session: h.s.meta.ID},
+		},
+	}
+	h.d.scheduleTasksMap()[task.ID] = task
+	h.s.mu.Lock()
+	h.s.observationStale = true
+	h.s.mu.Unlock()
+
+	writes := 0
+	h.d.syncStateDir = func(string) error {
+		writes++
+		return nil
+	}
+	for i := range 5 {
+		h.d.tickSchedules(now.Add(time.Duration(i) * 500 * time.Millisecond))
+	}
+	if writes != 0 {
+		t.Fatalf("ErrModeObservationUnavailable caused %d schedules.json writes, want 0", writes)
+	}
+	got := h.d.scheduleTasksMap()[task.ID]
+	if got.Status != "scheduled" || got.Active != nil || got.Revision != 1 {
+		t.Fatalf("unexpected task mutation: %+v", got)
+	}
+}
+
+func TestPrepareTaskFromPrefetchRetriesWhenOrchestratorChanges(t *testing.T) {
+	h := scheduleHarness(t)
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	cwd := t.TempDir()
+	spec := schedule.Spec{
+		Title:   "orch drift",
+		Message: "check",
+		Trigger: schedule.Trigger{Type: "interval", IntervalSeconds: 3600},
+		Target:  schedule.Target{Type: "new_session"},
+	}
+	oldOrch := &pb.OrchestratorSelection{PlannerModel: "gemini-4-neon", PlannerEffort: "high", ExecutorModel: "gemini-4-hydrogen", ExecutorEffort: "medium"}
+	newOrch := &pb.OrchestratorSelection{PlannerModel: "claude-opus-5-5", PlannerEffort: "high", ExecutorModel: "claude-sonnet-5-5", ExecutorEffort: "medium"}
+	pf := &schedulePrefetch{
+		sourceSnap: &SessionSnapshot{
+			ID:        h.s.meta.ID,
+			AgentID:   "codex",
+			ExactMode: "auto",
+			Info: &pb.Session{
+				Id:           h.s.meta.ID,
+				Cwd:          cwd,
+				Model:        "gemini-pro-orchestrator",
+				Orchestrator: oldOrch,
+			},
+		},
+		hasStat:     true,
+		statCwd:     cwd,
+		statOK:      true,
+		hasAgent:    true,
+		agentName:   "codex",
+		agentKind:   testAgentCodex,
+		agentFindOK: true,
+		agentModel:  "gemini-pro-orchestrator",
+		agentMode:   pb.ApprovalMode_APPROVAL_MODE_AUTO,
+		agentOrch:   oldOrch,
+		agentInst:   true,
+	}
+	boundSnap := &SessionSnapshot{
+		ID:        h.s.meta.ID,
+		AgentID:   "codex",
+		ExactMode: "auto",
+		Info: &pb.Session{
+			Id:           h.s.meta.ID,
+			Cwd:          cwd,
+			Model:        "gemini-pro-orchestrator",
+			Orchestrator: newOrch,
+		},
+	}
+	task := &schedule.Task{ID: "t-orch", SourceSession: h.s.meta.ID, Spec: spec}
+	retry, err := h.d.schedules.prepareTaskFromPrefetch(task, now, pf, boundSnap, Policy{
+		DefaultAgentID: "codex",
+		AgentIDs:       []string{"codex"},
+	})
+	if err != nil {
+		t.Fatalf("prepareTaskFromPrefetch unexpected err: %v", err)
+	}
+	if !retry {
+		t.Fatal("expected retry=true when boundSnap orchestrator differs from pf.agentOrch")
+	}
+}

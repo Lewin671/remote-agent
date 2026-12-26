@@ -579,8 +579,7 @@ func (a *Adapter) orchestratorLaunchSlug(args []string, sel *pb.OrchestratorSele
 }
 
 func (a *Adapter) canFetchModels() bool {
-	bin := a.Bin()
-	return bin != "" && bin != "agy" && bin != "/usr/bin/true" && bin != "/bin/true"
+	return !a.disableModelFetch && a.Bin() != ""
 }
 
 func (a *Adapter) cachedOrFetchedModels() *pb.ListModelsResponse {

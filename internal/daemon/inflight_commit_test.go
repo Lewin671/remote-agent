@@ -70,3 +70,47 @@ func TestInflightQueueSaveFailureDoesNotAdvanceGate(t *testing.T) {
 		t.Fatal("failed pre-write save advanced submission state")
 	}
 }
+
+func TestUnmarkInflightRevertsGateAndEmitsStage(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t, Config{})
+	if _, err := h.s.enqueueMode("queued msg", "r1", nil, originLocal, pb.SendMode_SEND_MODE_QUEUE); err != nil {
+		t.Fatal(err)
+	}
+	h.s.mu.Lock()
+	origGate, origGateAt := h.s.gate, h.s.gateAt
+	if h.s.turnBusyLocked() {
+		h.s.mu.Unlock()
+		t.Fatal("session unexpectedly busy before markInflight")
+	}
+	h.s.mu.Unlock()
+
+	if err := h.s.markInflight(0, "r1"); err != nil {
+		t.Fatalf("markInflight: %v", err)
+	}
+	h.s.mu.Lock()
+	if !h.s.turnBusyLocked() {
+		h.s.mu.Unlock()
+		t.Fatal("markInflight did not advance gate")
+	}
+	h.s.mu.Unlock()
+
+	h.s.unmarkInflight("r1", pb.InputStage_INPUT_STAGE_WAITING)
+
+	h.s.mu.Lock()
+	defer h.s.mu.Unlock()
+	if h.s.gate != origGate || !h.s.gateAt.Equal(origGateAt) {
+		t.Fatalf("unmarkInflight did not restore gate: got (%d, %v) want (%d, %v)", h.s.gate, h.s.gateAt, origGate, origGateAt)
+	}
+	if h.s.turnBusyLocked() {
+		t.Fatal("SEND_MODE_QUEUE head still stalled after unmarkInflight")
+	}
+	if h.s.holdsLocked(h.s.queue.Queue[0]) {
+		t.Fatal("SEND_MODE_QUEUE head still held after unmarkInflight")
+	}
+	evs := h.events()
+	last := evs[len(evs)-1].GetInputState()
+	if last == nil || last.RequestId != "r1" || last.Stage != pb.InputStage_INPUT_STAGE_WAITING || last.Status != pb.InputStatus_INPUT_STATUS_QUEUED {
+		t.Fatalf("unmarkInflight did not emit reverted InputState stage: %+v", last)
+	}
+}

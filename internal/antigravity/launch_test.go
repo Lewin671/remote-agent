@@ -147,9 +147,15 @@ func TestOptionsAndDefaultMode(t *testing.T) {
 	}
 }
 
+func newTestAdapter(home string) *Adapter {
+	a := New("agy", home)
+	a.disableModelFetch = true
+	return a
+}
+
 func launchTestAdapter(t *testing.T, home string) *Adapter {
 	t.Helper()
-	a := New("agy", home)
+	a := newTestAdapter(home)
 	models, err := ParseModels(sampleAgyModelsOutput)
 	if err != nil {
 		t.Fatal(err)
@@ -211,7 +217,7 @@ func TestFollowingSettingsPreservesExplicitNativeCycle(t *testing.T) {
 
 func TestEffortlessOrchestratorModelsRejectExplicitEffortAndClearOnResume(t *testing.T) {
 	// Even with an unpopulated cache, Orchestrator models never accept --effort.
-	cold := New("agy", t.TempDir())
+	cold := newTestAdapter(t.TempDir())
 	for _, slug := range []string{"gemini-pro-orchestrator", "gemini-pro-orchestrator-neon", "gemini-pro-orchestrator-argon"} {
 		args, err := cold.Options(nil, slug, "", pb.ApprovalMode_APPROVAL_MODE_AUTO)
 		if err != nil || hasFlag(args, "--effort") || !slices.Contains(args, slug) {

@@ -291,7 +291,7 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 				return nil, err
 			}
 		}
-		if def.Model != "" && !agent.SafeValue.MatchString(def.Model) {
+		if def.Model != "" && !agent.SafeModelValue.MatchString(def.Model) {
 			return nil, fmt.Errorf("invalid model %q", def.Model)
 		}
 		if def.Orchestrator != nil {

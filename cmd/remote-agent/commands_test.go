@@ -18,7 +18,9 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/protocol"
+	"github.com/Lewin671/remote-agent/internal/tmux"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"time"
 )
 
 // A clean environment still carries the pane's terminal type: a login
@@ -457,5 +459,65 @@ func TestSessionAndModelsCommandsEndToEnd(t *testing.T) {
 	}
 	if got := formatSwarmPrompt("  /swarm fix auth"); got != "/swarm fix auth" {
 		t.Fatalf("formatSwarmPrompt leading spaces = %q", got)
+	}
+}
+
+func TestDaemonConfigResolvesBareAgentBinaryOnPATH(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("REMOTE_AGENT_HOME", dir)
+	binDir := filepath.Join(dir, "bin")
+	if err := os.MkdirAll(binDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	fakeTmux := filepath.Join(binDir, "tmux")
+	if err := os.WriteFile(fakeTmux, []byte("#!/bin/sh\necho 'tmux 3.4'\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	fakeCodex := filepath.Join(binDir, "codex")
+	if err := os.WriteFile(fakeCodex, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	fakeAgy := filepath.Join(binDir, "agy")
+	if err := os.WriteFile(fakeAgy, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	cfg, err := daemonConfig(map[string]string{"codex": "codex", "agy": "agy"}, &tmux.Client{Bin: fakeTmux})
+	if err != nil {
+		t.Fatalf("daemonConfig: %v", err)
+	}
+	if got := cfg.Agents[pb.Agent_AGENT_ANTIGRAVITY].Bin; got != fakeAgy {
+		t.Fatalf("agy Bin = %q, want resolved path %q", got, fakeAgy)
+	}
+	if got := cfg.Agents[pb.Agent_AGENT_CODEX].Bin; got != fakeCodex {
+		t.Fatalf("codex Bin = %q, want resolved path %q", got, fakeCodex)
+	}
+}
+
+func TestStopPrivateDaemonWaitsBeforeCleanup(t *testing.T) {
+	tmp := t.TempDir()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	flushed := make(chan struct{})
+	go func() {
+		defer close(done)
+		<-ctx.Done()
+		// Simulate daemon shutdown writing state into tmp before returning.
+		_ = os.WriteFile(filepath.Join(tmp, "shutdown.marker"), []byte("ok"), 0o600)
+		close(flushed)
+	}()
+
+	stopPrivateDaemon(cancel, done, 5*time.Second)
+	select {
+	case <-flushed:
+	default:
+		t.Fatal("stopPrivateDaemon returned before background daemon finished shutting down")
+	}
+	if err := os.RemoveAll(tmp); err != nil {
+		t.Fatalf("RemoveAll after stopPrivateDaemon failed: %v", err)
+	}
+	if _, err := os.Stat(tmp); !os.IsNotExist(err) {
+		t.Fatalf("tmp directory not completely removed: %v", err)
 	}
 }

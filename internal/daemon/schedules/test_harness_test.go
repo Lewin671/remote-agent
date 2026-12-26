@@ -86,6 +86,7 @@ type fakeSession struct {
 	running                bool
 	turnID                 string
 	exactMode              string
+	observationStale       bool
 	mode                   pb.ApprovalMode
 	agentID                string
 	scheduledTask          string
@@ -398,6 +399,7 @@ func (h *harnessSessions) snapshot(s *fakeSession) (*SessionSnapshot, uint64) {
 		ExactMode:         s.exactMode,
 		ScheduleInfo:      info,
 		ScheduleExactMode: s.exactMode,
+		ObservationStale:  s.observationStale,
 		AgentID:           s.agentID,
 		Exited:            s.meta.Exited,
 		Running:           s.running,

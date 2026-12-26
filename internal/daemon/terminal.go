@@ -70,6 +70,14 @@ func (t *tmuxTerminal) PanePID() (int, bool) {
 	return pid, true
 }
 
+// ResetPanePID clears the cached tmux pane PID so the next lookup queries tmux
+// for the new pane after a session exits or resumes.
+func (t *tmuxTerminal) ResetPanePID() {
+	t.mu.Lock()
+	t.panePID = 0
+	t.mu.Unlock()
+}
+
 func (t *tmuxTerminal) Capture() (string, error) { return t.tmux.Capture(t.name, true) }
 func (t *tmuxTerminal) CaptureContext(ctx context.Context) (string, error) {
 	return t.tmux.RunContext(ctx, "capture-pane", "-p", "-e", "-t", "="+t.name+":")

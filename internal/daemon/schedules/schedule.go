@@ -24,6 +24,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/shared/outcome"
+	"google.golang.org/protobuf/proto"
 )
 
 var errUnreadableTasks = errors.New("cannot load scheduled tasks; refusing to discard them")
@@ -1178,7 +1179,7 @@ func (m *Manager) prepareTaskFromPrefetch(t *schedule.Task, now time.Time, pf *s
 			target.Agent = policy.DefaultAgentID
 		}
 		mode, err := scheduleMode(target.Mode)
-		if pf != nil && pf.hasAgent && (pf.agentName != target.Agent || (err == nil && (pf.agentModel != target.Model || pf.agentEffort != target.Effort || pf.agentMode != mode))) {
+		if pf != nil && pf.hasAgent && (pf.agentName != target.Agent || (err == nil && (pf.agentModel != target.Model || pf.agentEffort != target.Effort || pf.agentMode != mode || !proto.Equal(pf.agentOrch, pbOrchFromSchedule(target.Orchestrator))))) {
 			return true, nil
 		}
 		if pf == nil || !pf.hasAgent || pf.agentName != target.Agent || !pf.agentFindOK {
@@ -1524,7 +1525,7 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 		}
 		if t.Status == "scheduled" && t.Active == nil && t.NextRunAt != nil && !now.Before(*t.NextRunAt) {
 			ensurePrev()
-			semantic = true
+			advanced := false
 			lateSec := t.Spec.LateSeconds
 			if lateSec == 0 {
 				lateSec = 86400
@@ -1532,26 +1533,34 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 			if tr := t.Spec.Trigger; tr.Type == "interval" {
 				interval := time.Duration(tr.IntervalSeconds) * time.Second
 				latest := t.NextRunAt.Add(now.Sub(*t.NextRunAt) / interval * interval)
-				t.NextRunAt = &latest
+				if !latest.Equal(*t.NextRunAt) {
+					t.NextRunAt = &latest
+					advanced = true
+				}
 			}
 			if tr := t.Spec.Trigger; tr.Type == "calendar" {
 				latest := tr.LatestCalendar(now)
 				if !latest.IsZero() && latest.After(*t.NextRunAt) {
 					t.NextRunAt = &latest
+					advanced = true
 				}
 			}
 			if last := lastAutomaticRun(t); recurringTrigger(t.Spec.Trigger) && last != nil && last.ScheduledAt.Equal(*t.NextRunAt) {
 				NextSchedule(t, now)
+				semantic = true
 			} else if now.Sub(*t.NextRunAt) > time.Duration(lateSec)*time.Second {
 				run := schedule.Run{ID: newID(8), ScheduledAt: *t.NextRunAt, StartedAt: now, EndedAt: &now, Status: "skipped", Reason: "catch_up_window_expired"}
 				t.Runs = AppendRun(t.Runs, run)
 				NextSchedule(t, now)
+				semantic = true
 			} else if tr := t.Spec.Trigger; tr.Type == "calendar" && t.LastCalendarDate == CalendarDate(tr, *t.NextRunAt) {
 				NextSchedule(t, now)
+				semantic = true
 			} else if t.Spec.Trigger.MaxRuns > 0 && t.Dispatches >= t.Spec.Trigger.MaxRuns {
 				t.Status = "completed"
 				t.NextRunAt = nil
 				t.Reason = "run_limit_reached"
+				semantic = true
 			} else {
 				var scopedSnap *SessionSnapshot
 				if t.ScopedSession != "" {
@@ -1563,6 +1572,9 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 						if errors.Is(err, ErrMCPMinimumInterval) {
 							t.Reason = "agent_schedule_interval_below_minimum"
 						}
+						semantic = true
+					} else if advanced {
+						semantic = true
 					}
 				} else {
 					t.Active = &schedule.Run{ID: newID(8), RequestID: "schedule-" + newID(16), ScheduledAt: *t.NextRunAt, StartedAt: now, Status: "dispatching", TargetType: t.Spec.Target.Type, TaskTitle: t.Spec.Title, NotifyOnFinish: effectiveNotify(t.Spec.Notify) == "finish", NotificationSessionID: scheduleNotificationSession(t)}
@@ -1572,6 +1584,7 @@ func (m *Manager) PrepareDispatches(ctx context.Context, now time.Time) []*sched
 						t.LastCalendarDate = CalendarDate(t.Spec.Trigger, t.Active.ScheduledAt)
 					}
 					dispatch = true
+					semantic = true
 				}
 			}
 		}
