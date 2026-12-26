@@ -137,19 +137,54 @@ func (c *Core) onVisibleSessionUnwatched(sid string, effects *[]*corev1.Effect) 
 	}
 }
 
+func (c *Core) pruneRemovedSessionUI(sid string) {
+	if sid == "" {
+		return
+	}
+	delete(c.m.waitingPages, openedPage{pageSession, sid})
+	store := c.m.sessions
+	if store == nil || c.hasActiveSessionWork(sid) {
+		return
+	}
+	delete(store.watched, sid)
+	delete(store.opened, sid)
+	delete(store.openingTimers, sid)
+	if ui := store.uiBySession[sid]; ui != nil {
+		ui.ClearTimelineCache()
+	}
+	store.dropRecentWindow(sid, nil, false)
+	delete(store.uiBySession, sid)
+	delete(store.uiLastUsedSeq, sid)
+	delete(store.evictWhenUnbuffered, sid)
+}
+
 func (c *Core) pruneRemovedWatchesAndVisibleSessions(res sync.StepResult, effects *[]*corev1.Effect) {
 	for _, sid := range res.RemovedSessions {
 		c.onVisibleSessionUnwatched(sid, effects)
+		c.pruneRemovedSessionUI(sid)
 	}
-	if res.DemoSessionsReplaced && len(c.m.visibleSessionStack) > 0 {
-		var missing []string
-		for _, entry := range c.m.visibleSessionStack {
-			if entry.sessionID != "" && c.m.sync.SessionEntry(entry.sessionID) == nil {
-				missing = append(missing, entry.sessionID)
+	if res.DemoSessionsReplaced {
+		if len(c.m.visibleSessionStack) > 0 {
+			var missing []string
+			for _, entry := range c.m.visibleSessionStack {
+				if entry.sessionID != "" && c.m.sync.SessionEntry(entry.sessionID) == nil {
+					missing = append(missing, entry.sessionID)
+				}
+			}
+			for _, sid := range missing {
+				c.onVisibleSessionUnwatched(sid, effects)
 			}
 		}
-		for _, sid := range missing {
-			c.onVisibleSessionUnwatched(sid, effects)
+		if store := c.m.sessions; store != nil && len(store.uiBySession) > 0 {
+			var missingUI []string
+			for sid := range store.uiBySession {
+				if sid != "" && c.m.sync.SessionEntry(sid) == nil {
+					missingUI = append(missingUI, sid)
+				}
+			}
+			for _, sid := range missingUI {
+				c.pruneRemovedSessionUI(sid)
+			}
 		}
 	}
 	if len(res.RemovedMachines) > 0 || res.DemoMachinesReplaced {

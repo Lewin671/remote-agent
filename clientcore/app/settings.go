@@ -402,6 +402,18 @@ func (c *Core) submitGetSettings(ctx *sync.StepContext, machineID string) {
 	c.m.stateDirty |= domMachineSettings
 }
 
+func (c *Core) cancelActiveMachinePollReq(ctx *sync.StepContext, feed *screens.MachinePollFeed) {
+	if feed == nil || feed.ActiveReqID == "" {
+		return
+	}
+	oldReqID := feed.ActiveReqID
+	feed.ActiveReqID = ""
+	delete(c.m.pendingCmdMeta, oldReqID)
+	if ctx != nil {
+		c.m.sync.CancelCommand(ctx, oldReqID)
+	}
+}
+
 func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *screens.MachinePollFeed, modeChanged bool) []*corev1.Effect {
 	if feed == nil {
 		return nil
@@ -423,7 +435,7 @@ func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *
 		feed.Polling = nowActive
 		feed.Generation = c.nextPollGeneration()
 		feed.Busy = false
-		feed.ActiveReqID = ""
+		c.cancelActiveMachinePollReq(ctx, feed)
 		feed.Playback.Reset()
 		effects := []*corev1.Effect{
 			{
@@ -488,7 +500,10 @@ func (c *Core) cancelActiveMachinePolls() []*corev1.Effect {
 		prevGen := feed.Generation
 		feed.Polling = false
 		feed.Busy = false
-		feed.ActiveReqID = ""
+		if feed.ActiveReqID != "" {
+			delete(c.m.pendingCmdMeta, feed.ActiveReqID)
+			feed.ActiveReqID = ""
+		}
 		feed.Generation = c.nextPollGeneration()
 		out = append(out, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
@@ -502,15 +517,26 @@ func (c *Core) cancelActiveMachinePolls() []*corev1.Effect {
 }
 
 func (c *Core) pruneRemovedMachineWatchers(removedIDs []string, demoReplaced bool, effects *[]*corev1.Effect) {
-	extra := c.m.settings
-	if extra == nil || (len(extra.MachineWatchers) == 0 && len(extra.PollFeeds) == 0) {
-		return
-	}
 	removedSet := make(map[string]bool, len(removedIDs))
 	for _, mid := range removedIDs {
 		if mid != "" {
 			removedSet[mid] = true
 		}
+	}
+	for page := range c.m.waitingPages {
+		if page.kind == pageSession {
+			continue
+		}
+		if removedSet[page.id] || (demoReplaced && c.m.findMachine(page.id) == nil) {
+			delete(c.m.waitingPages, page)
+		}
+	}
+	if removedSet[c.m.activeMachineSettingsID] || (demoReplaced && c.m.activeMachineSettingsID != "" && c.m.findMachine(c.m.activeMachineSettingsID) == nil) {
+		c.m.activeMachineSettingsID = ""
+	}
+	extra := c.m.settings
+	if extra == nil || (len(extra.MachineWatchers) == 0 && len(extra.PollFeeds) == 0) {
+		return
 	}
 	affectedSet := make(map[string]bool)
 	for wid, entry := range extra.MachineWatchers {
@@ -669,7 +695,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		prevGen := feed.Generation
 		feed.Generation = c.nextPollGeneration()
 		feed.Busy = false
-		feed.ActiveReqID = ""
+		c.cancelActiveMachinePollReq(ctx, feed)
 		feed.Failures = 0
 		feed.Playback.Reset()
 		effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
@@ -694,7 +720,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if feed.Busy {
 			// Timeout deadline elapsed before RPC settled.
 			feed.Busy = false
-			feed.ActiveReqID = ""
+			c.cancelActiveMachinePollReq(ctx, feed)
 			if feed.Failures < machine.MaxFailures {
 				feed.Failures++
 			}
@@ -802,6 +828,12 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			return nil, true
 		}
 		id := a.MachineSettingsOpen.MachineId
+		for page := range c.m.waitingPages {
+			if page.kind == pageMachineSettings && page.id != id {
+				delete(c.m.waitingPages, page)
+			}
+		}
+		c.m.activeMachineSettingsID = id
 		me := extra.EnsureMachine(id)
 		me.ToggleBanner = nil
 		if extra.DeviceAction != nil && !extra.DeviceAction.IsBusy() {

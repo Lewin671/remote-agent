@@ -228,6 +228,11 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		}
 		src := k.UsageScreenOpen
 		switched := c.m.activeUsageMachineID != "" && c.m.activeUsageMachineID != src.MachineId
+		for page := range c.m.waitingPages {
+			if page.kind == pageUsage && page.id != src.MachineId {
+				delete(c.m.waitingPages, page)
+			}
+		}
 		if switched && c.m.state.UsageUI != nil {
 			if prevUI := c.m.state.UsageUI[c.m.activeUsageMachineID]; prevUI != nil {
 				prevUI.ActivePreset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
@@ -287,6 +292,9 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		mid := ""
 		if k.UsageScreenClose != nil {
 			mid = k.UsageScreenClose.MachineId
+		}
+		if mid != "" {
+			delete(c.m.waitingPages, openedPage{pageUsage, mid})
 		}
 		if mid == "" || mid == c.m.activeUsageMachineID {
 			c.m.usageActive = false

@@ -243,3 +243,105 @@ func viewPageReads(t *testing.T, c *Core) (*corev1.MachineSettingsViewModel, *co
 	}
 	return settings.GetMachineSettings(), usage.GetUsage()
 }
+
+func TestWaitingPagesSwitchCleanupAndStatusPollCancellation(t *testing.T) {
+	twoMachineCore := func(t *testing.T) *Core {
+		t.Helper()
+		c := pageReadsCore(t)
+		connectPageReads(c, 1005)
+		m1Off := testrelay.DemoMachine("m-1", false, 0, &v1.MachineMeta{
+			Hostname:        "Mac-1",
+			ProtocolVersion: 19,
+			Capabilities:    &v1.MachineCapabilities{MachineStatus: true, UsageStats: true},
+			Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CLAUDE, Version: "2.1.0", Verified: true}},
+		})
+		m2Off := testrelay.DemoMachine("m-2", false, 0, &v1.MachineMeta{
+			Hostname:        "Mac-2",
+			ProtocolVersion: 19,
+			Capabilities:    &v1.MachineCapabilities{MachineStatus: true, UsageStats: true},
+			Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CLAUDE, Version: "2.1.0", Verified: true}},
+		})
+		c.Dispatch(&corev1.Event{NowMs: 1006, Domain: testrelay.DemoMachineEvent(m1Off)})
+		c.Dispatch(&corev1.Event{NowMs: 1006, Domain: testrelay.DemoMachineEvent(m2Off)})
+		return c
+	}
+
+	t.Run("usage_switch_cleans_previous_waiting_machine", func(t *testing.T) {
+		c := twoMachineCore(t)
+		c.Dispatch(settingsEventAt(1010, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-1"},
+		}}))
+		c.Dispatch(settingsEventAt(1020, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-2"},
+		}}))
+		// Bring m-1 back online: must emit zero GetUsageStats for m-1.
+		m1On := pageReadsMachine(true)
+		back := c.Dispatch(&corev1.Event{NowMs: 1030, Domain: testrelay.DemoMachineEvent(m1On)})
+		if got := askedOf(t, back); len(got) > 0 {
+			t.Fatalf("bringing switched-away m-1 online emitted unexpected commands: %v", got)
+		}
+	})
+
+	t.Run("machine_settings_switch_cleans_previous_waiting_machine", func(t *testing.T) {
+		c := twoMachineCore(t)
+		c.Dispatch(settingsEventAt(1010, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineSettingsOpen{
+			MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: "m-1"},
+		}}))
+		c.Dispatch(settingsEventAt(1020, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineSettingsOpen{
+			MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: "m-2"},
+		}}))
+		m1On := pageReadsMachine(true)
+		back := c.Dispatch(&corev1.Event{NowMs: 1030, Domain: testrelay.DemoMachineEvent(m1On)})
+		if got := askedOf(t, back); len(got) > 0 {
+			t.Fatalf("bringing switched-away settings m-1 online emitted unexpected commands: %v", got)
+		}
+	})
+
+	t.Run("machine_status_retry_timeout_unwatch_cancel_previous_req", func(t *testing.T) {
+		c := pageReadsCore(t)
+		connectPageReads(c, 1005)
+		c.Dispatch(machineWatchAt(1010, true))
+		feed := c.m.ensureSettings().PollFeeds["m-1"]
+		if feed == nil || feed.ActiveReqID == "" {
+			t.Fatalf("expected active status poll request, feed=%+v", feed)
+		}
+		req1 := feed.ActiveReqID
+		if _, ok := c.m.pendingCmdMeta[req1]; !ok {
+			t.Fatalf("expected pendingCmdMeta[%q]", req1)
+		}
+
+		// Manual retry must cancel req1 and remove it from pendingCmdMeta.
+		c.Dispatch(settingsEventAt(1020, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusRetry{
+			MachineStatusRetry: &corev1.MachineStatusRetryEvent{MachineId: "m-1"},
+		}}))
+		if _, still := c.m.pendingCmdMeta[req1]; still {
+			t.Fatalf("retry leaked pendingCmdMeta[%q]", req1)
+		}
+		req2 := feed.ActiveReqID
+		if req2 == "" || req2 == req1 {
+			t.Fatalf("retry should allocate new ActiveReqID, got %q (old %q)", req2, req1)
+		}
+
+		// Poll timeout must cancel req2 and clean pendingCmdMeta.
+		gen2 := feed.Generation
+		c.Dispatch(settingsEventAt(1030, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusPollTick{
+			MachineStatusPollTick: &corev1.MachineStatusPollTickEvent{MachineId: "m-1", Generation: gen2},
+		}}))
+		if _, still := c.m.pendingCmdMeta[req2]; still {
+			t.Fatalf("timeout leaked pendingCmdMeta[%q]", req2)
+		}
+
+		// Next poll starts req3; unwatch must cancel req3 and clean pendingCmdMeta.
+		c.Dispatch(settingsEventAt(1040, &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusPollTick{
+			MachineStatusPollTick: &corev1.MachineStatusPollTickEvent{MachineId: "m-1", Generation: gen2},
+		}}))
+		req3 := feed.ActiveReqID
+		if req3 == "" {
+			t.Fatal("expected req3 after next poll tick")
+		}
+		c.Dispatch(machineWatchAt(1050, false))
+		if _, still := c.m.pendingCmdMeta[req3]; still {
+			t.Fatalf("unwatch leaked pendingCmdMeta[%q]", req3)
+		}
+	})
+}

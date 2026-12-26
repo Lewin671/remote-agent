@@ -60,41 +60,42 @@ type frozenSchedOp struct {
 // Model holds the sync engine, screen state, and pending UI command metadata.
 // state reads the engine's world in place; only the engine writes it.
 type Model struct {
-	sync                  *sync.Engine
-	state                 *screens.State
-	pendingCmdMeta        map[string]cmdMeta
-	settings              *screens.SettingsExtra
-	settingsDirty         settingsDirtyFlags
-	connCheck             *connCheckController
-	connQuality           *connQualityController
-	sessions              *sessionStore
-	sharedFiles           *sfManager
-	attachments           *attManager
-	termHistories         map[string]*termhistory.Machine
-	schedActive           bool
-	schedDirty            scheduleDirty
-	schedConfigUpdated    bool
-	schedRefreshPending   bool
-	nextScheduleCacheOpID uint64
-	seedAttOpID           uint64
-	seedSFOpID            uint64
-	seedPushApplyOpID     uint64
-	seedDirectPrefOpID    uint64
-	frozenSchedOps        map[string]frozenSchedOp
-	drainingSettled       bool
-	pendingSettled        []sync.SettledCommand
-	usageDirty            bool
-	usageActive           bool
-	activeUsageMachineID  string
-	usageSkeletonKey      screens.UsageCacheKey
-	usageSkeletonVisible  bool
-	lastUsageFetchedMs    map[screens.UsageCacheKey]int64
-	activeUsageReq        *corev1.UsageScreenRequest
-	lastUsageParams       map[string]*corev1.UsageScreenOpenEvent
-	waitingPages          map[openedPage]bool
-	homeEndedLimit        int
-	activeToolTickSID     string
-	toolTickDirty         bool
+	sync                    *sync.Engine
+	state                   *screens.State
+	pendingCmdMeta          map[string]cmdMeta
+	settings                *screens.SettingsExtra
+	settingsDirty           settingsDirtyFlags
+	connCheck               *connCheckController
+	connQuality             *connQualityController
+	sessions                *sessionStore
+	sharedFiles             *sfManager
+	attachments             *attManager
+	termHistories           map[string]*termhistory.Machine
+	schedActive             bool
+	schedDirty              scheduleDirty
+	schedConfigUpdated      bool
+	schedRefreshPending     bool
+	nextScheduleCacheOpID   uint64
+	seedAttOpID             uint64
+	seedSFOpID              uint64
+	seedPushApplyOpID       uint64
+	seedDirectPrefOpID      uint64
+	frozenSchedOps          map[string]frozenSchedOp
+	drainingSettled         bool
+	pendingSettled          []sync.SettledCommand
+	usageDirty              bool
+	usageActive             bool
+	activeUsageMachineID    string
+	activeMachineSettingsID string
+	usageSkeletonKey        screens.UsageCacheKey
+	usageSkeletonVisible    bool
+	lastUsageFetchedMs      map[screens.UsageCacheKey]int64
+	activeUsageReq          *corev1.UsageScreenRequest
+	lastUsageParams         map[string]*corev1.UsageScreenOpenEvent
+	waitingPages            map[openedPage]bool
+	homeEndedLimit          int
+	activeToolTickSID       string
+	toolTickDirty           bool
 
 	usageCacheRequested       map[string]bool
 	activeNewSessionPagingKey string

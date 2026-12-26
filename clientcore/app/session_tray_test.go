@@ -5,6 +5,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
+	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
@@ -1026,4 +1027,80 @@ func hasRestoreEffect(effs []*corev1.Effect) bool {
 		}
 	}
 	return false
+}
+
+func TestSessionUIStatePruningAndGC(t *testing.T) {
+	// 1. reconcileSessionSnapshot prunes DismissedInputIDs no longer present as active tray inputs.
+	snap := world.SessionSnapshot{
+		Found:    true,
+		EventRev: 2,
+		Events: []*v1.Event{
+			{Seq: 10, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "newer"}}},
+		},
+		Session: &lists.Session{ID: "s-prune", MachineID: "m1", Info: &v1.Session{Id: "s-prune", Status: v1.SessionStatus_SESSION_STATUS_IDLE}},
+		Projection: &projection.State{
+			PendingInputs: []*projection.PendingInput{{RequestId: "still-pending"}},
+			Inputs: []*projection.InputProjection{
+				{RequestId: "stale-fail", Status: v1.InputStatus_INPUT_STATUS_FAILED, LastSeq: 5},
+				{RequestId: "delivered", Status: v1.InputStatus_INPUT_STATUS_SUBMITTED, LastSeq: 15},
+				{RequestId: "live-fail", Status: v1.InputStatus_INPUT_STATUS_FAILED, LastSeq: 20},
+			},
+		},
+	}
+	ui := screens.NewSessionUIState()
+	ui.DismissedInputIDs["still-pending"] = true
+	ui.DismissedInputIDs["live-fail"] = true
+	ui.DismissedInputIDs["stale-fail"] = true
+	ui.DismissedInputIDs["delivered"] = true
+	ui.DismissedInputIDs["gone-id"] = true
+
+	reconcileSessionSnapshot(snap, ui)
+	if !ui.DismissedInputIDs["still-pending"] || !ui.DismissedInputIDs["live-fail"] {
+		t.Fatalf("active dismissed IDs should remain: %+v", ui.DismissedInputIDs)
+	}
+	for _, gone := range []string{"stale-fail", "delivered", "gone-id"} {
+		if ui.DismissedInputIDs[gone] {
+			t.Fatalf("resolved/stale dismissed ID %q should have been pruned: %+v", gone, ui.DismissedInputIDs)
+		}
+	}
+
+	// 2. hasRetainedSessionUIState retains SharedFiles only while downloading or paused,
+	//    and unwatched/deleted sessions with DismissedInputIDs + settled SharedFiles are pruned.
+	c, sid := bootstrapTrayApp(t, v1.Agent_AGENT_CODEX, v1.SessionStatus_SESSION_STATUS_IDLE, false)
+	store := c.m.ensureSessionStore()
+	sui := store.ensureUI(sid)
+	sui.DismissedInputIDs["old-dismissed"] = true
+	sui.SharedFiles = map[string]*sharedfiles.LocalState{
+		"f-done": {Status: sharedfiles.TransferStatusDownloaded},
+	}
+	// Active download must retain UI state.
+	sui.SharedFiles["f-active"] = &sharedfiles.LocalState{Status: sharedfiles.TransferStatusDownloading}
+	if !c.hasRetainedSessionUIState(sid, sui) {
+		t.Fatal("downloading shared file must retain SessionUIState")
+	}
+	sui.SharedFiles["f-active"].Status = sharedfiles.TransferStatusPaused
+	if !c.hasRetainedSessionUIState(sid, sui) {
+		t.Fatal("paused shared file must retain SessionUIState")
+	}
+	// Once settled and unbuffered/unwatched, UI state is no longer retained.
+	sui.SharedFiles["f-active"].Status = sharedfiles.TransferStatusDownloaded
+	c.Dispatch(&corev1.Event{
+		NowMs: 20_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: false},
+		}}},
+	})
+	// Deleting the session via demo session replacement prunes uiBySession immediately.
+	c.Dispatch(&corev1.Event{
+		NowMs: 21_000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				ReplaceSessions: true,
+				Sessions:        nil,
+			},
+		}}},
+	})
+	if len(c.m.sessions.uiBySession) != 0 {
+		t.Fatalf("deleted session leaked in uiBySession: %+v", c.m.sessions.uiBySession)
+	}
 }

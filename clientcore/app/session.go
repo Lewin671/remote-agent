@@ -8,6 +8,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/images"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
@@ -186,6 +187,8 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 			store.dropRecentWindow(sid, nil, false)
 			if store.uiBySession[sid] != nil {
 				store.touchUI(sid)
+			} else if c.m.sharedFiles != nil && c.m.sharedFiles.hasEntriesForSession(sid) {
+				c.hydrateSessionSharedFilesUI(sid, store.ensureUI(sid))
 			}
 		} else if store := c.m.sessions; store != nil {
 			delete(store.watched, sid)
@@ -227,6 +230,44 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 	}
 }
 
+func hasActiveSharedFileTransfer(files map[string]*sharedfiles.LocalState) bool {
+	for _, st := range files {
+		if st != nil && (st.Status == sharedfiles.TransferStatusDownloading || st.Status == sharedfiles.TransferStatusPaused) {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Core) hasActiveSessionWork(sid string) bool {
+	if store := c.m.sessions; store != nil {
+		if ui := store.uiBySession[sid]; ui != nil && len(ui.Commands) > 0 {
+			return true
+		}
+		for _, meta := range store.slotMeta {
+			if meta.sessionID == sid {
+				return true
+			}
+		}
+		for _, pf := range store.pendingPlanPreflights {
+			if pf != nil && pf.sessionID == sid {
+				return true
+			}
+		}
+	}
+	if att := c.m.attachments; att != nil {
+		if len(att.outboxBySession[sid]) > 0 {
+			return true
+		}
+		for _, job := range att.resendJobs {
+			if job != nil && !job.aborted && job.sessionID == sid {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState) bool {
 	if ui == nil {
 		return false
@@ -244,9 +285,9 @@ func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState)
 		len(ui.LocalResolvedRequestID) > 0 ||
 		len(ui.LocalSucceededItems) > 0 ||
 		ui.ExternalResolution != nil ||
-		len(ui.DismissedInputIDs) > 0 ||
+		(len(ui.DismissedInputIDs) > 0 && c.m.sync.Buffer(sid) != nil) ||
 		len(ui.SteerVisibleAfterMs) > 0 ||
-		len(ui.SharedFiles) > 0 ||
+		hasActiveSharedFileTransfer(ui.SharedFiles) ||
 		ui.ViewerOpen {
 		return true
 	}
@@ -355,6 +396,9 @@ func (c *Core) viewSession(req *corev1.SessionScreenRequest) (*corev1.ViewModel,
 	}
 	if ui == nil {
 		ui = screens.NewSessionUIState()
+	}
+	if len(ui.SharedFiles) == 0 && c.m.sharedFiles != nil && c.m.sharedFiles.hasEntriesForSession(sid) {
+		c.hydrateSessionSharedFilesUI(sid, ui)
 	}
 	reconcileSessionSnapshot(snap, ui)
 	vm := screens.BuildSessionView(snap, c.m.state, req, ui)
@@ -533,6 +577,34 @@ func reconcileSessionSnapshot(snap world.SessionSnapshot, ui *screens.SessionUIS
 		}
 		if needLocal {
 			pruneSessionLocalContents(ui, userMsgReqs, activeInputReqs)
+		}
+	}
+	if snap.Projection != nil && len(ui.DismissedInputIDs) > 0 {
+		exited := snap.Session != nil && snap.Session.Info.GetStatus() == v1.SessionStatus_SESSION_STATUS_EXITED
+		keepDismissed := make(map[string]bool, len(snap.Projection.PendingInputs))
+		for _, pi := range snap.Projection.PendingInputs {
+			if pi != nil && pi.RequestId != "" {
+				keepDismissed[pi.RequestId] = true
+			}
+		}
+		if !exited {
+			latestUserSeq := screens.LatestUserInputSeq(snap)
+			for _, ip := range snap.Projection.Inputs {
+				if ip == nil || ip.RequestId == "" || screens.IsStaleTerminalInput(ip, latestUserSeq) {
+					continue
+				}
+				switch ip.Status {
+				case v1.InputStatus_INPUT_STATUS_FAILED,
+					v1.InputStatus_INPUT_STATUS_NEEDS_TERMINAL,
+					v1.InputStatus_INPUT_STATUS_UNCONFIRMED:
+					keepDismissed[ip.RequestId] = true
+				}
+			}
+		}
+		for reqID := range ui.DismissedInputIDs {
+			if !keepDismissed[reqID] {
+				delete(ui.DismissedInputIDs, reqID)
+			}
 		}
 	}
 	if snap.Projection != nil && len(ui.QuestionCompleted) > 0 {

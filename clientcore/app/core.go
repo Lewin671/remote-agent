@@ -612,7 +612,9 @@ func (c *Core) handleSettledBatch(batch []sync.SettledCommand, effects *[]*corev
 				}
 			} else if !c.m.canAsk(meta.machineID) {
 				// Not an answer: it is asked again once the computer can be reached.
-				c.m.waitingPages[openedPage{pageMachineSettings, meta.machineID}] = true
+				if c.m.activeMachineSettingsID == meta.machineID {
+					c.m.waitingPages[openedPage{pageMachineSettings, meta.machineID}] = true
+				}
 			} else {
 				se.ErrorText = screens.ReasonText(sc.ErrorReason)
 				se.Error = sc.ErrorCode

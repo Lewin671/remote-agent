@@ -150,6 +150,54 @@ func (mgr *sfManager) hasTrackedEntries() bool {
 	return mgr != nil && len(mgr.entries) > 0
 }
 
+func (mgr *sfManager) hasEntriesForSession(sid string) bool {
+	if mgr == nil || sid == "" || len(mgr.entries) == 0 {
+		return false
+	}
+	for key, entry := range mgr.entries {
+		if key.sessionID == sid && entry != nil && (entry.status != sharedfiles.TransferStatusUnspecified || entry.hasDuration) {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *Core) hydrateSessionSharedFilesUI(sid string, ui *screens.SessionUIState) {
+	mgr := c.m.sharedFiles
+	if mgr == nil || ui == nil || sid == "" || len(mgr.entries) == 0 {
+		return
+	}
+	changed := false
+	for key, entry := range mgr.entries {
+		if key.sessionID != sid || entry == nil || (entry.status == sharedfiles.TransferStatusUnspecified && !entry.hasDuration) {
+			continue
+		}
+		if ui.SharedFiles == nil {
+			ui.SharedFiles = make(map[string]*sharedfiles.LocalState)
+		}
+		next := &sharedfiles.LocalState{
+			Status:           entry.status,
+			DownloadedBytes:  entry.downloadedBytes,
+			HasEta:           entry.hasEta,
+			EtaSeconds:       entry.etaSeconds,
+			WaitingReconnect: entry.reconnect.Waiting,
+			HasDuration:      entry.hasDuration,
+			DurationMs:       entry.durationMs,
+			FailureKind:      entry.failureKind,
+			FailureDetail:    entry.failureDetail,
+			FailureText:      entry.failureText,
+		}
+		prev := ui.SharedFiles[key.fileID]
+		if prev == nil || !localStatesEqual(prev, next) {
+			ui.SharedFiles[key.fileID] = next
+			changed = true
+		}
+	}
+	if changed {
+		ui.SharedFilesRev++
+	}
+}
+
 func (c *Core) syncSharedFileUI(entry *sfEntry) {
 	if entry == nil {
 		return
