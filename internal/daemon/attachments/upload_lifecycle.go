@@ -266,7 +266,7 @@ func (u *Uploads) ConfirmAcceptance(session string, ids []string) []string {
 		if !strings.HasSuffix(entry.Name(), ".json") {
 			continue
 		}
-		t, err := u.load(strings.TrimSuffix(entry.Name(), ".json"), syncFn)
+		t, err := u.loadFromDisk(strings.TrimSuffix(entry.Name(), ".json"), syncFn)
 		if connect.CodeOf(err) == connect.CodeNotFound {
 			if _, statErr := os.Stat(u.partial(strings.TrimSuffix(entry.Name(), ".json")) + ".json"); os.IsNotExist(statErr) {
 				continue

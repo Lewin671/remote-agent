@@ -329,15 +329,43 @@ func (u *Uploads) rebuildIndexLocked() error {
 }
 
 func (u *Uploads) load(id string, syncFn func(string) error) (*Transfer, error) {
+	return u.loadLocked(id, syncFn, false)
+}
+
+func (u *Uploads) loadFromDisk(id string, syncFn func(string) error) (*Transfer, error) {
+	return u.loadLocked(id, syncFn, true)
+}
+
+func (u *Uploads) loadLocked(id string, syncFn func(string) error, fromDisk bool) (*Transfer, error) {
 	if !validHexID(id) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a transfer ID is 32 hex digits")))
 	}
-	if err := u.ensureIndexLocked(); err != nil {
-		return nil, err
-	}
-	t := u.byID[id]
-	if t == nil {
-		if u.corruptPartial {
+	var t *Transfer
+	if fromDisk {
+		b, err := os.ReadFile(u.partial(id) + ".json")
+		if os.IsNotExist(err) {
+			if u.indexed {
+				u.indexDeleteLocked(id)
+			}
+		} else if err != nil {
+			return nil, err
+		} else {
+			var raw Transfer
+			if err := json.Unmarshal(b, &raw); err != nil {
+				return nil, err
+			}
+			if u.indexed {
+				u.indexPutLocked(id, &raw)
+			}
+			t = &raw
+		}
+	} else {
+		if err := u.ensureIndexLocked(); err != nil {
+			return nil, err
+		}
+		if cached := u.byID[id]; cached != nil {
+			t = cloneTransfer(cached)
+		} else if u.corruptPartial {
 			// Preserve exact error behavior for corrupt on-disk records.
 			b, err := os.ReadFile(u.partial(id) + ".json")
 			if err != nil && !os.IsNotExist(err) {
@@ -349,19 +377,19 @@ func (u *Uploads) load(id string, syncFn func(string) error) (*Transfer, error) 
 					return nil, err
 				}
 				u.indexPutLocked(id, &raw)
-				t = u.byID[id]
+				t = &raw
 			}
 		}
-		if t == nil {
-			return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("no such transfer; it may have expired")))
-		}
+	}
+	if t == nil {
+		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("no such transfer; it may have expired")))
 	}
 	// Enforce the advertised expiry even between periodic GC passes.
 	if t.Session == "" && time.Now().UnixMilli() >= t.expiresMs() {
 		u.remove(t.ID, syncFn)
 		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer expired; upload it again")))
 	}
-	return cloneTransfer(t), nil
+	return t, nil
 }
 
 func (t *Transfer) expiresMs() int64 {

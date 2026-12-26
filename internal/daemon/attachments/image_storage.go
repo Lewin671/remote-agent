@@ -556,7 +556,7 @@ func (u *Uploads) RestoreRefs(sessionID string, queueLost bool, pendingUploads [
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for _, snapshot := range records {
-		t, err := u.load(snapshot.ID, syncFn)
+		t, err := u.loadFromDisk(snapshot.ID, syncFn)
 		if err != nil {
 			if connect.CodeOf(err) != connect.CodeNotFound {
 				slog.Error("reload upload references", "err", errClass(err))
