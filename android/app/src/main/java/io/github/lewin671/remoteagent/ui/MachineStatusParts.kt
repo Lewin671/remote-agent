@@ -142,12 +142,11 @@ private fun RollingDigit(target: Char, direction: Int, style: TextStyle, color: 
         progress.animateTo(1f, tween(340, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)))
         prior = null
     }
-    val t = progress.value
+    val hasPrior = prior != null
     Box(Modifier.clip(androidx.compose.ui.graphics.RectangleShape)) {
         // Reserve single-digit width from a stable zero.
         Text("0", style = style, color = Color.Transparent, maxLines = 1, softWrap = false)
         prior?.let { old ->
-            val yFrac = if (direction >= 0) -t else t
             Text(
                 old.toString(),
                 style = style,
@@ -156,13 +155,14 @@ private fun RollingDigit(target: Char, direction: Int, style: TextStyle, color: 
                 softWrap = false,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .alpha(1f - t)
-                    .let { m ->
-                        m.offsetYFraction(yFrac * 0.8f)
+                    .graphicsLayer {
+                        val t = progress.value
+                        val yFrac = if (direction >= 0) -t else t
+                        alpha = 1f - t
+                        translationY = size.height * (yFrac * 0.8f)
                     },
             )
         }
-        val enterFrac = if (prior == null) 0f else (if (direction >= 0) 1f - t else -(1f - t))
         Text(
             shown.toString(),
             style = style,
@@ -171,14 +171,20 @@ private fun RollingDigit(target: Char, direction: Int, style: TextStyle, color: 
             softWrap = false,
             modifier = Modifier
                 .align(Alignment.Center)
-                .alpha(if (prior == null) 1f else t)
-                .offsetYFraction(enterFrac * 0.8f),
+                .graphicsLayer {
+                    if (!hasPrior) {
+                        alpha = 1f
+                        translationY = 0f
+                    } else {
+                        val t = progress.value
+                        val enterFrac = if (direction >= 0) 1f - t else -(1f - t)
+                        alpha = t
+                        translationY = size.height * (enterFrac * 0.8f)
+                    }
+                },
         )
     }
 }
-
-private fun Modifier.offsetYFraction(fraction: Float): Modifier =
-    if (fraction == 0f) this else graphicsLayer { translationY = size.height * fraction }
 
 /** One circular ring gauge with an icon at the center. */
 @Composable
@@ -575,6 +581,30 @@ fun StatusChart(
                 }
             },
     ) {
+        val linePath = remember { Path() }
+        val fillPath = remember { Path() }
+        val brushCache = remember {
+            object {
+                var color: Color = Color.Unspecified
+                var startY: Float = Float.NaN
+                var endY: Float = Float.NaN
+                var brush: Brush? = null
+                fun get(c: Color, sy: Float, ey: Float): Brush {
+                    val existing = brush
+                    if (existing != null && color == c && startY == sy && endY == ey) return existing
+                    return Brush.verticalGradient(
+                        colors = listOf(c.copy(alpha = 0.16f), c.copy(alpha = 0.0f)),
+                        startY = sy,
+                        endY = ey,
+                    ).also {
+                        color = c
+                        startY = sy
+                        endY = ey
+                        brush = it
+                    }
+                }
+            }
+        }
         Canvas(Modifier.fillMaxSize()) {
             if (points.isEmpty()) return@Canvas
             val endMs = currentEndMs()
@@ -593,27 +623,20 @@ fun StatusChart(
                 padY = padY,
             )
             val strokePx = 2.dp.toPx()
+            val fillBrush = brushCache.get(accent, padY, padY + h)
             clipRect(left = 0f, top = 0f, right = size.width, bottom = size.height) {
                 for (run in geom.runs) {
                     val pts = run.points
                     if (pts.size == 1) {
                         drawCircle(accent, radius = 2.5.dp.toPx(), center = pts[0])
                     } else if (pts.size >= 2) {
-                        val line = smoothPath(pts)
-                        val fill = Path().apply {
-                            addPath(line)
-                            lineTo(pts.last().x, padY + h)
-                            lineTo(pts.first().x, padY + h)
-                            close()
-                        }
-                        drawPath(
-                            path = fill,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(accent.copy(alpha = 0.16f), accent.copy(alpha = 0.0f)),
-                                startY = padY,
-                                endY = padY + h,
-                            ),
-                        )
+                        val line = smoothPath(pts, into = linePath)
+                        fillPath.rewind()
+                        fillPath.addPath(line)
+                        fillPath.lineTo(pts.last().x, padY + h)
+                        fillPath.lineTo(pts.first().x, padY + h)
+                        fillPath.close()
+                        drawPath(path = fillPath, brush = fillBrush)
                         drawPath(line, accent, style = Stroke(strokePx, cap = StrokeCap.Round))
                     }
                 }

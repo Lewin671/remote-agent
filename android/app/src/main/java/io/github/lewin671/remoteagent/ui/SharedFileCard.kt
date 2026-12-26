@@ -212,7 +212,7 @@ internal fun SharedFileCard(
     val bg = if (lifted) p.pop else p.soft
     val hairlineColor = SharedFileSpec.darkHairline(p.dark, p)
     val floatShadowMod =
-        if (lifted) {
+        if (lifted && shadowAlpha > 0f) {
             Modifier
                 .floating(p, RoundedCornerShape(cardRadius), shadowAlpha)
                 .then(

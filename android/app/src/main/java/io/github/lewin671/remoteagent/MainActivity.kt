@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
             }
             RaTheme(settings.theme, settings.palette) {
                 val p = pal
-                androidx.compose.runtime.SideEffect {
+                LaunchedEffect(p.base, p.dark) {
                     window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(p.base.toArgb()))
                     androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
                         isAppearanceLightStatusBars = !p.dark

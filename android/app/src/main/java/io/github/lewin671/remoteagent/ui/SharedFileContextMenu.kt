@@ -4,8 +4,10 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -16,17 +18,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,6 +51,7 @@ import io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem
 import io.github.lewin671.remoteagent.core.proto.SharedFileMenuAction
 import io.github.lewin671.remoteagent.core.proto.SharedFileMenuItemView
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -100,9 +105,9 @@ internal fun SharedFileContextMenuOverlay(
     ) {
         val view = LocalView.current
         val blurPx = with(density) { SharedFileSpec.BlurRadius.toPx() }
-        val windowProgress = progress.value
-        SideEffect {
-            (view.parent as? DialogWindowProvider)?.window?.let { window ->
+        val dialogWindow = (view.parent as? DialogWindowProvider)?.window
+        LaunchedEffect(dialogWindow, parentView, blurred) {
+            dialogWindow?.let { window ->
                 // Only our animated scrim dims the page, including its system-bar regions.
                 window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -124,31 +129,53 @@ internal fun SharedFileContextMenuOverlay(
                 }
                 if (blurred) {
                     window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                    val attrs = window.attributes
-                    attrs.blurBehindRadius = (blurPx * windowProgress).roundToInt()
-                    window.attributes = attrs
                 }
             }
+        }
+        LaunchedEffect(dialogWindow, blurred, blurPx) {
+            if (!blurred || dialogWindow == null) return@LaunchedEffect
+            snapshotFlow { (blurPx * progress.value).roundToInt() }
+                .distinctUntilChanged()
+                .collect { radius ->
+                    val attrs = dialogWindow.attributes
+                    attrs.blurBehindRadius = radius
+                    dialogWindow.attributes = attrs
+                }
         }
 
         val scrim = SharedFileSpec.scrim(p.dark, blurred, p)
         val sourceCaption = if (shown.item.hasSourceCaption()) uiText(shown.item.sourceCaption) else ""
+        val cardShape = RoundedCornerShape(SharedFileSpec.cardRadius(wideWindow()))
+        val darkHairline = SharedFileSpec.darkHairline(p.dark, p)
         Layout(
             content = {
-                SharedFileCard(
-                    item = shown.item,
-                    thumbnail = shown.thumbnail,
-                    lifted = true,
-                    onClick = { close() },
-                    onButtonClick = { close() },
-                    onLongClick = {},
-                    modifier = Modifier.graphicsLayer {
+                Box(
+                    Modifier.graphicsLayer {
                         val scale = if (reduced) 1f else 1f + (SharedFileSpec.LiftScale - 1f) * progress.value
                         scaleX = scale
                         scaleY = scale
                     },
-                    shadowAlpha = progress.value,
-                )
+                ) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = progress.value }
+                            .floating(p, cardShape)
+                            .then(
+                                if (darkHairline != null) Modifier.border(0.5.dp, darkHairline, cardShape)
+                                else Modifier,
+                            ),
+                    )
+                    SharedFileCard(
+                        item = shown.item,
+                        thumbnail = shown.thumbnail,
+                        lifted = true,
+                        onClick = { close() },
+                        onButtonClick = { close() },
+                        onLongClick = {},
+                        shadowAlpha = 0f,
+                    )
+                }
                 SharedFileContextMenuCard(
                     path = shown.item.displayPath,
                     sourceCaption = sourceCaption,
@@ -167,7 +194,7 @@ internal fun SharedFileContextMenuOverlay(
                 .fillMaxSize()
                 .testTag(SharedFileOverlayTag)
                 .onGloballyPositioned { rootOnScreen = it.positionOnScreen() }
-                .background(scrim.copy(alpha = scrim.alpha * progress.value))
+                .drawBehind { drawRect(scrim.copy(alpha = scrim.alpha * progress.value)) }
                 .pointerInput(Unit) { detectTapGestures { close() } },
         ) { measurables, constraints ->
             val card = shown.cardBoundsOnScreen

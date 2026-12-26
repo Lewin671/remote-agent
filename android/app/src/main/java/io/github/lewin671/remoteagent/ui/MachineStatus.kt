@@ -275,9 +275,14 @@ private fun SwapCard(
     content: @Composable (Boolean) -> Unit,
 ) {
     val from = swap.from?.get(id)
-    val running = from != null && swap.progress.value < 1f
-    val newAlpha = if (running) swapNewAlpha(swap.progress.value) else 1f
-    val oldAlpha = if (running) swapOldAlpha(swap.progress.value) else 0f
+    val running by remember(swap, from) {
+        androidx.compose.runtime.derivedStateOf { from != null && swap.progress.value < 1f }
+    }
+    val showOld by remember(swap, from) {
+        androidx.compose.runtime.derivedStateOf {
+            from != null && swap.progress.value < 1f && swapOldAlpha(swap.progress.value) > 0.01f
+        }
+    }
     val p = pal
     Box(
         modifier
@@ -295,17 +300,17 @@ private fun SwapCard(
         Box(
             Modifier
                 .fillMaxWidth()
-                .alpha(newAlpha)
+                .graphicsLayer { alpha = if (running) swapNewAlpha(swap.progress.value) else 1f }
                 .testTag("swap-new-$id")
-                .semantics { swapAlpha = newAlpha },
+                .semantics { swapAlpha = if (running) swapNewAlpha(swap.progress.value) else 1f },
         ) { content(hero) }
-        if (running && oldAlpha > 0.01f) {
+        if (showOld) {
             Box(
                 Modifier
                     .matchParentSize()
-                    .alpha(oldAlpha)
+                    .graphicsLayer { alpha = if (running) swapOldAlpha(swap.progress.value) else 0f }
                     .testTag("swap-old-$id")
-                    .clearAndSetSemantics { swapAlpha = oldAlpha },
+                    .clearAndSetSemantics { swapAlpha = if (running) swapOldAlpha(swap.progress.value) else 0f },
             ) { content(!hero) }
         }
     }
