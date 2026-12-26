@@ -1699,3 +1699,30 @@ func TestServerResolveChainPQKeysReverseEarlyStopAndLeaseOnlyPath(t *testing.T) 
 		t.Fatal("cached PQ keys mismatch")
 	}
 }
+
+func TestSecurityHeadCacheSetIfGenRejectsStaleWriter(t *testing.T) {
+	c := newSecurityHeadCache()
+	genA := c.currentGen()
+	genB := c.currentGen()
+
+	headNew := &cachedSecurityHead{pinned: true, state: devicesec.State{Core: devicesec.Core{Epoch: 2}}}
+	headOld := &cachedSecurityHead{pinned: true, state: devicesec.State{Core: devicesec.Core{Epoch: 1}}}
+
+	// Writer B commits epoch 2 first when gen matches.
+	c.setIfGen("acct-1", genB, headNew)
+	c.mu.RLock()
+	got := c.entries["acct-1"]
+	c.mu.RUnlock()
+	if got != headNew {
+		t.Fatalf("expected headNew after matching gen, got %+v", got)
+	}
+
+	// Late writer A arrives with stale genA: must invalidate rather than overwrite with headOld.
+	c.setIfGen("acct-1", genA, headOld)
+	c.mu.RLock()
+	got = c.entries["acct-1"]
+	c.mu.RUnlock()
+	if got != nil {
+		t.Fatalf("expected invalidation on stale gen, got %+v", got)
+	}
+}

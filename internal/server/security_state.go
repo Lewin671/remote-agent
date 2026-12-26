@@ -63,13 +63,25 @@ func (c *securityHeadCache) invalidate(acct string) {
 	c.mu.Unlock()
 }
 
-func (c *securityHeadCache) set(acct string, entry *cachedSecurityHead) {
+func (c *securityHeadCache) currentGen() uint64 {
+	c.mu.RLock()
+	g := c.gen
+	c.mu.RUnlock()
+	return g
+}
+
+func (c *securityHeadCache) setIfGen(acct string, expectedGen uint64, entry *cachedSecurityHead) {
 	c.mu.Lock()
-	c.gen++
-	if c.entries == nil {
-		c.entries = make(map[string]*cachedSecurityHead)
+	if c.gen == expectedGen {
+		c.gen++
+		if c.entries == nil {
+			c.entries = make(map[string]*cachedSecurityHead)
+		}
+		c.entries[acct] = entry
+	} else {
+		c.gen++
+		delete(c.entries, acct)
 	}
-	c.entries[acct] = entry
 	c.mu.Unlock()
 }
 
@@ -510,6 +522,10 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 
 // commitSecurityStates applies the already validated upload in one transaction.
 func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRow) (securityRow, []string, error) {
+	var startGen uint64
+	if t.secHeads != nil {
+		startGen = t.secHeads.currentGen()
+	}
 	tx, err := t.db.BeginTx(ctx, nil)
 	if err != nil {
 		return securityRow{}, nil, internal(err)
@@ -605,7 +621,7 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 		return securityRow{}, nil, internal(err)
 	}
 	if t.secHeads != nil {
-		t.secHeads.set(t.acct, newCachedSecurityHead(last.state, last.raw, last.hash, pqKeys))
+		t.secHeads.setIfGen(t.acct, startGen, newCachedSecurityHead(last.state, last.raw, last.hash, pqKeys))
 	}
 	if len(removed) > 0 {
 		t.bumpAuthEpoch()
