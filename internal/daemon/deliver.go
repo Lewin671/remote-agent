@@ -1,0 +1,541 @@
+package daemon
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+
+	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/agent"
+)
+
+// injectLoop submits queued input one message at a time, in order.
+func (s *session) injectLoop(ctx context.Context) {
+	retry := time.NewTimer(time.Hour)
+	defer retry.Stop()
+	for {
+		s.mu.Lock()
+		var next input
+		ok := len(s.queue.Queue) > 0 && !s.meta.Exited
+		held := false
+		if ok {
+			next = s.queue.Queue[0]
+			held = s.holdsLocked(next)
+		}
+		if !ok || held {
+			s.waitReason, s.waitSince, s.warned = "", time.Time{}, false
+		}
+		s.mu.Unlock()
+		if held {
+			// A queue message waits for the turn to end; a paused one
+			// for the user. Check again now and then: the fallback of
+			// holdsLocked needs time to pass.
+			retry.Reset(time.Second)
+			goto wait
+		}
+		if ok {
+			if next.Inflight == nil && next.Stage != pb.InputStage_INPUT_STAGE_PASTING_IMAGES && next.Stage != pb.InputStage_INPUT_STAGE_IMAGES_RECOGNIZED && !s.ensureMCPReady(ctx) {
+				retry.Reset(s.d.cfg.RetryInterval)
+				goto wait
+			}
+			outcome := written
+			var err error
+			switch {
+			case next.Inflight != nil:
+				// Written, possibly by a previous daemon: settle it
+				// without ever writing it again.
+			case next.Stage == pb.InputStage_INPUT_STAGE_PASTING_IMAGES || next.Stage == pb.InputStage_INPUT_STAGE_IMAGES_RECOGNIZED:
+				// A previous daemon stopped while pasting images.
+				outcome, err = s.recoverPaste(next)
+			default:
+				outcome, err = s.inject(next)
+			}
+			if err != nil && !errors.Is(err, errEventCommit) && !errors.Is(err, errQueueCommit) {
+				s.d.logger().Warn("inject", "session", s.meta.ID, "err", errClass(err))
+			}
+			switch outcome {
+			case notWritten:
+				retry.Reset(s.d.cfg.RetryInterval)
+				goto wait
+			case finished:
+				if s.heads(next.RequestID) {
+					// Its outcome could not be logged: once more later.
+					retry.Reset(s.d.cfg.RetryInterval)
+					goto wait
+				}
+				continue
+			}
+			// The mark was made on the queue's copy. If the head is no
+			// longer this message as marked, the session exited meanwhile
+			// and settled it.
+			s.mu.Lock()
+			marked := len(s.queue.Queue) > 0 && s.queue.Queue[0].RequestID == next.RequestID && s.queue.Queue[0].Inflight != nil
+			if marked {
+				next = s.queue.Queue[0]
+			}
+			s.mu.Unlock()
+			if !marked {
+				continue
+			}
+			if !s.settle(ctx, next) {
+				return // ctx done; it stays inflight for the next daemon
+			}
+			if s.heads(next.RequestID) {
+				retry.Reset(s.d.cfg.RetryInterval)
+				goto wait
+			}
+			continue
+		}
+	wait:
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+		case <-retry.C:
+		}
+	}
+}
+
+// inject tries once to write the head message. It leaves the message
+// queued when the terminal is not ready: a popup is open or the local user
+// has an unsent draft, which is never overwritten or merged.
+func (s *session) inject(in input) (inputOutcome, error) {
+	var releaseInput *input
+	defer func() {
+		if releaseInput != nil {
+			s.releaseInputAttachments(*releaseInput)
+		}
+	}()
+	s.ctlMu.Lock()
+	defer s.ctlMu.Unlock()
+	c, err := s.term.Control()
+	if err != nil {
+		return notWritten, err
+	}
+	defer c.Close()
+	l, err := holdLease(c, injectBase+time.Duration(len(in.Images))*injectPerImage)
+	if err != nil {
+		return notWritten, err
+	}
+	// Local keys typed after the release reach the CLI after the Enter,
+	// in the fresh input box.
+	defer l.end()
+	time.Sleep(settle)
+	styled, err := s.term.Capture()
+	if err != nil {
+		return notWritten, err
+	}
+	if !s.nativeIdentityReady() {
+		return notWritten, nil
+	}
+	scr := s.ag.Analyze(styled)
+	if !scr.ComposerReady || !scr.DraftEmpty {
+		s.noteWait(scr)
+		return notWritten, nil
+	}
+	// While the CLI starts, its input box can flash before a startup
+	// dialog covers it; wait until the status check has seen a settled
+	// screen.
+	s.mu.Lock()
+	starting := s.status == pb.SessionStatus_SESSION_STATUS_STARTING
+	scr.Loading = scr.Loading && !s.cliSubmitted
+	if scr.Loading && s.loadingSince.IsZero() {
+		s.loadingSince = time.Now()
+	}
+	loading := scr.Loading && time.Since(s.loadingSince) < loadingWait
+	wasBusy := s.running || scr.Busy
+	mediaWaits := len(in.Images) > 0 && s.ag.Capabilities().ImagesNeedIdle && wasBusy
+	mcpWaits := !starting && !loading && !mediaWaits && s.checkMCPWaitLocked()
+	s.mu.Unlock()
+	s.noteWait(scr)
+	if starting || loading || mcpWaits {
+		return notWritten, nil
+	}
+	if mediaWaits {
+		if !in.queued() && s.demoteMediaToQueue(in.RequestID) {
+			s.poke()
+		}
+		return notWritten, nil
+	}
+	// The status line under the empty input box tells where the box ends
+	// once it holds several lines.
+	footer := scr.Footer
+	var got []int32
+	if len(in.Images) > 0 {
+		if err := s.setStage(in.RequestID, pb.InputStage_INPUT_STAGE_PASTING_IMAGES, nil); err != nil {
+			if errors.Is(err, errHeadChanged) {
+				return notWritten, nil // canceled meanwhile
+			}
+			return notWritten, err
+		}
+		for _, im := range in.Images {
+			if l.left() < imageWait || !l.holding() {
+				out, popped := s.abandon(c, l, in, got, footer, false, "timeout")
+				if popped {
+					releaseInput = &in
+				}
+				return out, nil
+			}
+			if err := c.Write(agent.PastePath(im.Path)); err != nil {
+				out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+				if popped {
+					releaseInput = &in
+				}
+				return out, err
+			}
+			n, reason := s.waitPlaceholder(got, im.Path, footer)
+			if reason != "" {
+				out, popped := s.abandon(c, l, in, got, footer, false, reason)
+				if popped {
+					releaseInput = &in
+				}
+				return out, nil
+			}
+			got = append(got, n)
+			if err := s.setStage(in.RequestID, pb.InputStage_INPUT_STAGE_PASTING_IMAGES, got); err != nil {
+				out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+				if popped {
+					releaseInput = &in
+				}
+				return out, err
+			}
+		}
+		if err := s.setStage(in.RequestID, pb.InputStage_INPUT_STAGE_IMAGES_RECOGNIZED, got); err != nil {
+			out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+			if popped {
+				releaseInput = &in
+			}
+			return out, err
+		}
+		in.Indexes = got
+	}
+	if !l.holding() {
+		// Local keys may have got in: nothing more is written.
+		if len(got) > 0 {
+			out, popped := s.abandon(c, l, in, got, footer, false, "timeout")
+			if popped {
+				releaseInput = &in
+			}
+			return out, nil
+		}
+		return notWritten, nil
+	}
+	hist := s.newHistory(-1)
+	if err := s.markInflight(hist.offset(), in.RequestID); err != nil {
+		if errors.Is(err, errHeadChanged) {
+			return notWritten, nil
+		}
+		if len(got) > 0 {
+			out, popped := s.abandon(c, l, in, got, footer, false, "write_failed")
+			if popped {
+				releaseInput = &in
+			}
+			return out, err
+		}
+		return notWritten, err
+	}
+	// Saving the mark may have taken a while: the input box and the hold
+	// are checked once more right before the Enter. The hold comes last:
+	// looking at the screen can itself outlast it, and the PTY host lets
+	// anyone write once nobody holds.
+	if !s.boxHolds(got, footer) || !l.holding() {
+		if len(got) > 0 {
+			s.unmarkInflight(in.RequestID, pb.InputStage_INPUT_STAGE_IMAGES_RECOGNIZED)
+			out, popped := s.abandon(c, l, in, got, footer, false, "timeout")
+			if popped {
+				releaseInput = &in
+			}
+			return out, nil
+		}
+		s.unmarkInflight(in.RequestID, pb.InputStage_INPUT_STAGE_WAITING)
+		return notWritten, nil
+	}
+	if err := c.Write(s.ag.Paste(in.messageText())); err != nil {
+		// A failed reply does not prove the bytes were not written, so
+		// the message is only settled from the CLI's records, never
+		// resent.
+		return written, err
+	}
+	if wasBusy && !in.queued() {
+		if steerer, ok := s.ag.(agent.MidTurnSteerer); ok {
+			s.promoteSteer(c, l, hist, in, steerer)
+		}
+	}
+	return written, nil
+}
+
+func (s *session) promoteSteer(c control, l *lease, hist *history, in input, steerer agent.MidTurnSteerer) {
+	budget := min(l.left(), 2*time.Second)
+	if budget <= 0 || !l.holding() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), budget)
+	defer cancel()
+	term := leaseTerm{term: s.term, c: c, l: l, ctx: ctx}
+	seenSubmitted := false
+	submitted := func() bool {
+		if seenSubmitted {
+			return true
+		}
+		s.readRollout()
+		cur := in
+		s.mu.Lock()
+		cliID := s.meta.CodexSessionID
+		for _, q := range s.queue.Queue {
+			if q.RequestID == in.RequestID {
+				cur.InflightSeq = q.InflightSeq
+				cur.CLIConversation = q.CLIConversation
+				break
+			}
+		}
+		if s.ag.Capabilities().ConversationIdentity {
+			cliID = cur.CLIConversation
+		}
+		s.mu.Unlock()
+		if hist.submitted(func(recorded string) bool { return s.inputMatchesText(cur, recorded) }, cliID) || s.loggedUserMessage(cur) {
+			seenSubmitted = true
+			return true
+		}
+		return false
+	}
+	if err := steerer.PromoteSteer(term, submitted); err != nil {
+		slog.Warn("mid-turn steer promotion did not complete", "session", s.meta.ID, "request", in.RequestID, "err", err)
+	}
+}
+
+// waitPlaceholder waits for the input box to show one more image
+// placeholder than it did, and nothing else, after a file path was pasted.
+// It returns the new placeholder's N, or why not.
+func (s *session) waitPlaceholder(before []int32, path, footer string) (int32, string) {
+	deadline := time.Now().Add(imageWait)
+	var pathSince time.Time
+	for {
+		styled, err := s.term.Capture()
+		if err == nil {
+			text, nums, ok := s.ag.ImageInput(styled, footer)
+			// Only what was pasted is there, with no line breaks of its
+			// own: lines are a narrow terminal wrapping it.
+			text = strings.ReplaceAll(text, "\n", "")
+			rest, _ := agent.StripPlaceholders(text, nums)
+			rest = strings.TrimSpace(rest)
+			switch {
+			case !ok:
+				// A popup or menu took the screen.
+				return 0, "input_changed"
+			case rest == "" && len(nums) == len(before)+1 && slices.Equal(nums[:len(before)], before):
+				return nums[len(before)], ""
+			case rest == "" && len(nums) == len(before) && slices.Equal(nums, before):
+				// Not converted yet (Claude Code converts in the
+				// background).
+				pathSince = time.Time{}
+			case rest != "" && strings.Contains(path, rest) || strings.HasSuffix(rest, path):
+				// The path shows as text: the CLI did not take the file.
+				if pathSince.IsZero() {
+					pathSince = time.Now()
+				} else if time.Since(pathSince) >= unrecognized {
+					return 0, "image_not_recognized"
+				}
+			default:
+				return 0, "input_changed"
+			}
+		}
+		if time.Now().After(deadline) {
+			return 0, "timeout"
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// abandon ends a message that failed before its Enter: it empties the
+// input box if it holds only what was pasted for the message, and reports
+// the message FAILED, or NEEDS_TERMINAL when media was not recognized or
+// the input box could not be verified to be back to empty. extra allows
+// placeholders not yet recorded after a restart. The caller holds local input.
+func (s *session) abandon(c control, l *lease, in input, got []int32, footer string, extra bool, reason string) (inputOutcome, bool) {
+	status := pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL
+	// A CLI that left the path literal needs inspection; clearing our
+	// owned input does not establish that it can accept the image.
+	cleared := s.clearPasted(c, l, in, got, footer, extra, reason == "timeout")
+	if cleared && reason != "image_not_recognized" {
+		status = pb.InputStatus_INPUT_STATUS_FAILED
+	}
+	slog.Warn("message not submitted", "session", s.meta.ID, "request", in.RequestID, "reason", reason, "status", status.String())
+	outcome := &pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: in.RequestID, Status: status, Reason: reason}}}
+	return finished, s.popInput(in.RequestID, outcome)
+}
+
+// clearPasted empties the input box if it holds only this message's image
+// placeholders and file paths, and reports whether it is verified empty
+// afterwards. After a timeout an empty box does not count: the CLI may
+// still be converting an image and add its placeholder later. Nothing is
+// written unless local keys are still held after the box was looked at.
+func (s *session) clearPasted(c control, l *lease, in input, got []int32, footer string, extra, timedOut bool) bool {
+	if !l.holding() {
+		return false
+	}
+	styled, err := s.term.Capture()
+	if err != nil {
+		return false
+	}
+	text, _, ok := s.ag.ImageInput(styled, footer)
+	if !ok {
+		return false
+	}
+	// Only what was pasted may be there, with no line breaks of its own:
+	// lines are a narrow terminal wrapping a path shown as text. Should
+	// a line break be real, Ctrl-U leaves a line and the box is not
+	// verified empty below.
+	text = strings.ReplaceAll(text, "\n", "")
+	if text == "" {
+		return !timedOut
+	}
+	rest, all := agent.StripPlaceholders(text, got)
+	if !all {
+		return false
+	}
+	if extra {
+		nums := agent.ImagePlaceholders(rest)
+		if len(got)+len(nums) > len(in.Images) {
+			return false
+		}
+		rest, _ = agent.StripPlaceholders(rest, nums)
+	}
+	for _, im := range in.Images {
+		rest = strings.ReplaceAll(rest, im.Path, "")
+	}
+	if strings.TrimSpace(rest) != "" {
+		return false // something else is in the input box: not ours to delete
+	}
+	if !l.holding() {
+		return false
+	}
+	s.mu.Lock()
+	running := s.running || s.ag.Analyze(styled).Busy
+	s.mu.Unlock()
+	keys := s.ag.ClearImageInput(len(agent.ImagePlaceholders(text)), running)
+	if len(keys) == 0 {
+		return false
+	}
+	if err := c.Write(keys); err != nil {
+		return false
+	}
+	deadline := time.Now().Add(clearWait)
+	for time.Now().Before(deadline) {
+		time.Sleep(50 * time.Millisecond)
+		if styled, err := s.term.Capture(); err == nil {
+			if text, _, ok := s.ag.ImageInput(styled, footer); ok && text == "" {
+				return !timedOut
+			}
+		}
+	}
+	return false
+}
+
+// recoverPaste settles a message a previous daemon was pasting images for
+// when it stopped. It is never written again, and nothing is deleted: the
+// hold ended with the old daemon, so what the input box holds may be the
+// user's (who may have cleared it and pasted images of their own, whose
+// placeholders Codex numbers alike). The CLI may also still be converting
+// an image the old daemon pasted. The message is FAILED only if the box
+// stays empty for the whole conversion window; anything else leaves it to
+// the terminal. Later messages wait meanwhile.
+func (s *session) recoverPaste(in input) (inputOutcome, error) {
+	status, err := s.observeRecoverPaste()
+	if err != nil {
+		return notWritten, err
+	}
+	slog.Warn("message not submitted", "session", s.meta.ID, "request", in.RequestID, "reason", "restarted", "status", status.String())
+	s.finishInput(in, status, "restarted")
+	return finished, nil
+}
+
+func (s *session) observeRecoverPaste() (pb.InputStatus, error) {
+	s.ctlMu.Lock()
+	defer s.ctlMu.Unlock()
+	c, err := s.term.Control()
+	if err != nil {
+		return 0, err
+	}
+	defer c.Close()
+	l, err := holdLease(c, conversionWindow+injectBase)
+	if err != nil {
+		return 0, err
+	}
+	defer l.end()
+	status := pb.InputStatus_INPUT_STATUS_FAILED
+	deadline := time.Now().Add(conversionWindow)
+	for {
+		styled, err := s.term.Capture()
+		var text string
+		ok := false
+		if err == nil {
+			text, _, ok = s.ag.ImageInput(styled, "")
+		}
+		if !ok || text != "" {
+			status = pb.InputStatus_INPUT_STATUS_NEEDS_TERMINAL
+			break
+		}
+		if time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return status, nil
+}
+
+// setStage saves how far the head message has got and reports it.
+func (s *session) setStage(requestID string, stage pb.InputStage, indexes []int32) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.meta.Exited || len(s.queue.Queue) == 0 || s.queue.Queue[0].RequestID != requestID || s.holdsLocked(s.queue.Queue[0]) {
+		return errHeadChanged
+	}
+	prev := s.queue.Queue[0]
+	// A stage which precedes a terminal write is not durable until its event
+	// is committed. In particular a failed first PASTING_IMAGES event must
+	// leave WAITING, rather than send untouched input through recoverPaste.
+	if stage != prev.Stage {
+		if err := s.appendLocked([]*pb.Event{{Kind: &pb.Event_InputState{InputState: &pb.InputState{
+			RequestId: requestID, Status: pb.InputStatus_INPUT_STATUS_QUEUED, Stage: stage,
+		}}}}, "", 0); err != nil {
+			return err
+		}
+	}
+	if stage == pb.InputStage_INPUT_STAGE_PASTING_IMAGES {
+		if err := s.d.uploads.Expose(s.queue.Queue[0].Images); err != nil {
+			return err
+		}
+	}
+	s.queue.Queue[0].Stage, s.queue.Queue[0].Indexes = stage, slices.Clone(indexes)
+	if saved, err := s.saveQueueLocked(); err != nil {
+		if !saved {
+			s.queue.Queue[0] = prev
+		}
+		return err
+	}
+	return nil
+}
+
+// finishInput reports the head message's outcome and removes it.
+func (s *session) finishInput(in input, status pb.InputStatus, reason string) {
+	outcome := &pb.Event{Kind: &pb.Event_InputState{InputState: &pb.InputState{RequestId: in.RequestID, Status: status, Reason: reason}}}
+	if !s.popInput(in.RequestID, outcome) {
+		return // the session exited and reports it, or it stays for another try
+	}
+	s.releaseInputAttachments(in)
+}
+
+func (s *session) releaseInputAttachments(in input) {
+	s.d.uploads.ReleaseRefs(in.Images, s.meta.ID, in.RequestID)
+	s.d.uploads.ReleaseFiles(in.Files, s.meta.ID, in.RequestID)
+}
+
+// heads reports whether requestID is the head message.
+func (s *session) heads(requestID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.queue.Queue) > 0 && s.queue.Queue[0].RequestID == requestID
+}
