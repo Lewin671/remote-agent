@@ -450,8 +450,8 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	}
 
 	var draftView *corev1.AttachmentDraftView
-	if st != nil && st.DraftViewFn != nil && key != "" {
-		draftView = st.DraftViewFn(&corev1.DraftScope{
+	if key != "" {
+		draftView = st.AttachmentDraftView(&corev1.DraftScope{
 			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION,
 			Id:   key,
 		})

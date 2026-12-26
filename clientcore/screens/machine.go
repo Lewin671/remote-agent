@@ -213,15 +213,8 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		} else {
 			raw = shown.Processes
 		}
-		rows, nextOrder := machine.BuildUsageRows(prevOrder, raw, sessionsTab, mainMetric, sessByID, st.Cal)
+		rows, _ := machine.BuildUsageRows(prevOrder, raw, sessionsTab, mainMetric, sessByID, st.Cal)
 		top.Rows = rows
-		if feed != nil {
-			if sessionsTab {
-				feed.SessionOrder = nextOrder
-			} else {
-				feed.ProcessOrder = nextOrder
-			}
-		}
 		if len(rows) == 0 {
 			top.EmptyText = text.Msg(text.KeyMachineStatusNoRunningSessions)
 		}

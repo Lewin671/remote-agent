@@ -10,11 +10,10 @@ func parseScreenMarkdown(st *State, md string) *corev1.MarkdownDocument {
 		return nil
 	}
 	if st != nil {
-		ss := ensureScheduleState(st)
-		if ss.Markdown == nil {
-			ss.Markdown = markdown.NewCache()
+		if st.Markdown == nil {
+			st.Markdown = markdown.NewCache()
 		}
-		return ss.Markdown.Parse(md)
+		return st.Markdown.Parse(md)
 	}
 	return markdown.Parse(md)
 }

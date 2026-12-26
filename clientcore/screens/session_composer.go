@@ -42,8 +42,8 @@ func buildSessionComposer(
 	hasQuestion := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_QUESTION && dock.HasItem
 	hasApproval := dock != nil && dock.Kind == corev1.SessionDockKind_SESSION_DOCK_KIND_APPROVAL && dock.HasItem
 
-	if st != nil && st.DraftViewFn != nil && sid != "" {
-		out.Draft = st.DraftViewFn(&corev1.DraftScope{
+	if sid != "" {
+		out.Draft = st.AttachmentDraftView(&corev1.DraftScope{
 			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION,
 			Id:   sid,
 		})

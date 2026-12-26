@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
@@ -2435,5 +2436,64 @@ func TestAppearanceAndPalettePrefsIndependentAndHydratable(t *testing.T) {
 	}
 	if got := viewAppearance().GetPalette(); got != corev1.PalettePreference_PALETTE_PREFERENCE_GREEN {
 		t.Fatalf("expected hydrated GREEN, got %v", got)
+	}
+}
+
+func TestViewMachineStatusIsReadOnlyAndIdempotent(t *testing.T) {
+	c, _ := setupLivePollCore(t, 10_000)
+	const machID = "m-1"
+	b := c.Dispatch(&corev1.Event{
+		NowMs: 10_010,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-idem",
+				MachineId: machID,
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	dc := findMachineStatusCmd(b.Effects)
+	if dc == nil {
+		t.Fatal("expected initial GetMachineStatus dispatch")
+	}
+	settleMachineStatus(c, dc, 10_050, &v1.MachineStatus{
+		ObservedMs: 10_050,
+		ServedMs:   10_050,
+		Sessions: []*v1.ResourceUsage{
+			{Id: "s-a", SessionId: "s-a", CpuPercent: 30, MemoryBytes: 100 << 20},
+			{Id: "s-b", SessionId: "s-b", CpuPercent: 10, MemoryBytes: 50 << 20},
+		},
+		Processes: []*v1.ResourceUsage{
+			{Id: "p-a", Executable: "node", CpuPercent: 5, MemoryBytes: 200 << 20},
+			{Id: "p-b", Executable: "go", CpuPercent: 20, MemoryBytes: 400 << 20},
+		},
+	})
+
+	feed := c.m.ensureSettings().PollFeeds[machID]
+	if !slices.Equal(feed.SessionOrder, []string{"s-a", "s-b"}) {
+		t.Fatalf("poll ingestion SessionOrder = %v, want [s-a s-b]", feed.SessionOrder)
+	}
+	if !slices.Equal(feed.ProcessOrder, []string{"p-b", "p-a"}) {
+		t.Fatalf("poll ingestion ProcessOrder = %v, want [p-b p-a]", feed.ProcessOrder)
+	}
+
+	// Mutating feed.Last directly without a new poll must not mutate feed.SessionOrder or feed.ProcessOrder during View().
+	prevSess := slices.Clone(feed.SessionOrder)
+	prevProc := slices.Clone(feed.ProcessOrder)
+	req := &corev1.Screen{Screen: &corev1.Screen_MachineStatus{MachineStatus: &corev1.MachineStatusScreenRequest{MachineId: machID}}}
+	vm1, err := c.View(req)
+	if err != nil {
+		t.Fatalf("View 1: %v", err)
+	}
+	vm2, err := c.View(req)
+	if err != nil {
+		t.Fatalf("View 2: %v", err)
+	}
+	if !proto.Equal(vm1, vm2) {
+		t.Fatal("consecutive View(MachineStatus) calls returned different ViewModels")
+	}
+	if !slices.Equal(feed.SessionOrder, prevSess) || !slices.Equal(feed.ProcessOrder, prevProc) {
+		t.Fatalf("View(MachineStatus) mutated feed order: sess=%v proc=%v", feed.SessionOrder, feed.ProcessOrder)
 	}
 }

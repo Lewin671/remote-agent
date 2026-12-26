@@ -389,10 +389,10 @@ func popupDockMeta(sid string, ls *lists.Session, meta *v1.Session, agent v1.Age
 
 // SessionHasDraftContent reports whether sid currently has unsaved text, attachments, or pending picks.
 func SessionHasDraftContent(st *State, sid string) bool {
-	if st == nil || st.DraftViewFn == nil || sid == "" {
+	if st == nil || sid == "" {
 		return false
 	}
-	d := st.DraftViewFn(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid})
+	d := st.AttachmentDraftView(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid})
 	return d != nil && (strings.TrimSpace(d.Text) != "" || len(d.Items) > 0 || d.HasPendingPicks)
 }
 

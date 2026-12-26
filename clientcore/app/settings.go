@@ -210,6 +210,8 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta, d
 				feed.Playback.Reset()
 			}
 			feed.Last = val
+			feed.SessionOrder = machine.StableUsageOrder(feed.SessionOrder, val.Sessions, false)
+			feed.ProcessOrder = machine.StableUsageOrder(feed.ProcessOrder, val.Processes, true)
 			feed.Failures = 0
 			feed.State = corev1.MachinePollState_MACHINE_POLL_STATE_LIVE
 			if c.m.state.Cal.NowMs > 0 {

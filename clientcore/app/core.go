@@ -108,8 +108,8 @@ func (c *Core) initModel() {
 	c.m.seedSFOpID = c.nextSFOpID
 	c.m.seedPushApplyOpID = c.nextPushApplyOpID
 	c.m.seedDirectPrefOpID = c.nextDirectPrefOpID
-	c.m.state.DraftViewFn = func(scope *corev1.DraftScope) *corev1.AttachmentDraftView {
-		return c.buildAttachmentDraftView(scope, false)
+	c.m.state.DraftSnapshotFn = func(scope *corev1.DraftScope) *screens.AttachmentDraftSnapshot {
+		return c.attachmentDraftSnapshot(scope, false)
 	}
 	c.m.sync.SetSecurityPollObserver(c)
 }
@@ -976,46 +976,7 @@ func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEv
 		return c.handleResolveNotificationTap(ctx, k.ResolveNotificationTap)
 
 	case *corev1.LifecycleEvent_TimerFired:
-		if k.TimerFired != nil &&
-			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
-			k.TimerFired.Key == exitPushUnregisterTimerKey {
-			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
-				return c.handleExitPushUnregisterTimeout(ctx)
-			}
-			return nil
-		}
-		if k.TimerFired != nil &&
-			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
-			k.TimerFired.Key == connDisconnectTickKey {
-			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
-				c.m.connTickDirty = true
-			}
-			return nil
-		}
-		if k.TimerFired != nil &&
-			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
-			k.TimerFired.Key == connCheckElapsedTickKey {
-			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
-				c.m.settingsDirty.Settings = true
-			}
-			return nil
-		}
-		if k.TimerFired != nil &&
-			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
-			k.TimerFired.Key == usageSkeletonTimerKey {
-			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
-				c.m.usageSkeletonVisible = true
-				c.m.usageDirty = true
-			}
-			return nil
-		}
-		if k.TimerFired != nil && k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_PUSH_RETRY {
-			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
-				return c.handlePushRetryTimer(ctx)
-			}
-			return nil
-		}
-		return c.handleSessionTimerFired(ctx, c.m.ensureSessionStore(), k.TimerFired)
+		return c.handleTimerFired(ctx, k.TimerFired)
 	}
 	return nil
 }
@@ -1457,8 +1418,8 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				}
 				cfg := screens.NewSessionSubmitConfig(d, key)
 				var draftView *corev1.AttachmentDraftView
-				if st.DraftViewFn != nil && key != "" {
-					draftView = st.DraftViewFn(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: key})
+				if key != "" {
+					draftView = st.AttachmentDraftView(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: key})
 				}
 				curSig := screens.BuildNewSessionStartSig(d.Prompt, cfg, draftView)
 				if d.Frozen && d.SubmittedSig != "" && curSig != d.SubmittedSig {

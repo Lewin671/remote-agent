@@ -10,6 +10,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/images"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/sharedfiles"
+	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -1732,13 +1733,13 @@ func (c *Core) viewAttachmentDraft(req *corev1.AttachmentDraftScreenRequest) (*c
 	return &corev1.ViewModel{
 		View: &corev1.ViewModel_AttachmentDraft{
 			AttachmentDraft: &corev1.AttachmentDraftViewModel{
-				Draft: c.buildAttachmentDraftView(scope, true),
+				Draft: screens.BuildAttachmentDraftView(c.attachmentDraftSnapshot(scope, true)),
 			},
 		},
 	}, nil
 }
 
-func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bool) *corev1.AttachmentDraftView {
+func (c *Core) attachmentDraftSnapshot(scope *corev1.DraftScope, alwaysBuild bool) *screens.AttachmentDraftSnapshot {
 	key := attachments.ScopeStorageKey(scope)
 	if key == "" {
 		return nil
@@ -1762,352 +1763,61 @@ func (c *Core) buildAttachmentDraftView(scope *corev1.DraftScope, alwaysBuild bo
 	machineID := c.resolveDraftMachineID(d)
 	caps, onlineReady := c.resolveAttachmentCaps(machineID, false)
 	nowMs := c.m.sync.NowMs()
-	curImgs, curFiles := d.itemCounts()
 	resImgs, resFiles := d.reservedCounts()
-	effImgs := curImgs + resImgs
-	effFiles := curFiles + resFiles
 
-	imagesAllowed := caps.SupportsImages && caps.ImageUploadBlockedReason == nil
-	filesAllowed := caps.SupportsFiles && caps.FileUploadBlockedReason == nil
-	room := attachments.LibraryRoom(effImgs, caps.MaxImages, effFiles, caps.MaxFiles, imagesAllowed, filesAllowed)
-
-	var galleryBlocked *corev1.Text
-	if !imagesAllowed && !filesAllowed {
-		if caps.ImageUploadBlockedReason != nil {
-			galleryBlocked = caps.ImageUploadBlockedReason
-		} else {
-			galleryBlocked = caps.FileUploadBlockedReason
-		}
-	} else if room == 0 {
-		if imagesAllowed {
-			galleryBlocked = text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
-		} else {
-			galleryBlocked = text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
-		}
-	}
-
-	restoring := d.loadState == draftLoadLoading
-	hasPendingPicks := resImgs > 0 || resFiles > 0
-	canPickImages := !restoring && imagesAllowed && effImgs < caps.MaxImages
-	canPickFiles := !restoring && filesAllowed && effFiles < caps.MaxFiles
-	canPickGallery := !restoring && (imagesAllowed || filesAllowed) && room > 0
-	canAttach := !restoring && (canPickGallery || canPickFiles)
-
-	var imagesPickBlocked, filesPickBlocked *corev1.Text
-	if !canPickImages && !restoring {
-		if caps.ImageUploadBlockedReason != nil {
-			imagesPickBlocked = caps.ImageUploadBlockedReason
-		} else if caps.SupportsImages {
-			imagesPickBlocked = text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
-		}
-	}
-	if !canPickFiles && !restoring {
-		if caps.FileUploadBlockedReason != nil {
-			filesPickBlocked = caps.FileUploadBlockedReason
-		} else if caps.SupportsFiles {
-			filesPickBlocked = text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
-		}
-	}
-	var attachBlocked *corev1.Text
-	if !canAttach && !restoring {
-		switch {
-		case galleryBlocked != nil:
-			attachBlocked = galleryBlocked
-		case filesPickBlocked != nil:
-			attachBlocked = filesPickBlocked
-		case imagesPickBlocked != nil:
-			attachBlocked = imagesPickBlocked
-		}
-	}
-
-	var (
-		allViews        []*corev1.AttachmentDraftItemView
-		imgViews        []*corev1.AttachmentDraftItemView
-		thumbViews      []*corev1.AttachmentDraftItemView
-		fileChipViews   []*corev1.AttachmentDraftItemView
-		imgProblems     []*corev1.ImageProblemView
-		totalImageBytes int64
-		anyBusy         bool
-		allReady        = !restoring && !d.sending && !hasPendingPicks
-		firstFileErr    *corev1.Text
-		firstVideoErr   *corev1.Text
-		hasFiles        bool
-		imgIdx          int32
-	)
+	items := make([]screens.AttachmentDraftItemSnapshot, 0, len(d.items))
 	for _, it := range d.items {
 		if it == nil {
 			continue
 		}
-		isImg := it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE
-		if !isImg {
-			hasFiles = true
-		}
-		effState := it.state
-		if effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY && !it.isReadyFor(machineID, d.original, nowMs) {
-			allReady = false
-		}
-		switch effState {
-		case corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PREPARING,
-			corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING,
-			corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT:
-			anyBusy = true
-			allReady = false
-		case corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED,
-			corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED:
-			allReady = false
-		}
-
-		if isImg && it.sizeBytes > 0 {
-			totalImageBytes += it.sizeBytes
-		}
-		if isImg && effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED && it.problem != nil {
-			imgProblems = append(imgProblems, it.problem)
-		}
-
-		dispName := it.displayName
-		if dispName == "" && it.fileName != "" {
-			dispName = sharedfiles.SanitizeFileName(it.fileName)
-		}
-		head, tail := sharedfiles.SplitMiddleTruncateName(dispName)
-		var sizeText *corev1.Text
-		if it.sizeBytes >= 0 && (it.sizeBytes > 0 || !isImg) {
-			sizeText = text.Plain(sharedfiles.FormatFileSize(it.sizeBytes))
-		}
-		var durText string
-		if it.isVideo && it.hasDuration && it.durationMs > 0 {
-			durText = sharedfiles.FormatMediaDuration(it.durationMs)
-		}
-
-		itemImgIdx := int32(-1)
-		var posText, posA11y, remA11y *corev1.Text
-		if isImg {
-			itemImgIdx = imgIdx
-			posText = attachments.DraftViewerPositionText(imgIdx, curImgs)
-			posA11y = text.Msg(text.KeyImagePosition, text.Int("index", int64(imgIdx+1)), text.Int("count", int64(curImgs)))
-			remA11y = text.Msg(text.KeyImageRemoveIndex, text.Int("index", int64(imgIdx+1)))
-			imgIdx++
-		} else if it.isVideo {
-			remA11y = text.Msg(text.KeyAttachmentRemoveVideo, text.Str("name", dispName))
-		} else {
-			remA11y = text.Msg(text.KeyAttachmentRemoveFile, text.Str("name", dispName))
-		}
-
-		canRetry := effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED &&
-			!it.remoteOnly && it.hasLocalCopy() &&
-			(!isImg || it.problem == nil || it.problem.Retryable)
-		canPause := effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING ||
-			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT
-		canResume := effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED && onlineReady
-		var statusText, errCaption *corev1.Text
-		if effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_FAILED {
-			errCaption = attachments.DraftItemStatusText(it.kind, effState, it.progressPct, it.problem, it.fileError)
-			if !isImg {
-				if firstFileErr == nil {
-					firstFileErr = errCaption
-				}
-				if it.isVideo && firstVideoErr == nil {
-					firstVideoErr = errCaption
-				}
-			}
-		} else {
-			statusText = attachments.DraftItemStatusText(it.kind, effState, it.progressPct, it.problem, it.fileError)
-		}
-		showProgress := (effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_UPLOADING ||
-			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_WAITING_RECONNECT ||
-			effState == corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_PAUSED) &&
-			(!isImg || d.original || (it.progress > 0 && it.progress < 1))
-		var metaParts []*corev1.Text
-		if sizeText != nil {
-			metaParts = append(metaParts, sizeText)
-		}
-		if durText != "" {
-			metaParts = append(metaParts, text.Plain(durText))
-		}
-		if statusText != nil && effState != corev1.AttachmentItemState_ATTACHMENT_ITEM_STATE_READY {
-			metaParts = append(metaParts, statusText)
-		}
-
-		iv := &corev1.AttachmentDraftItemView{
-			ItemId:       it.id,
+		items = append(items, screens.AttachmentDraftItemSnapshot{
+			ID:           it.id,
 			Kind:         it.kind,
 			IsVideo:      it.isVideo,
-			State:        effState,
+			State:        it.state,
 			Progress:     it.progress,
-			DisplayName:  dispName,
-			NameHead:     head,
-			NameTail:     tail,
-			DurationText: durText,
+			ProgressPct:  it.progressPct,
+			DisplayName:  it.displayName,
+			FileName:     it.fileName,
+			SizeBytes:    it.sizeBytes,
+			HasDuration:  it.hasDuration,
+			DurationMs:   it.durationMs,
 			SourceRef:    it.sourceRef,
 			PreparedRef:  it.preparedRef,
 			ThumbRef:     it.thumbRef,
-			StatusText:   statusText,
+			RemoteOnly:   it.remoteOnly,
+			HasLocalCopy: it.hasLocalCopy(),
+			ReadyForSend: it.isReadyFor(machineID, d.original, nowMs),
 			Problem:      it.problem,
-			CanRetry:     canRetry,
-			CanPause:     canPause,
-			CanResume:    canResume,
-			CanRemove:    !d.sending,
-			ImageIndex:   itemImgIdx,
-			PositionText: posText,
-			PositionA11Y: posA11y,
-			RemoveA11Y:   remA11y,
-			BadgeText:    attachments.DraftItemBadgeText(it.kind, effState, canResume, canRetry),
-			ShowProgress: showProgress,
-			MetaText:     text.JoinLiteral(" · ", metaParts...),
-			ErrorCaption: errCaption,
-		}
-		allViews = append(allViews, iv)
-		if isImg {
-			imgViews = append(imgViews, iv)
-			thumbViews = append(thumbViews, iv)
-		} else if it.isVideo {
-			thumbViews = append(thumbViews, iv)
-		} else {
-			fileChipViews = append(fileChipViews, iv)
-		}
+			FileError:    it.fileError,
+		})
 	}
-
-	canToggleOrig := !restoring && !d.sending && d.canToggleOriginal()
-	var origDisabledReason *corev1.Text
-	if curImgs > 0 && !d.canToggleOriginal() {
-		origDisabledReason = text.Msg(text.KeyImageOriginalMissing)
-	}
-	var origTotalSizeText *corev1.Text
-	if d.original && totalImageBytes > 0 {
-		origTotalSizeText = attachments.FormatOriginalTotalSize(totalImageBytes)
-	}
-
-	imgFailureSummary := attachments.SummarizeImageFailures(imgProblems)
-	failureSummary := imgFailureSummary
-	if failureSummary == nil && firstFileErr != nil {
-		failureSummary = firstFileErr
-	}
-
-	busy := restoring || d.sending || hasPendingPicks || anyBusy
-	hasContent := strings.TrimSpace(d.text) != "" || len(d.items) > 0
-	var sendBlocked, draftCapBlock *corev1.Text
-	if hasFiles && !caps.SupportsFiles {
-		allReady = false
-		draftCapBlock = caps.FileUploadBlockedReason
-		if draftCapBlock == nil {
-			draftCapBlock = text.Msg(text.KeyAttachmentUpdateRequired)
-		}
-		sendBlocked = draftCapBlock
-	} else if curImgs > 0 && !caps.SupportsImages {
-		allReady = false
-		draftCapBlock = caps.ImageUploadBlockedReason
-		sendBlocked = draftCapBlock
-	} else if curImgs > caps.MaxImages {
-		allReady = false
-		draftCapBlock = text.Msg(text.KeyAttachmentMaxImages, text.Int("count", int64(caps.MaxImages)))
-		sendBlocked = draftCapBlock
-	} else if curFiles > caps.MaxFiles {
-		allReady = false
-		draftCapBlock = text.Msg(text.KeyAttachmentMaxFiles, text.Int("count", int64(caps.MaxFiles)))
-		sendBlocked = draftCapBlock
-	} else if !allReady && firstFileErr != nil {
-		sendBlocked = firstFileErr
-	} else if !allReady && failureSummary != nil {
-		sendBlocked = failureSummary
-	}
-	canSend := onlineReady && !c.draftSessionExited(d) && allReady && hasContent && sendBlocked == nil
-
-	viewer := buildDraftImageViewerView(d.viewerOpen, d.viewerIndex, imgViews)
 
 	storageErr := d.storageError
 	if storageErr == nil && c.m.attachments != nil && c.m.attachments.storageLockedByOther {
 		storageErr = attachments.OtherTabOwnsStorageText()
 	}
 
-	var (
-		bannerText     *corev1.Text
-		bannerIsError  bool
-		bannerCanRetry bool
-	)
-	switch {
-	case d.notice != nil:
-		bannerText = d.notice
-	case storageErr != nil:
-		bannerText = storageErr
-		bannerIsError = true
-		bannerCanRetry = d.storageError != nil
-	case imgFailureSummary != nil:
-		bannerText = imgFailureSummary
-		bannerIsError = true
-	case firstVideoErr != nil:
-		bannerText = firstVideoErr
-		bannerIsError = true
-	case draftCapBlock != nil:
-		bannerText = draftCapBlock
-		bannerIsError = true
+	return &screens.AttachmentDraftSnapshot{
+		Scope:                 cloneDraftScope(d.scope),
+		Text:                  d.text,
+		TextRevision:          d.textRev,
+		Restoring:             d.loadState == draftLoadLoading,
+		Sending:               d.sending,
+		Original:              d.original,
+		CanToggleOriginal:     d.canToggleOriginal(),
+		ReservedImages:        resImgs,
+		ReservedFiles:         resFiles,
+		SessionExited:         c.draftSessionExited(d),
+		OnlineReady:           onlineReady,
+		Caps:                  caps,
+		Items:                 items,
+		ViewerOpen:            d.viewerOpen,
+		ViewerIndex:           d.viewerIndex,
+		Notice:                d.notice,
+		StorageError:          storageErr,
+		StorageErrorRetryable: d.storageError != nil,
 	}
-
-	return &corev1.AttachmentDraftView{
-		Scope:                        cloneDraftScope(d.scope),
-		Text:                         d.text,
-		TextRevision:                 d.textRev,
-		Restoring:                    restoring,
-		Sending:                      d.sending,
-		HasPendingPicks:              hasPendingPicks,
-		Original:                     d.original,
-		CanToggleOriginal:            canToggleOrig,
-		OriginalToggleDisabledReason: origDisabledReason,
-		OriginalTotalSizeText:        origTotalSizeText,
-		OriginalHint:                 text.Msg(text.KeyImageOriginalHint),
-		FileMetadataNotice:           text.Msg(text.KeyAttachmentMetadata),
-		ImageCount:                   curImgs,
-		FileCount:                    curFiles,
-		MaxImages:                    caps.MaxImages,
-		MaxFileBytes:                 caps.MaxFileBytes,
-		ImageCountText:               text.Plain(strconv.Itoa(int(curImgs)) + " / " + strconv.Itoa(int(caps.MaxImages))),
-		FileCountText:                text.Plain(strconv.Itoa(int(curFiles)) + " / " + strconv.Itoa(int(caps.MaxFiles))),
-		Items:                        allViews,
-		Images:                       imgViews,
-		Thumbs:                       thumbViews,
-		FileChips:                    fileChipViews,
-		Busy:                         busy,
-		CanSend:                      canSend,
-		SendBlockedReason:            sendBlocked,
-		HasUnsavedContent:            strings.TrimSpace(d.text) != "" || len(d.items) > 0 || hasPendingPicks,
-		BannerText:                   bannerText,
-		BannerIsError:                bannerIsError,
-		BannerCanRetry:               bannerCanRetry,
-		CanPickImages:                canPickImages,
-		CanPickFiles:                 canPickFiles,
-		CanPickGallery:               canPickGallery,
-		CanAttach:                    canAttach,
-		AttachBlockedReason:          attachBlocked,
-		LibraryRoom:                  room,
-		GalleryAllowsVideo:           caps.SupportsFiles,
-		GalleryAcceptMime:            attachments.GalleryAcceptMime(caps.SupportsFiles),
-		ImagesPickBlockedReason:      imagesPickBlocked,
-		FilesPickBlockedReason:       filesPickBlocked,
-		GalleryBlockedReason:         galleryBlocked,
-		ImageViewer:                  viewer,
-	}
-}
-
-func buildDraftImageViewerView(open bool, curIdx int32, imgViews []*corev1.AttachmentDraftItemView) *corev1.DraftImageViewerView {
-	total := int32(len(imgViews))
-	out := &corev1.DraftImageViewerView{
-		Open:       open,
-		TotalCount: total,
-	}
-	if total == 0 {
-		out.EmptyText = text.Msg(text.KeyImageViewerEmpty)
-		return out
-	}
-	if curIdx < 0 {
-		curIdx = 0
-	} else if curIdx >= total {
-		curIdx = total - 1
-	}
-	out.CurrentIndex = curIdx
-	out.HasPrev = curIdx > 0
-	out.HasNext = curIdx+1 < total
-	out.PositionText = attachments.DraftViewerPositionText(curIdx, total)
-	out.PositionA11Y = text.Msg(text.KeyImagePosition, text.Int("index", int64(curIdx+1)), text.Int("count", int64(total)))
-	out.CurrentImage = imgViews[curIdx]
-	return out
 }
 
 func (d *attDraft) findItem(itemID string) *attItem {

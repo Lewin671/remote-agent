@@ -3,6 +3,7 @@ package screens
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/markdown"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -133,6 +134,7 @@ type State struct {
 	NewSessions          map[string]*NewSessionDraft
 
 	Schedules *ScheduleState
+	Markdown  *markdown.Cache
 
 	// UILocale stores the shell's active BCP 47 UI locale tag (empty defaults to "zh-CN").
 	UILocale string
@@ -146,8 +148,8 @@ type State struct {
 	// PlatformAgentFn returns the platform identifier configured via TransportConfigEvent ("android", "ios", or browser UA).
 	PlatformAgentFn func() string
 
-	// DraftViewFn returns the live AttachmentDraftView for a scope when managed by Core (nil when absent).
-	DraftViewFn func(scope *corev1.DraftScope) *corev1.AttachmentDraftView
+	// DraftSnapshotFn returns a read-only attachment draft snapshot for scope (nil when absent).
+	DraftSnapshotFn func(scope *corev1.DraftScope) *AttachmentDraftSnapshot
 
 	// SessionUIForFn returns the SessionUIState for sessionID when tracked by Core (nil when absent).
 	SessionUIForFn func(sessionID string) *SessionUIState
@@ -171,6 +173,7 @@ func NewState(w *world.State) *State {
 		UsageUI:         make(map[string]*UsageUIState),
 		NewSessions:     make(map[string]*NewSessionDraft),
 		Schedules:       NewScheduleState(),
+		Markdown:        markdown.NewCache(),
 		RunningSendMode: corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_STEER,
 	}
 	st.SessionMenuInputsFn = func(sid string) world.SessionMenuInputs {

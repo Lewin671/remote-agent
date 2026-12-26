@@ -609,10 +609,10 @@ func TestRunningSendPrefAntigravityImagesAndInputWait(t *testing.T) {
 			InputWait: "draft",
 		},
 	}
-	draftWithImage := &corev1.AttachmentDraftView{
-		Images: []*corev1.AttachmentDraftItemView{{ItemId: "img-1"}},
+	draftWithImage := &screens.AttachmentDraftSnapshot{
+		Items: []screens.AttachmentDraftItemSnapshot{{ID: "img-1", Kind: corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE}},
 	}
-	st.DraftViewFn = func(_ *corev1.DraftScope) *corev1.AttachmentDraftView { return draftWithImage }
+	st.DraftSnapshotFn = func(_ *corev1.DraftScope) *screens.AttachmentDraftSnapshot { return draftWithImage }
 	in := world.SessionSnapshot{
 		Found:        true,
 		Loaded:       true,
@@ -671,7 +671,7 @@ func TestRunningSendPrefAntigravityImagesAndInputWait(t *testing.T) {
 	}
 
 	// Text-only draft with device preference = QUEUE -> DefaultSendMode=QUEUE, AlternateSendMode=STEER.
-	st.DraftViewFn = func(_ *corev1.DraftScope) *corev1.AttachmentDraftView { return &corev1.AttachmentDraftView{} }
+	st.DraftSnapshotFn = func(_ *corev1.DraftScope) *screens.AttachmentDraftSnapshot { return &screens.AttachmentDraftSnapshot{} }
 	st.RunningSendMode = corev1.RunningSendPreference_RUNNING_SEND_PREFERENCE_QUEUE
 	vmQ := screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-agy"}, ui)
 	if vmQ.GetComposer().GetDefaultSendMode() != v1.SendMode_SEND_MODE_QUEUE ||

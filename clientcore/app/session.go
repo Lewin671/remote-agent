@@ -2026,55 +2026,6 @@ func (c *Core) handleCancelAllPaused(ctx *sync.StepContext, store *sessionStore,
 	return nil
 }
 
-func (c *Core) handleSessionTimerFired(ctx *sync.StepContext, store *sessionStore, ev *corev1.TimerFiredEvent) []*corev1.Effect {
-	if ev == nil || !c.m.sync.ConsumeAppTimer(ev) || ev.Key == "" {
-		return nil
-	}
-	switch ev.Kind {
-	case corev1.TimerKind_TIMER_KIND_SHARED_FILE_RECONNECT:
-		return c.handleSharedFileReconnectTimer(ctx, ev.Key)
-	case corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_POLL:
-		return c.handleUploadPollTimer(ctx, ev.Key)
-	case corev1.TimerKind_TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT:
-		return c.handleUploadReconnectTimer(ctx, ev.Key)
-	case corev1.TimerKind_TIMER_KIND_DRAFT_EXPIRY:
-		return c.handleDraftExpiryTimer(ctx, ev.Key)
-	case corev1.TimerKind_TIMER_KIND_TERMINAL_HISTORY_TIMEOUT:
-		return c.handleTerminalHistoryTimeout(ctx, ev.Key)
-	case corev1.TimerKind_TIMER_KIND_UI_TRANSIENT:
-		return c.handleUITransientTimer(ctx, store, ev.Key)
-	}
-	sid := ev.Key
-	ui := store.ensureUI(sid)
-	switch ev.Kind {
-	case corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE:
-		nowMs := c.m.sync.NowMs()
-		ui.SteerGraceNextTargetMs = 0
-		for reqID, expMs := range ui.SteerVisibleAfterMs {
-			if nowMs <= 0 || expMs <= nowMs {
-				delete(ui.SteerVisibleAfterMs, reqID)
-			}
-		}
-		for _, og := range ui.Outgoing {
-			if og != nil && og.VisibleAfterMs > 0 && (nowMs <= 0 || og.VisibleAfterMs <= nowMs) {
-				og.VisibleAfterMs = 0
-			}
-		}
-		var earliest int64
-		for _, expMs := range ui.SteerVisibleAfterMs {
-			if nowMs > 0 && expMs > nowMs && (earliest == 0 || expMs < earliest) {
-				earliest = expMs
-			}
-		}
-		if earliest > 0 {
-			ui.SteerGraceNextTargetMs = earliest
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_SESSION_STEER_GRACE, sid, earliest-nowMs)
-		}
-		store.pendingDirty = true
-	}
-	return nil
-}
-
 func (c *Core) settleCancelInput(
 	store *sessionStore,
 	ui *screens.SessionUIState,

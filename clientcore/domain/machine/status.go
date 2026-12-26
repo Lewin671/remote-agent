@@ -627,6 +627,19 @@ func StableUsage(previousIDs []string, rows []*v1.ResourceUsage, memory bool) []
 	return ordered
 }
 
+// StableUsageOrder computes the next hysteresis-stabilized row ID ordering for one poll sample.
+func StableUsageOrder(previousIDs []string, raw []*v1.ResourceUsage, byMemory bool) []string {
+	ordered := StableUsage(previousIDs, raw, byMemory)
+	if len(ordered) == 0 {
+		return nil
+	}
+	out := make([]string, len(ordered))
+	for i, r := range ordered {
+		out[i] = r.Id
+	}
+	return out
+}
+
 // BuildUsageRows formats up to TopUsageLimit resource rows using hysteresis ordering.
 func BuildUsageRows(
 	previousIDs []string,
