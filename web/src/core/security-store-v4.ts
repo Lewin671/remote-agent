@@ -1,7 +1,29 @@
 import { create } from "@bufbuild/protobuf";
 import { errorMessage, hex } from "../crypto";
-import { clearEventCache } from "../eventcache";
 import { RemoteAgentCore } from "./projection";
+import {
+  broadcastLogout,
+  clearAccountMediaCaches,
+  clearLegacyAccountCaches,
+  invokeActiveCacheWriteBlockers,
+  registerActiveAttachmentClearer,
+  registerActiveCacheWriteBlocker,
+  registerActiveEventCacheClearer,
+  registerActiveSharedFileClearer,
+  registerLogoutMemoryCleaner,
+  watchAccountLogout,
+} from "./logout-channel";
+import {
+  openLocalValue,
+  readMetaIfHasRecord,
+  runTx,
+  sealLocalValue,
+  toAB,
+  withDB,
+  writeMetaIfHasRecord,
+  type SealedLocalValue,
+  type StoredBucketRow,
+} from "./security-v4-idb";
 import {
   SecurityEncapsulatedPairSchema,
   SecurityKeyKind,
@@ -29,27 +51,24 @@ export {
   V4_STORE_KEYS,
   V4_STORE_META,
   readV4RecordForNotify,
+  clearAccountMediaCaches,
+  registerActiveAttachmentClearer,
+  registerActiveCacheWriteBlocker,
+  registerActiveEventCacheClearer,
+  registerActiveSharedFileClearer,
+  watchAccountLogout,
 };
-
-type B = Uint8Array<ArrayBuffer>;
+export * from "./draft-idb";
 
 const LEGACY_DBS = ["remote-agent-security-v3", "remote-agent-security-v2"] as const;
 const LEGACY_ACCOUNT_DB = "remote-agent";
 const LEGACY_ACCOUNT_STORE = "kv";
 const UPGRADE_NOTICE_KEY = "ra-upgrade-repair-v4";
 const LOGIN_TOKEN_KEY = "login-token";
-const RECORD_ID = `${SecurityStoreBucket.RECORD}:record`;
 
 export interface LoginToken {
   token: string;
   expiresMs: number;
-}
-
-interface StoredBucketRow {
-  bucket: SecurityStoreBucket;
-  key: string;
-  revision: string;
-  data: Uint8Array;
 }
 
 interface StoredKeyRow {
@@ -88,14 +107,6 @@ function zeroRowSeed(row: StoredKeyRow | undefined): void {
   if (row?.rawSeed) row.rawSeed.fill(0);
 }
 
-interface SealedLocalValue {
-  binding: string;
-  key: CryptoKey;
-  iv: B;
-  ciphertext: ArrayBuffer;
-}
-
-const toAB = (src: Uint8Array): B => new Uint8Array(src);
 const bucketId = (bucket: SecurityStoreBucket, key: string) => `${bucket}:${key}`;
 const keyId = (kind: SecurityKeyKind, slot: string) => `${kind}:${slot}`;
 
@@ -108,46 +119,6 @@ function keyAlgForKind(kind: SecurityKeyKind): "Ed25519" | "X25519" {
   if (kind === SecurityKeyKind.DEVICE_ED || kind === SecurityKeyKind.CANDIDATE_ED) return "Ed25519";
   if (kind === SecurityKeyKind.DEVICE_X || kind === SecurityKeyKind.CANDIDATE_X || kind === SecurityKeyKind.EPHEMERAL_X) return "X25519";
   throw new Error("unsupported key kind");
-}
-
-function openV4DB(idb: IDBFactory = indexedDB): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = idb.open(V4_DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      for (const name of [V4_STORE_BUCKETS, V4_STORE_KEYS, V4_STORE_META]) {
-        if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
-      }
-    };
-    req.onerror = () => reject(req.error ?? new Error("indexeddb open failed"));
-    req.onsuccess = () => {
-      req.result.onversionchange = () => req.result.close();
-      resolve(req.result);
-    };
-  });
-}
-
-async function withDB<T>(idb: IDBFactory, run: (db: IDBDatabase) => Promise<T>): Promise<T> {
-  const db = await openV4DB(idb);
-  try {
-    return await run(db);
-  } finally {
-    db.close();
-  }
-}
-
-function runTx<T>(
-  db: IDBDatabase,
-  stores: string | string[],
-  mode: IDBTransactionMode,
-  failMsg: string,
-  setup: (tx: IDBTransaction) => () => T,
-): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const tx = mode === "readwrite" ? db.transaction(stores, mode, { durability: "strict" }) : db.transaction(stores, mode);
-    const read = setup(tx);
-    tx.oncomplete = () => resolve(read());
-    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error(failMsg));
-  });
 }
 
 function tryGetLocalFlag(): boolean {
@@ -164,92 +135,6 @@ function trySetLocalFlag(on: boolean): void {
     if (on) localStorage.setItem(UPGRADE_NOTICE_KEY, "1");
     else localStorage.removeItem(UPGRADE_NOTICE_KEY);
   } catch { /* ignore restricted storage contexts */ }
-}
-
-const logoutChannels = new Set<BroadcastChannel>();
-
-/** Stops every open copy of this browser account after an explicit logout. */
-export function watchAccountLogout(onLogout: () => void): () => void {
-  if (typeof BroadcastChannel === "undefined") {
-    return () => undefined;
-  }
-  const channel = new BroadcastChannel("ra-account-logout");
-  logoutChannels.add(channel);
-  channel.onmessage = (e) => {
-    if (e.data === "logout") {
-      securityStoreV4.clearMemoryCache();
-      onLogout();
-    }
-  };
-  return () => {
-    logoutChannels.delete(channel);
-    channel.close();
-  };
-}
-
-function broadcastLogout(): void {
-  try {
-    const active = logoutChannels.values().next().value;
-    if (active) {
-      active.postMessage("logout");
-      return;
-    }
-    if (typeof BroadcastChannel !== "undefined") {
-      const ch = new BroadcastChannel("ra-account-logout");
-      ch.postMessage("logout");
-      ch.close();
-    }
-  } catch { /* ignore */ }
-}
-
-const activeEventCacheClearers = new Set<(opts: { blockWrites: boolean }) => Promise<void>>();
-const activeCacheWriteBlockers = new Set<() => void>();
-const activeSharedFileClearers = new Set<() => Promise<void>>();
-const activeAttachmentClearers = new Set<() => Promise<void>>();
-
-/** Registers an active CoreHost's queued event-cache drain+clear barrier for legacy v3 wipe coordination. */
-export function registerActiveEventCacheClearer(fn: (opts: { blockWrites: boolean }) => Promise<void>): () => void {
-  activeEventCacheClearers.add(fn);
-  return () => { activeEventCacheClearers.delete(fn); };
-}
-
-/** Registers an active CoreHost's synchronous write barrier invoked once CLEAR_ALL wipes security storage. */
-export function registerActiveCacheWriteBlocker(fn: () => void): () => void {
-  activeCacheWriteBlockers.add(fn);
-  return () => { activeCacheWriteBlockers.delete(fn); };
-}
-
-/** Registers an active CoreHost's queued shared-file ClearAll handler for logout/legacy wipe coordination. */
-export function registerActiveSharedFileClearer(fn: () => Promise<void>): () => void {
-  activeSharedFileClearers.add(fn);
-  return () => { activeSharedFileClearers.delete(fn); };
-}
-
-/** Registers an active CoreHost's queued attachment/draft ClearAll handler for logout/legacy wipe coordination. */
-export function registerActiveAttachmentClearer(fn: () => Promise<void>): () => void {
-  activeAttachmentClearers.add(fn);
-  return () => { activeAttachmentClearers.delete(fn); };
-}
-
-/** Drains and clears shared-file and attachment/draft storage through active CoreHosts (or default stores). */
-export async function clearAccountMediaCaches(): Promise<void> {
-  const sharedClear =
-    activeSharedFileClearers.size > 0
-      ? Promise.all([...activeSharedFileClearers].map((fn) => fn().catch(() => undefined)))
-      : import("../shared-file-store").then((m) => m.sharedFileStore.clearAll()).catch(() => undefined);
-  const attClear =
-    activeAttachmentClearers.size > 0
-      ? Promise.all([...activeAttachmentClearers].map((fn) => fn().catch(() => undefined)))
-      : import("../attachment-store").then((m) => m.clearDefaultAttachmentOpfs()).catch(() => undefined);
-  await Promise.all([sharedClear, attClear]);
-}
-
-async function clearLegacyAccountCaches(): Promise<void> {
-  const eventClear =
-    activeEventCacheClearers.size > 0
-      ? Promise.all([...activeEventCacheClearers].map((fn) => fn({ blockWrites: false }).catch(() => undefined)))
-      : clearEventCache().catch(() => undefined);
-  await Promise.all([eventClear, clearAccountMediaCaches()]);
 }
 
 function isCasConflict(cur: StoredBucketRow | undefined, expectedRevision: string, createOnly: boolean, remove = false): boolean {
@@ -602,9 +487,7 @@ export class SecurityStoreV4 {
           return () => undefined;
         }),
       );
-      for (const block of activeCacheWriteBlockers) {
-        try { block(); } catch { /* ignore */ }
-      }
+      invokeActiveCacheWriteBlockers();
       broadcastLogout();
       return create(SecurityStorageResultEventSchema, { opId: eff.opId });
     }
@@ -852,44 +735,7 @@ export class SecurityStoreV4 {
 }
 
 export const securityStoreV4 = new SecurityStoreV4();
-
-async function sealLocalValue(binding: string, bytes: Uint8Array): Promise<SealedLocalValue> {
-  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(binding) }, key, toAB(bytes));
-  return { binding, key, iv, ciphertext };
-}
-
-async function openLocalValue(stored: SealedLocalValue): Promise<Uint8Array> {
-  if (!(stored.key instanceof CryptoKey) || stored.key.extractable) throw new Error("corrupt wrapped key");
-  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: stored.iv, additionalData: new TextEncoder().encode(stored.binding) }, stored.key, stored.ciphertext));
-}
-
-function readMetaIfHasRecord<T = SealedLocalValue>(db: IDBDatabase, metaKey: string, failMsg: string): Promise<T | undefined> {
-  return runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readonly", failMsg, (tx) => {
-    const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-    const mReq = tx.objectStore(V4_STORE_META).get(metaKey) as IDBRequest<T | undefined>;
-    return () => (bReq.result?.data.byteLength ? mReq.result : undefined);
-  });
-}
-
-function writeMetaIfHasRecord(
-  failMsg: string,
-  abortOnMissing: boolean,
-  apply: (mStore: IDBObjectStore) => void,
-  idb: IDBFactory = indexedDB,
-): Promise<void> {
-  return withDB(idb, (db) =>
-    runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readwrite", failMsg, (tx) => {
-      const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-      bReq.onsuccess = () => {
-        if (bReq.result?.data.byteLength) apply(tx.objectStore(V4_STORE_META));
-        else if (abortOnMissing) tx.abort();
-      };
-      return () => undefined;
-    }),
-  );
-}
+registerLogoutMemoryCleaner(() => securityStoreV4.clearMemoryCache());
 
 export async function saveLoginToken(server: string, memberID: string, token: LoginToken, idb: IDBFactory = indexedDB): Promise<void> {
   const sealed = await sealLocalValue(JSON.stringify([server, memberID]), new TextEncoder().encode(JSON.stringify(token)));
@@ -928,211 +774,4 @@ export async function loadLoginToken(server: string, memberID: string, now = Dat
     await clearLoginToken(server, memberID, idb);
     return undefined;
   }
-}
-
-const LEGACY_COMPOSER_PREFIX = "local-content:composer";
-
-/** Drops pre-3C-1 sealed composer drafts & image bytes from META without migrating (Contract §0.5). */
-export async function purgeLegacyComposerLocalData(idb: IDBFactory = indexedDB): Promise<void> {
-  await withDB(idb, (db) =>
-    runTx(db, V4_STORE_META, "readwrite", "purge legacy composer drafts failed", (tx) => {
-      const mStore = tx.objectStore(V4_STORE_META);
-      mStore.delete(LEGACY_COMPOSER_PREFIX);
-      const cur = mStore.openCursor(IDBKeyRange.bound(LEGACY_COMPOSER_PREFIX + "/", LEGACY_COMPOSER_PREFIX + "/\uffff"));
-      cur.onsuccess = () => {
-        if (cur.result) {
-          cur.result.delete();
-          cur.result.continue();
-        }
-      };
-      return () => undefined;
-    }),
-  );
-}
-
-const DRAFT_V1_PREFIX = "draft-v1:";
-const BLOB_KEY_META_KEY = `${DRAFT_V1_PREFIX}blob-key`;
-
-interface StoredAttachmentBlobKey {
-  binding: string;
-  key: CryptoKey;
-}
-
-export async function loadAttachmentBlobKey(
-  server: string,
-  memberID: string,
-  idb: IDBFactory = indexedDB,
-): Promise<CryptoKey | undefined> {
-  const owner = JSON.stringify([server, memberID]);
-  const stored = await withDB(idb, (db) => readMetaIfHasRecord<StoredAttachmentBlobKey>(db, BLOB_KEY_META_KEY, "load attachment blob key failed"));
-  if (!stored || stored.binding !== owner || !(stored.key instanceof CryptoKey) || stored.key.extractable) {
-    return undefined;
-  }
-  return stored.key;
-}
-
-export async function getOrCreateAttachmentBlobKey(
-  server: string,
-  memberID: string,
-  idb: IDBFactory = indexedDB,
-): Promise<CryptoKey> {
-  const existing = await loadAttachmentBlobKey(server, memberID, idb);
-  if (existing) return existing;
-  const owner = JSON.stringify([server, memberID]);
-  const fresh = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  return withDB(idb, (db) =>
-    runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readwrite", "save attachment blob key failed", (tx) => {
-      const bStore = tx.objectStore(V4_STORE_BUCKETS);
-      const mStore = tx.objectStore(V4_STORE_META);
-      const bReq = bStore.get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-      const mReq = mStore.get(BLOB_KEY_META_KEY) as IDBRequest<StoredAttachmentBlobKey | undefined>;
-      let chosen = fresh;
-      let pending = 2;
-      const decide = () => {
-        if (--pending !== 0) return;
-        if (!bReq.result?.data.byteLength) {
-          tx.abort();
-          return;
-        }
-        const cur = mReq.result;
-        if (cur && cur.binding === owner && cur.key instanceof CryptoKey && !cur.key.extractable) {
-          chosen = cur.key;
-          return;
-        }
-        mStore.put({ binding: owner, key: fresh } satisfies StoredAttachmentBlobKey, BLOB_KEY_META_KEY);
-      };
-      bReq.onsuccess = decide;
-      mReq.onsuccess = decide;
-      return () => chosen;
-    }),
-  );
-}
-
-export type DraftRecordBucketName = "draft" | "outbox";
-
-export interface SealedDraftRecordEntry {
-  bucket: DraftRecordBucketName;
-  key: string;
-  data: Uint8Array;
-  corrupt: boolean;
-}
-
-function draftMetaKey(bucket: DraftRecordBucketName, key: string): string {
-  return `${DRAFT_V1_PREFIX}${bucket}:${key}`;
-}
-
-function parseDraftMetaKey(rawKey: string): { bucket: DraftRecordBucketName; key: string } | undefined {
-  if (!rawKey.startsWith(DRAFT_V1_PREFIX)) return undefined;
-  const rest = rawKey.slice(DRAFT_V1_PREFIX.length);
-  if (rest.startsWith("draft:")) return { bucket: "draft", key: rest.slice("draft:".length) };
-  if (rest.startsWith("outbox:")) return { bucket: "outbox", key: rest.slice("outbox:".length) };
-  return undefined;
-}
-
-export async function listDraftRecords(
-  server: string,
-  memberID: string,
-  idb: IDBFactory = indexedDB,
-): Promise<SealedDraftRecordEntry[]> {
-  const owner = JSON.stringify([server, memberID]);
-  const rawEntries = await withDB(idb, (db) =>
-    runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readonly", "list draft records failed", (tx) => {
-      const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-      const mStore = tx.objectStore(V4_STORE_META);
-      const range = IDBKeyRange.bound(DRAFT_V1_PREFIX, DRAFT_V1_PREFIX + "\uffff");
-      const items: Array<{ metaKey: string; value: SealedLocalValue }> = [];
-      const cur = mStore.openCursor(range);
-      cur.onsuccess = () => {
-        const e = cur.result;
-        if (!e) return;
-        if (typeof e.key === "string") {
-          items.push({ metaKey: e.key, value: e.value as SealedLocalValue });
-        }
-        e.continue();
-      };
-      return () => (bReq.result?.data.byteLength ? items : []);
-    }),
-  );
-  const out: SealedDraftRecordEntry[] = [];
-  for (const { metaKey, value } of rawEntries) {
-    const parsed = parseDraftMetaKey(metaKey);
-    if (!parsed || !parsed.key) continue;
-    const expectedBinding = JSON.stringify([owner, metaKey]);
-    if (!value || value.binding !== expectedBinding || !(value.key instanceof CryptoKey) || value.key.extractable) {
-      out.push({ bucket: parsed.bucket, key: parsed.key, data: new Uint8Array(), corrupt: true });
-      continue;
-    }
-    try {
-      const data = await openLocalValue(value);
-      out.push({ bucket: parsed.bucket, key: parsed.key, data, corrupt: false });
-    } catch {
-      out.push({ bucket: parsed.bucket, key: parsed.key, data: new Uint8Array(), corrupt: true });
-    }
-  }
-  return out;
-}
-
-export async function readDraftRecord(
-  server: string,
-  memberID: string,
-  bucket: DraftRecordBucketName,
-  key: string,
-  idb: IDBFactory = indexedDB,
-): Promise<{ found: boolean; data?: Uint8Array; corrupt?: boolean }> {
-  const metaKey = draftMetaKey(bucket, key);
-  const expectedBinding = JSON.stringify([JSON.stringify([server, memberID]), metaKey]);
-  const stored = await withDB(idb, (db) => readMetaIfHasRecord(db, metaKey, "read draft record failed"));
-  if (!stored) return { found: false };
-  if (stored.binding !== expectedBinding || !(stored.key instanceof CryptoKey) || stored.key.extractable) {
-    return { found: false, corrupt: true };
-  }
-  try {
-    return { found: true, data: await openLocalValue(stored) };
-  } catch {
-    return { found: false, corrupt: true };
-  }
-}
-
-export async function writeDraftRecord(
-  server: string,
-  memberID: string,
-  bucket: DraftRecordBucketName,
-  key: string,
-  data: Uint8Array,
-  idb: IDBFactory = indexedDB,
-): Promise<void> {
-  const metaKey = draftMetaKey(bucket, key);
-  const binding = JSON.stringify([JSON.stringify([server, memberID]), metaKey]);
-  const sealed = await sealLocalValue(binding, data);
-  await writeMetaIfHasRecord("write draft record failed", true, (mStore) => mStore.put(sealed, metaKey), idb);
-}
-
-export async function deleteDraftRecord(
-  bucket: DraftRecordBucketName,
-  key: string,
-  idb: IDBFactory = indexedDB,
-): Promise<void> {
-  const metaKey = draftMetaKey(bucket, key);
-  await withDB(idb, (db) =>
-    runTx(db, V4_STORE_META, "readwrite", "delete draft record failed", (tx) => {
-      tx.objectStore(V4_STORE_META).delete(metaKey);
-      return () => undefined;
-    }),
-  );
-}
-
-export async function clearAllDraftRecords(idb: IDBFactory = indexedDB): Promise<void> {
-  await withDB(idb, (db) =>
-    runTx(db, V4_STORE_META, "readwrite", "clear draft records failed", (tx) => {
-      const mStore = tx.objectStore(V4_STORE_META);
-      const cur = mStore.openCursor(IDBKeyRange.bound(DRAFT_V1_PREFIX, DRAFT_V1_PREFIX + "\uffff"));
-      cur.onsuccess = () => {
-        const e = cur.result;
-        if (!e) return;
-        e.delete();
-        e.continue();
-      };
-      return () => undefined;
-    }),
-  );
 }
