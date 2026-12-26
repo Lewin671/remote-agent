@@ -666,7 +666,7 @@ func (c *Core) handleDraftSetText(ctx *sync.StepContext, act *corev1.DraftSetTex
 	}
 	nextHasText := strings.TrimSpace(d.text) != ""
 	slashWarnChanged := d.scope.Kind == corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION && len(d.items) == 0 &&
-		c.sessionSlashWarning(d.scope.Id, prevText) != c.sessionSlashWarning(d.scope.Id, d.text)
+		c.sessionSlashWarningChanged(d.scope.Id, prevText, d.text)
 	sessionStateChanged := prevHasText != nextHasText || slashWarnChanged || d.loadState != prevLoadState || (d.storageError != nil) != prevHasStorageErr
 	if sessionStateChanged || d.scope.Kind != corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION {
 		c.markDraftDirty(ctx, d.scope)
@@ -676,19 +676,24 @@ func (c *Core) handleDraftSetText(ctx *sync.StepContext, act *corev1.DraftSetTex
 	return effects
 }
 
-func (c *Core) sessionSlashWarning(sid, raw string) bool {
-	if !strings.HasPrefix(strings.TrimSpace(raw), "/") {
+func (c *Core) sessionSlashWarningChanged(sid, prevText, nextText string) bool {
+	prevSlash := strings.HasPrefix(strings.TrimSpace(prevText), "/")
+	nextSlash := strings.HasPrefix(strings.TrimSpace(nextText), "/")
+	if !prevSlash && !nextSlash {
 		return false
 	}
-	w := c.m.sync.World().World
-	ls := lists.FindSession(w.Sessions, sid)
-	if ls == nil {
-		return screens.NeedsSlashWarning(raw, nil)
+	var allowed []string
+	if se := c.m.sync.SessionEntry(sid); se != nil {
+		ls := &se.Session
+		agent := lists.SessionAgent(ls)
+		var lm *lists.Machine
+		if me := c.m.sync.MachineEntry(ls.MachineID); me != nil {
+			lm = &me.Machine
+		}
+		supportsSwarm := agent == v1.Agent_AGENT_ANTIGRAVITY && !lists.Exited(ls) && screens.MachineSupportsAgySwarm(lm)
+		allowed = screens.PromptSlashCommandsFor(agent, supportsSwarm)
 	}
-	agent := lists.SessionAgent(ls)
-	lm := lists.FindMachine(w.Machines, ls.MachineID)
-	supportsSwarm := agent == v1.Agent_AGENT_ANTIGRAVITY && !lists.Exited(ls) && screens.MachineSupportsAgySwarm(lm)
-	return screens.NeedsSlashWarning(raw, screens.PromptSlashCommandsFor(agent, supportsSwarm))
+	return (prevSlash && screens.NeedsSlashWarning(prevText, allowed)) != (nextSlash && screens.NeedsSlashWarning(nextText, allowed))
 }
 
 func (c *Core) handleDraftAppendText(ctx *sync.StepContext, act *corev1.DraftAppendTextAction) []*corev1.Effect {

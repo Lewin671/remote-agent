@@ -71,7 +71,7 @@ export class HostLifecycle {
 
   notifyRemoteChanged(): void {
     this.remoteGeneration++;
-    for (const fn of this.remoteListeners) fn();
+    for (const fn of [...this.remoteListeners]) fn();
   }
 
   bootstrapInitialContext(): void {

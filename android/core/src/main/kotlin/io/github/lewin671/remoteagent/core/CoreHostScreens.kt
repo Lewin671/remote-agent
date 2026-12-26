@@ -334,12 +334,12 @@ sealed interface CoreHostScreenOps {
             project?.let { s.projectSlot.flow.value = it }
             newSession?.let { s.newSessionSlot.flow.value = it }
             connection?.let { s.connectionSlot.flow.value = it }
-            settings?.let { s.settingsSlot.flow.value = it }
-            machineStatus?.let { s.machineStatusSlot.flow.value = it }
-            machineSettings?.let { s.machineSettingsSlot.flow.value = it }
+            s.overrideSlot(ScreenTarget.SCREEN_TARGET_SETTINGS, s.settingsSlot, settings)
+            s.overrideSlot(ScreenTarget.SCREEN_TARGET_MACHINE_STATUS, s.machineStatusSlot, machineStatus)
+            s.overrideSlot(ScreenTarget.SCREEN_TARGET_MACHINE_SETTINGS, s.machineSettingsSlot, machineSettings)
             s.overrideSlot(ScreenTarget.SCREEN_TARGET_QUOTA, s.quotaSlot, quota)
             s.overrideSlot(ScreenTarget.SCREEN_TARGET_DEVICES, s.devicesSlot, devices)
-            clientDetail?.let { s.clientDetailSlot.flow.value = it }
+            s.overrideSlot(ScreenTarget.SCREEN_TARGET_CLIENT_DETAIL, s.clientDetailSlot, clientDetail)
             s.overrideSlot(ScreenTarget.SCREEN_TARGET_USAGE, s.usageSlot, usage)
             h.watchers.overrideTestViews(scheduleStrips, sessions)
         }
