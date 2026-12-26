@@ -593,7 +593,7 @@ extension CipherCache {
             cache: store,
             securityStore: MemorySecurityStoreV4()
         )
-        try await withAsyncCleanup({ await remote.closeAsync() }) {
+        await withAsyncCleanup({ await remote.closeAsync() }) {
             let boot = await remote.executeCacheRead(.with {
                 $0.bootstrap = .with { $0.opID = 11 }
             }).lifecycle.cacheBootstrapLoaded

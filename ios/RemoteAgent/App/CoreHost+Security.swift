@@ -344,7 +344,19 @@ extension CoreHost {
         }
     }
 
+    private func acceptOnboardingEditSeq(_ seq: UInt64, hasCode: Bool, hasServer: Bool) -> Bool {
+        guard seq > 0 else { return true }
+        if hasCode && seq < lastOnboardingCodeEditSeq { return false }
+        if hasServer && seq < lastOnboardingServerEditSeq { return false }
+        if !hasCode && !hasServer && seq < lastOnboardingEditSeq { return false }
+        if hasCode && seq > lastOnboardingCodeEditSeq { lastOnboardingCodeEditSeq = seq }
+        if hasServer && seq > lastOnboardingServerEditSeq { lastOnboardingServerEditSeq = seq }
+        if seq > lastOnboardingEditSeq { lastOnboardingEditSeq = seq }
+        return true
+    }
+
     func onboardingCreateEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
+        guard acceptOnboardingEditSeq(seq, hasCode: false, hasServer: serverInput != nil) else { return }
         await dispatch {
             $0.security.onboardingCreateEdit = .with {
                 if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }
@@ -369,6 +381,7 @@ extension CoreHost {
     }
 
     func onboardingJoinEdit(codeInput: String? = nil, serverInput: String? = nil, seq: UInt64 = 0) async {
+        guard acceptOnboardingEditSeq(seq, hasCode: codeInput != nil, hasServer: serverInput != nil) else { return }
         await dispatch {
             $0.security.onboardingJoinEdit = .with {
                 if let codeInput { $0.hasCodeInput_p = true; $0.codeInput = codeInput }
@@ -401,6 +414,7 @@ extension CoreHost {
     }
 
     func onboardingRecoveryEdit(serverInput: String? = nil, codeSavedChecked: Bool? = nil, seq: UInt64 = 0) async {
+        guard acceptOnboardingEditSeq(seq, hasCode: false, hasServer: serverInput != nil) else { return }
         await dispatch {
             $0.security.onboardingRecoveryEdit = .with {
                 if let serverInput { $0.hasServerInput_p = true; $0.serverInput = serverInput }

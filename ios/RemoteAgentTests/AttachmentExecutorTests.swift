@@ -1,11 +1,13 @@
 import AVFoundation
 import CryptoKit
 import Foundation
+import os
 import RACore
 import RAProto
 import SwiftUI
 import Testing
 import UIKit
+import UniformTypeIdentifiers
 
 @testable import RemoteAgent
 
@@ -1080,6 +1082,80 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             } else {
                 Issue.record("expected live session draft after send")
             }
+        }
+    }
+
+    @Test func detachAccountCancelsInFlightPrepareAndDropsStaleReply() async throws {
+        let store = PendingStore.ephemeral()
+        try await withHarness(store: store, persist: false) { h in
+            let sourceRef = try store.storeBlob(samplePNG(), prefix: "src")
+            let replies = OSAllocatedUnfairLock<[UInt64]>(initialState: [])
+            await h.host.setDebugEventObserver { ev in
+                if case .media(let media)? = ev.domain,
+                   case .attachmentPrepareImageResult(let res)? = media.event {
+                    replies.withLock { $0.append(res.opID) }
+                }
+            }
+            defer { Task { await h.host.setDebugEventObserver(nil) } }
+
+            let prepEff = PBCoreEffect.with {
+                $0.media.attachmentPrepareImage = .with {
+                    $0.opID = 777
+                    $0.scope = .session("s1")
+                    $0.itemID = "item-1"
+                    $0.sourceRef = sourceRef
+                    $0.original = false
+                    $0.maxOriginalBytes = 20 * 1024 * 1024
+                    $0.maxDimensionPx = 2048
+                    $0.maxCompressedBytes = 500_000
+                }
+            }
+            await h.host.processEffectBatchForTesting([prepEff])
+            await h.host.detachAccount()
+            await h.host.drainAttachmentWorkForTesting()
+
+            #expect(replies.withLock { $0 }.isEmpty)
+        }
+    }
+
+    @Test func imageCenterCloseCancelsInFlightLibraryIngestWithNoPostCloseWrites() async throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "ra-ic-close-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let vault = Vault(service: "io.github.lewin671.remoteagent.tests.\(UUID().uuidString)")
+        let store = PendingStore(directory: dir, vault: vault)
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+            try? vault.clear()
+        }
+        try await withHarness(store: store, persist: false) { h in
+            let scope = PBDraftScope.session("s1")
+            let started = SignalCounter()
+            let releaseProvider = DispatchSemaphore(value: 0)
+            let png = samplePNG()
+            let provider = NSItemProvider()
+            provider.registerFileRepresentation(forTypeIdentifier: UTType.png.identifier, fileOptions: [], visibility: .all) { completion in
+                DispatchQueue.global().async {
+                    started.signal()
+                    releaseProvider.wait()
+                    let tmp = FileManager.default.temporaryDirectory.appending(path: "ra-ic-src-\(UUID().uuidString).png")
+                    try? png.write(to: tmp)
+                    completion(tmp, false, nil)
+                }
+                return nil
+            }
+
+            let task = h.center.addLibraryItems(scope: scope, [provider])
+            try await started.wait(atLeast: 1)
+
+            // Simulate logout closing ImageCenter + clearing PendingStore mid-import.
+            h.center.closeForTesting()
+            try store.clearAll()
+            releaseProvider.signal()
+            await task?.value
+            await h.center.drainIngestTasksForTesting()
+
+            #expect(store.usedBytes() == 0)
+            #expect(ImageDiskPolicy.bytes(dir) == 0)
+            #expect(h.center.paste(scope: scope) == nil)
         }
     }
 }

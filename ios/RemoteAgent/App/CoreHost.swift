@@ -204,6 +204,9 @@ actor CoreHost {
     nonisolated let securityCallbackChain = SerialChain()
     let accountGenLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
     let onboardingEditSeqLock = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+    var lastOnboardingEditSeq: UInt64 = 0
+    var lastOnboardingCodeEditSeq: UInt64 = 0
+    var lastOnboardingServerEditSeq: UInt64 = 0
     let screens: CoreScreens
     var defaults: ScopeDefaults
     var scopeHmacKey: Data
@@ -448,6 +451,10 @@ actor CoreHost {
         self.unitFloatPool = (0..<16).map { _ in Double.random(in: 0..<1) }
     }
 
+    deinit {
+        clockTask?.cancel()
+    }
+
     @discardableResult
     private func bumpAccountGeneration() -> UInt64 {
         accountGeneration &+= 1
@@ -490,6 +497,7 @@ actor CoreHost {
         #if DEBUG
         cancelAllDemoRelayRpcTasks()
         #endif
+        cancelIOTasks()
         sharedFileHandlers = nil
         attachmentHandlers = nil
         onSessionRemoved = nil
@@ -522,6 +530,8 @@ actor CoreHost {
         for list in pendingRetry.values {
             for continuation in list { continuation.resume(returning: false) }
         }
+        await sharedFileQueue.drain()
+        await draftStorageQueue.drain()
         await cacheChain.cancelPendingAndDrain()
         if let old = leavingExecutor {
             old.detachDirectStreams()
@@ -1238,10 +1248,11 @@ actor CoreHost {
 
     func startClockTicker() {
         clockTask?.cancel()
+        let sleeper = self.sleep
         clockTask = Task { [weak self] in
-            while let self, !Task.isCancelled {
-                try? await self.sleep(60_000)
-                guard !Task.isCancelled else { return }
+            while !Task.isCancelled {
+                try? await sleeper(60_000)
+                guard !Task.isCancelled, let self else { return }
                 await self.dispatchClockUpdated()
             }
         }

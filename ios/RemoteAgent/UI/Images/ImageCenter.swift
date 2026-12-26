@@ -109,6 +109,7 @@ final class ImageCenter {
     @ObservationIgnored private var failedLocalRefs = Set<String>()
     @ObservationIgnored private var failedLocalRefOrder: [String] = []
     @ObservationIgnored private var loadTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var ingestTasks: [UUID: Task<Void, Never>] = [:]
     #if DEBUG
     @ObservationIgnored private var localImageLoadCount = 0
     #endif
@@ -138,6 +139,8 @@ final class ImageCenter {
         closed = true
         for task in loadTasks.values { task.cancel() }
         loadTasks.removeAll()
+        for task in ingestTasks.values { task.cancel() }
+        ingestTasks.removeAll()
         loadingRefs.removeAll()
         failedLocalRefs.removeAll()
         failedLocalRefOrder.removeAll()
@@ -205,6 +208,19 @@ final class ImageCenter {
                 await task.value
             }
         }
+    }
+
+    func drainIngestTasksForTesting() async {
+        while !ingestTasks.isEmpty {
+            let current = Array(ingestTasks.values)
+            for task in current {
+                await task.value
+            }
+        }
+    }
+
+    func closeForTesting() {
+        close()
     }
     #endif
 
@@ -379,30 +395,82 @@ final class ImageCenter {
         }
     }
 
+    private struct DraftIngestOutcome {
+        var picked: [PBDraftPickedItem] = []
+        var createdRefs: [String] = []
+        var noticeText: String?
+    }
+
+    @discardableResult
+    private func ingestDraftItems(
+        scope: PBDraftScope,
+        imageSlots: Int32,
+        fileSlots: Int32,
+        produce: @escaping @MainActor (
+            _ store: PendingScope,
+            _ host: CoreHost,
+            _ isActive: @escaping @MainActor () -> Bool
+        ) async -> DraftIngestOutcome
+    ) -> Task<Void, Never>? {
+        guard !closed else { return nil }
+        let reservationID = newRequestId()
+        let taskID = UUID()
+        let store = pending
+        let host = coreHost
+        let task = Task { [weak self] in
+            defer { self?.ingestTasks.removeValue(forKey: taskID) }
+            guard let self, !self.closed, !Task.isCancelled else { return }
+            await host.reserveDraftSlots(
+                scope: scope,
+                reservationID: reservationID,
+                imageSlots: imageSlots,
+                fileSlots: fileSlots
+            )
+            guard !self.closed, !Task.isCancelled else {
+                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
+                return
+            }
+            let outcome = await produce(store, host) { [weak self] in
+                guard let self else { return false }
+                return !self.closed && !Task.isCancelled
+            }
+            guard !self.closed, !Task.isCancelled else {
+                store.releaseLocal(refs: outcome.createdRefs)
+                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
+                return
+            }
+            if outcome.picked.isEmpty {
+                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
+                if let notice = outcome.noticeText {
+                    await host.showDraftNotice(scope: scope, text: notice)
+                }
+                return
+            }
+            await host.addDraftItems(scope: scope, reservationID: reservationID, items: outcome.picked)
+            if let notice = outcome.noticeText {
+                await host.showDraftNotice(scope: scope, text: notice)
+            }
+        }
+        ingestTasks[taskID] = task
+        return task
+    }
+
     /// Adds raw image bytes (from debug signals or pasteboard data).
     @discardableResult
     func addImageData(scope: PBDraftScope, _ dataList: [Data]) -> Task<Void, Never>? {
         guard !dataList.isEmpty, !closed else { return nil }
-        let reservationID = newRequestId()
-        let store = pending
-        let host = coreHost
-        return Task { [weak self] in
-            await host.reserveDraftSlots(
-                scope: scope,
-                reservationID: reservationID,
-                imageSlots: Int32(dataList.count),
-                fileSlots: 0
-            )
-            var picked: [PBDraftPickedItem] = []
-            var createdRefs: [String] = []
+        return ingestDraftItems(scope: scope, imageSlots: Int32(dataList.count), fileSlots: 0) { store, _, isActive in
+            var outcome = DraftIngestOutcome()
             var firstError: Error?
             for data in dataList {
+                guard isActive() else { break }
                 do {
                     let ref = try await Task.detached(priority: .userInitiated) {
-                        try store.storeBlob(data, prefix: "src")
+                        try Task.checkCancellation()
+                        return try store.storeBlob(data, prefix: "src")
                     }.value
-                    createdRefs.append(ref)
-                    picked.append(.with {
+                    outcome.createdRefs.append(ref)
+                    outcome.picked.append(.with {
                         $0.candidate = .with {
                             $0.mimeType = Self.mimeType(for: data)
                             $0.sizeBytes = Int64(data.count)
@@ -415,42 +483,24 @@ final class ImageCenter {
                     if firstError == nil { firstError = error }
                 }
             }
-            guard let self, !self.closed else {
-                store.releaseLocal(refs: createdRefs)
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                return
-            }
-            if picked.isEmpty {
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
-                return
-            }
-            await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
-            if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
+            if let firstError { outcome.noticeText = errorText(firstError) }
+            return outcome
         }
     }
 
     /// Imports mixed photos and videos from `PHPicker` (`force_file = false`).
-    func addLibraryItems(scope: PBDraftScope, _ providers: [NSItemProvider]) {
-        guard !providers.isEmpty, !closed else { return }
-        let reservationID = newRequestId()
+    @discardableResult
+    func addLibraryItems(scope: PBDraftScope, _ providers: [NSItemProvider]) -> Task<Void, Never>? {
+        guard !providers.isEmpty, !closed else { return nil }
         let videoCount = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.movie.identifier) }.count
         let imageCount = providers.count - videoCount
-        let store = pending
-        let host = coreHost
-        Task { [weak self] in
-            await host.reserveDraftSlots(
-                scope: scope,
-                reservationID: reservationID,
-                imageSlots: Int32(imageCount),
-                fileSlots: Int32(videoCount)
-            )
+        return ingestDraftItems(scope: scope, imageSlots: Int32(imageCount), fileSlots: Int32(videoCount)) { store, host, isActive in
             let coreMaxFileBytes: Int64 = videoCount > 0 ? await host.maxFileBytes(for: scope) : 0
-            var picked: [PBDraftPickedItem] = []
-            var createdRefs: [String] = []
+            var outcome = DraftIngestOutcome()
             var copyFailed = false
             var firstError: Error?
             for provider in providers {
+                guard isActive() else { break }
                 if provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
                     do {
                         let staged: StagedLibraryVideo = try await withCheckedThrowingContinuation { done in
@@ -466,22 +516,26 @@ final class ImageCenter {
                         }
                         switch staged {
                         case .rejectedCandidate(let info):
+                            guard isActive() else { break }
                             // Hand the oversized/directory candidate straight to Core without copying or encrypting bytes.
-                            picked.append(.with {
+                            outcome.picked.append(.with {
                                 $0.candidate = info.candidate(forceFile: false)
                                 $0.sourceRef = ""
                             })
                         case .copied(let info, let copiedURL):
                             defer { LibraryVideos.discard(copiedURL) }
+                            guard isActive() else { break }
                             let (ref, thumbRef, durationMs) = try await Task.detached(priority: .userInitiated) {
+                                try Task.checkCancellation()
                                 let media = await CoreHost.probeVideoMedia(at: copiedURL, securityScoped: false)
+                                try Task.checkCancellation()
                                 let ref = try store.storeBlob(from: copiedURL, prefix: "vid")
                                 let thumbRef = media.thumbJPEG.flatMap { try? store.storeBlob($0, prefix: "thumb") } ?? ""
                                 return (ref, thumbRef, media.durationMs)
                             }.value
-                            createdRefs.append(ref)
-                            if !thumbRef.isEmpty { createdRefs.append(thumbRef) }
-                            picked.append(.with {
+                            outcome.createdRefs.append(ref)
+                            if !thumbRef.isEmpty { outcome.createdRefs.append(thumbRef) }
+                            outcome.picked.append(.with {
                                 $0.candidate = info.candidate(forceFile: false)
                                 $0.sourceRef = ref
                                 $0.thumbRef = thumbRef
@@ -500,14 +554,16 @@ final class ImageCenter {
                         let photo: PickedPhoto = try await withCheckedThrowingContinuation { done in
                             _ = provider.loadTransferable(type: PickedPhoto.self) { done.resume(with: $0) }
                         }
+                        guard isActive() else { break }
                         let data = try photo.read.get()
                         let ref = try await Task.detached(priority: .userInitiated) {
-                            try store.storeBlob(data, prefix: "src")
+                            try Task.checkCancellation()
+                            return try store.storeBlob(data, prefix: "src")
                         }.value
-                        createdRefs.append(ref)
+                        outcome.createdRefs.append(ref)
                         let suggestedName = provider.suggestedName ?? ""
                         let mime = Self.imageMimeType(for: provider)
-                        picked.append(.with {
+                        outcome.picked.append(.with {
                             $0.candidate = .with {
                                 $0.name = suggestedName
                                 $0.mimeType = mime
@@ -522,48 +578,27 @@ final class ImageCenter {
                     }
                 }
             }
-            guard let self, !self.closed else {
-                store.releaseLocal(refs: createdRefs)
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                return
-            }
-            if picked.isEmpty {
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if copyFailed {
-                    await host.showDraftNotice(scope: scope, text: L10n.imageIosCannotReadThisVideoSelectItAgain())
-                } else if let firstError {
-                    await host.showDraftNotice(scope: scope, text: errorText(firstError))
-                }
-                return
-            }
-            await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
             if copyFailed {
-                await host.showDraftNotice(scope: scope, text: L10n.imageIosCannotReadThisVideoSelectItAgain())
+                outcome.noticeText = L10n.imageIosCannotReadThisVideoSelectItAgain()
             } else if let firstError {
-                await host.showDraftNotice(scope: scope, text: errorText(firstError))
+                outcome.noticeText = errorText(firstError)
             }
+            return outcome
         }
     }
 
     /// Imports documents from `UIDocumentPicker` (`force_file = true`).
-    func addFiles(scope: PBDraftScope, _ urls: [URL]) {
-        guard !urls.isEmpty, !closed else { return }
-        let reservationID = newRequestId()
-        let store = pending
-        let host = coreHost
-        Task { [weak self] in
-            await host.reserveDraftSlots(
-                scope: scope,
-                reservationID: reservationID,
-                imageSlots: 0,
-                fileSlots: Int32(urls.count)
-            )
-            var picked: [PBDraftPickedItem] = []
-            var createdRefs: [String] = []
+    @discardableResult
+    func addFiles(scope: PBDraftScope, _ urls: [URL]) -> Task<Void, Never>? {
+        guard !urls.isEmpty, !closed else { return nil }
+        return ingestDraftItems(scope: scope, imageSlots: 0, fileSlots: Int32(urls.count)) { store, _, isActive in
+            var outcome = DraftIngestOutcome()
             var firstError: Error?
             for url in urls {
+                guard isActive() else { break }
                 do {
                     let item: (candidate: PBAttachmentCandidateInput, ref: String) = try await Task.detached(priority: .userInitiated) {
+                        try Task.checkCancellation()
                         let info = try PickedFile.inspect(url: url)
                         if info.isDirectory {
                             return (info.candidate(forceFile: true), "")
@@ -574,8 +609,8 @@ final class ImageCenter {
                         let ref = try store.storeBookmark(bookmark)
                         return (info.candidate(forceFile: true), ref)
                     }.value
-                    if !item.ref.isEmpty { createdRefs.append(item.ref) }
-                    picked.append(.with {
+                    if !item.ref.isEmpty { outcome.createdRefs.append(item.ref) }
+                    outcome.picked.append(.with {
                         $0.candidate = item.candidate
                         $0.sourceRef = item.ref
                     })
@@ -583,18 +618,8 @@ final class ImageCenter {
                     if firstError == nil { firstError = error }
                 }
             }
-            guard let self, !self.closed else {
-                store.releaseLocal(refs: createdRefs)
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                return
-            }
-            if picked.isEmpty {
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
-                return
-            }
-            await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
-            if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
+            if let firstError { outcome.noticeText = errorText(firstError) }
+            return outcome
         }
     }
 
@@ -660,37 +685,32 @@ final class ImageCenter {
     }
 
     /// Pastes images from the system clipboard.
-    func paste(scope: PBDraftScope) {
+    @discardableResult
+    func paste(scope: PBDraftScope) -> Task<Void, Never>? {
+        guard !closed else { return nil }
         let providers = UIPasteboard.general.itemProviders.filter {
             $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
         }
         guard !providers.isEmpty else {
             say(scope, L10n.attachmentIosClipboardEmpty())
-            return
+            return nil
         }
-        let reservationID = newRequestId()
-        let store = pending
-        let host = coreHost
-        Task { [weak self] in
-            await host.reserveDraftSlots(
-                scope: scope,
-                reservationID: reservationID,
-                imageSlots: Int32(providers.count),
-                fileSlots: 0
-            )
-            var picked: [PBDraftPickedItem] = []
-            var createdRefs: [String] = []
+        return ingestDraftItems(scope: scope, imageSlots: Int32(providers.count), fileSlots: 0) { store, _, isActive in
+            var outcome = DraftIngestOutcome()
             var firstError: Error?
             for provider in providers {
+                guard isActive() else { break }
                 do {
                     let data = try await Self.loadBoundedImageData(from: provider)
+                    guard isActive() else { break }
                     let ref = try await Task.detached(priority: .userInitiated) {
-                        try store.storeBlob(data, prefix: "src")
+                        try Task.checkCancellation()
+                        return try store.storeBlob(data, prefix: "src")
                     }.value
-                    createdRefs.append(ref)
+                    outcome.createdRefs.append(ref)
                     let suggestedName = provider.suggestedName ?? ""
                     let mime = Self.imageMimeType(for: provider)
-                    picked.append(.with {
+                    outcome.picked.append(.with {
                         $0.candidate = .with {
                             $0.name = suggestedName
                             $0.mimeType = mime
@@ -704,18 +724,8 @@ final class ImageCenter {
                     if firstError == nil { firstError = error }
                 }
             }
-            guard let self, !self.closed else {
-                store.releaseLocal(refs: createdRefs)
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                return
-            }
-            if picked.isEmpty {
-                await host.releaseDraftSlots(scope: scope, reservationID: reservationID)
-                if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
-                return
-            }
-            await host.addDraftItems(scope: scope, reservationID: reservationID, items: picked)
-            if let firstError { await host.showDraftNotice(scope: scope, text: errorText(firstError)) }
+            if let firstError { outcome.noticeText = errorText(firstError) }
+            return outcome
         }
     }
 }

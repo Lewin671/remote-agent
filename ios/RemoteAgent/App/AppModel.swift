@@ -29,7 +29,7 @@ final class AccountContext {
     /// Set to `true` by `AppModel` when this account runtime is torn down so late SwiftUI teardown
     /// layout passes can distinguish an unloaded context from a missing-install bug on an active one.
     @ObservationIgnored private(set) var isUnloaded = false
-    @ObservationIgnored private var directDiagWatchTail: Task<Void, Never>?
+    @ObservationIgnored private let directDiagWatchChain = SerialChain()
 
     func markUnloaded() {
         isUnloaded = true
@@ -141,10 +141,8 @@ final class AccountContext {
     }
 
     func watchDirectDiagnostics(machineID: String, open: Bool) {
-        let prev = directDiagWatchTail
         let host = coreHost
-        directDiagWatchTail = Task {
-            await prev?.value
+        directDiagWatchChain.run {
             if open {
                 await host.openDirectDiagnostics(machineID: machineID)
             } else {
@@ -407,7 +405,7 @@ final class AppModel {
     @ObservationIgnored private let parts: Parts
     @ObservationIgnored private var _coreHost: CoreHost?
     @ObservationIgnored private var clientInitDispatched = false
-    @ObservationIgnored private var runtimeTail: Task<Void, Never>?
+    @ObservationIgnored private let runtimeChain = SerialChain()
     @ObservationIgnored private var cache: CipherStore?
     /// Bumped whenever the account in use changes: a step that awaited meanwhile finds its work unwanted.
     @ObservationIgnored private var generation = 0
@@ -426,15 +424,16 @@ final class AppModel {
         }
     }
 
+    private func runRuntimeWork(_ work: @escaping @MainActor (AppModel) async -> Void) async {
+        await work(self)
+    }
+
     private func enqueueRuntimeWork(_ work: @escaping @MainActor (AppModel) async -> Void) async {
-        let prev = runtimeTail
-        let next = Task { @MainActor [weak self] in
-            await prev?.value
+        let task: Task<Void, Never> = runtimeChain.run { [weak self] in
             guard let self else { return }
-            await work(self)
+            await self.runRuntimeWork(work)
         }
-        runtimeTail = next
-        await next.value
+        await task.value
     }
 
     // MARK: Lifecycle
@@ -690,47 +689,53 @@ final class AppModel {
             await logout()
             return
         }
-        if let leaving = account { lastServer = leaving.server }
         generation += 1
-        // Notify Core first so in-flight sync/security writers stop before local storage is erased.
-        if let host = _coreHost {
-            await host.externalLogout()
+        await enqueueRuntimeWork { model in
+            if let leaving = model.account { model.lastServer = leaving.server }
+            model.generation += 1
+            // Notify Core first so in-flight sync/security writers stop before local storage is erased.
+            if let host = model._coreHost {
+                await host.externalLogout()
+            }
+            let store = await model.unloadAccountRuntime(clearPendingMedia: true)
+            model.parts.discardLibraryVideos()
+            model.parts.unregisterRemoteNotifications()
+            model.parts.clearNotifications()
+            let storage = model.parts.storage
+            let erase = model.parts.erase
+            _ = await Task.detached {
+                try? store?.close()
+                try? erase(storage)
+            }.value
+            model.settings.clear()
+            AccountDefaults.clear(model.parts.defaults)
         }
-        let store = await unloadAccountRuntime(clearPendingMedia: true)
-        parts.discardLibraryVideos()
-        parts.unregisterRemoteNotifications()
-        parts.clearNotifications()
-        let storage = parts.storage
-        let erase = parts.erase
-        _ = await Task.detached {
-            try? store?.close()
-            try? erase(storage)
-        }.value
-        settings.clear()
-        AccountDefaults.clear(parts.defaults)
     }
 
     /// Forgets the account, the cache and the keys on this device, then
     /// shows the join flow with the server filled in.
     func logout(pairing: Bool = false) async {
         if isDemo {
-            closeTerminals()
-            let leavingContext = context
-            let leavingRemote = leavingContext?.remote
-            leavingContext?.markUnloaded()
-            context = nil
-            if let leavingHost = leavingContext?.coreHost {
-                await leavingHost.clearAllSharedFiles()
-                await leavingHost.clearAllDrafts()
-                await leavingHost.closeAsync()
+            generation += 1
+            await enqueueRuntimeWork { model in
+                model.closeTerminals()
+                let leavingContext = model.context
+                let leavingRemote = leavingContext?.remote
+                leavingContext?.markUnloaded()
+                model.context = nil
+                if let leavingHost = leavingContext?.coreHost {
+                    await leavingHost.clearAllSharedFiles()
+                    await leavingHost.clearAllDrafts()
+                    await leavingHost.closeAsync()
+                }
+                if let leavingRemote {
+                    ImageCenter.remove(leavingRemote)
+                    SharedFileCenter.remove(leavingRemote)
+                }
+                model.screens.resetAccountViews()
+                model.screens.appRoot = PBAppRootViewModel.with { $0.stage = .onboarding }
+                model.screens.onboarding = PBOnboardingViewModel.with { $0.mode = pairing ? .join : .entry }
             }
-            if let leavingRemote {
-                ImageCenter.remove(leavingRemote)
-                SharedFileCenter.remove(leavingRemote)
-            }
-            screens.resetAccountViews()
-            screens.appRoot = PBAppRootViewModel.with { $0.stage = .onboarding }
-            screens.onboarding = PBOnboardingViewModel.with { $0.mode = pairing ? .join : .entry }
             return
         }
         await resetLocalAccountAndLogout()

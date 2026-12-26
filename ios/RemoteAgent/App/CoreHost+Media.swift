@@ -873,7 +873,16 @@ extension CoreHost {
     }
 
     func executePrepareImage(_ eff: PBAttachmentPrepareImageEffect) async {
+        let gen = accountGeneration
+        let store = self.pendingStore
         let result = await runPrepareImage(eff)
+        guard !closed, accountGeneration == gen, !Task.isCancelled else {
+            var staleRefs: [String] = []
+            if !result.preparedRef.isEmpty { staleRefs.append(result.preparedRef) }
+            if !result.thumbRef.isEmpty { staleRefs.append(result.thumbRef) }
+            if !staleRefs.isEmpty { store.releaseLocal(refs: staleRefs) }
+            return
+        }
         await dispatch { $0.media.attachmentPrepareImageResult = result }
     }
 
@@ -934,7 +943,9 @@ extension CoreHost {
     }
 
     func executeHashFile(_ eff: PBAttachmentHashFileEffect) async {
+        let gen = accountGeneration
         let result = await runHashFile(eff)
+        guard !closed, accountGeneration == gen, !Task.isCancelled else { return }
         await dispatch { $0.media.attachmentHashFileResult = result }
     }
 
@@ -985,7 +996,9 @@ extension CoreHost {
     }
 
     func executeReadChunk(_ eff: PBAttachmentReadChunkEffect) async {
+        let gen = accountGeneration
         let result = await runReadChunk(eff)
+        guard !closed, accountGeneration == gen, !Task.isCancelled else { return }
         await dispatch { $0.media.attachmentReadChunkResult = result }
     }
 

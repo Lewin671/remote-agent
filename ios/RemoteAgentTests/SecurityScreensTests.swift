@@ -522,5 +522,36 @@ private enum SwiftUIViewInspector {
             hostAndCheck(AccountDeletionScreen())
         }
     }
+
+    @Test func outOfOrderOnboardingEditsNeverRevertToStaleValue() async throws {
+        let (host, screens) = try await makeTestSingleCoreHost()
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
+            await host.onboardingSetMode(.join)
+            try await waitFor("join mode") { screens.onboarding.mode == .join }
+
+            let seq1 = host.nextOnboardingEditSeq()
+            let seq2 = host.nextOnboardingEditSeq()
+            #expect(seq2 > seq1)
+
+            // Deliver newer seq2 first, then stale seq1: Core must keep seq2's value and never revert.
+            await host.onboardingJoinEdit(serverInput: "https://new.example.com", seq: seq2)
+            try await waitFor("settled seq2") {
+                screens.settledOnboardingEditSeq >= seq2 && screens.onboarding.join.serverInput == "https://new.example.com"
+            }
+
+            await host.onboardingJoinEdit(serverInput: "https://old.example.com", seq: seq1)
+            #expect(screens.onboarding.join.serverInput == "https://new.example.com")
+
+            let codeSeq1 = host.nextOnboardingEditSeq()
+            let codeSeq2 = host.nextOnboardingEditSeq()
+            await host.onboardingJoinEdit(codeInput: "12345678", seq: codeSeq2)
+            try await waitFor("settled codeSeq2") {
+                screens.settledOnboardingEditSeq >= codeSeq2 && screens.onboarding.join.formattedCode == "1234 5678"
+            }
+            await host.onboardingJoinEdit(codeInput: "1234", seq: codeSeq1)
+            #expect(screens.onboarding.join.formattedCode == "1234 5678")
+        }
+    }
 }
 #endif

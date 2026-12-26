@@ -211,6 +211,7 @@ final class Harness {
     var cleared: Int { clearedSignal.count }
     var unregisteredPush: Int { unregisteredPushSignal.count }
     var erase: (@Sendable (AccountStorage) throws -> Void)?
+    var openCache: (@Sendable (_ root: URL, _ account: Account) throws -> CipherStore)?
 
     lazy var model: AppModel = makeModel()
 
@@ -255,6 +256,7 @@ final class Harness {
         parts.unregisterRemoteNotifications = { [unowned self] in self.unregisteredPushSignal.signal() }
         parts.clearNotifications = { [unowned self] in self.clearedSignal.signal() }
         if let erase { parts.erase = erase }
+        if let openCache { parts.openCache = openCache }
         return AppModel(settings: settings, parts: parts)
     }
 
@@ -318,7 +320,7 @@ func withHarness<T>(
 }
 
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct AppModelTests {
+@Suite(.serialized, .timeLimit(.minutes(1))) struct AppModelTests {
     @Test func withoutAnAccountOnboardingIsShownAndNoExecutorIsCreated() async throws {
         try await withHarness { h in
             #expect(h.model.screens.appRoot.stage == .unspecified)
@@ -1298,7 +1300,7 @@ func withHarness<T>(
     }
 
     @Test func securityLifecycleCallbacksExecuteInStrictFIFOOrder() async throws {
-        let screens = CoreScreens()
+        let screens = await MainActor.run { CoreScreens() }
         let firstStarted = SignalCounter()
         let releaseFirst = SignalCounter()
         let order = OSAllocatedUnfairLock<[String]>(initialState: [])
@@ -1344,7 +1346,7 @@ func withHarness<T>(
 
     @Test func detachAccountAndCloseReleaseNavigationHandlers() async throws {
         final class Sentinel: Sendable {}
-        let screens = CoreScreens()
+        let screens = await MainActor.run { CoreScreens() }
         let host = try CoreHost.singleCore(
             store: MemorySecurityStoreV4(),
             http: HTTP(),
@@ -1434,6 +1436,110 @@ func withHarness<T>(
             ])
             #expect(h.settings.settings == LocalSettings(theme: .light, palette: .wine, runningSend: .steer))
         }
+    }
+
+    @Test func logoutSerializesBehindInFlightOpenCacheAndLeavesNoLeakedFiles() async throws {
+        try await withHarness { h in
+            let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
+            let openEntered = SignalCounter()
+            let releaseOpen = DispatchSemaphore(value: 0)
+            let cacheRoot = h.root.appending(path: "cache")
+
+            h.openCache = { root, acct in
+                trace.withLock { $0.append("openCache:enter") }
+                openEntered.signal()
+                releaseOpen.wait()
+                let store = try CipherStore.open(
+                    root: root,
+                    account: CipherStore.accountKey(server: acct.server, deviceId: acct.deviceId)
+                )
+                trace.withLock { $0.append("openCache:exit") }
+                return store
+            }
+            h.erase = { storage in
+                trace.withLock { $0.append("erase:start") }
+                try LocalAccountData.erase(
+                    vault: storage.vault,
+                    cacheRoot: storage.cacheRoot,
+                    sharedFiles: storage.sharedFileRoot,
+                    pending: storage.pending,
+                    connQualityFiles: storage.connQualityFiles
+                )
+                trace.withLock { $0.append("erase:done") }
+            }
+
+            let model = h.makeModel()
+            try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+                model.setForeground(true)
+                try await h.awaitLoaded(model)
+                let host = model.coreHost
+                await host.lifecycleIdleForTesting()
+
+                // Start account activation, which blocks inside openCache.
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with {
+                        $0.security.accountRuntimeChanged = .with {
+                            $0.active = true
+                            $0.removed = false
+                            $0.server = h.account.server
+                            $0.deviceID = h.account.deviceId
+                            $0.accountID = h.account.accountId
+                        }
+                    }
+                ])
+                try await openEntered.wait(atLeast: 1)
+
+                // Invoke logout concurrently while openCache is suspended.
+                let logoutTask = Task { @MainActor in
+                    await model.logout()
+                }
+                await Task.yield()
+                // erase must NOT start before openCache finishes and runtime work exits.
+                #expect(!trace.withLock { $0.contains("erase:start") })
+
+                releaseOpen.signal()
+                await logoutTask.value
+
+                let events = trace.withLock { $0 }
+                #expect(events == ["openCache:enter", "openCache:exit", "erase:start", "erase:done"])
+                #expect(model.context == nil)
+                #expect(model.imageCache == nil)
+                #expect(!FileManager.default.fileExists(atPath: cacheRoot.path))
+            }
+        }
+    }
+
+    @Test func coreHostClockTickerDoesNotRetainHostAcrossSleep() async throws {
+        let sleeperEntered = SignalCounter()
+        let releaseSleeper = SignalCounter()
+        let sleeper: Sleeper = { _ in
+            sleeperEntered.signal()
+            try? await releaseSleeper.wait(atLeast: 1)
+        }
+
+        let screens = await MainActor.run { CoreScreens() }
+        let suite = "ra-clock-weak-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        weak var weakHost: CoreHost?
+        do {
+            let host = try CoreHost.singleCore(
+                store: MemorySecurityStoreV4(),
+                http: HTTP(),
+                allowPlainHttp: true,
+                screens: screens,
+                defaults: defaults,
+                sleep: sleeper
+            )
+            weakHost = host
+            await host.startClockTicker()
+            try await sleeperEntered.wait(atLeast: 1)
+        }
+
+        // Once the external strong reference drops, CoreHost deallocates even while sleeper is suspended.
+        #expect(weakHost == nil)
+        releaseSleeper.signal()
     }
 }
 

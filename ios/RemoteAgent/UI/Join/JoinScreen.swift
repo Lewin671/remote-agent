@@ -258,6 +258,25 @@ private struct JoinLink: View {
     }
 }
 
+/// Serializes rapid latest-wins onboarding text edits so out-of-order tasks cannot revert user input.
+@MainActor
+final class OnboardingFieldRelay {
+    private var relay: CoalescingRelay<@Sendable () async -> Void>?
+
+    func send(_ work: @escaping @Sendable () async -> Void) {
+        if relay == nil {
+            relay = CoalescingRelay { action in
+                await action()
+            }
+        }
+        relay?.send(work)
+    }
+
+    func flush() async {
+        await relay?.flush()
+    }
+}
+
 private struct JoinFormView: View {
     @Environment(AppModel.self) private var app
     let vm: PBJoinPairingView
@@ -265,6 +284,17 @@ private struct JoinFormView: View {
     let onOpenScanner: () -> Void
     @State private var localServer = ""
     @State private var lastServerEditSeq: UInt64 = 0
+    @State private var codeRelay = OnboardingFieldRelay()
+    @State private var serverRelay = OnboardingFieldRelay()
+
+    private func submitJoin() {
+        let host = app.coreHost
+        Task {
+            await codeRelay.flush()
+            await serverRelay.flush()
+            await host.onboardingJoinSubmit()
+        }
+    }
 
     var body: some View {
         LegacyRepairBanner(show: showLegacyRepairBanner) {
@@ -285,12 +315,13 @@ private struct JoinFormView: View {
             placeholder: L10n.securityEnterThe8DigitPairingCode(),
             onEdit: { raw in
                 let seq = app.coreHost.nextOnboardingEditSeq()
-                Task { await app.coreHost.onboardingJoinEdit(codeInput: raw, seq: seq) }
+                let host = app.coreHost
+                codeRelay.send { await host.onboardingJoinEdit(codeInput: raw, seq: seq) }
                 return seq
             },
             onSubmit: {
                 if vm.canSubmit {
-                    Task { await app.coreHost.onboardingJoinSubmit() }
+                    submitJoin()
                 }
             }
         )
@@ -304,7 +335,8 @@ private struct JoinFormView: View {
                     localServer = trimmed
                     let seq = app.coreHost.nextOnboardingEditSeq()
                     lastServerEditSeq = seq
-                    Task { await app.coreHost.onboardingJoinEdit(serverInput: trimmed, seq: seq) }
+                    let host = app.coreHost
+                    serverRelay.send { await host.onboardingJoinEdit(serverInput: trimmed, seq: seq) }
                 }
             ),
             placeholder: "https://",
@@ -313,7 +345,7 @@ private struct JoinFormView: View {
             submitLabel: .join
         ) {
             if vm.canSubmit {
-                Task { await app.coreHost.onboardingJoinSubmit() }
+                submitJoin()
             }
         }
         .disabled(!vm.serverEditable)
@@ -328,7 +360,7 @@ private struct JoinFormView: View {
             kind: .primary,
             enabled: vm.canSubmit
         ) {
-            Task { await app.coreHost.onboardingJoinSubmit() }
+            submitJoin()
         }
         .padding(.horizontal, 16).padding(.top, 6)
         JoinLink(text: L10n.securityScanQrCode(), action: onOpenScanner).padding(.top, 8)

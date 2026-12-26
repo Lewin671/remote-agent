@@ -22,6 +22,7 @@ struct CreateAccountScreen: View {
     @State private var localServer = ""
     @State private var lastServerEditSeq: UInt64 = 0
     @State private var setupToken = ""
+    @State private var serverRelay = OnboardingFieldRelay()
 
     var body: some View {
         let create = vm.create
@@ -81,7 +82,8 @@ struct CreateAccountScreen: View {
                             localServer = trimmed
                             let seq = app.coreHost.nextOnboardingEditSeq()
                             lastServerEditSeq = seq
-                            Task { await app.coreHost.onboardingCreateEdit(serverInput: trimmed, seq: seq) }
+                            let host = app.coreHost
+                            serverRelay.send { await host.onboardingCreateEdit(serverInput: trimmed, seq: seq) }
                         }
                     ),
                     placeholder: "https://",
@@ -104,7 +106,11 @@ struct CreateAccountScreen: View {
                 let server = begun ? create.serverInput : localServer
                 let token = setupToken
                 let saved = create.step == .backupCode && create.codeSavedChecked
-                Task { await app.coreHost.onboardingCreateSubmit(serverInput: server, setupToken: token, confirmCodeSaved: saved) }
+                let host = app.coreHost
+                Task {
+                    await serverRelay.flush()
+                    await host.onboardingCreateSubmit(serverInput: server, setupToken: token, confirmCodeSaved: saved)
+                }
             }
         }
         .padding(.horizontal, 16).padding(.bottom, 16)
@@ -117,6 +123,7 @@ struct EmergencyRecoveryScreen: View {
     @State private var localServer = ""
     @State private var lastServerEditSeq: UInt64 = 0
     @State private var oldCode = ""
+    @State private var serverRelay = OnboardingFieldRelay()
 
     var body: some View {
         let rec = vm.recovery
@@ -163,7 +170,8 @@ struct EmergencyRecoveryScreen: View {
                                         localServer = trimmed
                                         let seq = app.coreHost.nextOnboardingEditSeq()
                                         lastServerEditSeq = seq
-                                        Task { await app.coreHost.onboardingRecoveryEdit(serverInput: trimmed, seq: seq) }
+                                        let host = app.coreHost
+                                        serverRelay.send { await host.onboardingRecoveryEdit(serverInput: trimmed, seq: seq) }
                                     }
                                 ),
                                 placeholder: "https://",
@@ -221,13 +229,20 @@ struct EmergencyRecoveryScreen: View {
     }
 
     private func runAction(_ kind: PBOnboardingRecoveryActionKind, rec: PBEmergencyRecoveryView) {
+        let host = app.coreHost
         if rec.needsOldCodeInput && kind == rec.primaryAction {
             let srv = localServer
             let code = oldCode.trimmingCharacters(in: .whitespacesAndNewlines)
             oldCode = ""
-            Task { await app.coreHost.onboardingRecoveryAction(kind, serverInput: srv, oldCode: code) }
+            Task {
+                await serverRelay.flush()
+                await host.onboardingRecoveryAction(kind, serverInput: srv, oldCode: code)
+            }
         } else {
-            Task { await app.coreHost.onboardingRecoveryAction(kind) }
+            Task {
+                await serverRelay.flush()
+                await host.onboardingRecoveryAction(kind)
+            }
         }
     }
 }
