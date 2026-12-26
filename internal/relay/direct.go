@@ -200,7 +200,9 @@ func newDirectManager(d *dispatcher) (*directManager, error) {
 	m.workers.Go(m.capabilityLoop)
 	if d != nil && d.endpoint != nil {
 		d.endpoint.direct.Store(m)
-		d.endpoint.r.directRef.Store(m)
+		if d.endpoint.r != nil {
+			d.endpoint.r.directRef.Store(m)
+		}
 	}
 	return m, nil
 }
@@ -243,6 +245,9 @@ func (m *directManager) close() {
 	m.closeOnce.Do(func() {
 		if m.d != nil && m.d.endpoint != nil {
 			m.d.endpoint.direct.CompareAndSwap(m, nil)
+			if m.d.endpoint.r != nil {
+				m.d.endpoint.r.directRef.CompareAndSwap(m, nil)
+			}
 		}
 		m.inMu.Lock()
 		m.inClosed = true
@@ -329,12 +334,11 @@ func (m *directManager) delivery(result *pb.PeerFrameResult, generation uint64) 
 	}
 }
 func (m *directManager) scope(id string) (deviceauth.PeerBinding, *peerwire.Codec, peerwire.Public, bool) {
-	pin, head, selfID := m.d.security.endpoint.Snapshot()
+	pin, head, hash, selfID := m.d.security.endpoint.SnapshotWithHash()
 	self, own := head.Core.Member(selfID)
 	peer, ok := head.Core.Member(id)
-	hash, err := head.Hash()
 	binding := deviceauth.PeerBinding{Self: self, Peer: peer, Head: hash}
-	if err != nil || !own || !ok || peer.Kind != devicesec.Client || !m.d.security.directCurrent(self, peer, hash) {
+	if hash == (devicesec.Hash{}) || !own || !ok || peer.Kind != devicesec.Client || !m.d.security.directCurrent(self, peer, hash) {
 		return binding, nil, peerwire.Public{}, false
 	}
 	psk, err := m.d.security.endpoint.PeerPSK()
@@ -1478,15 +1482,28 @@ func (m *directManager) pushDirectEvent(ctx context.Context, key []byte, sid str
 	if ctx.Err() != nil || e == nil {
 		return
 	}
-	for _, ref := range agent.EventImages(e) {
-		if ref.Sync == pb.ImageSync_IMAGE_SYNC_SYNCED {
-			st := backend.Image(sid, ref.ImageId)
-			if !st.Done && !st.Failed {
-				return
-			}
+	refs := agent.EventImages(e)
+	var states map[string]ImageUpload
+	for _, ref := range refs {
+		if ref.Sync != pb.ImageSync_IMAGE_SYNC_SYNCED {
+			continue
+		}
+		if states == nil {
+			states = make(map[string]ImageUpload, len(refs))
+		}
+		st, ok := states[ref.ImageId]
+		if !ok {
+			st = backend.Image(sid, ref.ImageId)
+			states[ref.ImageId] = st
+		}
+		if !st.Done && !st.Failed {
+			return
 		}
 	}
 	fitted := eventview.Fit(withImageStatesWith(e, func(imageID string) ImageUpload {
+		if st, ok := states[imageID]; ok {
+			return st
+		}
 		return backend.Image(sid, imageID)
 	}))
 	env, err := m.d.security.sealMessage(&pb.Header{

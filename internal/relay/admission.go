@@ -270,12 +270,7 @@ func (a *commandAdmission) currentHeadHash() (devicesec.Hash, bool) {
 	if a.endpoint == nil || a.endpoint.security == nil || a.endpoint.security.endpoint == nil {
 		return devicesec.Hash{}, false
 	}
-	_, head, _ := a.endpoint.security.endpoint.Snapshot()
-	hash, err := head.Hash()
-	if err != nil {
-		return devicesec.Hash{}, false
-	}
-	return hash, true
+	return a.endpoint.security.endpoint.HeadHash()
 }
 
 // authenticateWithDedup reuses verified-only authentication results for

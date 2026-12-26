@@ -413,13 +413,16 @@ func (s *securitySession) syncOnceWith(ctx context.Context, retired func() bool)
 			s.onAuthLost()
 		}
 	} else if err == nil {
-		_, head, _ := s.endpoint.Snapshot()
+		_, head, hash, _ := s.endpoint.SnapshotWithHash()
 		if head.Core.Epoch != epoch {
 			return withSyncStage("verify", devicesec.ErrStale)
 		}
-		hash, hashErr := head.Hash()
-		if hashErr != nil {
-			return withSyncStage("verify", hashErr)
+		if hash == (devicesec.Hash{}) {
+			var hashErr error
+			hash, hashErr = head.Hash()
+			if hashErr != nil {
+				return withSyncStage("verify", hashErr)
+			}
 		}
 		refreshed = &directFreshness{head: hash, until: started + 20000, leaseUntil: s.endpoint.LeaseExpiration()}
 		s.setAuthorized(true)

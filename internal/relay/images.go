@@ -22,6 +22,11 @@ import (
 // reconnects, before it is given up on.
 const maxImageTries = 5
 
+// maxImageTriesEntries caps tracked in-flight retry counters across the daemon
+// lifetime so transient failures on abandoned images cannot grow Relay.imageTries
+// without bound.
+const maxImageTriesEntries = 4096
+
 // imageRetry is the initial wait; backoff doubles within a three-try pass.
 var imageRetry = 2 * time.Second
 
@@ -49,6 +54,7 @@ func (c *conn) uploadImage(ctx context.Context, key []byte, sessionID, imageID s
 	for try := 0; ; try++ {
 		u := c.imageState(sessionID, imageID)
 		if u.Done || u.Failed {
+			c.clearImageTries(imageID)
 			return nil
 		}
 		// Earlier events must not wait behind this image's RPC or retries.
@@ -96,6 +102,12 @@ func (c *conn) uploadImage(ctx context.Context, key []byte, sessionID, imageID s
 		if c.r.imageTries == nil {
 			c.r.imageTries = map[string]int{}
 		}
+		if _, exists := c.r.imageTries[imageID]; !exists && len(c.r.imageTries) >= maxImageTriesEntries {
+			for k := range c.r.imageTries {
+				delete(c.r.imageTries, k)
+				break
+			}
+		}
 		c.r.imageTries[imageID]++
 		tries := c.r.imageTries[imageID]
 		c.r.mu.Unlock()
@@ -127,13 +139,23 @@ func (c *conn) imageState(sessionID, imageID string) ImageUpload {
 	return state
 }
 
+func (c *conn) clearImageTries(imageID string) {
+	c.r.mu.Lock()
+	delete(c.r.imageTries, imageID)
+	c.r.mu.Unlock()
+}
+
 // imageUploaded mutates the daemon's cache/index on behalf of this publisher.
 // A canceled publisher must not start another such mutation after shutdown.
 func (c *conn) imageUploaded(sessionID, imageID string, ok bool, expiresMs int64) error {
-	return c.writeDisk(func() error {
+	err := c.writeDisk(func() error {
 		c.r.backend.ImageUploaded(sessionID, imageID, ok, expiresMs)
 		return nil
 	})
+	if err == nil {
+		c.clearImageTries(imageID)
+	}
+	return err
 }
 
 // withImageStates returns e, or a copy whose image refs say which display

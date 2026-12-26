@@ -86,7 +86,11 @@ func (r *Relay) newDispatcher(ctx context.Context, acct *Account, recovering boo
 		machine: remoteagentv1connect.NewMachineServiceClient(httpClient(), acct.Server, connect.WithInterceptors(publishCredentials.bearer(), r.limitMachineRPCs()))}
 	d.endpoint = &endpoint{r: r, acct: acct, security: security, lifetime: d.link.Context(), link: d.link, sessionKey: d.publisher.sessionKey}
 	d.endpoint.admissionOwner()
-	d.direct, _ = newDirectManager(d)
+	var directErr error
+	d.direct, directErr = newDirectManager(d)
+	if directErr != nil {
+		slog.Warn("relay: direct transport disabled", "err", directErr)
+	}
 	// Each loop has its own budget and credentials; no network I/O lock or RPC
 	// slot used by publication is shared with membership synchronization.
 	initialSync := make(chan struct{})

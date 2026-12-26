@@ -11,6 +11,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -22,6 +24,7 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
+	"github.com/Lewin671/remote-agent/internal/paths"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/transport"
 	"github.com/Lewin671/remote-agent/internal/transport/direct"
@@ -1640,5 +1643,69 @@ func TestDirectReceiveDoesNotDropFramesUnderManagerLockContention(t *testing.T) 
 	m.inMu.Unlock()
 	if got != 20 {
 		t.Fatalf("incoming queue len = %d, want 20", got)
+	}
+}
+
+func TestDirectManagerCloseClearsDirectRefAndFailedReloadDoesNotRetainStaleRef(t *testing.T) {
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	c := &conn{}
+	keys := initializeTestSecurityKeys(t, c)
+	c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
+	r := &Relay{directLoopback: true}
+	c.r = r
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	link := transport.NewLink(ctx)
+	defer link.Close()
+
+	ep := &endpoint{r: r, acct: c.acct, security: c.security, lifetime: link.Context(), link: link}
+	d1 := &dispatcher{ctx: ctx, cancel: cancel, link: link, endpoint: ep, security: c.security, acct: c.acct}
+	m1, err := newDirectManager(d1)
+	if err != nil {
+		t.Fatalf("newDirectManager #1: %v", err)
+	}
+	if ep.direct.Load() != m1 || r.directRef.Load() != m1 {
+		t.Fatalf("expected directRef and endpoint.direct to point to m1")
+	}
+
+	// CAS guard: if a newer manager replaced directRef before m1 closes, m1.close() must not clear it.
+	placeholder := &directManager{}
+	r.directRef.Store(placeholder)
+	m1.close()
+	if r.directRef.Load() != placeholder {
+		t.Fatalf("m1.close() cleared a newer directRef")
+	}
+	if ep.direct.Load() != nil {
+		t.Fatalf("m1.close() did not clear endpoint.direct")
+	}
+
+	// Normal lifecycle: m2 sets both refs and m2.close() clears both.
+	d2 := &dispatcher{ctx: ctx, cancel: cancel, link: link, endpoint: ep, security: c.security, acct: c.acct}
+	m2, err := newDirectManager(d2)
+	if err != nil {
+		t.Fatalf("newDirectManager #2: %v", err)
+	}
+	if ep.direct.Load() != m2 || r.directRef.Load() != m2 {
+		t.Fatalf("expected directRef and endpoint.direct to point to m2")
+	}
+	m2.close()
+	if ep.direct.Load() != nil || r.directRef.Load() != nil {
+		t.Fatalf("expected nil refs after m2.close(): endpoint.direct=%v relay.directRef=%v", ep.direct.Load(), r.directRef.Load())
+	}
+
+	// Simulate reload failure caused by a corrupted direct-policy file: directRef stays nil.
+	_, _, selfID := c.security.endpoint.Snapshot()
+	policyPath := filepath.Join(paths.Dir(), "direct-policy-"+selfID+".json")
+	if err := os.WriteFile(policyPath, []byte("{corrupt json"), 0600); err != nil {
+		t.Fatalf("write corrupt policy: %v", err)
+	}
+	d3 := &dispatcher{ctx: ctx, cancel: cancel, link: link, endpoint: ep, security: c.security, acct: c.acct}
+	m3, err := newDirectManager(d3)
+	if err == nil || m3 != nil {
+		t.Fatalf("expected newDirectManager to fail on corrupt policy, got m=%v err=%v", m3, err)
+	}
+	if ep.direct.Load() != nil || r.directRef.Load() != nil {
+		t.Fatalf("failed reload left stale direct reference: endpoint.direct=%v relay.directRef=%v", ep.direct.Load(), r.directRef.Load())
 	}
 }

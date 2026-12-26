@@ -9,12 +9,14 @@ import (
 	"testing"
 	"time"
 
+	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/deviceauth"
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/transport"
 	"github.com/Lewin671/remote-agent/internal/transport/direct"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/peerwire"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestDirectPeerQueueLimitsAndFreshnessRevocationGate(t *testing.T) {
@@ -299,4 +301,167 @@ func c2BoxPub(t *testing.T, raw []byte) *ecdh.PublicKey {
 		t.Fatal(err)
 	}
 	return k
+}
+
+type countingImageBackend struct {
+	Backend
+	mu     sync.Mutex
+	states map[string]ImageUpload
+	calls  map[string]int
+}
+
+func (b *countingImageBackend) Image(_ string, imageID string) ImageUpload {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.calls[imageID]++
+	return b.states[imageID]
+}
+
+func TestPushDirectEventDeduplicatesBackendImageLookups(t *testing.T) {
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	c := &conn{}
+	keys := initializeTestSecurityKeys(t, c)
+	nowMs := uint64(time.Now().UnixMilli())
+	c.security.clock = func() uint64 { return nowMs }
+
+	pin, head, hash, selfID := c.security.endpoint.SnapshotWithHash()
+	c.security.directFresh.Store(&directFreshness{
+		head:       hash,
+		until:      nowMs + 20_000,
+		leaseUntil: c.security.endpoint.LeaseExpiration(),
+	})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	link := transport.NewLink(ctx)
+	defer link.Close()
+	c.acct.Security = &SecurityConfig{XPrivate: keys.x, MLKemSeed: keys.mlkemSeed}
+	c.r = &Relay{directLoopback: true}
+	ep := &endpoint{r: c.r, acct: c.acct, security: c.security, lifetime: link.Context(), link: link}
+	d := &dispatcher{ctx: ctx, cancel: cancel, link: link, endpoint: ep, security: c.security, acct: c.acct}
+	m, err := newDirectManager(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.close()
+
+	self, _ := head.Core.Member(selfID)
+	peerMem, _ := head.Core.Member(head.Core.AuthorityID)
+	boxPub, _ := ecdh.X25519().NewPublicKey(peerMem.XPublic[:])
+	psk, err := c.security.endpoint.PeerPSK()
+	if err != nil {
+		t.Fatal(err)
+	}
+	codec, err := peerwire.NewCodec(pin.Account, pin.Domain, hash, head.Core.Epoch, protocol.PeerVersion, psk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess, err := direct.NewSession(ctx, direct.SessionConfig{
+		Self:       m.self,
+		Peer:       peerwire.Public{ID: []byte(peerMem.ID), Role: 1, Sign: peerMem.EdPublic[:], Box: boxPub.Bytes()},
+		Codec:      codec,
+		Connection: make([]byte, 16),
+		Deadline:   nowMs + 10_000,
+		Pool:       direct.NewPool(4),
+		Allow:      func() bool { return true },
+		Send:       func(direct.Outbound) bool { return true },
+		Now:        func() time.Time { return time.UnixMilli(int64(nowMs)) },
+	}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Close()
+
+	dp := &directPeer{
+		policyVersion: m.policy.version(peerMem.ID),
+		binding:       deviceauth.PeerBinding{Self: self, Peer: peerMem, Head: hash},
+		codec:         codec,
+		session:       sess,
+		subscribed:    map[string]struct{}{"sid-1": {}},
+		writeWake:     make(chan struct{}, 1),
+	}
+	dp.paths[0] = new(direct.Path)
+	dp.processValid.Store(true)
+
+	m.mu.Lock()
+	m.active[peerMem.ID] = dp
+	m.mu.Unlock()
+	defer func() {
+		m.mu.Lock()
+		delete(m.active, peerMem.ID)
+		m.mu.Unlock()
+	}()
+
+	backend := &countingImageBackend{
+		states: map[string]ImageUpload{
+			"img-done":    {Done: true},
+			"img-failed":  {Failed: true},
+			"img-pending": {},
+		},
+		calls: map[string]int{},
+	}
+	sessionKey := make([]byte, 32)
+
+	// Event with 2 unique synced images (plus a duplicate synced ref and a preview-only ref).
+	ev := &pb.Event{
+		SessionId: "sid-1",
+		Seq:       1,
+		Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{
+			Text: "check images",
+			Images: []*pb.ImageRef{
+				{ImageId: "img-done", Sync: pb.ImageSync_IMAGE_SYNC_SYNCED, DisplayWidth: 100, DisplayHeight: 100},
+				{ImageId: "img-failed", Sync: pb.ImageSync_IMAGE_SYNC_SYNCED, DisplayWidth: 100, DisplayHeight: 100, Preview: []byte("thumb")},
+				{ImageId: "img-done", Sync: pb.ImageSync_IMAGE_SYNC_SYNCED, DisplayWidth: 100, DisplayHeight: 100},
+				{ImageId: "img-preview", Sync: pb.ImageSync_IMAGE_SYNC_PREVIEW_ONLY, Preview: []byte("p")},
+			},
+		}},
+	}
+	m.pushDirectEvent(ctx, sessionKey, "sid-1", ev, backend)
+
+	if backend.calls["img-done"] != 1 || backend.calls["img-failed"] != 1 || backend.calls["img-preview"] != 0 {
+		t.Fatalf("unexpected backend.Image call counts: %v (want img-done=1, img-failed=1, img-preview=0)", backend.calls)
+	}
+	item, isHigh, ok := dp.popWrite()
+	if !ok || isHigh {
+		t.Fatalf("expected enqueued low-priority event, got ok=%v isHigh=%v", ok, isHigh)
+	}
+	env := &pb.Envelope{}
+	if err := proto.Unmarshal(item.raw, env); err != nil {
+		t.Fatalf("unmarshal pushed envelope: %v", err)
+	}
+	wire, err := deviceauth.FromEnvelope(env)
+	if err != nil {
+		t.Fatalf("FromEnvelope: %v", err)
+	}
+	h, plain, err := c.security.endpoint.Open(wire, sessionKey, true, nowMs)
+	if err != nil {
+		t.Fatalf("Open pushed event: %v", err)
+	}
+	plain, err = deviceauth.Unpack(h, plain)
+	if err != nil {
+		t.Fatalf("Unpack pushed event: %v", err)
+	}
+	gotEv := &pb.Event{}
+	if err := proto.Unmarshal(plain, gotEv); err != nil {
+		t.Fatalf("unmarshal pushed event: %v", err)
+	}
+	gotImgs := gotEv.GetUserMessage().GetImages()
+	if len(gotImgs) != 4 || gotImgs[0].Sync != pb.ImageSync_IMAGE_SYNC_SYNCED || gotImgs[1].Sync != pb.ImageSync_IMAGE_SYNC_PREVIEW_ONLY || gotImgs[2].Sync != pb.ImageSync_IMAGE_SYNC_SYNCED {
+		t.Fatalf("unexpected synced states after push: %+v", gotImgs)
+	}
+
+	// Event with an in-flight (not Done, not Failed) image must abort without enqueuing.
+	pendingEv := &pb.Event{
+		Seq: 2,
+		Kind: &pb.Event_UserMessage{UserMessage: &pb.UserMessage{
+			Images: []*pb.ImageRef{{ImageId: "img-pending", Sync: pb.ImageSync_IMAGE_SYNC_SYNCED}},
+		}},
+	}
+	m.pushDirectEvent(ctx, sessionKey, "sid-1", pendingEv, backend)
+	if backend.calls["img-pending"] != 1 {
+		t.Fatalf("expected 1 lookup for img-pending, got %d", backend.calls["img-pending"])
+	}
+	if _, _, ok := dp.popWrite(); ok {
+		t.Fatalf("expected pending image event not to be enqueued")
+	}
 }

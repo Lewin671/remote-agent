@@ -3,6 +3,7 @@ package relay
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -156,4 +157,91 @@ func TestImagePermanentRefusalDoesNotRetry(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestImageTriesCleanupAndBound(t *testing.T) {
+	t.Run("clears_on_success_after_retry", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			m := &admissionImageMachine{code: connect.CodeUnavailable, failures: 2}
+			c, _ := imageAdmissionConn(t, m)
+			if err := c.uploadImage(context.Background(), make([]byte, 32), "session", "img-ok", func() error { return nil }); err != nil {
+				t.Fatal(err)
+			}
+			c.r.mu.Lock()
+			got := len(c.r.imageTries)
+			c.r.mu.Unlock()
+			if got != 0 {
+				t.Fatalf("len(r.imageTries) = %d after success, want 0", got)
+			}
+		})
+	})
+
+	t.Run("clears_on_max_tries_exhaustion", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			m := &admissionImageMachine{code: connect.CodeResourceExhausted, failures: 100}
+			c, _ := imageAdmissionConn(t, m)
+			if err := c.uploadImage(context.Background(), make([]byte, 32), "session", "img-exhaust", func() error { return nil }); connect.CodeOf(err) != connect.CodeResourceExhausted {
+				t.Fatalf("first pass err = %v, want ResourceExhausted", err)
+			}
+			if err := c.uploadImage(context.Background(), make([]byte, 32), "session", "img-exhaust", func() error { return nil }); err != nil {
+				t.Fatalf("second pass err = %v, want nil", err)
+			}
+			c.r.mu.Lock()
+			got := len(c.r.imageTries)
+			c.r.mu.Unlock()
+			if got != 0 {
+				t.Fatalf("len(r.imageTries) = %d after exhaustion, want 0", got)
+			}
+		})
+	})
+
+	t.Run("clears_on_permanent_refusal_and_done_state", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			m := &admissionImageMachine{code: connect.CodeInvalidArgument, failures: 100}
+			c, b := imageAdmissionConn(t, m)
+			c.r.mu.Lock()
+			c.r.imageTries = map[string]int{"img-refused": 2, "img-done": 3}
+			c.r.mu.Unlock()
+
+			if err := c.uploadImage(context.Background(), make([]byte, 32), "session", "img-refused", func() error { return nil }); err != nil {
+				t.Fatal(err)
+			}
+			b.state.Done = true
+			b.state.Failed = false
+			if err := c.uploadImage(context.Background(), make([]byte, 32), "session", "img-done", func() error { return nil }); err != nil {
+				t.Fatal(err)
+			}
+			c.r.mu.Lock()
+			got := len(c.r.imageTries)
+			c.r.mu.Unlock()
+			if got != 0 {
+				t.Fatalf("len(r.imageTries) = %d after refusal+done, want 0", got)
+			}
+		})
+	})
+
+	t.Run("bounds_map_size", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			m := &admissionImageMachine{code: connect.CodeUnavailable, failures: 100}
+			c, _ := imageAdmissionConn(t, m)
+			c.r.mu.Lock()
+			c.r.imageTries = make(map[string]int, maxImageTriesEntries)
+			for i := range maxImageTriesEntries {
+				c.r.imageTries["old-"+strconv.Itoa(i)] = 1
+			}
+			c.r.mu.Unlock()
+
+			_ = c.uploadImage(context.Background(), make([]byte, 32), "session", "new-img", func() error { return nil })
+			c.r.mu.Lock()
+			got := len(c.r.imageTries)
+			tries := c.r.imageTries["new-img"]
+			c.r.mu.Unlock()
+			if got > maxImageTriesEntries {
+				t.Fatalf("len(r.imageTries) = %d, exceeds bound %d", got, maxImageTriesEntries)
+			}
+			if tries != 3 {
+				t.Fatalf("new-img tries = %d, want 3", tries)
+			}
+		})
+	})
 }
