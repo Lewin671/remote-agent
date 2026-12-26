@@ -208,6 +208,7 @@ export class WebSecurityExecutor {
     this.defaultDeviceId = undefined;
     this.store = this.baseStore;
     this.fetchFn = this.baseFetchFn;
+    this.caches.clear();
   }
 
   close() {
@@ -221,6 +222,7 @@ export class WebSecurityExecutor {
   }
 
   clearKeyCache() {
+    this.caches.clear();
     this.store.clearMemoryCache();
   }
 

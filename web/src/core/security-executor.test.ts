@@ -552,4 +552,49 @@ describe("CoreHost cold-boot security ordering", () => {
     );
     expect(otherRes.loginToken).toBe("");
   });
+
+  it("evicts cached CryptoKeys on clearKeyCache and clearAccountDefaults", async () => {
+    const log = createEventLog();
+    const idb = new IDBFactory();
+    const exec = new WebSecurityExecutor({ store: new SecurityStoreV4(() => idb), emit: (ev) => log.emit(ev) });
+    const key = new Uint8Array(32).fill(0x42);
+    const nonce = new Uint8Array(12).fill(0x11);
+    const aad = utf8("aad");
+    const pt = utf8("secret");
+    const importSpy = vi.spyOn(crypto.subtle, "importKey");
+
+    const sealOnce = async (opId: bigint) => {
+      await exec.cryptoBatch(
+        create(SecurityCryptoBatchEffectSchema, {
+          opId,
+          items: [
+            create(SecurityCryptoBatchItemSchema, {
+              kind: {
+                case: "aeadSeal",
+                value: create(CryptoBatchAeadSealItemSchema, { key, nonce, aad, plaintext: pt }),
+              },
+            }),
+          ],
+        }),
+      );
+    };
+
+    try {
+      await sealOnce(1n);
+      expect(importSpy).toHaveBeenCalledTimes(1);
+      await sealOnce(2n);
+      expect(importSpy).toHaveBeenCalledTimes(1); // cache hit
+
+      exec.clearKeyCache();
+      await sealOnce(3n);
+      expect(importSpy).toHaveBeenCalledTimes(2); // evicted by clearKeyCache
+
+      exec.clearAccountDefaults();
+      await sealOnce(4n);
+      expect(importSpy).toHaveBeenCalledTimes(3); // evicted by clearAccountDefaults
+    } finally {
+      exec.close();
+      importSpy.mockRestore();
+    }
+  });
 });

@@ -2,7 +2,7 @@
 import { create } from "@bufbuild/protobuf";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SecurityStoreV4, readV4RecordForNotify } from "./security-store-v4";
+import { SecurityStoreV4, readV4RecordForNotify, watchAccountLogout } from "./security-store-v4";
 import {
   SecurityEncapsulateRecipientSchema,
   SecurityKeyDiscardEffectSchema,
@@ -479,5 +479,41 @@ describe("SecurityStoreV4", () => {
       exportLabel,
     });
     expect(new Uint8Array(opened)).toEqual(sealed.exportedKey);
+  });
+
+  it("watchAccountLogout degrades gracefully when BroadcastChannel is missing and tracks concurrent watchers", () => {
+    vi.stubGlobal("BroadcastChannel", undefined);
+    const stopMissing = watchAccountLogout(() => undefined);
+    expect(() => stopMissing()).not.toThrow();
+
+    const openChannels = new Set<FakeChannel>();
+    class FakeChannel {
+      onmessage?: (ev: MessageEvent) => void;
+      constructor(readonly name: string) { openChannels.add(this); }
+      postMessage(data: unknown) {
+        for (const ch of openChannels) {
+          if (ch !== this && ch.name === this.name) ch.onmessage?.(new MessageEvent("message", { data }));
+        }
+      }
+      close() { openChannels.delete(this); }
+    }
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+
+    const onA = vi.fn();
+    const onB = vi.fn();
+    const stopA = watchAccountLogout(onA);
+    const stopB = watchAccountLogout(onB);
+    expect(openChannels.size).toBe(2);
+    stopB();
+    expect(openChannels.size).toBe(1);
+
+    const sender = new FakeChannel("ra-account-logout");
+    sender.postMessage("logout");
+    sender.close();
+    expect(onA).toHaveBeenCalledTimes(1);
+    expect(onB).not.toHaveBeenCalled();
+
+    stopA();
+    expect(openChannels.size).toBe(0);
   });
 });

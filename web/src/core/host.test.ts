@@ -8,6 +8,7 @@ import {
   CacheWriteEffectSchema,
   CommandOutcomeEventSchema,
   EventSchema,
+  NavigateRoute,
   OutcomeSource,
   ScreenTarget,
   type CacheWriteEffect,
@@ -1919,5 +1920,44 @@ test("detachRemote resolves pending retryNowWaiters, clears clockTimer, and isol
     reportSpy?.mockRestore();
     errSpy.mockRestore();
     vi.useRealTimers();
+  }
+});
+
+test("pendingStart is cleared on failed newSessionSubmit or newSessionClose so later session navigation pushes history", () => {
+  const navCalls: Array<[string, boolean | undefined]> = [];
+  const host = new CoreHost(undefined, {
+    executor: makeExecutor(),
+    go: (route, replace) => { navCalls.push([route, replace]); },
+  });
+  hosts.push(host);
+
+  // Trigger a submit that fails immediately (no project/machine configured).
+  host.newSessionOpen("/proj/a");
+  host.newSessionSubmit("/proj/a");
+  host.newSessionClose("/proj/a");
+
+  // Watch a session and invoke handleLifecycleEffect navigate directly via a fork/open-session route.
+  host.watchSession("s-later");
+  try {
+    const emitNav = () =>
+      (host as unknown as {
+        handleLifecycleEffect: (e: { effect: { case: "navigate"; value: { route: NavigateRoute; projectKey: string; sessionId: string; machineId: string } } }) => void;
+      }).handleLifecycleEffect({
+        effect: {
+          case: "navigate",
+          value: { route: NavigateRoute.SESSION, projectKey: "", sessionId: "s-later", machineId: "" },
+        },
+      });
+    emitNav();
+    expect(navCalls).toEqual([["s/s-later", undefined]]);
+
+    // Also verify failed submit without explicit newSessionClose clears pendingStart.
+    navCalls.length = 0;
+    host.newSessionOpen("/proj/b");
+    host.newSessionSubmit("/proj/b");
+    emitNav();
+    expect(navCalls).toEqual([["s/s-later", undefined]]);
+  } finally {
+    host.unwatchSession("s-later");
   }
 });

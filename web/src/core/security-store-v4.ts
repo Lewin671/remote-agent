@@ -166,12 +166,15 @@ function trySetLocalFlag(on: boolean): void {
   } catch { /* ignore restricted storage contexts */ }
 }
 
-let logoutChannel: BroadcastChannel | undefined;
+const logoutChannels = new Set<BroadcastChannel>();
 
 /** Stops every open copy of this browser account after an explicit logout. */
 export function watchAccountLogout(onLogout: () => void): () => void {
+  if (typeof BroadcastChannel === "undefined") {
+    return () => undefined;
+  }
   const channel = new BroadcastChannel("ra-account-logout");
-  logoutChannel = channel;
+  logoutChannels.add(channel);
   channel.onmessage = (e) => {
     if (e.data === "logout") {
       securityStoreV4.clearMemoryCache();
@@ -179,15 +182,16 @@ export function watchAccountLogout(onLogout: () => void): () => void {
     }
   };
   return () => {
+    logoutChannels.delete(channel);
     channel.close();
-    if (logoutChannel === channel) logoutChannel = undefined;
   };
 }
 
 function broadcastLogout(): void {
   try {
-    if (logoutChannel) {
-      logoutChannel.postMessage("logout");
+    const active = logoutChannels.values().next().value;
+    if (active) {
+      active.postMessage("logout");
       return;
     }
     if (typeof BroadcastChannel !== "undefined") {

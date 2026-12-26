@@ -227,7 +227,7 @@ export class CoreHost {
   private pendingEvents: Array<{ ev: Event; onProcessed?: () => void }> = [];
   private draining = false;
   private dirtyTargets = new Set<ScreenTarget>();
-  private pendingStart = false;
+  private pendingStartProjectKey?: string;
   private calendarMonthHistory = 0;
   private calendarDayHistory = 0;
   private nextVisibleSessionOwner = 1;
@@ -372,6 +372,7 @@ export class CoreHost {
     }
     this.started = false;
     this.startGen++;
+    this.pendingStartProjectKey = undefined;
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     this.notifyRemoteChanged();
@@ -1137,8 +1138,13 @@ export class CoreHost {
 
     if (ev.domain.case === "lifecycle" && ev.domain.value.event.case === "cacheBootstrapLoaded") {
       this.storage.markBootstrapped();
-    } else if (ev.domain.case === "navigation" && ev.domain.value.event.case === "newSessionSubmit") {
-      this.pendingStart = true;
+    } else if (ev.domain.case === "navigation") {
+      const navCase = ev.domain.value.event.case;
+      if (navCase === "newSessionSubmit") {
+        this.pendingStartProjectKey = ev.domain.value.event.value.projectKey;
+      } else if (navCase === "newSessionClose" || navCase === "newSessionAbandonStart") {
+        this.pendingStartProjectKey = undefined;
+      }
     }
 
     this.pendingEvents.push({ ev, onProcessed });
@@ -1149,6 +1155,9 @@ export class CoreHost {
       while ((this.pendingEvents.length > 0 || this.dirtyTargets.size > 0) && !this.closed) {
         while (this.pendingEvents.length > 0 && !this.closed) {
           const next = this.pendingEvents.shift()!;
+          const isSubmit =
+            next.ev.domain.case === "navigation" && next.ev.domain.value.event.case === "newSessionSubmit";
+          const hadNewSessionDirty = this.dirtyTargets.has(ScreenTarget.NEW_SESSION);
           try {
             const batch = fromBinary(EffectBatchSchema, this.core.dispatch(toBinary(EventSchema, next.ev)));
             if (next.ev.domain.case === "security" && next.ev.domain.value.event.case === "seedDemoWorld") {
@@ -1162,6 +1171,16 @@ export class CoreHost {
               } catch (err) {
                 if (globalThis.reportError) globalThis.reportError(err);
                 else console.error(err);
+              }
+            }
+            if (
+              !this.closed &&
+              this.pendingStartProjectKey !== undefined &&
+              (isSubmit || (!hadNewSessionDirty && this.dirtyTargets.has(ScreenTarget.NEW_SESSION)))
+            ) {
+              const ns = this.viewNewSession(this.pendingStartProjectKey);
+              if (!ns.busy && !ns.draft?.sending) {
+                this.pendingStartProjectKey = undefined;
               }
             }
           } finally {
@@ -1230,8 +1249,8 @@ export class CoreHost {
 
       case "navigate": {
         const nav = val.value;
-        const replaceSession = nav.route === NavigateRoute.SESSION && this.pendingStart;
-        if (nav.route === NavigateRoute.SESSION && nav.sessionId) this.pendingStart = false;
+        const replaceSession = nav.route === NavigateRoute.SESSION && this.pendingStartProjectKey !== undefined;
+        if (nav.route !== NavigateRoute.SESSION || nav.sessionId) this.pendingStartProjectKey = undefined;
         if (nav.route === NavigateRoute.SESSION && !replaceSession && this.media.watchedSessionCount === 0) break;
         navigateToCoreRoute(this.go, nav.route, nav.projectKey, nav.sessionId, nav.machineId, replaceSession);
         break;
