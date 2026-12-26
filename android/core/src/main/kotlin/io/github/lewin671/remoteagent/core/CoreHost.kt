@@ -1,7 +1,5 @@
 package io.github.lewin671.remoteagent.core
 
-import com.google.protobuf.ByteString
-import com.google.protobuf.UnsafeByteOperations
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.corebind.Core
@@ -22,10 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 private val DEFAULT_SESSION_WINDOW: SessionWindowRequest = SessionWindowRequest.getDefaultInstance()
-private const val INITIAL_ENTROPY_IDS = 32
 private const val WORKER_BARRIER_TIMEOUT_SECONDS = 60L
-private const val INITIAL_ENTROPY_FLOATS = 32
-private const val INITIAL_ENTROPY_RANDOM_BYTES = 4096
 private val LAZY_SUBSCREENS = setOf(
     ScreenTarget.SCREEN_TARGET_PROJECT,
     ScreenTarget.SCREEN_TARGET_MACHINE_STATUS,
@@ -75,9 +70,9 @@ class CoreHost(
     internal val clock: () -> Long = System::currentTimeMillis,
     internal val monotonic: () -> Long = { System.nanoTime() / 1_000_000L },
     internal val zone: () -> ZoneId = ZoneId::systemDefault,
-    private val random: SecureRandom = SecureRandom(),
+    internal val random: SecureRandom = SecureRandom(),
     internal val initialLocale: String = "zh-CN",
-) : CoreHostStorageOps, CoreHostMediaOps, CoreHostTransportOps, CoreHostSecurityOps {
+) : CoreHostLifecycleOps, CoreHostStorageOps, CoreHostMediaOps, CoreHostTransportOps, CoreHostSecurityOps {
     private val ownsScope = externalScope == null
     private val dispatcher: CoroutineDispatcher = workerDispatcher ?: Dispatchers.IO.limitedParallelism(1)
     internal val scope: CoroutineScope = externalScope ?: CoroutineScope(SupervisorJob() + dispatcher)
@@ -93,7 +88,7 @@ class CoreHost(
     private var mailboxExited = false
     private val workerBarriers = LinkedHashSet<WorkerBarrier>()
 
-    private val timers = HashMap<Long, Job>()
+    internal val timers = HashMap<Long, Job>()
     internal val machinePollTimers = HashMap<String, Job>()
     internal val liveMachineWatchers = LinkedHashMap<String, MutableSet<String>>()
     private var lazySubJob: Job? = null
@@ -223,8 +218,8 @@ class CoreHost(
     internal val terminalHistoryRequestListeners = ConcurrentHashMap<String, (TerminalHistorySendRequestEffect) -> Unit>()
     internal val terminalHistoryUpdatedListeners = ConcurrentHashMap<String, (TerminalHistoryUpdatedEffect) -> Unit>()
 
-    private var calendarMonthHistory: Int = 0
-    private var calendarDayHistory: Int = 0
+    internal var calendarMonthHistory: Int = 0
+    internal var calendarDayHistory: Int = 0
     @Volatile internal var projectMachineId: String = ""
     @Volatile internal var newSessionProjectKey: String = ""
     @Volatile internal var machineStatusId: String = ""
@@ -484,31 +479,7 @@ class CoreHost(
     init {
         if (!closed.get()) {
             mailbox.trySend {
-                if (!closed.get()) {
-                    dispatchOnWorker(
-                        CoreEvent.newBuilder()
-                            .setLifecycle(LifecycleEvent.newBuilder().setEntropyProvided(buildEntropyProvided(INITIAL_ENTROPY_IDS, INITIAL_ENTROPY_FLOATS, INITIAL_ENTROPY_RANDOM_BYTES)))
-                            .build(),
-                    )
-                    val reqs = viewOnWorker(
-                        Screen.newBuilder().setAppRoot(AppRootScreenRequest.getDefaultInstance()).build(),
-                    )?.takeIf { it.viewCase == ViewModel.ViewCase.APP_ROOT }?.appRoot?.shellRequirements
-                    calendarMonthHistory = reqs?.calendarMonthHistory ?: 0
-                    calendarDayHistory = reqs?.calendarDayHistory ?: 0
-                    val nowMs = clock()
-                    val tz = zone()
-                    dispatchOnWorker(
-                        CoreEvent.newBuilder()
-                            .setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz, calendarMonthHistory, calendarDayHistory)))
-                            .build(),
-                    )
-                    dispatchOnWorker(CoreEvent.newBuilder().setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))).build())
-                    dispatchOnWorker(CoreEvent.newBuilder().setLifecycle(LifecycleEvent.newBuilder().setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(initialLocale))).build())
-                    refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
-                    refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_PROJECT)
-                    refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_NEW_SESSION)
-                    refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_CONNECTION)
-                }
+                if (!closed.get()) bootstrapOnWorker()
             }
             scope.launch(dispatcher) {
                 var failure: Throwable? = null
@@ -613,9 +584,23 @@ class CoreHost(
 
     internal fun pendingWorkerBarriersForTest(): Int = synchronized(workerBarriers) { workerBarriers.size }
 
-    internal fun activeTimerCountForTest(): Int = synchronized(timers) { timers.size }
+    internal fun abortWorkerBarriers(err: Throwable) {
+        val pending = synchronized(workerBarriers) {
+            workerBarriers.toList().also { workerBarriers.clear() }
+        }
+        pending.forEach { it.onAbort(err) }
+    }
 
-    internal fun activeMachinePollTimerCountForTest(): Int = synchronized(machinePollTimers) { machinePollTimers.size }
+    internal fun closeCoreAndMailbox() {
+        mailbox.close()
+        if (ownsScope) scope.cancel()
+        synchronized(coreLock) { core.close() }
+    }
+
+    internal fun cancelLazySubscriptions() {
+        lazySubJob?.cancel()
+        lazySubJob = null
+    }
 
     internal fun <T> runOnWorkerBlocking(block: () -> T): T {
         if (Thread.currentThread() === workerThread) return block()
@@ -723,85 +708,12 @@ class CoreHost(
         }
     }
 
-    private fun handleLifecycleEffect(effect: LifecycleEffect) {
-        when (effect.effectCase) {
-            LifecycleEffect.EffectCase.RENDER -> {
-                val targets = effect.render.screensList.distinct()
-                if (coalescingRenders) {
-                    synchronized(pendingRenders) { pendingRenders.addAll(targets) }
-                } else if (!testOverrideViews) {
-                    for (target in targets) refreshScreenOnWorker(target, fromRender = true)
-                }
-            }
-            LifecycleEffect.EffectCase.SCHEDULE_TIMER -> scheduleTimer(effect.scheduleTimer)
-            LifecycleEffect.EffectCase.CANCEL_TIMER -> cancelTimer(effect.cancelTimer)
-            LifecycleEffect.EffectCase.NAVIGATE -> {
-                _navigationEvents.trySend(effect.navigate)
-            }
-            LifecycleEffect.EffectCase.REQUEST_ENTROPY -> {
-                val req = effect.requestEntropy
-                val ids = maxOf(req.minIds, INITIAL_ENTROPY_IDS / 2)
-                val floats = maxOf(req.minFloats, INITIAL_ENTROPY_FLOATS / 2)
-                dispatch(
-                    CoreEvent.newBuilder()
-                        .setLifecycle(LifecycleEvent.newBuilder().setEntropyProvided(buildEntropyProvided(ids, floats, req.minRandomBytes)))
-                        .build(),
-                )
-            }
-            LifecycleEffect.EffectCase.EFFECT_NOT_SET, null -> Unit
+    internal fun renderScreensOnWorker(targets: List<ScreenTarget>) {
+        if (coalescingRenders) {
+            synchronized(pendingRenders) { pendingRenders.addAll(targets) }
+        } else if (!testOverrideViews) {
+            for (target in targets) refreshScreenOnWorker(target, fromRender = true)
         }
-    }
-
-    private fun buildEntropyProvided(minIds: Int, minFloats: Int, minRandomBytes: Int = 0): EntropyProvided {
-        val b = EntropyProvided.newBuilder()
-        val idBytes = ByteArray(16)
-        repeat(minIds.coerceAtLeast(0)) {
-            random.nextBytes(idBytes)
-            b.addRandomIds(idBytes.hex())
-        }
-        repeat(minFloats.coerceAtLeast(0)) {
-            b.addUnitFloats(random.nextDouble())
-        }
-        if (minRandomBytes > 0) {
-            val raw = ByteArray(maxOf(minRandomBytes, INITIAL_ENTROPY_RANDOM_BYTES))
-            random.nextBytes(raw)
-            b.setRandomBytes(UnsafeByteOperations.unsafeWrap(raw))
-        }
-        return b.build()
-    }
-
-    internal fun scheduleTimer(eff: ScheduleTimerEffect) {
-        val id = eff.timerId
-        val kind = eff.kind
-        val key = eff.key
-        val delayMs = eff.delayMs.coerceAtLeast(0L)
-        lateinit var job: Job
-        job = scope.launch(start = CoroutineStart.LAZY) {
-            if (delayMs > 0L) delay(delayMs)
-            if (!isActive || closed.get()) return@launch
-            dispatchAction {
-                val active = synchronized(timers) { (timers[id] === job).also { if (it) timers.remove(id) } }
-                if (active) sendOnWorker { setLifecycle(LifecycleEvent.newBuilder().setTimerFired(TimerFiredEvent.newBuilder().setTimerId(id).setKind(kind).setKey(key))) }
-            }
-        }
-        val shouldStart = synchronized(timers) {
-            if (closed.get()) {
-                false
-            } else {
-                timers.remove(id)?.cancel()
-                timers[id] = job
-                true
-            }
-        }
-        if (shouldStart) {
-            job.start()
-        } else {
-            job.cancel()
-        }
-    }
-
-    private fun cancelTimer(eff: CancelTimerEffect) {
-        synchronized(timers) { timers.remove(eff.timerId)?.cancel() }
     }
 
     fun refreshScreenOnWorker(target: ScreenTarget, fromRender: Boolean = false) {
@@ -1161,14 +1073,6 @@ class CoreHost(
         return watcher
     }
 
-    fun tickClock(nowMs: Long = clock()) = dispatchAction {
-        val tz = zone()
-        sendOnWorker {
-            setLifecycle(LifecycleEvent.newBuilder().setClockUpdated(buildLocalCalendar(nowMs, tz, calendarMonthHistory, calendarDayHistory)))
-        }
-        sendOnWorker { setSchedules(ScheduleEvent.newBuilder().setScheduleLocalContext(buildScheduleLocalContext(nowMs, tz))) }
-    }
-
     private fun <V> overrideSlot(target: ScreenTarget, slot: ScreenSlot<V>, v: V?) {
         if (v == null) return
         testOverriddenTargets.add(target)
@@ -1247,59 +1151,6 @@ class CoreHost(
                     }
                 }
             }
-        }
-    }
-
-    internal fun clearMachinePollTimers() {
-        synchronized(machinePollTimers) {
-            machinePollTimers.values.forEach { it.cancel() }
-            machinePollTimers.clear()
-        }
-        synchronized(liveMachineWatchers) {
-            liveMachineWatchers.clear()
-            machineStatusId = ""
-        }
-    }
-
-    fun close() {
-        if (closed.compareAndSet(false, true)) {
-            synchronized(timers) {
-                timers.values.forEach { it.cancel() }
-                timers.clear()
-            }
-            clearMachinePollTimers()
-            for ((k, w) in pendingPushRpcs.entries.toList()) {
-                if (pendingPushRpcs.remove(k, w)) w.completeExceptionally(IllegalStateException("core closed"))
-            }
-            for ((k, w) in pendingImageFetches.entries.toList()) {
-                if (pendingImageFetches.remove(k, w)) {
-                    w.completeExceptionally(CommandException("canceled", UiMessages.terminalAndroidClosed().messageText()))
-                }
-            }
-            synchronized(appRootSettleWaiters) {
-                appRootSettleWaiters.forEach { it.completeExceptionally(IllegalStateException("core closed")) }
-                appRootSettleWaiters.clear()
-            }
-            synchronized(retryNowWaiters) {
-                for (list in retryNowWaiters.values) list.forEach { it.complete(false) }
-                retryNowWaiters.clear()
-            }
-            val pendingBarriers = synchronized(workerBarriers) {
-                workerBarriers.toList().also { workerBarriers.clear() }
-            }
-            pendingBarriers.forEach { it.onAbort(IllegalStateException("CoreHost closed")) }
-            _navigationEvents.close()
-            _scheduleNavigationEvents.close()
-            _prepareCleanupEvents.close()
-            clearRestoreComposerEvents()
-            terminalReopenListeners.clear()
-            terminalHistoryRequestListeners.clear()
-            terminalHistoryUpdatedListeners.clear()
-            lazySubJob?.cancel()
-            lazySubJob = null
-            mailbox.close()
-            if (ownsScope) scope.cancel()
-            synchronized(coreLock) { core.close() }
         }
     }
 }
