@@ -331,6 +331,152 @@ import Testing
         #expect(budget128.reserve("m2", "61", 2, 1, 2 << 20, 128))
         budget128.free("m2", 1, 2 << 20, 128)
     }
+
+    @Test(.timeLimit(.minutes(1))) func synchronousInitCallbacksDoNotCrashAndReplayAfterInit() async throws {
+        final class EarlyCallbackFactory: RtcFactory, @unchecked Sendable {
+            let net: FakeRtcNet
+            init(net: FakeRtcNet) { self.net = net }
+            func create(stun: [String], listener: any RtcPeerListener) throws -> any RtcPeerConnection {
+                let pc = EarlyCallbackPC(net: net, listener: listener)
+                // Fire synchronously before create() even returns (pc, data, probe are not yet stored on DirectChannel).
+                listener.onConnectionStateChange(.connected)
+                return pc
+            }
+        }
+        final class EarlyCallbackPC: RtcPeerConnection, @unchecked Sendable {
+            let inner: FakePC
+            init(net: FakeRtcNet, listener: any RtcPeerListener) {
+                self.inner = FakePC(net: net, listener: listener)
+            }
+            var maxMessageSize: Int? { inner.maxMessageSize }
+            func createDataChannel(id: Int, ordered: Bool, maxRetransmits: Int?, listener: any RtcDataChannelListener) throws -> any RtcDataChannel {
+                let dc = try inner.createDataChannel(id: id, ordered: ordered, maxRetransmits: maxRetransmits, listener: listener)
+                // Fire synchronously inside createDataChannel(id: 0) before probe (id: 1) exists.
+                if let fake = dc as? FakeRtcChannel, id == 0 {
+                    fake.set(.open)
+                }
+                return dc
+            }
+            func createOffer(iceRestart: Bool) async throws -> String { try await inner.createOffer(iceRestart: iceRestart) }
+            func createAnswer() async throws -> String { try await inner.createAnswer() }
+            func setLocalDescription(offer: Bool, sdp: String) async throws { try await inner.setLocalDescription(offer: offer, sdp: sdp) }
+            func setRemoteDescription(offer: Bool, sdp: String) async throws { try await inner.setRemoteDescription(offer: offer, sdp: sdp) }
+            func addIceCandidate(_ candidate: String, sdpMid: String, sdpMLineIndex: Int, usernameFragment: String) async throws {
+                try await inner.addIceCandidate(candidate, sdpMid: sdpMid, sdpMLineIndex: sdpMLineIndex, usernameFragment: usernameFragment)
+            }
+            func readStats() async -> PBCoreDirectStatsReport? { await inner.readStats() }
+            func close() { inner.close() }
+        }
+
+        let net = FakeRtcNet()
+        let factory = EarlyCallbackFactory(net: net)
+        let budget = DirectBudget()
+        let states = Box<[(PBCoreDirectStateKind, String)]>([])
+        let dcStates = Box<[Bool]>([])
+
+        let ch = try DirectChannel(DirectChannelOptions(
+            peer: "m1",
+            roundId: 70,
+            use: 0,
+            generation: 1,
+            budget: budget,
+            valid: { true },
+            stun: [],
+            factory: factory,
+            candidate: { _ in },
+            state: { k, v in states.withValue { $0.append((k, v)) } },
+            dcState: { open in dcStates.withValue { $0.append(open) } },
+            frame: { _ in },
+            closed: { _ in },
+            autoTick: false,
+            closeDispatch: { $0() }
+        ))
+        defer { ch.close() }
+
+        ch.confirm()
+        #expect(ch.ready)
+        #expect(states.get().contains { $0.0 == .conn && $0.1 == "connected" })
+        #expect(dcStates.get() == [true])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func inboundQueueOverflowClosesWithReceiveBacklog() async throws {
+        let net = FakeRtcNet()
+        let factory = FakeRtcFactory(net: net)
+        let budget = DirectBudget()
+        let closeReason = Box<String?>(nil)
+
+        let ch = try DirectChannel(DirectChannelOptions(
+            peer: "m1",
+            roundId: 71,
+            use: 0,
+            generation: 1,
+            budget: budget,
+            valid: { true },
+            stun: [],
+            factory: factory,
+            candidate: { _ in },
+            state: { _, _ in },
+            frame: { _ in },
+            closed: { reason in closeReason.withValue { if $0 == nil { $0 = reason } } },
+            autoTick: false,
+            autoConsume: false,
+            maxInboundBytes: 4096,
+            maxInboundFrames: 4,
+            closeDispatch: { $0() }
+        ))
+        defer { ch.close() }
+
+        let pc = try #require(net.all.first)
+        let dc = try #require(pc.channels[0])
+        dc.set(.open)
+        ch.confirm()
+
+        let sample = Data(repeating: 0xAA, count: 64)
+        for _ in 0..<4 {
+            dc.listener.onMessage(sample)
+        }
+        #expect(!ch.isClosed)
+        #expect(closeReason.get() == nil)
+
+        // 5th frame exceeds maxInboundFrames = 4 while consumer is stalled.
+        dc.listener.onMessage(sample)
+        #expect(ch.isClosed)
+        #expect(closeReason.get() == "receive_backlog")
+        #expect(budget.isEmpty)
+
+        // Also enforce byte ceiling when frames are fewer than maxInboundFrames.
+        let byteReason = Box<String?>(nil)
+        let chBytes = try DirectChannel(DirectChannelOptions(
+            peer: "m2",
+            roundId: 72,
+            use: 0,
+            generation: 1,
+            budget: budget,
+            valid: { true },
+            stun: [],
+            factory: factory,
+            candidate: { _ in },
+            state: { _, _ in },
+            frame: { _ in },
+            closed: { reason in byteReason.withValue { if $0 == nil { $0 = reason } } },
+            autoTick: false,
+            autoConsume: false,
+            maxInboundBytes: 256,
+            maxInboundFrames: 16,
+            closeDispatch: { $0() }
+        ))
+        defer { chBytes.close() }
+
+        let dcBytes = try #require(net.all.last?.channels[0])
+        dcBytes.set(.open)
+        chBytes.confirm()
+        dcBytes.listener.onMessage(Data(repeating: 0xBB, count: 200))
+        #expect(!chBytes.isClosed)
+        dcBytes.listener.onMessage(Data(repeating: 0xBB, count: 100))
+        #expect(chBytes.isClosed)
+        #expect(byteReason.get() == "receive_backlog")
+        #expect(budget.isEmpty)
+    }
 }
 
 private final class Box<T>: @unchecked Sendable {

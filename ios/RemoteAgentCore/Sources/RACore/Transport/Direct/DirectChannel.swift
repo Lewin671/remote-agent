@@ -40,6 +40,9 @@ final class AsyncSignal: @unchecked Sendable {
 
 /// Shared by both PC uses and replacement connections; hints never reset it.
 final class DirectBudget: @unchecked Sendable {
+    static let maxPeerBytes = 2 << 20
+    static let maxPeerFrames = 128
+
     private struct Usage { var owner: String; var uses = Set<Int>(); var bytes = [0, 0]; var frames = [0, 0] }
     private let lock = NSLock()
     private var peers: [String: Usage] = [:]
@@ -71,8 +74,8 @@ final class DirectBudget: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard var current = peers[peer], current.owner == owner, current.uses.contains(use) else { return false }
         guard bytes >= 0, frames >= 0,
-              current.bytes[direction] + bytes <= 2 << 20,
-              current.frames[direction] + frames <= 128,
+              current.bytes[direction] + bytes <= Self.maxPeerBytes,
+              current.frames[direction] + frames <= Self.maxPeerFrames,
               total[direction] + bytes <= 16 << 20 else { return false }
         current.bytes[direction] += bytes; current.frames[direction] += frames; total[direction] += bytes
         peers[peer] = current
@@ -125,6 +128,9 @@ struct DirectChannelOptions: Sendable {
     var probeReply: (@Sendable (Data) -> Void)? = nil
     var monotonic: @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 }
     var autoTick: Bool = true
+    var autoConsume: Bool = true
+    var maxInboundBytes: Int = DirectBudget.maxPeerBytes
+    var maxInboundFrames: Int = DirectBudget.maxPeerFrames
     var closeDispatch: @Sendable (@escaping @Sendable () -> Void) -> Void = { block in
         DispatchQueue.global(qos: .default).async(execute: block)
     }
@@ -145,15 +151,21 @@ final class DirectChannel: @unchecked Sendable {
     private let lock = NSLock()
     private let wake = AsyncSignal()
     private let writes = SerialChain()
+    private var initialized = false
+    private var pendingInitEvents: [@Sendable () -> Void] = []
     private var confirmed = false, ended = false, reservationReleased = false
     private var connectionState: RtcPeerState = .new
     private var writers = 0
+    private var inboundQueuedFrames = 0
+    private var inboundQueuedBytes = 0
     private var partial: [String: Partial] = [:]
     private var waiting: [Data] = []
-    private var pc: (any RtcPeerConnection)!
-    private var data: (any RtcDataChannel)!
-    private var probe: (any RtcDataChannel)!
-    private var incoming: AsyncStream<Data>.Continuation!
+    private var pc: (any RtcPeerConnection)?
+    private var data: (any RtcDataChannel)?
+    private var probe: (any RtcDataChannel)?
+    private let incoming: AsyncStream<Data>.Continuation
+    private var pausedStream: AsyncStream<Data>?
+    private var consumer: Task<Void, Never>?
     private var tick: Task<Void, Never>?
 
     init(_ options: DirectChannelOptions) throws {
@@ -162,25 +174,48 @@ final class DirectChannel: @unchecked Sendable {
         guard options.valid(), options.stun.count <= 2,
               options.stun.allSatisfy({ $0.hasPrefix("stun:") && (!$0.contains("?") || $0.hasSuffix("?transport=udp")) }),
               options.budget.acquire(options.peer, owner, options.use) else { throw PathChanged() }
-        let (stream, continuation) = AsyncStream<Data>.makeStream(bufferingPolicy: .unbounded)
+        let (stream, continuation) = AsyncStream<Data>.makeStream(
+            bufferingPolicy: .bufferingOldest(max(1, options.maxInboundFrames))
+        )
         incoming = continuation
         var created: (any RtcPeerConnection)?
+        let createdData: any RtcDataChannel
+        let createdProbe: any RtcDataChannel
         do {
-            created = try options.factory.create(stun: options.stun, listener: PeerEvents(owner: self))
-            pc = created
-            data = try created!.createDataChannel(id: 0, ordered: true, maxRetransmits: nil, listener: DataEvents(owner: self))
-            probe = try created!.createDataChannel(id: 1, ordered: false, maxRetransmits: 0, listener: ProbeEvents(owner: self))
+            let conn = try options.factory.create(stun: options.stun, listener: PeerEvents(owner: self))
+            created = conn
+            createdData = try conn.createDataChannel(id: 0, ordered: true, maxRetransmits: nil, listener: DataEvents(owner: self))
+            createdProbe = try conn.createDataChannel(id: 1, ordered: false, maxRetransmits: 0, listener: ProbeEvents(owner: self))
         } catch {
+            lock.withLock {
+                ended = true
+                pendingInitEvents.removeAll()
+            }
             created?.close(); continuation.finish()
             options.budget.release(options.peer, options.use)
             throw PathChanged()
         }
-        // Reassembly and SHA-256 verification stay off caller actors without utility-QoS starvation.
-        Task.detached { [weak self] in
-            for await raw in stream {
-                guard let self, self.valid() else { break }
-                do { try self.receive(raw) } catch { self.close("receive_error"); break }
+        let deferred: [@Sendable () -> Void] = lock.withLock {
+            pc = created
+            data = createdData
+            probe = createdProbe
+            initialized = true
+            let queued = pendingInitEvents
+            pendingInitEvents.removeAll()
+            return queued
+        }
+        if options.autoConsume {
+            // Reassembly and SHA-256 verification stay off caller actors without utility-QoS starvation.
+            consumer = Task.detached { [weak self] in
+                for await raw in stream {
+                    guard let self else { break }
+                    self.decrementInboundQueue(bytes: raw.count)
+                    guard self.valid() else { break }
+                    do { try self.receive(raw) } catch { self.close("receive_error"); break }
+                }
             }
+        } else {
+            lock.withLock { pausedStream = stream }
         }
         if options.autoTick {
             tick = Task.detached { [weak self] in
@@ -191,80 +226,163 @@ final class DirectChannel: @unchecked Sendable {
                 }
             }
         }
+        for event in deferred {
+            event()
+        }
     }
 
     private var isEnded: Bool { lock.withLock { ended } }
-    private func valid() -> Bool { !isEnded && options.valid() }
+    private var peerConnection: (any RtcPeerConnection)? { lock.withLock { pc } }
+    private var dataChannel: (any RtcDataChannel)? { lock.withLock { data } }
+    private var probeChannel: (any RtcDataChannel)? { lock.withLock { probe } }
+    private func valid() -> Bool { lock.withLock { initialized && !ended } && options.valid() }
     var ready: Bool {
-        let (isConfirmed, isFailedOrClosed) = lock.withLock {
-            (confirmed, connectionState == .failed || connectionState == .closed)
+        let (isReadyState, dc) = lock.withLock { () -> (Bool, (any RtcDataChannel)?) in
+            let failedOrClosed = connectionState == .failed || connectionState == .closed
+            return (initialized && !ended && confirmed && !failedOrClosed, data)
         }
-        return isConfirmed && !isFailedOrClosed && valid() && data.state == .open
+        return isReadyState && options.valid() && dc?.state == .open
     }
     var isClosed: Bool { isEnded }
 
+    private func runOrDefer(_ action: @escaping @Sendable () -> Void) {
+        let shouldRunNow: Bool = lock.withLock {
+            if ended { return false }
+            if !initialized {
+                pendingInitEvents.append(action)
+                return false
+            }
+            return true
+        }
+        if shouldRunNow {
+            action()
+        }
+    }
+
+    private func decrementInboundQueue(bytes: Int) {
+        lock.withLock {
+            inboundQueuedFrames = max(0, inboundQueuedFrames - 1)
+            inboundQueuedBytes = max(0, inboundQueuedBytes - bytes)
+        }
+    }
+
     // MARK: SDK events
     fileprivate func peerCandidate(_ candidate: RtcIceCandidate) {
-        if valid() { options.candidate(candidate) }
+        runOrDefer { [self] in
+            if valid() { options.candidate(candidate) }
+        }
     }
     fileprivate func peerGathered() {
-        if valid() { options.candidate(nil) }
+        runOrDefer { [self] in
+            if valid() { options.candidate(nil) }
+        }
     }
     fileprivate func peerState(_ state: RtcPeerState) {
-        guard valid() else { return }
-        lock.withLock { connectionState = state }
-        let stateToken = switch state {
-        case .new: "new"
-        case .connecting: "connecting"
-        case .connected: "connected"
-        case .disconnected: "disconnected"
-        case .failed: "failed"
-        case .closed: "closed"
+        runOrDefer { [self] in
+            guard valid() else { return }
+            lock.withLock { connectionState = state }
+            let stateToken = switch state {
+            case .new: "new"
+            case .connecting: "connecting"
+            case .connected: "connected"
+            case .disconnected: "disconnected"
+            case .failed: "failed"
+            case .closed: "closed"
+            }
+            options.state(.conn, stateToken)
+            if state == .closed { close("pc_closed") }
         }
-        options.state(.conn, stateToken)
-        if state == .closed { close("pc_closed") }
+    }
+    fileprivate func unexpectedDataChannel() {
+        runOrDefer { [self] in
+            close("unexpected_dc")
+        }
     }
     fileprivate func iceConnState(_ state: String) {
-        if valid() && !state.isEmpty { options.state(.ice, state) }
-    }
-    fileprivate func iceGatherState(_ state: String) {
-        if valid() && !state.isEmpty { options.state(.gather, state) }
-    }
-    fileprivate func iceCandidateError(code: Int, address: String) {
-        if valid() { options.stunError?(code, address) }
-    }
-    fileprivate func dataChanged() {
-        guard valid() else { return }
-        if data.state == .open {
-            wake.signal()
-            options.dcState?(true)
-        } else if data.state == .closed {
-            options.dcState?(false)
-            close("dc0_closed")
+        runOrDefer { [self] in
+            if valid() && !state.isEmpty { options.state(.ice, state) }
         }
     }
-    fileprivate func dataDrained() { if data.bufferedAmount <= 32 << 10 { wake.signal() } }
-    fileprivate func dataMessage(_ raw: Data) {
-        guard valid() else { return }
-        if raw.count > frameBytes { close("frame_oversize"); return }
-        incoming.yield(raw)
+    fileprivate func iceGatherState(_ state: String) {
+        runOrDefer { [self] in
+            if valid() && !state.isEmpty { options.state(.gather, state) }
+        }
     }
-    fileprivate func probeChanged() { if valid() && probe.state == .closed { close("dc1_closed") } }
+    fileprivate func iceCandidateError(code: Int, address: String) {
+        runOrDefer { [self] in
+            if valid() { options.stunError?(code, address) }
+        }
+    }
+    fileprivate func dataChanged() {
+        runOrDefer { [self] in
+            guard valid(), let dc = dataChannel else { return }
+            if dc.state == .open {
+                wake.signal()
+                options.dcState?(true)
+            } else if dc.state == .closed {
+                options.dcState?(false)
+                close("dc0_closed")
+            }
+        }
+    }
+    fileprivate func dataDrained() {
+        runOrDefer { [self] in
+            if let dc = dataChannel, dc.bufferedAmount <= 32 << 10 { wake.signal() }
+        }
+    }
+    fileprivate func dataMessage(_ raw: Data) {
+        runOrDefer { [self] in
+            guard valid() else { return }
+            if raw.count > frameBytes { close("frame_oversize"); return }
+            let overflow: Bool = lock.withLock {
+                if ended { return false }
+                if inboundQueuedFrames + 1 > options.maxInboundFrames
+                    || inboundQueuedBytes + raw.count > options.maxInboundBytes {
+                    return true
+                }
+                inboundQueuedFrames += 1
+                inboundQueuedBytes += raw.count
+                return false
+            }
+            if overflow {
+                close("receive_backlog")
+                return
+            }
+            switch incoming.yield(raw) {
+            case .enqueued:
+                break
+            case .dropped:
+                decrementInboundQueue(bytes: raw.count)
+                close("receive_backlog")
+            case .terminated:
+                decrementInboundQueue(bytes: raw.count)
+            @unknown default:
+                break
+            }
+        }
+    }
+    fileprivate func probeChanged() {
+        runOrDefer { [self] in
+            if valid(), probeChannel?.state == .closed { close("dc1_closed") }
+        }
+    }
     fileprivate func probeMessage(_ raw: Data) {
-        guard ready, raw.count == 17 else { return }
-        let bytes = [UInt8](raw)
-        if bytes[0] == 0 {
-            var reply = bytes; reply[0] = 1
-            _ = probe.send(Data(reply))
-        } else if bytes[0] == 1 {
-            options.probeReply?(raw)
+        runOrDefer { [self] in
+            guard ready, let probeDC = probeChannel, raw.count == 17 else { return }
+            let bytes = [UInt8](raw)
+            if bytes[0] == 0 {
+                var reply = bytes; reply[0] = 1
+                _ = probeDC.send(Data(reply))
+            } else if bytes[0] == 1 {
+                options.probeReply?(raw)
+            }
         }
     }
 
     @discardableResult
     func sendProbe(_ raw: Data) -> Bool {
-        guard ready, probe.state == .open, raw.count == 17 else { return false }
-        if !probe.send(raw) {
+        guard ready, let probeDC = probeChannel, probeDC.state == .open, raw.count == 17 else { return false }
+        if !probeDC.send(raw) {
             close("probe_send_failed")
             return false
         }
@@ -273,8 +391,9 @@ final class DirectChannel: @unchecked Sendable {
 
     func tickOnce() {
         guard valid() else { close("core_close"); return }
-        if lock.withLock({ confirmed }) && (data.state == .closed || probe.state == .closed) {
-            close(data.state == .closed ? "dc0_closed" : "dc1_closed")
+        let (isConfirmed, dc, probeDC) = lock.withLock { (confirmed, data, probe) }
+        if isConfirmed && (dc?.state == .closed || probeDC?.state == .closed) {
+            close(dc?.state == .closed ? "dc0_closed" : "dc1_closed")
             return
         }
         let now = options.monotonic()
@@ -287,7 +406,7 @@ final class DirectChannel: @unchecked Sendable {
 
     // MARK: negotiation
     func description(offer: Bool, restart: Bool = false) async throws -> Data {
-        guard valid() else { throw PathChanged() }
+        guard valid(), let pc = peerConnection else { throw PathChanged() }
         let sdp = offer ? try await pc.createOffer(iceRestart: restart) : try await pc.createAnswer()
         guard valid(), !sdp.isEmpty else { throw PathChanged() }
         try await pc.setLocalDescription(offer: offer, sdp: sdp)
@@ -296,13 +415,13 @@ final class DirectChannel: @unchecked Sendable {
     }
 
     func remote(_ raw: Data, offer: Bool) async throws {
-        guard valid(), !raw.isEmpty, let text = String(data: raw, encoding: .utf8) else { throw PathChanged() }
+        guard valid(), let pc = peerConnection, !raw.isEmpty, let text = String(data: raw, encoding: .utf8) else { throw PathChanged() }
         try await pc.setRemoteDescription(offer: offer, sdp: text)
         guard valid() else { throw PathChanged() }
     }
 
     func addCandidateLine(_ line: String, mid: String, mlineIndex: Int, ufrag: String) async throws {
-        guard valid() else { throw PathChanged() }
+        guard valid(), let pc = peerConnection else { throw PathChanged() }
         let normalizedMid = mid.isEmpty ? "0" : mid
         try await pc.addIceCandidate(line, sdpMid: normalizedMid, sdpMLineIndex: mlineIndex, usernameFragment: ufrag)
         guard valid() else { throw PathChanged() }
@@ -310,7 +429,7 @@ final class DirectChannel: @unchecked Sendable {
 
     func confirm(_ beforeDeliver: () -> Void = {}) {
         lock.lock()
-        guard !ended, options.valid() else { lock.unlock(); return }
+        guard initialized, !ended, options.valid() else { lock.unlock(); return }
         confirmed = true
         let queued = waiting
         waiting = []
@@ -320,7 +439,7 @@ final class DirectChannel: @unchecked Sendable {
     }
 
     func readStats() async -> PBCoreDirectStatsReport? {
-        guard valid() else { return nil }
+        guard valid(), let pc = peerConnection else { return nil }
         return await pc.readStats()
     }
 
@@ -366,11 +485,12 @@ final class DirectChannel: @unchecked Sendable {
     private func writeNow(_ raw: Data, _ handoff: () throws -> Void) async throws {
         try Task.checkCancellation()
         if isEnded { throw PathChanged() }
+        guard let pc = peerConnection, let dc = dataChannel else { throw PathChanged() }
         let hash = sha256(raw)
         let id = randomBytes(16)
         let count = (raw.count + payloadBytes - 1) / payloadBytes
         for index in 0..<count {
-            while valid() && (!ready || data.bufferedAmount > 64 << 10) {
+            while valid() && (!ready || dc.bufferedAmount > 64 << 10) {
                 try Task.checkCancellation()
                 if isEnded { throw PathChanged() }
                 await wake.wait(ms: 50)
@@ -389,7 +509,7 @@ final class DirectChannel: @unchecked Sendable {
             let maximum = pc.maxMessageSize ?? frameBytes
             guard frame.count <= frameBytes, maximum <= 0 || frame.count <= maximum else { throw PathChanged() }
             if index == 0 { try handoff() }
-            if !data.send(frame) { close("dc_send_failed"); throw PathChanged() }
+            if !dc.send(frame) { close("dc_send_failed"); throw PathChanged() }
         }
     }
 
@@ -463,19 +583,29 @@ final class DirectChannel: @unchecked Sendable {
 
     func close(_ reason: String = "core_close") {
         var parts: [Partial] = [], held: [Data] = []
+        var peerConn: (any RtcPeerConnection)?
+        var consumerTask: Task<Void, Never>?
+        var tickTask: Task<Void, Never>?
         lock.lock()
         if ended { lock.unlock(); return }
         ended = true
+        pendingInitEvents.removeAll()
+        inboundQueuedFrames = 0
+        inboundQueuedBytes = 0
         parts = Array(partial.values); partial = [:]
         held = waiting; waiting = []
+        peerConn = pc
+        pausedStream = nil
+        consumerTask = consumer; consumer = nil
+        tickTask = tick; tick = nil
         lock.unlock()
         for part in parts { options.budget.free(options.peer, 1, part.bytes, part.parts.count) }
         for raw in held { options.budget.free(options.peer, 1, raw.count, 1) }
-        incoming.finish(); tick?.cancel()
+        incoming.finish(); consumerTask?.cancel(); tickTask?.cancel()
         cleanup({ [options] in options.closed(reason) }, { [wake] in wake.signal() }, { [self] in releaseReservation() })
-        let peerConn = pc
         // PeerConnection.close() can block inside libwebrtc locks; never stall callers or Swift's cooperative pool.
-        options.closeDispatch { peerConn?.close() }
+        let conn = peerConn
+        options.closeDispatch { conn?.close() }
     }
 
     private func releaseReservation() {
@@ -491,7 +621,7 @@ final class DirectChannel: @unchecked Sendable {
         func onIceCandidate(_ c: RtcIceCandidate) { owner?.peerCandidate(c) }
         func onIceGatheringComplete() { owner?.peerGathered() }
         func onConnectionStateChange(_ s: RtcPeerState) { owner?.peerState(s) }
-        func onUnexpectedDataChannel() { owner?.close("unexpected_dc") }
+        func onUnexpectedDataChannel() { owner?.unexpectedDataChannel() }
         func onIceConnectionStateChange(_ state: String) { owner?.iceConnState(state) }
         func onIceGatheringStateChange(_ state: String) { owner?.iceGatherState(state) }
         func onIceCandidateError(code: Int, address: String) { owner?.iceCandidateError(code: code, address: address) }

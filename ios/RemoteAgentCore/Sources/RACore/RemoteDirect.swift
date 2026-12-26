@@ -31,15 +31,15 @@ extension Remote {
         directExecutor.pcCreate(eff)
     }
 
-    public func handleDirectPcDescribe(_ eff: PBCoreDirectPcDescribeEffect) async {
+    public nonisolated func handleDirectPcDescribe(_ eff: PBCoreDirectPcDescribeEffect) async {
         await directExecutor.pcDescribe(eff)
     }
 
-    public func handleDirectPcSetRemote(_ eff: PBCoreDirectPcSetRemoteEffect) async {
+    public nonisolated func handleDirectPcSetRemote(_ eff: PBCoreDirectPcSetRemoteEffect) async {
         await directExecutor.pcSetRemote(eff)
     }
 
-    public func handleDirectPcAddCandidates(_ eff: PBCoreDirectPcAddCandidatesEffect) async {
+    public nonisolated func handleDirectPcAddCandidates(_ eff: PBCoreDirectPcAddCandidatesEffect) async {
         await directExecutor.pcAddCandidates(eff)
     }
 
@@ -75,7 +75,7 @@ extension Remote {
         activeTerminals.handleStateChanged(eff)
     }
 
-    public func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {
+    public nonisolated func handleDirectDcReadStats(_ eff: PBCoreDirectDcReadStatsEffect) async {
         await directExecutor.dcReadStats(eff)
     }
 

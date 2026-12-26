@@ -34,14 +34,23 @@ public final class CoreClient: @unchecked Sendable {
         }
     }
 
-    public func view(_ screen: PBCoreScreen) throws -> PBCoreViewModel {
+    public func viewBytes(_ screen: PBCoreScreen) throws -> Data {
         guard !closed else { throw CoreClientError.unavailable }
         let input = try screen.serializedData()
         do {
-            let output = try raw.view(input)
-            return try PBCoreViewModel(serializedBytes: output)
+            return try raw.view(input)
         } catch let error as NSError where error.domain == "Foundation._GenericObjCError" && error.code == 0 {
-            return PBCoreViewModel()
+            return Data()
+        } catch {
+            throw CoreClientError.bind(error.localizedDescription)
+        }
+    }
+
+    public func view(_ screen: PBCoreScreen) throws -> PBCoreViewModel {
+        let output = try viewBytes(screen)
+        if output.isEmpty { return PBCoreViewModel() }
+        do {
+            return try PBCoreViewModel(serializedBytes: output)
         } catch {
             throw CoreClientError.bind(error.localizedDescription)
         }

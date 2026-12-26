@@ -126,4 +126,48 @@ import os
         #expect(drainDone.withLock { $0 })
         #expect(ran.withLock { $0 } == ["first"])
     }
+
+    @Test func coalescingRelayDropsSupersededValuesAndFlushesLatest() async {
+        let started = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let delivered = OSAllocatedUnfairLock<[Int]>(initialState: [])
+
+        let relay = CoalescingRelay<Int> { value in
+            delivered.withLock { $0.append(value) }
+            if value == 1 {
+                started.continuation.yield()
+                for await _ in release.stream { break }
+            }
+        }
+
+        relay.send(1)
+        for await _ in started.stream { break }
+        relay.send(2)
+        relay.send(3)
+        relay.send(4)
+
+        release.continuation.yield()
+        release.continuation.finish()
+        await relay.flush()
+
+        #expect(delivered.withLock { $0 } == [1, 4])
+    }
+
+    @Test func waitUntilCancelledResumesOnCancelWithoutSleeping() async {
+        let task = Task {
+            await waitUntilCancelled()
+            return Task.isCancelled
+        }
+        await Task.yield()
+        task.cancel()
+        #expect(await task.value == true)
+
+        // Already-cancelled task returns immediately.
+        let preCancelled = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await waitUntilCancelled()
+            return true
+        }
+        #expect(await preCancelled.value == true)
+    }
 }

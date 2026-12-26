@@ -154,7 +154,15 @@ import Testing
             if let array = value as? [Any] { return array.allSatisfy(numeric) }
             return value is NSNumber || value is NSNull
         }
-        for url in urls { #expect(try numeric(JSONSerialization.jsonObject(with: Data(contentsOf: url)))) }
+        for url in urls {
+            #expect(try numeric(JSONSerialization.jsonObject(with: Data(contentsOf: url))))
+            let values = try url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+            #expect(values.isExcludedFromBackup == true)
+            #if os(iOS)
+            let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+            #expect(attrs[.protectionKey] as? FileProtectionType == .completeUntilFirstUserAuthentication)
+            #endif
+        }
     }
 
     /// Run with -c release for an optimized host measurement; no timing assertion

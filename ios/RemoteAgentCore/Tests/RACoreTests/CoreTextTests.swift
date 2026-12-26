@@ -105,4 +105,39 @@ struct CoreTextTests {
         #expect(renderCoreText(dayClock, locale: "en", timeZone: zone) == "Mon \(enTime)")
         #expect(renderCoreText(dayClock, locale: "zh-CN", timeZone: zone) == "周一 \(zhTime)")
     }
+
+    @Test func cachedTimestampFormattingMatchesFreshFormatterAcrossLocalesZonesAndConcurrency() async throws {
+        let unixMs: Int64 = 1_794_821_400_000
+        let zones = try ["Asia/Shanghai", "America/Los_Angeles", "UTC"].map { try #require(TimeZone(identifier: $0)) }
+        let locales = ["zh-CN", "en"]
+        let styles: [PBCoreTimestampStyle] = [.time, .weekday, .monthDay, .monthDayTime, .date, .dateTime]
+
+        // Concurrent formatting across styles/locales/zones must be thread-safe and deterministic.
+        let expected = locales.flatMap { locale in
+            zones.flatMap { zone in
+                styles.map { style -> (String, TimeZone, PBCoreTimestampStyle, String) in
+                    let arg = PBCoreTimestampArg.with {
+                        $0.unixMs = unixMs
+                        $0.style = style
+                    }
+                    return (locale, zone, style, formatCoreTimestamp(arg, locale: locale, timeZone: zone))
+                }
+            }
+        }
+
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<8 {
+                group.addTask {
+                    for (locale, zone, style, want) in expected {
+                        let arg = PBCoreTimestampArg.with {
+                            $0.unixMs = unixMs
+                            $0.style = style
+                        }
+                        let got = formatCoreTimestamp(arg, locale: locale, timeZone: zone)
+                        #expect(got == want)
+                    }
+                }
+            }
+        }
+    }
 }

@@ -244,7 +244,13 @@ public struct ChatStallFiles: Sendable {
         try manager.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: directory.path)
         #endif
         let name = "chat-stall-\(report.createdAtUnixMilliseconds)-\(report.startedAt).json"
-        try JSONEncoder().encode(report).write(to: directory.appendingPathComponent(name), options: .atomic)
+        var fileURL = directory.appendingPathComponent(name)
+        var writeOptions: Data.WritingOptions = [.atomic]
+        #if os(iOS)
+        writeOptions.insert(.completeFileProtectionUntilFirstUserAuthentication)
+        #endif
+        try JSONEncoder().encode(report).write(to: fileURL, options: writeOptions)
+        try fileURL.setResourceValues(resources)
         let files = try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("chat-stall-") && $0.pathExtension == "json" }
             .sorted { numbers($0).lexicographicallyPrecedes(numbers($1)) }
