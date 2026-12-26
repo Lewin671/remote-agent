@@ -12,6 +12,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.util.Base64
@@ -38,11 +39,13 @@ import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.SecurityNotifyDisplay
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
+import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.data.Settings
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -171,6 +174,7 @@ object Notifier {
         scheduleEvent: String? = null,
         scheduled: Boolean = false,
         machineStatus: String? = null,
+        fullText: Boolean = false,
     ): PendingIntent {
         val i =
             Intent(context, MainActivity::class.java)
@@ -182,6 +186,15 @@ object Notifier {
         if (scheduleSeq > 0) i.putExtra(EXTRA_SCHEDULE_SEQ, scheduleSeq)
         // Extras do not identify PendingIntents; the numeric request code may collide.
         if (scheduleEvent != null) i.action = "io.github.lewin671.remoteagent.scheduled/$session/$scheduleEvent"
+        val dataBuilder = Uri.Builder()
+            .scheme("remoteagent")
+            .authority("open")
+            .appendPath(session)
+            .appendPath(approval.orEmpty())
+            .appendPath(scheduleEvent.orEmpty())
+            .appendPath(machineStatus.orEmpty())
+        if (fullText) dataBuilder.appendQueryParameter("full", "1")
+        i.data = dataBuilder.build()
         return PendingIntent.getActivity(
             context,
             code,
@@ -340,7 +353,7 @@ object Notifier {
                             NotificationCompat.Action.Builder(
                                 0,
                                 copy(UiMessages.notificationsAndroidViewFullText()),
-                                openIntent(context, session, approvalId, nid + 1),
+                                openIntent(context, session, approvalId, nid + 1, fullText = true),
                             )
                                 .build(),
                     )
@@ -369,6 +382,15 @@ object Notifier {
         val i =
             Intent(context, ApprovalReceiver::class.java)
                 .setAction("io.github.lewin671.remoteagent.APPROVAL")
+                .setData(
+                    Uri.Builder()
+                        .scheme("remoteagent")
+                        .authority("approval")
+                        .appendPath(d.sessionId)
+                        .appendPath(d.approvalId)
+                        .appendPath(allow.toString())
+                        .build(),
+                )
                 .putExtra("machine", d.machineId)
                 .putExtra("session", d.sessionId)
                 .putExtra("approval", d.approvalId)
@@ -509,6 +531,40 @@ internal fun staleApprovalRecordKeys(
     isTagFinished(tag)
 }
 
+internal fun SessionViewModel.hasMatchingApproval(approvalId: String): Boolean =
+    dock.hasItem &&
+        dock.kind == SessionDockKind.SESSION_DOCK_KIND_APPROVAL &&
+        dock.approval.approvalId == approvalId
+
+internal suspend fun awaitApprovalInitialView(
+    vmFlow: Flow<SessionViewModel>,
+    approvalId: String,
+    timeoutMs: Long = 5_000L,
+): SessionViewModel? = withTimeoutOrNull(timeoutMs) {
+    vmFlow.first { vm ->
+        vm.timeline.loaded || vm.hasMatchingApproval(approvalId)
+    }
+}
+
+internal suspend fun awaitApprovalSettlement(
+    vmFlow: Flow<SessionViewModel>,
+    approvalId: String,
+    timeoutMs: Long = 30_000L,
+): SessionViewModel? = withTimeoutOrNull(timeoutMs) {
+    var observedPending = false
+    vmFlow.first { vm ->
+        val same = vm.hasMatchingApproval(approvalId)
+        if (!same) return@first vm.timeline.loaded || observedPending
+        val st = vm.dock.command.status
+        if (st == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING) {
+            observedPending = true
+            return@first false
+        }
+        st == SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED ||
+            st == SessionCommandStatus.SESSION_COMMAND_STATUS_UNKNOWN
+    }
+}
+
 /**
  * Dispatches an approval reply from a push notification through CoreHost.
  */
@@ -583,14 +639,15 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
                 return finish(if (wasUnknown()) sessionText(UiMessages.notificationsAndroidOutcomeUnknownOpenTheAppToCheck()) else sessionText(UiMessages.errorsTheComputerIsOfflineTheCommandWasNotSent()))
             }
             remote.openSession(session)
-            val initialVm = withTimeoutOrNull(5_000L) {
-                vmFlow.first { vm ->
-                    vm.timeline.loaded || (vm.dock.hasItem && vm.dock.kind == SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
+            val initialVm = awaitApprovalInitialView(vmFlow, approval)
+            if (initialVm == null) {
+                if ((deadline == 0L || System.currentTimeMillis() + 5_000 < deadline) && runAttemptCount < 5) {
+                    Notifier.update(applicationContext, nid, sessionText(UiMessages.notificationsAndroidSubmittingApproval()), false)
+                    return Result.retry()
                 }
+                return finish(sessionText(UiMessages.notificationsAndroidOutcomeUnknownOpenTheAppToCheck()))
             }
-            if (initialVm != null && initialVm.timeline.loaded &&
-                (!initialVm.dock.hasItem || initialVm.dock.kind != SessionDockKind.SESSION_DOCK_KIND_APPROVAL || initialVm.dock.approval.approvalId != approval)
-            ) {
+            if (initialVm.timeline.loaded && !initialVm.hasMatchingApproval(approval)) {
                 saveRecord(ApprovalRecord.DONE)
                 return done()
             }
@@ -604,26 +661,14 @@ class ApprovalWorker(context: Context, params: WorkerParameters) :
                 observedEventSeq = sourceSeq,
                 fromNotification = true,
             )
-            val settled = withTimeoutOrNull(30_000L) {
-                vmFlow.first { vm ->
-                    val same = vm.dock.hasItem &&
-                        vm.dock.kind == SessionDockKind.SESSION_DOCK_KIND_APPROVAL &&
-                        vm.dock.approval.approvalId == approval
-                    if (!same) return@first true
-                    val st = vm.dock.command.status
-                    st == SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED ||
-                        st == SessionCommandStatus.SESSION_COMMAND_STATUS_UNKNOWN
-                }
-            }
+            val settled = awaitApprovalSettlement(vmFlow, approval)
             if (settled == null) {
                 if ((deadline == 0L || System.currentTimeMillis() + 5_000 < deadline) && runAttemptCount < 5) {
                     return Result.retry()
                 }
                 return finish(sessionText(UiMessages.notificationsAndroidOutcomeUnknownOpenTheAppToCheck()))
             }
-            val same = settled.dock.hasItem &&
-                settled.dock.kind == SessionDockKind.SESSION_DOCK_KIND_APPROVAL &&
-                settled.dock.approval.approvalId == approval
+            val same = settled.hasMatchingApproval(approval)
             if (!same) {
                 saveRecord(ApprovalRecord.DONE)
                 return done()
