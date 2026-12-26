@@ -357,6 +357,6 @@ func TestImagePartialIndexesQueryPlans(t *testing.T) {
 	checkPlan(
 		`UPDATE images SET envelope = NULL WHERE account_id = ? AND envelope IS NOT NULL AND expires_ms <= ?`,
 		[]any{"a", now},
-		"images_account_live_expiry",
+		"images_account_expiry",
 	)
 }
