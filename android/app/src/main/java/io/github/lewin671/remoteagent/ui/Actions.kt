@@ -84,5 +84,6 @@ object AccountMemory {
         Drafts.clear()
         CleanupDraft.clear()
         ViewerImages.clear()
+        PreviewBitmapCache.clear()
     }
 }

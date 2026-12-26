@@ -9,6 +9,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
@@ -952,11 +953,17 @@ fun InputAlert(
 @Composable
 fun Mark(icon: ImageVector, color: Color, size: Dp = 12.dp) {
     if (icon !== Lucide.LoaderCircle) return Ic(icon, size, color)
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "spinner")
-    val angle by transition.animateFloat(0f, 360f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "rotation")
-    Ic(icon, size, color, Modifier.rotate(if (Motion.reduced) 0f else angle))
+    val angle = if (!Motion.reduced) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "spinner").animateFloat(
+            0f,
+            360f,
+            androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing),
+            ),
+            label = "rotation",
+        )
+    } else null
+    Ic(icon, size, color, Modifier.graphicsLayer { rotationZ = angle?.value ?: 0f })
 }
 
 @Composable
@@ -984,7 +991,13 @@ internal fun StatusDotView(
                     androidx.compose.animation.core.RepeatMode.Reverse,
                 ),
                 label = "pulse",
-            ).value
-    } else 1f
-    Box(modifier.size(size).clip(CircleShape).background(color.copy(alpha = color.alpha * pulse)))
+            )
+    } else null
+    Box(
+        modifier
+            .size(size)
+            .graphicsLayer { alpha = pulse?.value ?: 1f }
+            .clip(CircleShape)
+            .background(color),
+    )
 }

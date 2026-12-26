@@ -30,12 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,9 +90,11 @@ fun StatusMark(kind: MarkKind, modifier: Modifier = Modifier, size: Dp = 9.dp, c
 /** The turning half-open ring of 运行中 and of work in progress. */
 @Composable
 fun Spinner(color: Color, modifier: Modifier = Modifier, size: Dp = 14.dp, stroke: Dp = 2.dp) {
-    val transition = rememberInfiniteTransition(label = "spinner")
-    val angle by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "rotation")
-    Canvas(modifier.size(size).rotate(if (Motion.reduced) 0f else angle)) {
+    val angle = if (!Motion.reduced) {
+        rememberInfiniteTransition(label = "spinner")
+            .animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "rotation")
+    } else null
+    Canvas(modifier.size(size).graphicsLayer { rotationZ = angle?.value ?: 0f }) {
         val w = stroke.toPx()
         drawArc(color, -90f, 270f, useCenter = false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
             size = androidx.compose.ui.geometry.Size(this.size.width - w, this.size.height - w), style = Stroke(w))

@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -104,16 +105,20 @@ internal fun BubbleFoot(
 
 /** Before the words: still, or breathing while the message is on its way. */
 @Composable
-private fun BubbleDot(color: Color, pulsing: Boolean, modifier: Modifier) {
-    val alpha = if (pulsing && !Motion.reduced) {
-        val breath by rememberInfiniteTransition().animateFloat(
+internal fun BubbleDot(color: Color, pulsing: Boolean, modifier: Modifier) {
+    val breath = if (pulsing && !Motion.reduced) {
+        rememberInfiniteTransition().animateFloat(
             1f,
             0.3f,
             infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse),
         )
-        breath
-    } else 1f
-    Box(modifier.size(6.dp).alpha(alpha).background(color, CircleShape))
+    } else null
+    Box(
+        modifier
+            .size(6.dp)
+            .graphicsLayer { alpha = breath?.value ?: 1f }
+            .background(color, CircleShape),
+    )
 }
 
 @Composable

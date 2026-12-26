@@ -2,6 +2,7 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,6 +44,23 @@ import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary
 import io.github.lewin671.remoteagent.core.proto.SessionImageSyncState
 import io.github.lewin671.remoteagent.core.proto.SessionImageView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Account-scoped LRU cache for decoded chat image previews (cleared via [AccountMemory.clear]). */
+internal object PreviewBitmapCache {
+    private val cache = LruCache<String, ImageBitmap>(64)
+
+    fun get(key: String): ImageBitmap? = cache.get(key)
+
+    fun put(key: String, bitmap: ImageBitmap) {
+        cache.put(key, bitmap)
+    }
+
+    fun clear() {
+        cache.evictAll()
+    }
+}
 
 /** The preview embedded in an image view, decoded once; null without one or when it does not decode. */
 @Composable
@@ -49,9 +68,20 @@ fun rememberPreview(image: SessionImageView): ImageBitmap? =
     rememberPreviewBytes(image.imageId.ifEmpty { image.displayName }, image.preview)
 
 @Composable
-fun rememberPreviewBytes(key: String, preview: ByteString): ImageBitmap? = remember(key, preview.size()) {
-    val b = preview.toByteArray()
-    if (b.isEmpty()) null else runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull()
+fun rememberPreviewBytes(key: String, preview: ByteString): ImageBitmap? {
+    if (preview.isEmpty) return null
+    val cacheKey = remember(key, preview) { "$key:${preview.size()}:${preview.hashCode()}" }
+    val cached = remember(cacheKey) { PreviewBitmapCache.get(cacheKey) }
+    val decoded by produceState<ImageBitmap?>(initialValue = cached, key1 = cacheKey) {
+        if (value != null) return@produceState
+        val bmp = withContext(Dispatchers.Default) {
+            val b = preview.toByteArray()
+            if (b.isEmpty()) null else runCatching { BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap() }.getOrNull()
+        }
+        if (bmp != null) PreviewBitmapCache.put(cacheKey, bmp)
+        value = bmp
+    }
+    return decoded
 }
 
 private fun clampedAspect(image: SessionImageView): Float =
