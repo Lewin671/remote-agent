@@ -481,4 +481,34 @@ class AttachmentShellTest {
         ui.waitForIdle()
         ui.onNodeWithTag("draft-thumb-bitmap").assertDoesNotExist()
     }
+
+    @Test fun galleryPickReservesDraftSlotsSynchronouslyBeforeIoCompletes() {
+        val scope = sessionDraftScope("s-gallery-reserve")
+        val ctx = RuntimeEnvironment.getApplication()
+        val pausedJob = kotlinx.coroutines.Job()
+        // Keep the IO coroutine queued so we observe Core state immediately after the Main-thread call.
+        val queued = mutableListOf<Runnable>()
+        val manualDispatcher = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                queued.add(block)
+            }
+        }
+        val pausedScope = kotlinx.coroutines.CoroutineScope(pausedJob + manualDispatcher)
+        try {
+            dispatchPickedUris(
+                context = ctx,
+                remote = remote,
+                scope = scope,
+                uris = listOf(Uri.parse("content://example/photo1"), Uri.parse("content://example/video2")),
+                forceFile = false,
+                remainingImageRoom = 1,
+                coroutineScope = pausedScope,
+            )
+            remote.coreHost.flushMailboxForTest()
+            val draft = remote.coreHost.snapshotAttachmentDraft(scope)
+            assertTrue("Gallery pick must reserve slots synchronously so Send waits for IO", draft.hasPendingPicks)
+        } finally {
+            pausedJob.cancel()
+        }
+    }
 }

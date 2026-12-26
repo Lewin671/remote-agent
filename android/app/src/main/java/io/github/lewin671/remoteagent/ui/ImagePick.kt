@@ -42,6 +42,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,18 +127,20 @@ internal fun dispatchPickedUris(
     scope: DraftScope,
     uris: List<Uri>,
     forceFile: Boolean,
+    remainingImageRoom: Int = uris.size,
+    coroutineScope: kotlinx.coroutines.CoroutineScope? = RaApp.scopeOrNull(),
 ) {
     if (uris.isEmpty()) return
-    val appScope = RaApp.scopeOrNull() ?: return
-    val reservationId = if (forceFile) newRequestId() else ""
-    if (forceFile) {
-        remote.reserveDraftSlots(
-            scope = scope,
-            reservationId = reservationId,
-            imageSlots = 0,
-            fileSlots = uris.size,
-        )
-    }
+    val appScope = coroutineScope ?: return
+    val reservationId = newRequestId()
+    val imageSlots = if (forceFile) 0 else minOf(uris.size, remainingImageRoom.coerceAtLeast(0))
+    val fileSlots = uris.size - imageSlots
+    remote.reserveDraftSlots(
+        scope = scope,
+        reservationId = reservationId,
+        imageSlots = imageSlots,
+        fileSlots = fileSlots,
+    )
     appScope.launch {
         try {
             val pickedItems = withContext(Dispatchers.IO) {
@@ -185,11 +188,34 @@ internal fun rememberImagePicker(
 ): () -> Unit {
     val copy = uiText()
     val context = LocalContext.current
+    val currentDraft by rememberUpdatedState(draft)
+    val remainingImageRoom = {
+        val d = currentDraft
+        if (d.canPickImages) (d.maxImages - d.imageCount).coerceAtLeast(0) else 0
+    }
     val many = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        if (uris.isNotEmpty()) dispatchPickedUris(context, remote, scope, uris, forceFile = false)
+        if (uris.isNotEmpty()) {
+            dispatchPickedUris(
+                context = context,
+                remote = remote,
+                scope = scope,
+                uris = uris,
+                forceFile = false,
+                remainingImageRoom = remainingImageRoom(),
+            )
+        }
     }
     val one = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) dispatchPickedUris(context, remote, scope, listOf(uri), forceFile = false)
+        if (uri != null) {
+            dispatchPickedUris(
+                context = context,
+                remote = remote,
+                scope = scope,
+                uris = listOf(uri),
+                forceFile = false,
+                remainingImageRoom = remainingImageRoom(),
+            )
+        }
     }
     return {
         if (!draft.restoring) {
