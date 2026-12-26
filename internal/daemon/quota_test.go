@@ -371,3 +371,40 @@ func TestQuotaServiceWithoutDaemon(t *testing.T) {
 		t.Fatal("a record of another account must not be reloaded")
 	}
 }
+
+type lockCheckStatusLineAdapter struct {
+	*claude.Adapter
+	q       *quotaService
+	muFree  bool
+	checked bool
+}
+
+func (a *lockCheckStatusLineAdapter) ManagedStatusLine(cwd string) bool {
+	a.checked = true
+	if a.q.mu.TryLock() {
+		a.muFree = true
+		a.q.mu.Unlock()
+	}
+	return true
+}
+
+func TestQuotaEntriesChecksManagedStatusLineOutsideMutex(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	base := claude.New("/bin/true", home)
+	var ad *lockCheckStatusLineAdapter
+	q := newQuotaService(dir,
+		func() []agent.Adapter { return []agent.Adapter{ad} },
+		func(k pb.Agent) (agent.Adapter, bool) { return ad, k == pb.Agent_AGENT_CLAUDE })
+	ad = &lockCheckStatusLineAdapter{Adapter: base, q: q}
+
+	entries := q.entries()
+	if !ad.checked {
+		t.Fatal("ManagedStatusLine was not called")
+	}
+	if !ad.muFree {
+		t.Fatal("quotaService.entries held q.mu across ManagedStatusLine")
+	}
+	if len(entries) != 1 || entries[0].State != pb.QuotaState_QUOTA_STATE_UNSUPPORTED {
+		t.Fatalf("unexpected entries: %+v", entries)
+	}
+}

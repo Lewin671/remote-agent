@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -153,24 +154,65 @@ func (c *Catalog) ContextWindow(id string) int64 {
 	return 0
 }
 
+type catalogFileStamp struct {
+	name    string
+	size    int64
+	mtimeNs int64
+}
+
+type cachedDiskCatalog struct {
+	stamps  []catalogFileStamp
+	catalog *Catalog
+	err     error
+}
+
+var (
+	catalogCacheMu sync.Mutex
+	catalogCache   = map[string]cachedDiskCatalog{}
+)
+
 // LoadCatalog reads the most recently fetched catalog Claude Code has
 // cached for this CLI's surface under home. Each account has its own file;
 // the newest is taken, which is the logged-in account's unless another one
 // fetched later. A catalog for another surface is ignored, a file that
 // cannot be read is passed over, and an error is returned only when no
-// usable catalog is there at all.
+// usable catalog is there at all. Results are cached per home directory
+// using the directory's JSON file names, sizes, and mtimes.
 func LoadCatalog(home string) (*Catalog, error) {
 	dir := filepath.Join(home, catalogDir)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
+		catalogCacheMu.Lock()
+		delete(catalogCache, home)
+		catalogCacheMu.Unlock()
 		return nil, fmt.Errorf("read Claude Code's model catalog: %w", err)
 	}
-	var best *Catalog
+	stamps := make([]catalogFileStamp, 0, len(entries))
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		stamps = append(stamps, catalogFileStamp{
+			name:    e.Name(),
+			size:    info.Size(),
+			mtimeNs: info.ModTime().UnixNano(),
+		})
+	}
+
+	catalogCacheMu.Lock()
+	if cached, ok := catalogCache[home]; ok && slices.Equal(cached.stamps, stamps) {
+		catalogCacheMu.Unlock()
+		return cached.catalog, cached.err
+	}
+	catalogCacheMu.Unlock()
+
+	var best *Catalog
+	for _, st := range stamps {
+		b, err := os.ReadFile(filepath.Join(dir, st.name))
 		if err != nil {
 			continue
 		}
@@ -182,10 +224,19 @@ func LoadCatalog(home string) (*Catalog, error) {
 			best = c
 		}
 	}
+	var resErr error
 	if best == nil || len(best.Models) == 0 {
-		return nil, errors.New("Claude Code has no model catalog cached; start it once to fetch one")
+		best = nil
+		resErr = errors.New("Claude Code has no model catalog cached; start it once to fetch one")
 	}
-	return best, nil
+
+	catalogCacheMu.Lock()
+	if len(catalogCache) >= 32 {
+		clear(catalogCache)
+	}
+	catalogCache[home] = cachedDiskCatalog{stamps: stamps, catalog: best, err: resErr}
+	catalogCacheMu.Unlock()
+	return best, resErr
 }
 
 // catalogFile is the file Claude Code caches: the document it fetched, when

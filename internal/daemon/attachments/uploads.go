@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -138,7 +139,14 @@ type Uploads struct {
 	sessions Sessions
 
 	mu               controlMutex
+	indexed          bool
+	corruptPartial   bool
+	byID             map[string]*Transfer
+	byImageID        map[string]string
+	byFileID         map[string]string
 	cacheMu          sync.Mutex
+	cacheBytesKnown  atomic.Bool
+	approxCacheBytes atomic.Int64
 	storesMu         sync.Mutex
 	stores           map[string]*ImageStore
 	drops            map[string]uint64 // per session, see sessionDrops
@@ -197,27 +205,163 @@ func (u *Uploads) Usable() bool {
 	return !strings.ContainsFunc(u.dir, unicode.IsSpace)
 }
 
+func cloneTransfer(t *Transfer) *Transfer {
+	if t == nil {
+		return nil
+	}
+	cp := *t
+	if t.SHA256 != nil {
+		cp.SHA256 = append([]byte(nil), t.SHA256...)
+	}
+	if t.Refs != nil {
+		cp.Refs = make(map[string]bool, len(t.Refs))
+		for k, v := range t.Refs {
+			cp.Refs[k] = v
+		}
+	}
+	return &cp
+}
+
+// ResetIndex clears the cached partial transfer index so the next operation
+// re-reads uploads/partial from disk.
+func (u *Uploads) ResetIndex() {
+	u.mu.Lock()
+	u.indexed = false
+	u.corruptPartial = false
+	u.byID = nil
+	u.byImageID = nil
+	u.byFileID = nil
+	u.mu.Unlock()
+}
+
+func (u *Uploads) addApproxCacheBytes(delta int64) {
+	if !u.cacheBytesKnown.Load() || delta == 0 {
+		return
+	}
+	u.approxCacheBytes.Add(delta)
+}
+
+func (u *Uploads) indexPutLocked(key string, t *Transfer) {
+	if u.byID == nil {
+		u.byID = map[string]*Transfer{}
+		u.byImageID = map[string]string{}
+		u.byFileID = map[string]string{}
+	}
+	if old := u.byID[key]; old != nil {
+		if old.ImageID != "" && u.byImageID[old.ImageID] == key {
+			delete(u.byImageID, old.ImageID)
+		}
+		if old.FileID != "" && u.byFileID[old.FileID] == key {
+			delete(u.byFileID, old.FileID)
+		}
+	}
+	cp := cloneTransfer(t)
+	u.byID[key] = cp
+	if cp.ImageID != "" {
+		u.byImageID[cp.ImageID] = key
+	}
+	if cp.FileID != "" {
+		u.byFileID[cp.FileID] = key
+	}
+}
+
+func (u *Uploads) indexDeleteLocked(key string) {
+	if u.byID == nil {
+		return
+	}
+	if old := u.byID[key]; old != nil {
+		if old.ImageID != "" && u.byImageID[old.ImageID] == key {
+			delete(u.byImageID, old.ImageID)
+		}
+		if old.FileID != "" && u.byFileID[old.FileID] == key {
+			delete(u.byFileID, old.FileID)
+		}
+		delete(u.byID, key)
+	}
+}
+
+func (u *Uploads) ensureIndexLocked() error {
+	if u.indexed {
+		return nil
+	}
+	return u.rebuildIndexLocked()
+}
+
+func (u *Uploads) rebuildIndexLocked() error {
+	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
+	if os.IsNotExist(err) {
+		u.byID = map[string]*Transfer{}
+		u.byImageID = map[string]string{}
+		u.byFileID = map[string]string{}
+		u.corruptPartial = false
+		u.indexed = true
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	u.byID = map[string]*Transfer{}
+	u.byImageID = map[string]string{}
+	u.byFileID = map[string]string{}
+	u.corruptPartial = false
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		key := strings.TrimSuffix(e.Name(), ".json")
+		b, err := os.ReadFile(filepath.Join(u.dir, "partial", e.Name()))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			u.corruptPartial = true
+			continue
+		}
+		var t Transfer
+		if json.Unmarshal(b, &t) != nil {
+			u.corruptPartial = true
+			continue
+		}
+		u.indexPutLocked(key, &t)
+	}
+	u.indexed = true
+	return nil
+}
+
 func (u *Uploads) load(id string, syncFn func(string) error) (*Transfer, error) {
 	if !validHexID(id) {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("a transfer ID is 32 hex digits")))
 	}
-	b, err := os.ReadFile(u.partial(id) + ".json")
-	if os.IsNotExist(err) {
-		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("no such transfer; it may have expired")))
-	}
-	if err != nil {
+	if err := u.ensureIndexLocked(); err != nil {
 		return nil, err
 	}
-	t := &Transfer{}
-	if err := json.Unmarshal(b, t); err != nil {
-		return nil, err
+	t := u.byID[id]
+	if t == nil {
+		if u.corruptPartial {
+			// Preserve exact error behavior for corrupt on-disk records.
+			b, err := os.ReadFile(u.partial(id) + ".json")
+			if err != nil && !os.IsNotExist(err) {
+				return nil, err
+			}
+			if err == nil {
+				var raw Transfer
+				if err := json.Unmarshal(b, &raw); err != nil {
+					return nil, err
+				}
+				u.indexPutLocked(id, &raw)
+				t = u.byID[id]
+			}
+		}
+		if t == nil {
+			return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("no such transfer; it may have expired")))
+		}
 	}
 	// Enforce the advertised expiry even between periodic GC passes.
 	if t.Session == "" && time.Now().UnixMilli() >= t.expiresMs() {
 		u.remove(t.ID, syncFn)
 		return nil, outcome.FinalError(connect.NewError(connect.CodeNotFound, errors.New("the transfer expired; upload it again")))
 	}
-	return t, nil
+	return cloneTransfer(t), nil
 }
 
 func (t *Transfer) expiresMs() int64 {
@@ -235,7 +379,11 @@ func (u *Uploads) save(t *Transfer, syncFn func(string) error) error {
 	if syncFn == nil {
 		syncFn = syncDir
 	}
-	return writeFileSyncDir(u.partial(t.ID)+".json", b, syncFn)
+	err = writeFileSyncDir(u.partial(t.ID)+".json", b, syncFn)
+	if (err == nil || fileReplaced(err)) && u.indexed {
+		u.indexPutLocked(t.ID, t)
+	}
+	return err
 }
 
 func ValidHexID(id string) bool { return validHexID(id) }
@@ -537,6 +685,9 @@ func (u *Uploads) AbortContext(ctx context.Context, id, device string) error {
 func (u *Uploads) remove(id string, syncFn func(string) error) {
 	b, err := os.ReadFile(u.partial(id) + ".json")
 	if os.IsNotExist(err) {
+		if u.indexed {
+			u.indexDeleteLocked(id)
+		}
 		return
 	}
 	if err != nil {
@@ -554,17 +705,18 @@ func (u *Uploads) remove(id string, syncFn func(string) error) {
 
 // byImage finds the transfer that produced an image. Callers hold u.mu.
 func (u *Uploads) byImage(imageID string, syncFn func(string) error) *Transfer {
-	entries, _ := os.ReadDir(filepath.Join(u.dir, "partial"))
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
-		if err == nil && t.ImageID == imageID {
-			return t
-		}
+	if imageID == "" || u.ensureIndexLocked() != nil {
+		return nil
 	}
-	return nil
+	id := u.byImageID[imageID]
+	if id == "" {
+		return nil
+	}
+	t, err := u.load(id, syncFn)
+	if err != nil || t.ImageID != imageID {
+		return nil
+	}
+	return t
 }
 
 // QueuedImage is an image of a queued message: its upload ID and file.
@@ -595,6 +747,7 @@ func (u *Uploads) Reconcile() {
 	syncFn := u.resolveSyncDir()
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	_ = u.rebuildIndexLocked()
 	entries, _ := os.ReadDir(filepath.Join(u.dir, "partial"))
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
@@ -763,26 +916,15 @@ func (u *Uploads) ReferencedSessions() (map[string]bool, error) {
 func (u *Uploads) UpdateBusy() bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
-	if os.IsNotExist(err) {
-		return false
-	}
-	if err != nil {
+	if err := u.ensureIndexLocked(); err != nil {
 		return true
 	}
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		b, err := os.ReadFile(filepath.Join(u.dir, "partial", e.Name()))
-		if err != nil {
-			return true
-		}
-		var t Transfer
-		if json.Unmarshal(b, &t) != nil {
-			return true
-		}
-		if t.Session == "" && time.Now().UnixMilli() < t.expiresMs() {
+	if u.corruptPartial {
+		return true
+	}
+	nowMs := time.Now().UnixMilli()
+	for _, t := range u.byID {
+		if t.Session == "" && nowMs < t.expiresMs() {
 			return true
 		}
 	}
@@ -821,6 +963,10 @@ func (u *Uploads) gcLocked(now time.Time, syncFn func(string) error) {
 		slog.Error("scan uploads", "err", errClass(err))
 		return
 	}
+	_ = u.rebuildIndexLocked()
+	defer func() {
+		_ = u.rebuildIndexLocked()
+	}()
 	referenced := map[string]bool{}
 	for _, e := range entries {
 		name := e.Name()
@@ -923,12 +1069,14 @@ func (u *Uploads) gcLocked(now time.Time, syncFn func(string) error) {
 	}
 }
 
-// room counts disk bytes plus the yet-to-arrive bytes reserved by partial
-// uploads. Never evict a live session's originals: Codex may read them again.
-// Callers hold u.mu. Counting reservations prevents concurrent uploads from
-// all passing a free-space check before their chunks arrive.
-func (u *Uploads) room(add, quota int64) error {
+// usedBytes counts disk bytes plus the yet-to-arrive bytes reserved by partial
+// uploads using the in-memory transfer index. Callers hold u.mu.
+func (u *Uploads) usedBytes() (int64, error) {
+	if err := u.ensureIndexLocked(); err != nil {
+		return 0, err
+	}
 	var used int64
+	partialDir := filepath.Join(u.dir, "partial")
 	err := filepath.WalkDir(u.dir, func(path string, e fs.DirEntry, err error) error {
 		if os.IsNotExist(err) {
 			return nil
@@ -947,19 +1095,12 @@ func (u *Uploads) room(add, quota int64) error {
 			return err
 		}
 		used += fi.Size()
-		if filepath.Dir(path) == filepath.Join(u.dir, "partial") && strings.HasSuffix(e.Name(), ".json") {
-			b, err := os.ReadFile(path)
-			if os.IsNotExist(err) {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			var t Transfer
-			if json.Unmarshal(b, &t) == nil && t.artifactID() == "" && validHexID(t.ID) {
+		if filepath.Dir(path) == partialDir && strings.HasSuffix(e.Name(), ".json") {
+			id := strings.TrimSuffix(e.Name(), ".json")
+			if t := u.byID[id]; t != nil && t.artifactID() == "" && validHexID(t.ID) {
 				var received int64
-				if fi, err := os.Stat(u.partial(t.ID) + ".part"); err == nil {
-					received = fi.Size()
+				if pfi, err := os.Stat(u.partial(t.ID) + ".part"); err == nil {
+					received = pfi.Size()
 				} else if !os.IsNotExist(err) {
 					return err
 				}
@@ -968,6 +1109,15 @@ func (u *Uploads) room(add, quota int64) error {
 		}
 		return nil
 	})
+	return used, err
+}
+
+// room counts disk bytes plus the yet-to-arrive bytes reserved by partial
+// uploads. Never evict a live session's originals: Codex may read them again.
+// Callers hold u.mu. Counting reservations prevents concurrent uploads from
+// all passing a free-space check before their chunks arrive.
+func (u *Uploads) room(add, quota int64) error {
+	used, err := u.usedBytes()
 	if err != nil {
 		return err
 	}

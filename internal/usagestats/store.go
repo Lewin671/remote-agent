@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS file_cursors (
 	last_model TEXT NOT NULL DEFAULT '',
 	last_total_tokens INTEGER NOT NULL DEFAULT -1
 );
+CREATE INDEX IF NOT EXISTS idx_file_cursors_mtime ON file_cursors(mtime_ns);
 
 CREATE TABLE IF NOT EXISTS raw_requests (
 	dedup_key TEXT PRIMARY KEY,
@@ -126,6 +127,7 @@ CREATE TABLE IF NOT EXISTS raw_requests (
 	ttft_ms REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_raw_requests_ts ON raw_requests(ts_ms, agent, model);
+CREATE INDEX IF NOT EXISTS idx_raw_requests_speed ON raw_requests(agent, model, ts_ms DESC, speed_tok_s) WHERE speed_valid = 1;
 
 CREATE TABLE IF NOT EXISTS ingested_keys (
 	dedup_key TEXT PRIMARY KEY,
@@ -410,27 +412,45 @@ func addHourlyBucketTx(
 }
 
 func (s *store) prune(now time.Time) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	return s.pruneWithPresent(now, nil)
+}
+
+func (s *store) pruneWithPresent(now time.Time, present map[string]struct{}) error {
 	rawCutoff := now.Add(-rawRetentionDays * 24 * time.Hour).UnixMilli()
 	maxCutoffTime := now.Add(-maxRetentionDays * 24 * time.Hour)
 	maxCutoff := maxCutoffTime.UnixMilli()
 	maxCutoffNs := maxCutoffTime.UnixNano()
 	hourlyCutoff := hourFloorMs(maxCutoff)
 
-	var missingCursors []string
+	// Read candidate cursor paths under s.mu, then stat any paths not already
+	// confirmed present outside s.mu so Query RPCs never block on filesystem I/O.
+	var candidates []string
+	s.mu.Lock()
 	if rows, err := s.db.Query(`SELECT path FROM file_cursors WHERE mtime_ns >= ?`, maxCutoffNs); err == nil {
 		for rows.Next() {
 			var p string
 			if rows.Scan(&p) == nil {
-				if _, statErr := os.Stat(p); os.IsNotExist(statErr) {
-					missingCursors = append(missingCursors, p)
-				}
+				candidates = append(candidates, p)
 			}
 		}
 		_ = rows.Close()
 	}
+	s.mu.Unlock()
 
+	var missingCursors []string
+	for _, p := range candidates {
+		if present != nil {
+			if _, ok := present[p]; ok {
+				continue
+			}
+		}
+		if _, statErr := os.Stat(p); os.IsNotExist(statErr) {
+			missingCursors = append(missingCursors, p)
+		}
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err

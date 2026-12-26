@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -153,6 +154,91 @@ func TestStoreUpdateAcceptsBracketedModelSuffixAndRejectsUnsafe(t *testing.T) {
 		if _, err := st.UpdateSettings(&pb.DaemonSettings{DefaultModel: bad}); err == nil {
 			t.Fatalf("unsafe model %q unexpectedly accepted", bad)
 		}
+	}
+}
+
+type blockingOrchAdapter struct {
+	fakeAdapter
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (a *blockingOrchAdapter) Models(ctx context.Context) (*pb.ListModelsResponse, error) {
+	select {
+	case <-a.entered:
+	default:
+		close(a.entered)
+	}
+	select {
+	case <-a.release:
+		return &pb.ListModelsResponse{}, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (a *blockingOrchAdapter) IsOrchestratorModel(string) bool { return true }
+func (a *blockingOrchAdapter) ValidateOrchestratorSelection(*pb.OrchestratorSelection) error {
+	return nil
+}
+func (a *blockingOrchAdapter) NormalizeOrchestrator(model string, req, def *pb.OrchestratorSelection) (string, *pb.OrchestratorSelection, *pb.OrchestratorSelection, error) {
+	return model, req, def, nil
+}
+
+type orchHost struct {
+	fakeHost
+}
+
+func (h *orchHost) DefaultsFor(st *pb.DaemonSettings, _ pb.Agent) *pb.AgentDefaults {
+	h.checkUnlocked()
+	if st == nil {
+		return &pb.AgentDefaults{}
+	}
+	return &pb.AgentDefaults{
+		Model:        st.DefaultModel,
+		Effort:       st.DefaultEffort,
+		Mode:         st.DefaultMode,
+		Orchestrator: st.Antigravity.GetOrchestrator(),
+	}
+}
+
+func TestUpdateSettingsDoesNotHoldCommitMuAcrossModels(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	ad := &blockingOrchAdapter{
+		fakeAdapter: fakeAdapter{kind: pb.Agent(1), bin: "/bin/true", name: "a1"},
+		entered:     make(chan struct{}),
+		release:     make(chan struct{}),
+	}
+	host := &orchHost{fakeHost: fakeHost{
+		path:       filepath.Join(dir, "settings.json"),
+		defTimeout: time.Minute,
+		adapters:   []agent.Adapter{ad},
+	}}
+	st := New(host)
+	host.store = st
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := st.UpdateSettings(&pb.DaemonSettings{
+			Antigravity: &pb.AgentDefaults{
+				Orchestrator: &pb.OrchestratorSelection{PlannerModel: "gemini-4-neon"},
+			},
+		})
+		done <- err
+	}()
+
+	<-ad.entered
+	// commitMu must NOT be held while Models() is blocked.
+	if !st.commitMu.TryLock() {
+		close(ad.release)
+		<-done
+		t.Fatal("Store.Update held commitMu while fetching orchestrator models")
+	}
+	st.commitMu.Unlock()
+	close(ad.release)
+	if err := <-done; err != nil {
+		t.Fatalf("UpdateSettings failed: %v", err)
 	}
 }
 

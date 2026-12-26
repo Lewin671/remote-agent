@@ -90,6 +90,7 @@ func TestPendingImageBlocksUpdate(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "image.json"), b, 0600); err != nil {
 		t.Fatal(err)
 	}
+	d.uploads.ResetIndex()
 	if d.updateBusyReason() == "" {
 		t.Fatal("upload did not block update")
 	}
@@ -98,6 +99,7 @@ func TestPendingImageBlocksUpdate(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "image.json"), b, 0600); err != nil {
 		t.Fatal(err)
 	}
+	d.uploads.ResetIndex()
 	if reason := d.updateBusyReason(); reason != "" {
 		t.Fatal(reason)
 	}

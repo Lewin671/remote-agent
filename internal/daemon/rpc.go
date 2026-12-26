@@ -343,7 +343,7 @@ func (h *handler) UpdateSettings(ctx context.Context, req *connect.Request[pb.Up
 	if req.Msg.ToggleAgent != nil && req.Msg.ToggleEnabled == nil {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("toggle_enabled is required with toggle_agent")))
 	}
-	st, err := h.d.settingsStore.Update(req.Msg)
+	st, err := h.d.settingsStore.UpdateContext(ctx, req.Msg)
 	if err != nil {
 		if e := h.d.diskError(err); e != nil {
 			return nil, e

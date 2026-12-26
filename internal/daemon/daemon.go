@@ -1219,12 +1219,27 @@ func (d *Daemon) resume(id string) (*session, error) {
 	return d.resumeContext(context.Background(), id)
 }
 
+// prewarmModels refreshes adapters whose launch Argv consults a subprocess
+// model catalog (such as Antigravity) before acquiring lifecycleMu/ctlMu.
+func prewarmModels(ctx context.Context, ag agent.Adapter) {
+	if ag == nil || ag.Bin() == "" {
+		return
+	}
+	if _, ok := ag.(agent.OrchestratorSupport); ok {
+		_, _ = ag.Models(ctx)
+	}
+}
+
 func (d *Daemon) resumeContext(ctx context.Context, id string) (*session, error) {
 	return d.resumeContextBy(ctx, id, originSystem)
 }
 func (d *Daemon) resumeContextBy(ctx context.Context, id string, origin *pb.Origin) (*session, error) {
 	s, err := d.exact(id)
 	if err != nil {
+		return nil, err
+	}
+	prewarmModels(ctx, s.ag)
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	if err := s.lifecycleMu.LockContext(ctx); err != nil {

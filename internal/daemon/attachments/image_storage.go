@@ -33,6 +33,7 @@ func (u *Uploads) OpenImageStore(sessionDir string) *ImageStore {
 		st.Paused = u.sessions.StoragePaused
 		st.WriteFailed = u.sessions.NoteWriteError
 	}
+	st.OnCacheBytes = u.addApproxCacheBytes
 	key := filepath.Clean(sessionDir)
 	u.storesMu.Lock()
 	if u.stores == nil {
@@ -49,6 +50,7 @@ func (u *Uploads) ForgetImageStore(sessionDir string) {
 	u.storesMu.Lock()
 	delete(u.stores, key)
 	u.storesMu.Unlock()
+	u.cacheBytesKnown.Store(false)
 }
 
 func (u *Uploads) Expose(imgs []QueuedImage) error {
@@ -114,19 +116,18 @@ func reclaimable(t *Transfer, pins map[string]bool) bool {
 }
 
 func (u *Uploads) records(syncFn func(string) error) ([]*Transfer, error) {
-	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
+	if err := u.ensureIndexLocked(); err != nil {
 		return nil, err
 	}
-	var out []*Transfer
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
+	keys := make([]string, 0, len(u.byID))
+	for k := range u.byID {
+		if validHexID(k) {
+			keys = append(keys, k)
 		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
+	}
+	out := make([]*Transfer, 0, len(keys))
+	for _, id := range keys {
+		t, err := u.load(id, syncFn)
 		if err == nil {
 			out = append(out, t)
 		}
@@ -134,23 +135,62 @@ func (u *Uploads) records(syncFn func(string) error) ([]*Transfer, error) {
 	return out, nil
 }
 
+func (u *Uploads) transferDiskBytes(t *Transfer) int64 {
+	var total int64
+	if fi, err := os.Stat(u.partial(t.ID) + ".json"); err == nil {
+		total += fi.Size()
+	}
+	if fi, err := os.Stat(u.partial(t.ID) + ".part"); err == nil {
+		total += fi.Size()
+	}
+	if t.artifactID() != "" {
+		path := u.pending(t.relativeName())
+		if t.Session != "" {
+			path = t.sessionPath(u)
+		}
+		if fi, err := os.Stat(path); err == nil {
+			total += fi.Size()
+		}
+	}
+	return total
+}
+
 // makeRoom evicts only embedded originals whose current turn has ended.
 // Unsent uploads expire by TTL; they are drafts, not disposable cache entries.
 func (u *Uploads) makeRoom(add int64, pins map[string]bool, quota int64, syncFn func(string) error) error {
-	if err := u.room(add, quota); err == nil || connect.CodeOf(err) != connect.CodeResourceExhausted {
+	used, err := u.usedBytes()
+	if err != nil {
 		return err
+	}
+	if used+add <= quota {
+		return nil
 	}
 	records, err := u.records(syncFn)
 	if err != nil {
 		return err
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].AccessMs < records[j].AccessMs })
+	evicted := false
 	for _, t := range records {
-		if reclaimable(t, pins) {
-			if err := u.removeOriginal(t, syncFn); err != nil {
+		if !reclaimable(t, pins) {
+			continue
+		}
+		freed := u.transferDiskBytes(t)
+		if err := u.removeOriginal(t, syncFn); err != nil {
+			return err
+		}
+		evicted = true
+		used -= freed
+		if used+add <= quota {
+			if err := u.room(add, quota); err == nil || connect.CodeOf(err) != connect.CodeResourceExhausted {
 				return err
 			}
+			if refreshed, rerr := u.usedBytes(); rerr == nil {
+				used = refreshed
+			}
 		}
+	}
+	if evicted {
 		if err := u.room(add, quota); err == nil || connect.CodeOf(err) != connect.CodeResourceExhausted {
 			return err
 		}
@@ -271,8 +311,12 @@ type imageCacheFile struct {
 // previews and the CLI transcript retains the source. Pending displays evicted
 // while offline explicitly become preview-only instead of pretending a large copy exists.
 func (u *Uploads) TrimImageCache(limit int64) (int64, error) {
+	return u.trimImageCache(limit, false)
+}
+
+func (u *Uploads) trimImageCache(limit int64, forceScan bool) (int64, error) {
 	var writeErrs []error
-	total, err := u.trimImageCacheLocked(limit, &writeErrs)
+	total, err := u.trimImageCacheLocked(limit, &writeErrs, forceScan)
 	if u.sessions != nil {
 		for _, werr := range writeErrs {
 			u.sessions.NoteWriteError(werr)
@@ -281,9 +325,17 @@ func (u *Uploads) TrimImageCache(limit int64) (int64, error) {
 	return total, err
 }
 
-func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error) (int64, error) {
+func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error, forceScan bool) (int64, error) {
 	u.cacheMu.Lock()
 	defer u.cacheMu.Unlock()
+	if !forceScan && limit > 0 && u.cacheBytesKnown.Load() {
+		if approx := u.approxCacheBytes.Load(); approx <= limit {
+			if approx < 0 {
+				approx = 0
+			}
+			return approx, nil
+		}
+	}
 	u.storesMu.Lock()
 	stores := make(map[string]*ImageStore, len(u.stores))
 	for k, st := range u.stores {
@@ -295,6 +347,8 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error) (int64, 
 	var total int64
 	entries, err := os.ReadDir(sessionsDir)
 	if os.IsNotExist(err) {
+		u.approxCacheBytes.Store(0)
+		u.cacheBytesKnown.Store(true)
 		return 0, nil
 	}
 	if err != nil {
@@ -338,6 +392,8 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error) (int64, 
 		st.mu.Unlock()
 	}
 	if total <= limit {
+		u.approxCacheBytes.Store(total)
+		u.cacheBytesKnown.Store(true)
 		return total, nil
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].at.Before(files[j].at) })
@@ -353,6 +409,8 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error) (int64, 
 		err := os.Remove(f.path)
 		if err != nil && !os.IsNotExist(err) {
 			f.store.mu.Unlock()
+			u.approxCacheBytes.Store(total)
+			u.cacheBytesKnown.Store(true)
 			return total, err
 		}
 		total -= f.size
@@ -368,6 +426,8 @@ func (u *Uploads) trimImageCacheLocked(limit int64, writeErrs *[]error) (int64, 
 		}
 		f.store.mu.Unlock()
 	}
+	u.approxCacheBytes.Store(total)
+	u.cacheBytesKnown.Store(true)
 	return total, nil
 }
 
@@ -385,7 +445,7 @@ func (u *Uploads) Storage(clean bool) (*pb.ImageStorageUsage, error) {
 	if u.sessions != nil {
 		usage.EmergencyReserveBytes = u.sessions.ReserveBytes()
 	}
-	usage.CacheBytes, err = u.TrimImageCache(limit)
+	usage.CacheBytes, err = u.trimImageCache(limit, true)
 	return usage, err
 }
 
@@ -407,6 +467,8 @@ func (u *Uploads) GCLoop(stop <-chan struct{}) {
 // ReferenceRecords loads the transfer index once before session restoration.
 func (u *Uploads) ReferenceRecords() (map[string][]*Transfer, error) {
 	syncFn := u.resolveSyncDir()
+	u.mu.Lock()
+	defer u.mu.Unlock()
 	records, err := u.records(syncFn)
 	if err != nil {
 		return nil, err

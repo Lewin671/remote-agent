@@ -105,7 +105,11 @@ func saveTransferRecord(u *uploads, tr *transfer) error {
 	if err != nil {
 		return err
 	}
-	return writeFileAtomic(u.PartialPath(tr.ID)+".json", b)
+	if err := writeFileAtomic(u.PartialPath(tr.ID)+".json", b); err != nil {
+		return err
+	}
+	u.ResetIndex()
+	return nil
 }
 
 func findTransferByImage(u *uploads, imageID string) *transfer {

@@ -211,6 +211,9 @@ func (u *Uploads) deleteUpload(t *Transfer, syncFn func(string) error) error {
 	}); err != nil {
 		return err
 	}
+	if u.indexed {
+		u.indexDeleteLocked(t.ID)
+	}
 	return u.Step("delete-index", func() error { return u.syncUploadDirs(filepath.Dir(u.partial(t.ID)), syncFn) })
 }
 

@@ -216,6 +216,28 @@ func (s *session) enqueueInputContext(ctx context.Context, text, requestID strin
 		if !resume {
 			break
 		}
+		// Pre-warm subprocess model catalogs outside lifecycleMu before resuming.
+		if retries == 0 {
+			s.lifecycleMu.Unlock()
+			prewarmModels(ctx, s.ag)
+			if err := ctx.Err(); err != nil {
+				return 0, err
+			}
+			if err := s.lifecycleMu.LockContext(ctx); err != nil {
+				return 0, err
+			}
+			s.mu.Lock()
+			pruned := s.pruned
+			stillResume := s.meta.Exited && (s.meta.ScheduledTaskID != "" || s.meta.IdleClosed)
+			s.mu.Unlock()
+			if pruned {
+				s.lifecycleMu.Unlock()
+				return 0, outcome.FinalError(errNotFound)
+			}
+			if !stillResume {
+				break
+			}
+		}
 		// Keep lifecycle ownership through resume and queue persistence. The
 		// system-origin resume does not claim human ownership; saveQueueLocked does.
 		if _, err := s.d.resumeSessionForInputLocked(ctx, s); err != nil {

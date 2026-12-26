@@ -519,8 +519,16 @@ func (c *Collector) loadRecent10Speeds(enabled map[pb.Agent]bool) map[seriesKey]
 	c.store.mu.Lock()
 	defer c.store.mu.Unlock()
 	out := map[seriesKey][]float64{}
-	rows, err := c.store.db.Query(
-		`SELECT agent, model, speed_tok_s FROM raw_requests WHERE speed_valid = 1 ORDER BY ts_ms DESC`,
+	rows, err := c.store.db.Query(`
+		WITH ranked AS (
+			SELECT agent, model, speed_tok_s,
+			       ROW_NUMBER() OVER (PARTITION BY agent, model ORDER BY ts_ms DESC) AS rn
+			FROM raw_requests
+			WHERE speed_valid = 1
+		)
+		SELECT agent, model, speed_tok_s
+		FROM ranked
+		WHERE rn <= 10`,
 	)
 	if err != nil {
 		return out
@@ -534,7 +542,7 @@ func (c *Collector) loadRecent10Speeds(enabled map[pb.Agent]bool) map[seriesKey]
 			continue
 		}
 		k := seriesKey{agent: pb.Agent(ag), model: model}
-		if !enabled[k.agent] || len(out[k]) >= 10 {
+		if !enabled[k.agent] {
 			continue
 		}
 		out[k] = append(out[k], sp)

@@ -246,10 +246,29 @@ func (h scheduleSessions) EnsureFinishNotification(spec schedules.FinishNotifica
 		}
 		return schedules.FinishNotificationOutcome{Changed: true, Undeliverable: true}
 	}
+	out := schedules.FinishNotificationOutcome{UsedExecutionSession: sid == spec.SessionID}
+	// Run the initial scan outside s.mu so cold events.jsonl replay never blocks
+	// session RPCs or screen pollers; re-scan only the tail after taking s.mu.
+	var scannedTo uint64
+	if err := scanEventsSince(s.log, scanAfter, func(e *pb.Event) bool {
+		if e.Seq > scannedTo {
+			scannedTo = e.Seq
+		}
+		if n := e.GetScheduledNotification(); n != nil && n.TaskId == spec.TaskID && n.RunId == spec.RunID {
+			out.Events = append(out.Events, e)
+		}
+		return true
+	}); err != nil {
+		return schedules.FinishNotificationOutcome{}
+	}
+	if len(out.Events) > 0 {
+		out.Changed = true
+		return out
+	}
+	tailAfter := max(scanAfter, scannedTo)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := schedules.FinishNotificationOutcome{UsedExecutionSession: sid == spec.SessionID}
-	if err := scanEventsSince(s.log, scanAfter, func(e *pb.Event) bool {
+	if err := scanEventsSince(s.log, tailAfter, func(e *pb.Event) bool {
 		if n := e.GetScheduledNotification(); n != nil && n.TaskId == spec.TaskID && n.RunId == spec.RunID {
 			out.Events = append(out.Events, e)
 		}
@@ -320,6 +339,17 @@ func (h scheduleSessions) PrepareDispatch(ctx context.Context, sessionID string,
 	s, err := h.d.exact(sessionID)
 	if err != nil {
 		return 0, nil, err
+	}
+	if resumeIfExited {
+		s.mu.Lock()
+		exited := s.meta.Exited
+		s.mu.Unlock()
+		if exited {
+			prewarmModels(ctx, s.ag)
+			if err := ctx.Err(); err != nil {
+				return 0, nil, err
+			}
+		}
 	}
 	if err := s.lifecycleMu.LockContext(ctx); err != nil {
 		return 0, nil, err

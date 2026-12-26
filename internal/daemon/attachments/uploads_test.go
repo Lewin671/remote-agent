@@ -600,3 +600,75 @@ func TestImageStorageQuotaEvictsOldestUnprotected(t *testing.T) {
 		}
 	}
 }
+
+func TestUploadsIndexServesUpdateBusyAndTrimCacheFastPath(t *testing.T) {
+	parallelStorageTest(t)
+	root := t.TempDir()
+	u := newTestUploads(root)
+
+	if u.UpdateBusy() {
+		t.Fatal("empty uploads reported UpdateBusy=true")
+	}
+	if !u.indexed {
+		t.Fatal("UpdateBusy did not hydrate transfer index")
+	}
+
+	// Create and commit an image; UpdateBusy becomes true while unused.
+	st := completeUpload(t, u, "d")
+	if !u.UpdateBusy() {
+		t.Fatal("unused completed upload did not report UpdateBusy=true")
+	}
+	u.mu.Lock()
+	if tr := u.byImage(st.GetImageId(), u.resolveSyncDir()); tr == nil || tr.ImageID != st.GetImageId() {
+		u.mu.Unlock()
+		t.Fatalf("byImage via index failed: %+v", tr)
+	}
+	u.mu.Unlock()
+
+	// Taking into a session marks it used; UpdateBusy becomes false.
+	if _, err := u.Take([]string{st.GetImageId()}, "d", "s1", "r1"); err != nil {
+		t.Fatal(err)
+	}
+	if u.UpdateBusy() {
+		t.Fatal("used upload still reported UpdateBusy=true")
+	}
+
+	// Restarting with a fresh Uploads hydrates the index from disk cleanly.
+	restarted := newTestUploads(root)
+	if restarted.UpdateBusy() {
+		t.Fatal("restarted Uploads reported UpdateBusy=true for used image")
+	}
+	restarted.mu.Lock()
+	if tr := restarted.byImage(st.GetImageId(), restarted.resolveSyncDir()); tr == nil || tr.Session != "s1" {
+		restarted.mu.Unlock()
+		t.Fatalf("restarted byImage failed: %+v", tr)
+	}
+	restarted.mu.Unlock()
+
+	// TrimImageCache fast path: once hydrated under quota, approxCacheBytes tracks
+	// newly written blobs and skips cross-session walks when still under quota.
+	if n, err := u.TrimImageCache(DefaultImageCacheQuota); err != nil || n != 0 {
+		t.Fatalf("initial TrimImageCache = (%d, %v), want (0, nil)", n, err)
+	}
+	if !u.cacheBytesKnown.Load() {
+		t.Fatal("TrimImageCache did not mark cacheBytesKnown")
+	}
+	sessionDir := filepath.Join(root, "sessions", "s1")
+	imgStore := u.OpenImageStore(sessionDir)
+	imgStore.OnCacheBytes(4096)
+	if got := u.approxCacheBytes.Load(); got != 4096 {
+		t.Fatalf("approxCacheBytes = %d, want 4096", got)
+	}
+	// Because approxCacheBytes (4096) <= DefaultImageCacheQuota, TrimImageCache
+	// hits the O(1) fast path and returns approxCacheBytes without walking sessionsDir.
+	if n, err := u.TrimImageCache(DefaultImageCacheQuota); err != nil || n != 4096 {
+		t.Fatalf("fast-path TrimImageCache = (%d, %v), want (4096, nil)", n, err)
+	}
+	// Dropping limit below approx triggers a real scan and resyncs exact bytes (0 on disk).
+	if n, err := u.TrimImageCache(1024); err != nil || n != 0 {
+		t.Fatalf("over-budget TrimImageCache = (%d, %v), want (0, nil)", n, err)
+	}
+	if got := u.approxCacheBytes.Load(); got != 0 {
+		t.Fatalf("approxCacheBytes after real scan = %d, want 0", got)
+	}
+}

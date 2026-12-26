@@ -1180,3 +1180,123 @@ func TestQueryNonBlockingDuringInitialBackfillAndContextCancel(t *testing.T) {
 		t.Fatalf("RefreshNow after 2s did not refresh: got %v want %v", c.lastRefreshAt, now)
 	}
 }
+
+func TestPruneThrottledAndRecent10SpeedsIndexed(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
+	c, err := New(Config{
+		StateDir: filepath.Join(dir, "state"),
+		Now:      func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// Verify additive indexes exist.
+	for _, idx := range []string{"idx_file_cursors_mtime", "idx_raw_requests_speed"} {
+		var name string
+		if err := c.store.db.QueryRow(`SELECT name FROM sqlite_master WHERE type='index' AND name=?`, idx).Scan(&name); err != nil {
+			t.Fatalf("missing index %s: %v", idx, err)
+		}
+	}
+
+	// Verify EXPLAIN QUERY PLAN for loadRecent10Speeds uses idx_raw_requests_speed.
+	rows, err := c.store.db.Query(`EXPLAIN QUERY PLAN
+		WITH ranked AS (
+			SELECT agent, model, speed_tok_s,
+			       ROW_NUMBER() OVER (PARTITION BY agent, model ORDER BY ts_ms DESC) AS rn
+			FROM raw_requests
+			WHERE speed_valid = 1
+		)
+		SELECT agent, model, speed_tok_s FROM ranked WHERE rn <= 10`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan strings.Builder
+	for rows.Next() {
+		var id, parent, notused int
+		var detail string
+		if err := rows.Scan(&id, &parent, &notused, &detail); err != nil {
+			t.Fatal(err)
+		}
+		plan.WriteString(detail + "\n")
+	}
+	rows.Close()
+	if !strings.Contains(plan.String(), "idx_raw_requests_speed") {
+		t.Fatalf("expected loadRecent10Speeds to use idx_raw_requests_speed, got plan:\n%s", plan.String())
+	}
+
+	// Populate 30 valid + 10 invalid speed rows across 2 models and check top-10 ordering.
+	cutoffMs := now.Add(-maxRetentionDays * 24 * time.Hour).UnixMilli()
+	rawCutoffMs := now.Add(-rawRetentionDays * 24 * time.Hour).UnixMilli()
+	var samples []requestSample
+	for i := 0; i < 30; i++ {
+		ts := now.Add(-time.Duration(30-i) * time.Minute).UnixMilli()
+		samples = append(samples,
+			requestSample{
+				dedupKey:       fmt.Sprintf("claude:m1:%d", i),
+				agent:          pb.Agent_AGENT_CLAUDE,
+				model:          "claude-opus-5-5",
+				tsMs:           ts,
+				output:         100,
+				speedValid:     true,
+				speedTokPerSec: float64(100 + i),
+				ttftMs:         200,
+			},
+			requestSample{
+				dedupKey:       fmt.Sprintf("codex:m2:%d", i),
+				agent:          pb.Agent_AGENT_CODEX,
+				model:          "gpt-6",
+				tsMs:           ts,
+				output:         100,
+				speedValid:     i%2 == 0,
+				speedTokPerSec: float64(200 + i),
+				ttftMs:         150,
+			},
+		)
+	}
+	cur := fileCursor{path: filepath.Join(dir, "s.jsonl"), agent: pb.Agent_AGENT_CLAUDE, sizeBytes: 1, mtimeNs: now.UnixNano(), lastTotalTokens: -1}
+	if err := c.store.applyBatch(context.Background(), cur, samples, cutoffMs, rawCutoffMs); err != nil {
+		t.Fatal(err)
+	}
+
+	got := c.loadRecent10Speeds(map[pb.Agent]bool{pb.Agent_AGENT_CLAUDE: true, pb.Agent_AGENT_CODEX: true})
+	k1 := seriesKey{agent: pb.Agent_AGENT_CLAUDE, model: "claude-opus-5-5"}
+	if len(got[k1]) != 10 {
+		t.Fatalf("claude recent10 len = %d, want 10", len(got[k1]))
+	}
+	for idx, want := range []float64{129, 128, 127, 126, 125, 124, 123, 122, 121, 120} {
+		if got[k1][idx] != want {
+			t.Fatalf("claude recent10[%d] = %v, want %v", idx, got[k1][idx], want)
+		}
+	}
+	k2 := seriesKey{agent: pb.Agent_AGENT_CODEX, model: "gpt-6"}
+	if len(got[k2]) != 10 || got[k2][0] != 228 || got[k2][9] != 210 {
+		t.Fatalf("codex recent10 unexpected: %v", got[k2])
+	}
+
+	// Verify prune runs on initial scan, is throttled within 1h, and runs again after 1h.
+	c.scanOnce(context.Background())
+	if !c.lastPruneAt.Equal(now) {
+		t.Fatalf("initial scan did not prune: lastPruneAt=%v want %v", c.lastPruneAt, now)
+	}
+	// Insert an expired cursor (>90d old).
+	stalePath := filepath.Join(dir, "expired.jsonl")
+	if err := c.store.applyBatch(context.Background(), fileCursor{
+		path: stalePath, agent: pb.Agent_AGENT_CLAUDE, sizeBytes: 1,
+		mtimeNs: now.Add(-(maxRetentionDays + 5) * 24 * time.Hour).UnixNano(), lastTotalTokens: -1,
+	}, nil, cutoffMs, rawCutoffMs); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(15 * time.Second)
+	c.scanOnce(context.Background())
+	if _, ok, err := c.store.getCursor(stalePath); err != nil || !ok {
+		t.Fatalf("prune was not throttled on 15s tick: ok=%v err=%v", ok, err)
+	}
+	now = now.Add(pruneInterval)
+	c.scanOnce(context.Background())
+	if _, ok, err := c.store.getCursor(stalePath); err != nil || ok {
+		t.Fatalf("prune did not run after pruneInterval: ok=%v err=%v", ok, err)
+	}
+}

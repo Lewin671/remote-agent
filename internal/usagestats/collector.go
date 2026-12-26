@@ -48,8 +48,9 @@ type Collector struct {
 	// database query. tails keeps the resumable parser state of recently
 	// changed Claude and Codex files, so a file that only grew is read from
 	// where the last pass stopped.
-	stamps map[string]fileStamp
-	tails  map[string]*tailEntry
+	stamps      map[string]fileStamp
+	tails       map[string]*tailEntry
+	lastPruneAt time.Time
 }
 
 type fileStamp struct {
@@ -80,6 +81,7 @@ const (
 	maxTailStates  = 16
 	maxTailEntries = 200_000
 	tailIdleTTL    = 10 * time.Minute
+	pruneInterval  = time.Hour
 )
 
 func New(cfg Config) (*Collector, error) {
@@ -250,9 +252,13 @@ func (c *Collector) scanOnceLocked(ctx context.Context) {
 	if isInitial {
 		defer c.backfilling.Store(false)
 	}
+	present := make(map[string]struct{}, len(files))
+	for _, fc := range files {
+		present[fc.path] = struct{}{}
+	}
 	defer func() {
 		c.dropIdleTails(now)
-		c.forgetStamps(files)
+		c.forgetStampsPresent(present)
 	}()
 
 	for _, fc := range files {
@@ -310,7 +316,11 @@ func (c *Collector) scanOnceLocked(ctx context.Context) {
 		}
 		c.updateBackfillProgress(now, fc.mtime, isInitial, totalDays)
 	}
-	_ = c.store.prune(now)
+	if c.lastPruneAt.IsZero() || now.Sub(c.lastPruneAt) >= pruneInterval || now.Before(c.lastPruneAt) {
+		if err := c.store.pruneWithPresent(now, present); err == nil {
+			c.lastPruneAt = now
+		}
+	}
 	c.scannedDays.Store(totalDays)
 	c.initialDone.Store(true)
 	c.lastScanAtMs.Store(now.UnixMilli())
@@ -402,12 +412,8 @@ func (c *Collector) dropIdleTails(now time.Time) {
 	}
 }
 
-// forgetStamps drops the stamps of files that were not found this pass.
-func (c *Collector) forgetStamps(files []logCandidate) {
-	present := make(map[string]struct{}, len(files))
-	for _, fc := range files {
-		present[fc.path] = struct{}{}
-	}
+// forgetStampsPresent drops the stamps of files not in the present set.
+func (c *Collector) forgetStampsPresent(present map[string]struct{}) {
 	for p := range c.stamps {
 		if _, ok := present[p]; !ok {
 			delete(c.stamps, p)

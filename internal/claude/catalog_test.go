@@ -353,3 +353,33 @@ func TestBuiltinCatalogForTheInstalledCLI(t *testing.T) {
 		t.Errorf("%s offered to 2.1.1", m.ID)
 	}
 }
+
+func TestLoadCatalogMtimeCacheHitAndInvalidation(t *testing.T) {
+	home := testCatalogHome(t)
+	first, err := LoadCatalog(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := LoadCatalog(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first != second {
+		t.Fatal("expected cached *Catalog pointer reuse on unchanged mtime/size")
+	}
+
+	// Modify a catalog file with a newer fetchedAt and bumped mtime -> must invalidate cache.
+	dir := filepath.Join(home, catalogDir)
+	updated := `{"fetchedAt":9999999999999,"catalog":{"surface":"cc","config":{"models":[{"id":"claude-cached-test","name":"Cached Test"}]}}}`
+	target := filepath.Join(dir, "updated-cc.json")
+	if err := os.WriteFile(target, []byte(updated), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	third, err := LoadCatalog(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if third == first || third.ByID("claude-cached-test") == nil {
+		t.Fatalf("cache did not invalidate after file update: got %+v", third.Models)
+	}
+}

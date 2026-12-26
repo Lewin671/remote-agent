@@ -343,17 +343,18 @@ func SentFiles(files []QueuedFile) []*pb.SentFile {
 }
 
 func (u *Uploads) byFile(id string, syncFn func(string) error) *Transfer {
-	entries, _ := os.ReadDir(filepath.Join(u.dir, "partial"))
-	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		t, err := u.load(strings.TrimSuffix(e.Name(), ".json"), syncFn)
-		if err == nil && t.FileID == id {
-			return t
-		}
+	if id == "" || u.ensureIndexLocked() != nil {
+		return nil
 	}
-	return nil
+	tid := u.byFileID[id]
+	if tid == "" {
+		return nil
+	}
+	t, err := u.load(tid, syncFn)
+	if err != nil || t.FileID != id {
+		return nil
+	}
+	return t
 }
 
 // Callers hold u.mu. Validate both lists before claiming or moving anything.

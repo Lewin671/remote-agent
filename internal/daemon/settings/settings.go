@@ -219,9 +219,70 @@ func (s *Store) UpdateSettings(st *pb.DaemonSettings) (*pb.DaemonSettings, error
 }
 
 func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, resultErr error) {
+	return s.UpdateContext(context.Background(), req)
+}
+
+func (s *Store) validateSettings(st *pb.DaemonSettings, adapters []agent.Adapter) error {
+	for _, n := range []int64{st.ImageUploadQuotaBytes} {
+		if n != 0 && (n < MinImageUploadQuotaBytes || n > MaxImageUploadQuotaBytes) {
+			return errors.New("image storage limits must be between 32 MiB and 1 TiB")
+		}
+	}
+	if n := st.IdleCloseMinutes; n < 0 {
+		st.IdleCloseMinutes = -1
+	} else if n != 0 && (n < MinIdleCloseMinutes || n > MaxIdleCloseMinutes) {
+		return fmt.Errorf("idle close must be off or between %d and %d minutes", MinIdleCloseMinutes, MaxIdleCloseMinutes)
+	}
+	t := time.Duration(st.ApprovalTimeoutSeconds) * time.Second
+	if st.ApprovalTimeoutSeconds != 0 && (t < MinApprovalTimeout || t > MaxApprovalTimeout) {
+		return fmt.Errorf("approval timeout must be between 30s and %s", MaxApprovalTimeout)
+	}
+	for _, a := range adapters {
+		def := s.host.DefaultsFor(st, a.Kind())
+		if def.Mode == pb.ApprovalMode_APPROVAL_MODE_PLAN {
+			return errors.New("new sessions cannot start in Plan mode")
+		}
+		if def.Effort != "" {
+			if err := a.CheckEffort(def.Effort); err != nil {
+				return err
+			}
+		}
+		if def.Model != "" && !agent.SafeModelValue.MatchString(def.Model) {
+			return fmt.Errorf("invalid model %q", def.Model)
+		}
+		if def.Orchestrator != nil {
+			if IsEmptyOrchestratorSelection(def.Orchestrator) {
+				def.Orchestrator = nil
+			} else if osup, ok := a.(agent.OrchestratorSupport); ok {
+				if err := osup.ValidateOrchestratorSelection(def.Orchestrator); err != nil {
+					return err
+				}
+			} else {
+				return ErrOrchestratorUnsupported(a.Name())
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Store) prewarmOrchestratorModels(ctx context.Context, st *pb.DaemonSettings, adapters []agent.Adapter) {
+	if st == nil {
+		return
+	}
+	for _, a := range adapters {
+		def := s.host.DefaultsFor(st, a.Kind())
+		if def.Orchestrator != nil && !IsEmptyOrchestratorSelection(def.Orchestrator) {
+			if _, ok := a.(agent.OrchestratorSupport); ok {
+				_, _ = a.Models(ctx)
+			}
+		}
+	}
+}
+
+func (s *Store) UpdateContext(ctx context.Context, req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, resultErr error) {
 	saving := false
 	defer func() {
-		if !saving && resultErr != nil {
+		if !saving && resultErr != nil && !errors.Is(resultErr, context.Canceled) && !errors.Is(resultErr, context.DeadlineExceeded) {
 			resultErr = outcome.FinalError(resultErr)
 		}
 	}()
@@ -241,70 +302,58 @@ func (s *Store) Update(req *pb.UpdateSettingsRequest) (res *pb.DaemonSettings, r
 		toggleTarget = s.host.ResolveKind(req.GetToggleAgent())
 	}
 
+	if req.ToggleAgent == nil {
+		st := proto.CloneOf(req.Settings)
+		s.prewarmOrchestratorModels(ctx, st, adapters)
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := s.validateSettings(st, adapters); err != nil {
+			return nil, err
+		}
+		s.commitMu.Lock()
+		defer s.commitMu.Unlock()
+		cur, err := s.getWith(ctx, path, defTimeout)
+		if err != nil {
+			return nil, err
+		}
+		st.DisabledAgents = append([]pb.Agent(nil), cur.DisabledAgents...)
+		if len(installed) > 0 && EnabledCount(st.DisabledAgents, installed) == 0 {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, ErrCannotDisableLastAgent)
+		}
+		st.Revision = cur.Revision + 1
+		saving = true
+		return s.saveLocked(st, path, defTimeout, fsutil.WriteFileSync)
+	}
+
+	if cur, err := s.getWith(ctx, path, defTimeout); err == nil {
+		s.prewarmOrchestratorModels(ctx, cur, adapters)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	s.commitMu.Lock()
 	defer s.commitMu.Unlock()
 
-	cur, err := s.getWith(context.Background(), path, defTimeout)
+	cur, err := s.getWith(ctx, path, defTimeout)
 	if err != nil {
 		return nil, err
 	}
-	var st *pb.DaemonSettings
-	if req.ToggleAgent != nil {
-		st = proto.CloneOf(cur)
-		enabled := req.GetToggleEnabled()
-		var nextDisabled []pb.Agent
-		for _, a := range st.DisabledAgents {
-			if a != toggleTarget {
-				nextDisabled = append(nextDisabled, a)
-			}
-		}
-		if !enabled {
-			nextDisabled = append(nextDisabled, toggleTarget)
-		}
-		st.DisabledAgents = NormalizeDisabledAgents(nextDisabled)
-	} else {
-		st = proto.CloneOf(req.Settings)
-		st.DisabledAgents = append([]pb.Agent(nil), cur.DisabledAgents...)
-	}
-
-	for _, n := range []int64{st.ImageUploadQuotaBytes} {
-		if n != 0 && (n < MinImageUploadQuotaBytes || n > MaxImageUploadQuotaBytes) {
-			return nil, errors.New("image storage limits must be between 32 MiB and 1 TiB")
+	st := proto.CloneOf(cur)
+	enabled := req.GetToggleEnabled()
+	var nextDisabled []pb.Agent
+	for _, a := range st.DisabledAgents {
+		if a != toggleTarget {
+			nextDisabled = append(nextDisabled, a)
 		}
 	}
-	if n := st.IdleCloseMinutes; n < 0 {
-		st.IdleCloseMinutes = -1
-	} else if n != 0 && (n < MinIdleCloseMinutes || n > MaxIdleCloseMinutes) {
-		return nil, fmt.Errorf("idle close must be off or between %d and %d minutes", MinIdleCloseMinutes, MaxIdleCloseMinutes)
+	if !enabled {
+		nextDisabled = append(nextDisabled, toggleTarget)
 	}
-	t := time.Duration(st.ApprovalTimeoutSeconds) * time.Second
-	if st.ApprovalTimeoutSeconds != 0 && (t < MinApprovalTimeout || t > MaxApprovalTimeout) {
-		return nil, fmt.Errorf("approval timeout must be between 30s and %s", MaxApprovalTimeout)
-	}
-	for _, a := range adapters {
-		def := s.host.DefaultsFor(st, a.Kind())
-		if def.Mode == pb.ApprovalMode_APPROVAL_MODE_PLAN {
-			return nil, errors.New("new sessions cannot start in Plan mode")
-		}
-		if def.Effort != "" {
-			if err := a.CheckEffort(def.Effort); err != nil {
-				return nil, err
-			}
-		}
-		if def.Model != "" && !agent.SafeModelValue.MatchString(def.Model) {
-			return nil, fmt.Errorf("invalid model %q", def.Model)
-		}
-		if def.Orchestrator != nil {
-			if IsEmptyOrchestratorSelection(def.Orchestrator) {
-				def.Orchestrator = nil
-			} else if osup, ok := a.(agent.OrchestratorSupport); ok {
-				if err := osup.ValidateOrchestratorSelection(def.Orchestrator); err != nil {
-					return nil, err
-				}
-			} else {
-				return nil, ErrOrchestratorUnsupported(a.Name())
-			}
-		}
+	st.DisabledAgents = NormalizeDisabledAgents(nextDisabled)
+	if err := s.validateSettings(st, adapters); err != nil {
+		return nil, err
 	}
 	if len(installed) > 0 && EnabledCount(st.DisabledAgents, installed) == 0 {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrCannotDisableLastAgent)

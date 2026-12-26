@@ -58,6 +58,7 @@ type quotaService struct {
 	adapters func() []agent.Adapter
 	byKind   func(pb.Agent) (agent.Adapter, bool)
 
+	saveMu sync.Mutex // serializes quota.json writes outside mu
 	mu     sync.Mutex
 	limits *pb.TokenUsage // latest usage limits seen in any session
 	// limitsAt is when Codex reported them.
@@ -111,7 +112,10 @@ func (q *quotaService) load() {
 	q.mu.Unlock()
 }
 
-func (q *quotaService) saveLocked() {
+func (q *quotaService) save() {
+	q.saveMu.Lock()
+	defer q.saveMu.Unlock()
+	q.mu.Lock()
 	out := map[string]json.RawMessage{}
 	for key, e := range q.store {
 		if e.Account == "" {
@@ -122,6 +126,7 @@ func (q *quotaService) saveLocked() {
 			out[key] = b
 		}
 	}
+	q.mu.Unlock()
 	b, _ := json.Marshal(out)
 	if err := writeFileSync(q.path(), b); err != nil {
 		slog.Warn("save account limits", "err", errClass(err))
@@ -211,8 +216,8 @@ func (q *quotaService) record(sessionID string, e *pb.AgentQuota, now time.Time,
 		e.SourceSessionId = sessionID
 	}
 	key := quotaKey(e)
+	needSave := false
 	q.mu.Lock()
-	defer q.mu.Unlock()
 	if q.store == nil {
 		q.store = quotaStore{}
 	}
@@ -241,8 +246,10 @@ func (q *quotaService) record(sessionID string, e *pb.AgentQuota, now time.Time,
 	last, known := q.reported[sessionID]
 	unchanged := known && proto.Equal(&pb.AgentQuota{Windows: last.windows}, &pb.AgentQuota{Windows: e.Windows})
 	if monotonic && unchanged && last.account != e.Account {
-		if dropped {
-			q.saveLocked()
+		needSave = dropped
+		q.mu.Unlock()
+		if needSave {
+			q.save()
 		}
 		return
 	}
@@ -251,9 +258,11 @@ func (q *quotaService) record(sessionID string, e *pb.AgentQuota, now time.Time,
 	if old := q.store[key]; old != nil {
 		reported := e.Windows
 		if now.UnixMilli() < old.ObservedMs {
+			q.mu.Unlock()
 			return
 		}
 		if monotonic && unchanged {
+			q.mu.Unlock()
 			return // this session is only repeating its last reply
 		}
 		if monotonic && !fresh {
@@ -266,11 +275,13 @@ func (q *quotaService) record(sessionID string, e *pb.AgentQuota, now time.Time,
 		// timestamp. Re-reading identical data cannot prove it is fresh,
 		// unless this session's own report changed to confirm it.
 		if same && !fresh {
+			q.mu.Unlock()
 			return
 		}
 	}
 	q.store[key] = e
-	q.saveLocked()
+	q.mu.Unlock()
+	q.save()
 }
 
 // newestWindows conservatively merges a session's first status line, whose
@@ -406,10 +417,16 @@ func (q *quotaService) noteLimits(u *pb.TokenUsage, at time.Time) {
 
 // entries lists the limits for the machine metadata.
 func (q *quotaService) entries() []*pb.AgentQuota {
-	q.mu.Lock()
-	defer q.mu.Unlock()
+	adapters := q.adapters()
+	type managedCheck struct {
+		idx int
+		cl  agent.StatusLineAccount
+	}
+	var checks []managedCheck
 	var out []*pb.AgentQuota
-	for _, ag := range q.adapters() {
+
+	q.mu.Lock()
+	for _, ag := range adapters {
 		if ag.Bin() == "" {
 			continue
 		}
@@ -442,9 +459,7 @@ func (q *quotaService) entries() []*pb.AgentQuota {
 				if detail := q.errors[ag.Kind()]; detail != "" {
 					e.State, e.Detail = pb.QuotaState_QUOTA_STATE_FAILED, detail
 				}
-				if cl.ManagedStatusLine("") {
-					e.State, e.Detail = pb.QuotaState_QUOTA_STATE_UNSUPPORTED, i18n.QuotaManaged("zh-CN")
-				}
+				checks = append(checks, managedCheck{idx: len(out), cl: cl})
 				out = append(out, e)
 			}
 		} else {
@@ -470,6 +485,13 @@ func (q *quotaService) entries() []*pb.AgentQuota {
 				}
 			}
 			out = append(out, e)
+		}
+	}
+	q.mu.Unlock()
+
+	for _, c := range checks {
+		if c.cl.ManagedStatusLine("") {
+			out[c.idx].State, out[c.idx].Detail = pb.QuotaState_QUOTA_STATE_UNSUPPORTED, i18n.QuotaManaged("zh-CN")
 		}
 	}
 	return out

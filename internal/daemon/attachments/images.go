@@ -79,9 +79,10 @@ type storedRefInfo struct {
 
 // ImageStore is a session's images.
 type ImageStore struct {
-	Paused      func() bool
-	WriteFailed func(error)
-	dir         string // <session>/images
+	Paused       func() bool
+	WriteFailed  func(error)
+	OnCacheBytes func(delta int64)
+	dir          string // <session>/images
 
 	mu    sync.Mutex
 	key   []byte
@@ -286,8 +287,10 @@ func (st *ImageStore) processLocked(raw []byte, ref *pb.ImageRef, permit *imagep
 	im := &storedImage{ID: newID(16), HMAC: sum, Ref: &storedRefInfo{
 		Format: ref.Format, Width: int32(pr.Width), Height: int32(pr.Height), Bytes: int64(len(raw)),
 	}}
+	var addedBytes int64
 	if p := pr.Preview; pr.PreviewErr == nil && st.write(st.previewPath(im.ID), p.Data, paused, writeErr) == nil {
 		im.Ref.PreviewFormat, im.Ref.PreviewWidth, im.Ref.PreviewHeight = p.Format, int32(p.Width), int32(p.Height)
+		addedBytes += int64(len(p.Data))
 	}
 	im.State = imageFailed
 	d, err := pr.Display, pr.DisplayErr
@@ -296,7 +299,11 @@ func (st *ImageStore) processLocked(raw []byte, ref *pb.ImageRef, permit *imagep
 		if err = st.write(st.displayPath(im.ID), payload, paused, writeErr); err == nil {
 			im.State = imagePending
 			im.Ref.DisplayWidth, im.Ref.DisplayHeight, im.Ref.DisplayFormat = int32(d.Width), int32(d.Height), d.Format
+			addedBytes += int64(len(payload))
 		}
+	}
+	if addedBytes > 0 && st.OnCacheBytes != nil {
+		st.OnCacheBytes(addedBytes)
 	}
 	if err != nil {
 		st.logCacheError("no display copy for image", err)
@@ -383,7 +390,13 @@ func (st *ImageStore) Uploaded(id string, ok bool, expiresMs int64) {
 	} else {
 		im.State = imageFailed
 	}
-	_ = os.Remove(st.displayPath(id))
+	var removedBytes int64
+	if fi, err := os.Stat(st.displayPath(id)); err == nil {
+		removedBytes = fi.Size()
+	}
+	if err := os.Remove(st.displayPath(id)); err == nil && removedBytes > 0 && st.OnCacheBytes != nil {
+		st.OnCacheBytes(-removedBytes)
+	}
 	if err := st.saveIndexLocked(writeFileSync); err != nil {
 		if machinestatus.NoSpace(err) {
 			writeErr = err
