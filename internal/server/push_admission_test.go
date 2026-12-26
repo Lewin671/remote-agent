@@ -85,13 +85,13 @@ func TestPushRechecksAdmissionAfterQuery(t *testing.T) {
 				key := pushRecentKey(ts.acct(), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, "key")
 				switch change {
 				case "dedupe":
-					p.recordRecentLocked(key, ts.acct(), time.Now().Add(-time.Minute))
+					p.regular.recordRecentLocked(key, ts.acct(), time.Now().Add(-time.Minute))
 				case "recent capacity":
 					for i := range maxAccountPushRecent {
-						p.recordRecentLocked(string(rune(i)), ts.acct(), time.Now())
+						p.regular.recordRecentLocked(string(rune(i)), ts.acct(), time.Now())
 					}
 				case "delivery capacity":
-					p.busy[ts.acct()] = maxAccountPushDeliveries
+					p.regular.busy[ts.acct()] = maxAccountPushDeliveries
 				}
 				p.mu.Unlock()
 				release()
@@ -104,15 +104,15 @@ func TestPushRechecksAdmissionAfterQuery(t *testing.T) {
 					t.Fatalf("admission after capacity changed: %v", err)
 				}
 				synctest.Wait()
-				if change == "dedupe" && (len(p.recent) != 1 || time.Since(p.recent[key].at) != time.Minute) {
+				if change == "dedupe" && (len(p.regular.recent) != 1 || time.Since(p.regular.recent[key].at) != time.Minute) {
 					t.Fatal("duplicate changed recent keys")
 				}
 				if change != "dedupe" {
-					if _, ok := p.recent[key]; ok {
+					if _, ok := p.regular.recent[key]; ok {
 						t.Fatal("rejected work consumed dedupe key")
 					}
 				}
-				if len(p.deliveries) != 0 {
+				if len(p.regular.deliveries) != 0 {
 					t.Fatal("partial reservation")
 				}
 			})

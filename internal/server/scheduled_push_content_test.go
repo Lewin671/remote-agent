@@ -83,7 +83,7 @@ func TestScheduledWebPushDelivery(t *testing.T) {
 			t.Fatal("no Web Push delivery")
 		}
 		p.mu.Lock()
-		clear(p.recent)
+		clear(p.regular.recent)
 		p.mu.Unlock()
 	}
 }

@@ -159,7 +159,7 @@ func (l *pushRecentList) remove(n *pushRecentNode) {
 }
 
 // pushBucket holds independent dedupe and in-flight delivery accounting for a
-// traffic class (currently used to isolate NOTIFY_KIND_SECURITY).
+// traffic class (regular vs NOTIFY_KIND_SECURITY).
 type pushBucket struct {
 	recent          map[string]pushRecent
 	recentNodes     map[string]*pushRecentNode
@@ -229,6 +229,15 @@ func (b *pushBucket) recordRecentLocked(key, acct string, at time.Time) {
 	if _, ok := b.recent[key]; ok {
 		b.deleteRecentLocked(key)
 	}
+	if b.recent == nil {
+		b.recent = make(map[string]pushRecent)
+	}
+	if b.recentNodes == nil {
+		b.recentNodes = make(map[string]*pushRecentNode)
+	}
+	if b.recentByAccount == nil {
+		b.recentByAccount = make(map[string]int)
+	}
 	b.recent[key] = pushRecent{acct: acct, at: at}
 	b.recentByAccount[acct]++
 	dedupe := strings.HasPrefix(key, "d/")
@@ -245,28 +254,35 @@ func (b *pushBucket) recordRecentLocked(key, acct string, at time.Time) {
 // clients identify the relay, not an account; what it reads and deletes
 // is the targets of the account it notifies.
 type pusher struct {
-	s               *Server
-	mu              sync.Mutex
-	pub, priv       string
-	recent          map[string]pushRecent
-	recentNodes     map[string]*pushRecentNode
-	recentByAccount map[string]int
-	coalesceQueue   pushRecentList
-	dedupeQueue     pushRecentList
-	// busy counts the deliveries in flight by account.
-	busy       map[string]int
+	s          *Server
+	mu         sync.Mutex
+	pub, priv  string
 	subscriber string
 	client     *http.Client
 	fcm        *fcm // nil when not configured
-	deliveries chan struct{}
+	regular    *pushBucket
 	security   *pushBucket
+}
+
+func (p *pusher) bucketLocked(isSecurity bool) *pushBucket {
+	if isSecurity {
+		if p.security == nil {
+			p.security = newPushBucket(maxSecurityPushRecent, maxAccountSecurityPushRecent, maxSecurityPushDeliveries, maxAccountSecurityPushDeliveries)
+		}
+		return p.security
+	}
+	if p.regular == nil {
+		p.regular = newPushBucket(maxPushRecent, maxAccountPushRecent, maxPushDeliveries, maxAccountPushDeliveries)
+	}
+	return p.regular
 }
 
 func newPusher(s *Server) (*pusher, error) {
 	p := &pusher{
-		s: s, recent: map[string]pushRecent{}, recentNodes: map[string]*pushRecentNode{}, recentByAccount: map[string]int{},
-		busy: map[string]int{}, subscriber: "https://github.com/Lewin671/remote-agent", client: newPushHTTPClient(),
-		deliveries: make(chan struct{}, maxPushDeliveries),
+		s:          s,
+		subscriber: "https://github.com/Lewin671/remote-agent",
+		client:     newPushHTTPClient(),
+		regular:    newPushBucket(maxPushRecent, maxAccountPushRecent, maxPushDeliveries, maxAccountPushDeliveries),
 		security:   newPushBucket(maxSecurityPushRecent, maxAccountSecurityPushRecent, maxSecurityPushDeliveries, maxAccountSecurityPushDeliveries),
 	}
 	if s.cfg.FCMServiceAccount != "" {
@@ -486,70 +502,6 @@ func (p *pusher) notifyDevice(ctx context.Context, st *tstore, deviceID, session
 	return p.notifyTo(ctx, st, deviceID, sessionID, kind, content, dedupeKey)
 }
 
-func (p *pusher) deleteRecentLocked(key string) {
-	if r, ok := p.recent[key]; ok {
-		delete(p.recent, key)
-		if p.recentByAccount[r.acct]--; p.recentByAccount[r.acct] <= 0 {
-			delete(p.recentByAccount, r.acct)
-		}
-	}
-	if node, ok := p.recentNodes[key]; ok {
-		if node.dedupe {
-			p.dedupeQueue.remove(node)
-		} else {
-			p.coalesceQueue.remove(node)
-		}
-		delete(p.recentNodes, key)
-	}
-}
-
-func (p *pusher) sweepRecentQueueLocked(q *pushRecentList, ttl time.Duration, now time.Time) {
-	for q.head != nil {
-		k := q.head.key
-		r, ok := p.recent[k]
-		if !ok {
-			node := q.head
-			q.remove(node)
-			delete(p.recentNodes, k)
-			continue
-		}
-		if now.Sub(r.at) < ttl {
-			break
-		}
-		p.deleteRecentLocked(k)
-	}
-}
-
-func (p *pusher) sweepRecentLocked(now time.Time) {
-	p.sweepRecentQueueLocked(&p.coalesceQueue, pushCoalesce, now)
-	p.sweepRecentQueueLocked(&p.dedupeQueue, pushDedupe, now)
-}
-
-func (p *pusher) recordRecentLocked(key, acct string, at time.Time) {
-	if _, ok := p.recent[key]; ok {
-		p.deleteRecentLocked(key)
-	}
-	if p.recent == nil {
-		p.recent = make(map[string]pushRecent)
-	}
-	if p.recentNodes == nil {
-		p.recentNodes = make(map[string]*pushRecentNode)
-	}
-	if p.recentByAccount == nil {
-		p.recentByAccount = make(map[string]int)
-	}
-	p.recent[key] = pushRecent{acct: acct, at: at}
-	p.recentByAccount[acct]++
-	dedupe := strings.HasPrefix(key, "d/")
-	node := &pushRecentNode{key: key, dedupe: dedupe}
-	if dedupe {
-		p.dedupeQueue.pushBack(node)
-	} else {
-		p.coalesceQueue.pushBack(node)
-	}
-	p.recentNodes[key] = node
-}
-
 func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID string, kind pb.NotifyKind, content []byte, dedupeKey string, machineID ...string) error {
 	_, ok := pushText[kind]
 	if !ok {
@@ -565,37 +517,21 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 		window = pushDedupe
 	}
 	isSecurity := kind == pb.NotifyKind_NOTIFY_KIND_SECURITY
-	maxAcctDelivery := maxAccountPushDeliveries
-	if isSecurity {
-		maxAcctDelivery = maxAccountSecurityPushDeliveries
-	}
-	checkRecent := func() (bool, error) {
+	checkRecent := func() (*pushBucket, bool, error) {
 		now := time.Now()
-		if isSecurity {
-			if p.security == nil {
-				p.security = newPushBucket(maxSecurityPushRecent, maxAccountSecurityPushRecent, maxSecurityPushDeliveries, maxAccountSecurityPushDeliveries)
-			}
-			b := p.security
-			b.sweepRecentLocked(now)
-			if r, ok := b.recent[key]; ok && now.Sub(r.at) < window {
-				return true, nil
-			}
-			if len(b.recent) >= b.maxRecent || b.recentByAccount[st.acct] >= b.maxAcctRecent {
-				return false, errPushBusy
-			}
-			return false, nil
+		b := p.bucketLocked(isSecurity)
+		b.sweepRecentLocked(now)
+		if r, ok := b.recent[key]; ok && now.Sub(r.at) < window {
+			return b, true, nil
 		}
-		p.sweepRecentLocked(now)
-		if r, ok := p.recent[key]; ok && now.Sub(r.at) < window {
-			return true, nil
+		if len(b.recent) >= b.maxRecent || b.recentByAccount[st.acct] >= b.maxAcctRecent {
+			return b, false, errPushBusy
 		}
-		if len(p.recent) >= maxPushRecent || p.recentByAccount[st.acct] >= maxAccountPushRecent {
-			return false, errPushBusy
-		}
-		return false, nil
+		return b, false, nil
 	}
 	p.mu.Lock()
-	duplicate, err := checkRecent()
+	b, duplicate, err := checkRecent()
+	maxAcctDelivery := b.maxAcctDelivery
 	p.mu.Unlock()
 	if duplicate || err != nil {
 		return err
@@ -672,19 +608,16 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if duplicate, err := checkRecent(); duplicate || err != nil {
+	b, duplicate, err = checkRecent()
+	if duplicate || err != nil {
 		return err
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	deliveries := p.deliveries
-	busy := p.busy
-	if isSecurity {
-		deliveries = p.security.deliveries
-		busy = p.security.busy
-	}
-	if len(targets) > cap(deliveries)-len(deliveries) || busy[st.acct]+len(targets) > maxAcctDelivery {
+	deliveries := b.deliveries
+	busy := b.busy
+	if len(targets) > cap(deliveries)-len(deliveries) || busy[st.acct]+len(targets) > b.maxAcctDelivery {
 		return errPushBusy
 	}
 	if len(targets) > 0 {
@@ -703,11 +636,7 @@ func (p *pusher) notifyTo(ctx context.Context, st *tstore, deviceID, sessionID s
 	if len(targets) > 0 {
 		busy[st.acct] += len(targets)
 	}
-	if isSecurity {
-		p.security.recordRecentLocked(key, st.acct, time.Now())
-	} else {
-		p.recordRecentLocked(key, st.acct, time.Now())
-	}
+	b.recordRecentLocked(key, st.acct, time.Now())
 	payload := webPushPayload(sessionID, kind, content, dedupeKey, machineID...)
 	data := map[string]string{"session": sessionID, "kind": strconv.Itoa(int(kind))}
 	if kind == pb.NotifyKind_NOTIFY_KIND_MACHINE_DISK && len(machineID) > 0 {

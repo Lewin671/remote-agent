@@ -516,7 +516,7 @@ func TestNotificationsStayInTheirAccount(t *testing.T) {
 	if host := <-hits; host != "b.example" {
 		t.Fatalf("b's notification went to %s", host)
 	}
-	waitFor(t, "deliveries", func() bool { p.mu.Lock(); defer p.mu.Unlock(); return len(p.deliveries) == 0 })
+	waitFor(t, "deliveries", func() bool { p.mu.Lock(); defer p.mu.Unlock(); return len(p.regular.deliveries) == 0 })
 	if len(hits) != 0 {
 		t.Fatalf("b's notification went to %s too", <-hits)
 	}

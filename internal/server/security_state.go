@@ -706,15 +706,6 @@ func (s *Server) authorizeDevice(ctx context.Context, d *device, procedure strin
 	return nil
 }
 
-// authorityDevice returns the current authority client ID.
-func (t *tstore) authorityDevice(ctx context.Context) (string, error) {
-	head, _, err := t.securityHead(ctx)
-	if err != nil {
-		return "", err
-	}
-	return head.Core.AuthorityID, nil
-}
-
 // seedSecurityChains fills the epoch-1 row from a genesis pinned offline,
 // validating it fully. A bad pin leaves the account without a chain, so every
 // authenticated call for it is refused.

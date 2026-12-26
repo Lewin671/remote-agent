@@ -87,7 +87,7 @@ func TestMachineDiskCoalescingKeepsMachinesSeparate(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	if len(ts.srv.push.recent) != 2 {
+	if len(ts.srv.push.regular.recent) != 2 {
 		t.Fatal("machines coalesced into one pending notification")
 	}
 }

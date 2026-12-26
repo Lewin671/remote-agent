@@ -34,7 +34,7 @@ func TestNotificationDedupeStateIsBounded(t *testing.T) {
 		t.Fatalf("one account's notifications used up another's: %v", err)
 	}
 	// All of them together have a bound too.
-	for i := 0; len(p.recent) < maxPushRecent; i++ {
+	for i := 0; len(p.regular.recent) < maxPushRecent; i++ {
 		acct := fmt.Sprintf("acct-%d", i/maxAccountPushRecent)
 		if err := p.notify(context.Background(), st(acct), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, fmt.Sprint(i)); err != nil {
 			t.Fatal(err)
@@ -43,8 +43,8 @@ func TestNotificationDedupeStateIsBounded(t *testing.T) {
 	if err := p.notify(context.Background(), st("c"), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "overflow"); !errors.Is(err, errPushBusy) {
 		t.Fatalf("unbounded notification state: %v", err)
 	}
-	if len(p.recent) != maxPushRecent {
-		t.Fatalf("dedupe map grew to %d", len(p.recent))
+	if len(p.regular.recent) != maxPushRecent {
+		t.Fatalf("dedupe map grew to %d", len(p.regular.recent))
 	}
 	// Replays remain successful without consuming capacity.
 	if err := p.notify(context.Background(), st("a"), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "0"); err != nil {
@@ -52,15 +52,15 @@ func TestNotificationDedupeStateIsBounded(t *testing.T) {
 	}
 	// Expired state is swept before capacity is checked.
 	p.mu.Lock()
-	for k, r := range p.recent {
-		p.recent[k] = pushRecent{acct: r.acct, at: time.Now().Add(-pushDedupe)}
+	for k, r := range p.regular.recent {
+		p.regular.recent[k] = pushRecent{acct: r.acct, at: time.Now().Add(-pushDedupe)}
 	}
 	p.mu.Unlock()
 	if err := p.notify(context.Background(), st("c"), "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "overflow"); err != nil {
 		t.Fatal(err)
 	}
-	if len(p.recent) != 1 {
-		t.Fatalf("expired state retained: %d", len(p.recent))
+	if len(p.regular.recent) != 1 {
+		t.Fatalf("expired state retained: %d", len(p.regular.recent))
 	}
 }
 
@@ -103,19 +103,19 @@ func TestNotificationDeliveriesAreBoundedAndOverloadIsRetryable(t *testing.T) {
 			}
 		}
 	}
-	if len(p.deliveries) != maxPushDeliveries {
-		t.Fatalf("deliveries=%d", len(p.deliveries))
+	if len(p.regular.deliveries) != maxPushDeliveries {
+		t.Fatalf("deliveries=%d", len(p.regular.deliveries))
 	}
 	last := st(fmt.Sprint("acct-", accounts))
 	if err := p.notify(context.Background(), last, "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "retry"); !errors.Is(err, errPushBusy) {
 		t.Fatalf("unbounded concurrent pushes: %v", err)
 	}
-	if _, ok := p.recent[pushRecentKey(last.acct, "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, "retry")]; ok {
+	if _, ok := p.regular.recent[pushRecentKey(last.acct, "s", pb.NotifyKind_NOTIFY_KIND_ATTENTION, "retry")]; ok {
 		t.Fatal("rejected notification consumed its dedupe key")
 	}
 	close(blocked)
 	deadline := time.Now().Add(10 * time.Second)
-	for len(p.deliveries) != 0 {
+	for len(p.regular.deliveries) != 0 {
 		if time.Now().After(deadline) {
 			t.Fatal("delivery slots leaked")
 		}
@@ -125,7 +125,7 @@ func TestNotificationDeliveriesAreBoundedAndOverloadIsRetryable(t *testing.T) {
 		t.Fatalf("retry after overload: %v", err)
 	}
 	// Wait for the retry's asynchronous network calls before closing SQLite.
-	for len(p.deliveries) != 0 {
+	for len(p.regular.deliveries) != 0 {
 		if time.Now().After(deadline) {
 			t.Fatal("retry delivery slots leaked")
 		}
@@ -136,8 +136,8 @@ func TestNotificationDeliveriesAreBoundedAndOverloadIsRetryable(t *testing.T) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if len(p.busy) != 0 {
-		t.Fatalf("deliveries in flight still counted: %v", p.busy)
+	if len(p.regular.busy) != 0 {
+		t.Fatalf("deliveries in flight still counted: %v", p.regular.busy)
 	}
 }
 
@@ -150,7 +150,7 @@ func TestNotificationRetainedKeysHaveBoundedBytes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for key := range p.recent {
+	for key := range p.regular.recent {
 		if len(key) > 66 {
 			t.Fatalf("retained notification key has %d bytes", len(key))
 		}
@@ -172,14 +172,14 @@ func TestNotificationKeysAreScopedToSession(t *testing.T) {
 	if err := p.notify(context.Background(), ts.tenant(), "s-b", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "same"); err != nil {
 		t.Fatal(err)
 	}
-	if len(p.recent) != 2 {
+	if len(p.regular.recent) != 2 {
 		t.Fatal("one session suppressed another session's notification")
 	}
 	// Nor does one account another's, with the same session ID and key.
 	if err := p.notify(context.Background(), ts.srv.store.tenant("other"), "s-a", pb.NotifyKind_NOTIFY_KIND_ATTENTION, nil, "same"); err != nil {
 		t.Fatal(err)
 	}
-	if len(p.recent) != 3 {
+	if len(p.regular.recent) != 3 {
 		t.Fatal("one account suppressed another account's notification")
 	}
 }
@@ -257,20 +257,20 @@ func TestSecurityPushIsolatedFromRegularTrafficAndRetries(t *testing.T) {
 
 	// Exhaust regular push deliveries and regular dedupe capacity completely.
 	p.mu.Lock()
-	for len(p.deliveries) < cap(p.deliveries) {
-		p.deliveries <- struct{}{}
+	for len(p.regular.deliveries) < cap(p.regular.deliveries) {
+		p.regular.deliveries <- struct{}{}
 	}
-	p.busy[ts.acct()] = maxAccountPushDeliveries
+	p.regular.busy[ts.acct()] = maxAccountPushDeliveries
 	for i := range maxAccountPushRecent {
-		p.recordRecentLocked(fmt.Sprintf("d/fill-%d", i), ts.acct(), time.Now())
+		p.regular.recordRecentLocked(fmt.Sprintf("d/fill-%d", i), ts.acct(), time.Now())
 	}
 	p.mu.Unlock()
 	defer func() {
 		p.mu.Lock()
-		for len(p.deliveries) > 0 {
-			<-p.deliveries
+		for len(p.regular.deliveries) > 0 {
+			<-p.regular.deliveries
 		}
-		delete(p.busy, ts.acct())
+		delete(p.regular.busy, ts.acct())
 		p.mu.Unlock()
 	}()
 

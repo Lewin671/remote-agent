@@ -460,19 +460,19 @@ func TestExpiryStructuresO1Behavior(t *testing.T) {
 			t.Fatal(err)
 		}
 		p.mu.Lock()
-		if len(p.recent) != 2 || p.recentByAccount["acct"] != 2 {
+		if len(p.regular.recent) != 2 || p.regular.recentByAccount["acct"] != 2 {
 			p.mu.Unlock()
-			t.Fatalf("unexpected counts: recent=%d byAcct=%d", len(p.recent), p.recentByAccount["acct"])
+			t.Fatalf("unexpected counts: recent=%d byAcct=%d", len(p.regular.recent), p.regular.recentByAccount["acct"])
 		}
 		// Expire only the coalesce entry (20s old < 1h dedupe TTL).
-		for k, r := range p.recent {
+		for k, r := range p.regular.recent {
 			r.at = time.Now().Add(-pushCoalesce - time.Second)
-			p.recent[k] = r
+			p.regular.recent[k] = r
 		}
-		p.sweepRecentLocked(time.Now())
-		if len(p.recent) != 1 || p.recentByAccount["acct"] != 1 || p.coalesceQueue.head != nil || p.dedupeQueue.head == nil {
+		p.regular.sweepRecentLocked(time.Now())
+		if len(p.regular.recent) != 1 || p.regular.recentByAccount["acct"] != 1 || p.regular.coalesceQueue.head != nil || p.regular.dedupeQueue.head == nil {
 			p.mu.Unlock()
-			t.Fatalf("dual-TTL sweep failed: recent=%d byAcct=%d", len(p.recent), p.recentByAccount["acct"])
+			t.Fatalf("dual-TTL sweep failed: recent=%d byAcct=%d", len(p.regular.recent), p.regular.recentByAccount["acct"])
 		}
 		p.mu.Unlock()
 	})

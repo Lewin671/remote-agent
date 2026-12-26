@@ -156,7 +156,7 @@ func TestCloseCancelsPushDeliveryAndWaits(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Fatal(err)
 		}
-		if len(s.push.deliveries) != 0 {
+		if len(s.push.regular.deliveries) != 0 {
 			t.Fatal("push delivery reservation leaked")
 		}
 	})

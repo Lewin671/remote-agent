@@ -720,7 +720,7 @@ func TestPushAndRemoveDevice(t *testing.T) {
 	count := func() int { mu.Lock(); defer mu.Unlock(); return len(got) }
 	waitPushIdle := func() {
 		t.Helper()
-		for len(ts.srv.push.deliveries) > 0 {
+		for len(ts.srv.push.regular.deliveries) > 0 {
 			if t.Context().Err() != nil {
 				t.Fatal("timed out waiting for push delivery to finish")
 			}
@@ -762,7 +762,7 @@ func TestPushAndRemoveDevice(t *testing.T) {
 	gone = true
 	mu.Unlock()
 	ts.srv.push.mu.Lock()
-	clear(ts.srv.push.recent)
+	clear(ts.srv.push.regular.recent)
 	ts.srv.push.mu.Unlock()
 	notify(pb.NotifyKind_NOTIFY_KIND_ATTENTION)
 	select {
