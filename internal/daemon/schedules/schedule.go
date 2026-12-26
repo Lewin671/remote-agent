@@ -17,7 +17,6 @@ import (
 	"time"
 	"unicode"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/contextio"
@@ -148,7 +147,7 @@ const (
 var errScheduleRequestTooLarge = errors.New("task request is too large")
 
 func scheduleAdmissionCapacityError() error {
-	return outcome.FinalError(connect.NewError(connect.CodeResourceExhausted, errScheduleRequestTooLarge))
+	return outcome.FinalError(domainError(ErrorKindResourceExhausted, errScheduleRequestTooLarge))
 }
 
 // Only definition-changing requests pay this budget. Count normalized JSON
@@ -185,7 +184,7 @@ func (m *Manager) nonTerminalTasksLocked() int {
 }
 
 func scheduleCapacityError() error {
-	return outcome.FinalError(connect.NewError(connect.CodeResourceExhausted, errors.New("daemon has reached the 100 non-terminal scheduled task limit")))
+	return outcome.FinalError(domainError(ErrorKindResourceExhausted, errors.New("daemon has reached the 100 non-terminal scheduled task limit")))
 }
 
 func touchTask(t *schedule.Task, now time.Time) { t.Revision++; t.UpdatedAt = now }
@@ -222,7 +221,7 @@ func requiresScheduleAdmission(operation string) bool {
 }
 
 func revisionConflict() error {
-	return outcome.FinalError(connect.NewError(connect.CodeAborted, &protocol.RevisionConflictError{Message: "scheduled task changed; reload before editing"}))
+	return outcome.FinalError(domainError(ErrorKindAborted, &protocol.RevisionConflictError{Message: "scheduled task changed; reload before editing"}))
 }
 
 func isTakeoverScheduleOp(op string) bool {
@@ -340,7 +339,7 @@ func (m *Manager) Execute(ctx context.Context, q *pb.ScheduleRequest, origin *pb
 		}
 	}
 	if lastRetry == retryStaleAdmission {
-		return nil, connect.NewError(connect.CodeUnavailable, ErrModeObservationUnavailable)
+		return nil, domainError(ErrorKindUnavailable, ErrModeObservationUnavailable)
 	}
 	return nil, revisionConflict()
 }
@@ -640,7 +639,7 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 		return nil, retryStaleAdmission, nil
 	}
 	if scope != "" && requiresScheduleAdmission(q.Operation) && m.sessionHasScheduledRunLocked(boundSnap) {
-		return nil, retryNone, outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("MCP cannot create, update, resume or run tasks during a scheduled execution")))
+		return nil, retryNone, outcome.FinalError(domainError(ErrorKindPermissionDenied, errors.New("MCP cannot create, update, resume or run tasks during a scheduled execution")))
 	}
 	now := time.Now().UTC()
 	if q.Operation == "list" {
@@ -921,7 +920,7 @@ func (m *Manager) executeAdmitted(q *pb.ScheduleRequest, origin *pb.Origin, scop
 			return nil, retryNone, outcome.FinalError(errors.New("only paused, failed or uncertain tasks can be resumed"))
 		}
 		if t.Status == "failed" && OneShotTrigger(t.Spec.Trigger) {
-			return nil, retryNone, outcome.FinalError(connect.NewError(connect.CodeFailedPrecondition, errors.New("failed one-shot tasks cannot be resumed; use run (立即运行一次) for an extra execution, or update the definition to retry the plan")))
+			return nil, retryNone, outcome.FinalError(domainError(ErrorKindFailedPrecondition, errors.New("failed one-shot tasks cannot be resumed; use run (立即运行一次) for an extra execution, or update the definition to retry the plan")))
 		}
 		if t.Active != nil && !t.Active.Manual && t.Active.InputPaused {
 			return nil, retryNone, outcome.FinalError(errors.New("execution input is paused; use resume-input or cancel that input first"))

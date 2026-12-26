@@ -1,14 +1,17 @@
 package daemon
 
 import (
-	"connectrpc.com/connect"
 	"context"
 	"errors"
-	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/shared/outcome"
 	"strings"
 	"testing"
+
+	"connectrpc.com/connect"
+	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/agent"
+	"github.com/Lewin671/remote-agent/internal/daemon/schedules"
+	"github.com/Lewin671/remote-agent/internal/daemon/settings"
+	"github.com/Lewin671/remote-agent/shared/outcome"
 )
 
 func TestRPCCompletionEvidence(t *testing.T) {
@@ -49,5 +52,43 @@ func TestBackendValidationAndWriteEvidence(t *testing.T) {
 		if err == nil || !outcome.IsFinalError(err) {
 			t.Errorf("%s lost settled validation: %v", name, err)
 		}
+	}
+}
+
+func TestDomainErrorRPCMapping(t *testing.T) {
+	cases := []struct {
+		name  string
+		err   error
+		code  connect.Code
+		final bool
+	}{
+		{"schedule_invalid", &schedules.DomainError{Kind: schedules.ErrorKindInvalidArgument, Err: errors.New("bad")}, connect.CodeInvalidArgument, false},
+		{"schedule_not_found", &schedules.DomainError{Kind: schedules.ErrorKindNotFound, Err: errors.New("missing")}, connect.CodeNotFound, false},
+		{"schedule_denied_final", outcome.FinalError(&schedules.DomainError{Kind: schedules.ErrorKindPermissionDenied, Err: errors.New("denied")}), connect.CodePermissionDenied, true},
+		{"schedule_precond_final", outcome.FinalError(&schedules.DomainError{Kind: schedules.ErrorKindFailedPrecondition, Err: errors.New("precond")}), connect.CodeFailedPrecondition, true},
+		{"schedule_aborted_final", outcome.FinalError(&schedules.DomainError{Kind: schedules.ErrorKindAborted, Err: errors.New("conflict")}), connect.CodeAborted, true},
+		{"schedule_quota_final", outcome.FinalError(&schedules.DomainError{Kind: schedules.ErrorKindResourceExhausted, Err: errors.New("limit")}), connect.CodeResourceExhausted, true},
+		{"schedule_unavail", &schedules.DomainError{Kind: schedules.ErrorKindUnavailable, Err: schedules.ErrModeObservationUnavailable}, connect.CodeUnavailable, false},
+		{"notify_limit", schedules.ErrNotifyLimitReached, connect.CodeResourceExhausted, false},
+		{"settings_last_agent", outcome.FinalError(settings.ErrCannotDisableLastAgent), connect.CodeFailedPrecondition, true},
+		{"settings_invalid", outcome.FinalError(&settings.InvalidArgumentError{Err: errors.New("bad setting")}), connect.CodeInvalidArgument, true},
+		{"invalid_hook", &invalidHookPayloadError{err: errors.New("bad json")}, connect.CodeInvalidArgument, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mapped := rpcErr(tc.err)
+			if connect.CodeOf(mapped) != tc.code {
+				t.Fatalf("rpcErr(%v) code = %v, want %v", tc.err, connect.CodeOf(mapped), tc.code)
+			}
+			if outcome.IsFinalError(mapped) != tc.final {
+				t.Fatalf("rpcErr(%v) final = %v, want %v", tc.err, outcome.IsFinalError(mapped), tc.final)
+			}
+		})
+	}
+	if mapped := rpcErr(schedules.ErrNotifyLimitReached); !errors.Is(mapped, schedules.ErrNotifyLimitReached) {
+		t.Fatalf("rpcErr lost ErrNotifyLimitReached identity: %v", mapped)
+	}
+	if mapped := rpcErr(outcome.FinalError(settings.ErrCannotDisableLastAgent)); !errors.Is(mapped, settings.ErrCannotDisableLastAgent) {
+		t.Fatalf("rpcErr lost ErrCannotDisableLastAgent identity: %v", mapped)
 	}
 }

@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
@@ -21,7 +20,7 @@ func TestScheduleQuotaAndCreationDedupe(t *testing.T) {
 	task := createTask(t, h, spec, "last-slot")
 	raw, _ := json.Marshal(spec)
 	request := &pb.ScheduleRequest{Operation: "create", SessionId: h.s.meta.ID, SpecJson: raw, RequestId: "extra"}
-	if _, err := h.d.scheduleCommand(request, originLocal); connect.CodeOf(err) != connect.CodeResourceExhausted {
+	if _, err := h.d.scheduleCommand(request, originLocal); ErrorKindOf(err) != ErrorKindResourceExhausted {
 		t.Fatalf("over-quota creation: %v", err)
 	}
 	request.RequestId = "last-slot"

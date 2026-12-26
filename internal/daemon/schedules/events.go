@@ -9,7 +9,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
@@ -18,7 +17,7 @@ import (
 // error text lives in one place inside schedules.
 var (
 	ErrNotifyOrdinaryTurn      = errors.New("notify_user is only available during a scheduled task's turn; ordinary turns already notify on completion")
-	ErrNotifyLimitReached      = connect.NewError(connect.CodeResourceExhausted, errors.New("notify_user is limited to 3 notifications per scheduled run"))
+	ErrNotifyLimitReached      = domainError(ErrorKindResourceExhausted, errors.New("notify_user is limited to 3 notifications per scheduled run"))
 	ErrNotifySourceUnavailable = errors.New("scheduled execution source is unavailable for the notification title")
 	ErrNotifyNoTargetType      = errors.New("scheduled execution has no recorded target type for the notification title")
 )

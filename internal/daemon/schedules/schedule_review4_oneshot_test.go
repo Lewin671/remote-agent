@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
@@ -31,7 +30,7 @@ func TestFailedOneShotResumeRequiresExplicitRetry(t *testing.T) {
 			failed := readTask(t, h.d, task.ID)
 			before := automaticPlan(failed)
 			_, err := h.d.scheduleCommand(&pb.ScheduleRequest{Operation: "resume", TaskId: task.ID}, originLocal)
-			if connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), "run") || !strings.Contains(err.Error(), "update") {
+			if ErrorKindOf(err) != ErrorKindFailedPrecondition || !strings.Contains(err.Error(), "run") || !strings.Contains(err.Error(), "update") {
 				t.Fatalf("misleading one-shot resume: %v", err)
 			}
 			got := readTask(t, h.d, task.ID)

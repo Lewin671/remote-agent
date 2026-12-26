@@ -9,7 +9,8 @@ import (
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
 	"github.com/Lewin671/remote-agent/internal/agent"
-	"github.com/Lewin671/remote-agent/internal/eventlog"
+	"github.com/Lewin671/remote-agent/internal/daemon/schedules"
+	"github.com/Lewin671/remote-agent/internal/daemon/settings"
 	"github.com/Lewin671/remote-agent/internal/i18n"
 	"github.com/Lewin671/remote-agent/internal/machinestatus"
 	"github.com/Lewin671/remote-agent/internal/schedule"
@@ -20,6 +21,27 @@ type handler struct {
 	remoteagentv1connect.UnimplementedLocalServiceHandler
 	d       *Daemon
 	openDir func(string) (directoryReader, error)
+}
+
+func scheduleErrorCode(kind schedules.ErrorKind) connect.Code {
+	switch kind {
+	case schedules.ErrorKindInvalidArgument:
+		return connect.CodeInvalidArgument
+	case schedules.ErrorKindNotFound:
+		return connect.CodeNotFound
+	case schedules.ErrorKindPermissionDenied:
+		return connect.CodePermissionDenied
+	case schedules.ErrorKindFailedPrecondition:
+		return connect.CodeFailedPrecondition
+	case schedules.ErrorKindAborted:
+		return connect.CodeAborted
+	case schedules.ErrorKindResourceExhausted:
+		return connect.CodeResourceExhausted
+	case schedules.ErrorKindUnavailable:
+		return connect.CodeUnavailable
+	default:
+		return connect.CodeUnknown
+	}
 }
 
 func rpcErr(err error) (mapped error) {
@@ -43,10 +65,24 @@ func rpcErr(err error) (mapped error) {
 		return connect.NewError(connect.CodeAborted, err)
 	case errors.Is(err, errNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
+	case errors.Is(err, settings.ErrCannotDisableLastAgent):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, errRemoteAnswerTruncated), errors.Is(err, errExited), errors.Is(err, errExpired), errors.Is(err, errNotAnswering), errors.Is(err, errWriting), errors.Is(err, errRunning), errors.Is(err, errUnsettled),
 		errors.Is(err, errForkBusy), errors.Is(err, errForkEmpty), errors.Is(err, errQueueUnreadable),
 		errors.Is(err, errBusy), errors.Is(err, errNotReady), errors.Is(err, errNoPlan), errors.Is(err, errHeldChanged), errors.Is(err, agent.ErrUnsupported), errors.Is(err, agent.ErrBackground):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	var sde *schedules.DomainError
+	if errors.As(err, &sde) {
+		return connect.NewError(scheduleErrorCode(sde.Kind), err)
+	}
+	var invalidSettings *settings.InvalidArgumentError
+	if errors.As(err, &invalidSettings) {
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	var invalidHook *invalidHookPayloadError
+	if errors.As(err, &invalidHook) {
+		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	var ce *connect.Error
 	if errors.As(err, &ce) {
@@ -100,21 +136,7 @@ func (h *handler) Send(ctx context.Context, req *connect.Request[pb.SendRequest]
 	if req.Msg.Text == "" && len(req.Msg.ImageIds) == 0 && len(req.Msg.FileIds) == 0 {
 		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("text is empty")))
 	}
-	s, err := h.d.session(req.Msg.SessionId)
-	if err != nil {
-		return nil, h.d.rpcErr(err)
-	}
-	origin := originOf(ctx)
-	pos, err := s.enqueueInputContext(ctx, req.Msg.Text, req.Msg.RequestId, nil, nil, origin, req.Msg.Mode, nil, func(id string) (messageUploads, error) {
-		if len(req.Msg.ImageIds) == 0 && len(req.Msg.FileIds) == 0 {
-			return messageUploads{}, nil
-		}
-		owner, err := imageOwner(origin)
-		if err != nil {
-			return messageUploads{}, err
-		}
-		return s.d.uploads.TakeUploadsContext(ctx, req.Msg.ImageIds, req.Msg.FileIds, owner, s.meta.ID, id)
-	})
+	pos, err := h.d.sendInput(ctx, req.Msg, originOf(ctx))
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
@@ -167,15 +189,7 @@ func (h *handler) ResolveApproval(ctx context.Context, req *connect.Request[pb.R
 }
 
 func (h *handler) AnswerQuestion(ctx context.Context, req *connect.Request[pb.AnswerQuestionRequest]) (*connect.Response[pb.AnswerQuestionResponse], error) {
-	s, err := h.d.session(req.Msg.SessionId)
-	if err != nil {
-		return nil, h.d.rpcErr(err)
-	}
-	options := req.Msg.Options
-	if len(options) == 0 {
-		options = []int32{req.Msg.Option}
-	}
-	if err := s.answerBy(ctx, req.Msg.QuestionId, options, req.Msg.QuestionIndex, originOf(ctx)); err != nil {
+	if err := h.d.answerQuestion(ctx, req.Msg, originOf(ctx)); err != nil {
 		return nil, h.d.rpcErr(err)
 	}
 	return connect.NewResponse(&pb.AnswerQuestionResponse{}), nil
@@ -186,47 +200,19 @@ func (h *handler) WatchEvents(ctx context.Context, req *connect.Request[pb.Watch
 	if err != nil {
 		return rpcErr(err)
 	}
-	after := req.Msg.AfterSeq
-	for {
-		changed, err := s.log.EachSince(after, func(e *pb.Event) error {
-			if err := stream.Send(&pb.WatchEventsResponse{Event: e}); err != nil {
-				return err
-			}
-			after = e.Seq
-			return nil
-		})
-		if err != nil {
-			if errors.Is(err, eventlog.ErrClosed) {
-				s.mu.Lock()
-				pruned := s.pruned
-				s.mu.Unlock()
-				if pruned {
-					return rpcErr(outcome.FinalError(errNotFound))
-				}
-			}
-			return err
+	if err := s.watchEvents(ctx, req.Msg.AfterSeq, req.Msg.Follow, func(e *pb.Event) error {
+		return stream.Send(&pb.WatchEventsResponse{Event: e})
+	}); err != nil {
+		if errors.Is(err, errNotFound) {
+			return rpcErr(err)
 		}
-		if !req.Msg.Follow {
-			return nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-changed:
-		}
+		return err
 	}
+	return nil
 }
 
 func (h *handler) Hook(ctx context.Context, req *connect.Request[pb.HookRequest]) (*connect.Response[pb.HookResponse], error) {
-	s, err := h.d.hookSession(ctx, req.Msg.SessionId)
-	if err != nil {
-		return nil, h.d.rpcErr(err)
-	}
-	p, err := s.ag.DecodeHook(req.Msg.Payload)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-	out, err := s.hook(ctx, p)
+	out, err := h.d.handleHook(ctx, req.Msg.SessionId, req.Msg.Payload)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
@@ -325,35 +311,15 @@ func (h *handler) ListDirectories(ctx context.Context, req *connect.Request[pb.L
 }
 
 func (h *handler) GetSettings(ctx context.Context, req *connect.Request[pb.GetSettingsRequest]) (*connect.Response[pb.GetSettingsResponse], error) {
-	settings, err := h.d.settingsStore.GetContext(ctx)
+	st, usage, err := h.d.getSettings(ctx)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
-	usage, err := h.d.uploads.UsageSnapshot(ctx)
-	if err != nil {
-		return nil, h.d.rpcErr(err)
-	}
-	return connect.NewResponse(&pb.GetSettingsResponse{Settings: settings, ImageStorage: usage}), nil
+	return connect.NewResponse(&pb.GetSettingsResponse{Settings: st, ImageStorage: usage}), nil
 }
 
 func (h *handler) UpdateSettings(ctx context.Context, req *connect.Request[pb.UpdateSettingsRequest]) (*connect.Response[pb.UpdateSettingsResponse], error) {
-	if req.Msg.Settings == nil && req.Msg.ToggleAgent == nil {
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("settings are required")))
-	}
-	if req.Msg.ToggleAgent != nil && req.Msg.ToggleEnabled == nil {
-		return nil, outcome.FinalError(connect.NewError(connect.CodeInvalidArgument, errors.New("toggle_enabled is required with toggle_agent")))
-	}
-	st, err := h.d.settingsStore.UpdateContext(ctx, req.Msg)
-	if err != nil {
-		if e := h.d.diskError(err); e != nil {
-			return nil, e
-		}
-		if connect.CodeOf(err) == connect.CodeFailedPrecondition {
-			return nil, err
-		}
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-	usage, err := h.d.uploads.Storage(req.Msg.CleanImages)
+	st, usage, err := h.d.updateSettings(ctx, req.Msg)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}
@@ -513,7 +479,7 @@ func sharedErr(err error) error {
 func (h *handler) Schedule(ctx context.Context, req *connect.Request[pb.ScheduleRequest]) (*connect.Response[pb.ScheduleResponse], error) {
 	origin := originOf(ctx)
 	scope := req.Header().Get(schedule.MCPScopeHeader)
-	b, err := h.d.schedules.Execute(ctx, req.Msg, origin, scope)
+	b, err := h.d.executeSchedule(ctx, req.Msg, origin, scope)
 	if err != nil {
 		return nil, h.d.rpcErr(err)
 	}

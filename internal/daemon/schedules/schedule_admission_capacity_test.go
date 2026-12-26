@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -76,7 +75,7 @@ func TestScheduleAdmissionCapsKeepBookkeepingAvailable(t *testing.T) {
 			reload()
 			for _, scope := range []string{"", h.s.meta.ID} {
 				_, err := h.d.scheduleCommandScoped(&pb.ScheduleRequest{Operation: "create", SessionId: h.s.meta.ID, SpecJson: scheduleSpecJSON(t, spec), RequestId: "new"}, originLocal, scope)
-				if connect.CodeOf(err) != connect.CodeResourceExhausted {
+				if ErrorKindOf(err) != ErrorKindResourceExhausted {
 					t.Fatalf("new creation at capacity (scope=%q): %v", scope, err)
 				}
 			}
@@ -181,7 +180,7 @@ func TestScheduleDefinitionGrowthAdmission(t *testing.T) {
 			}
 			large := spec
 			large.Message = strings.Repeat("<", 12000) // 72,000 serialized bytes; raw request <64 KiB
-			if _, err := command("create", "", large); connect.CodeOf(err) != connect.CodeResourceExhausted {
+			if _, err := command("create", "", large); ErrorKindOf(err) != ErrorKindResourceExhausted {
 				t.Fatalf("oversized creation: %v", err)
 			}
 			if len(h.d.scheduleTasksMap()) != 0 {
@@ -200,7 +199,7 @@ func TestScheduleDefinitionGrowthAdmission(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := command("update", task.ID, large); connect.CodeOf(err) != connect.CodeResourceExhausted {
+			if _, err := command("update", task.ID, large); ErrorKindOf(err) != ErrorKindResourceExhausted {
 				t.Fatalf("oversized growth: %v", err)
 			}
 			after, err := os.ReadFile(path)

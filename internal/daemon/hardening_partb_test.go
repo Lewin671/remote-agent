@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/daemon/settings"
 	"github.com/Lewin671/remote-agent/internal/usagestats"
 	"github.com/Lewin671/remote-agent/shared/outcome"
@@ -286,5 +287,129 @@ func TestReconcileEnabledAgentsSerializesWithSettingsCommit(t *testing.T) {
 	got := h.d.settings()
 	if settings.EnabledCount(got.DisabledAgents, settings.InstalledKinds(h.d.adapterList())) == 0 {
 		t.Fatalf("reconcileEnabledAgents left 0 enabled agents: %+v", got.DisabledAgents)
+	}
+}
+
+type blockingCommitOrchAdapter struct {
+	agent.Adapter
+	arm     atomic.Bool
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (a *blockingCommitOrchAdapter) Models(context.Context) (*pb.ListModelsResponse, error) {
+	return &pb.ListModelsResponse{}, nil
+}
+
+func (a *blockingCommitOrchAdapter) IsOrchestratorModel(string) bool { return true }
+
+func (a *blockingCommitOrchAdapter) ValidateOrchestratorSelection(*pb.OrchestratorSelection) error {
+	if a.arm.Load() {
+		select {
+		case <-a.entered:
+		default:
+			close(a.entered)
+		}
+		<-a.release
+	}
+	return nil
+}
+
+func (a *blockingCommitOrchAdapter) NormalizeOrchestrator(model string, req, def *pb.OrchestratorSelection) (string, *pb.OrchestratorSelection, *pb.OrchestratorSelection, error) {
+	return model, req, def, nil
+}
+
+func TestMachineMetaReadOnlyDoesNotBlockOnSettingsCommit(t *testing.T) {
+	h := newHarness(t, Config{
+		Agents: map[pb.Agent]AgentConfig{
+			pb.Agent_AGENT_CODEX:       {Bin: "/usr/bin/true"},
+			pb.Agent_AGENT_ANTIGRAVITY: {Bin: "/usr/bin/true"},
+		},
+	})
+	defer h.s.log.Close()
+
+	// Wrap antigravity adapter so a ToggleAgent commit holds settings.commitMu
+	// while inside ValidateOrchestratorSelection.
+	orig := h.d.agents[pb.Agent_AGENT_ANTIGRAVITY]
+	blocker := &blockingCommitOrchAdapter{
+		Adapter: orig,
+		entered: make(chan struct{}),
+		release: make(chan struct{}),
+	}
+	h.d.agents[pb.Agent_AGENT_ANTIGRAVITY] = blocker
+
+	// First verify MachineMeta does not mutate settings.json even if all
+	// installed agents are marked disabled on disk.
+	writeTestSettings(t, h.d, &pb.DaemonSettings{
+		DisabledAgents: []pb.Agent{pb.Agent_AGENT_CODEX, pb.Agent_AGENT_ANTIGRAVITY},
+		Revision:       7,
+		Antigravity: &pb.AgentDefaults{
+			Orchestrator: &pb.OrchestratorSelection{PlannerModel: "gemini-4-neon"},
+		},
+	})
+	metaBefore := h.d.MachineMeta()
+	if metaBefore.SettingsRevision != 7 || len(metaBefore.DisabledAgents) != 2 {
+		t.Fatalf("MachineMeta mutated settings: rev=%d disabled=%v", metaBefore.SettingsRevision, metaBefore.DisabledAgents)
+	}
+	if st := h.d.settings(); st.Revision != 7 || len(st.DisabledAgents) != 2 {
+		t.Fatalf("MachineMeta persisted settings change: %+v", st)
+	}
+
+	// Now arm the blocker and start a ToggleAgent update that holds commitMu.
+	blocker.arm.Store(true)
+	ag := pb.Agent_AGENT_CODEX
+	enable := true
+	updateDone := make(chan error, 1)
+	go func() {
+		_, err := h.d.settingsStore.Update(&pb.UpdateSettingsRequest{
+			ToggleAgent:   &ag,
+			ToggleEnabled: &enable,
+		})
+		updateDone <- err
+	}()
+	<-blocker.entered
+
+	// MachineMeta must complete promptly without waiting for settings.commitMu.
+	metaDone := make(chan *pb.MachineMeta, 1)
+	go func() {
+		metaDone <- h.d.MachineMeta()
+	}()
+	select {
+	case m := <-metaDone:
+		if m == nil {
+			t.Fatal("MachineMeta returned nil")
+		}
+	case <-time.After(2 * time.Second):
+		close(blocker.release)
+		<-updateDone
+		t.Fatal("MachineMeta blocked while settings.commitMu was held")
+	}
+
+	close(blocker.release)
+	if err := <-updateDone; err != nil {
+		t.Fatalf("Update failed: %v", err)
+	}
+}
+
+func TestLearnCLIReconcilesEnabledAgentsWhenDiscovered(t *testing.T) {
+	h := newHarness(t, Config{
+		Agents: map[pb.Agent]AgentConfig{},
+	})
+	defer h.s.log.Close()
+
+	// Start with no installed binaries and Claude disabled on disk.
+	for _, a := range h.d.adapterList() {
+		a.SetBin("")
+	}
+	writeTestSettings(t, h.d, &pb.DaemonSettings{
+		DisabledAgents: []pb.Agent{pb.Agent_AGENT_CLAUDE},
+		Revision:       3,
+	})
+
+	// Discovering Claude via learnCLI must trigger ReconcileEnabledAgents.
+	h.d.learnCLI(pb.Agent_AGENT_CLAUDE, "/usr/bin/true")
+	st := h.d.settings()
+	if len(st.DisabledAgents) != 0 || st.Revision != 4 {
+		t.Fatalf("learnCLI did not reconcile enabled agents: %+v", st)
 	}
 }

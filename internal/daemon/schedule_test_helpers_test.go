@@ -39,15 +39,19 @@ func (d *Daemon) startScheduleLoop(ctx context.Context) func() { return d.schedu
 func (d *Daemon) publishedScheduleRevision() uint64 { return d.schedules.PublishedRevision() }
 
 func (d *Daemon) scheduleCommand(q *pb.ScheduleRequest, origin *pb.Origin) ([]byte, error) {
-	return d.schedules.Execute(context.Background(), q, origin, "")
+	return d.scheduleCommandScopedContext(context.Background(), q, origin, "")
 }
 
 func (d *Daemon) scheduleCommandScoped(q *pb.ScheduleRequest, origin *pb.Origin, scope string) ([]byte, error) {
-	return d.schedules.Execute(context.Background(), q, origin, scope)
+	return d.scheduleCommandScopedContext(context.Background(), q, origin, scope)
 }
 
 func (d *Daemon) scheduleCommandScopedContext(ctx context.Context, q *pb.ScheduleRequest, origin *pb.Origin, scope string) ([]byte, error) {
-	return d.schedules.Execute(ctx, q, origin, scope)
+	b, err := d.executeSchedule(ctx, q, origin, scope)
+	if err != nil {
+		return nil, d.rpcErr(err)
+	}
+	return b, nil
 }
 
 func (d *Daemon) prepareScheduledDispatches(now time.Time) []*schedule.Task {

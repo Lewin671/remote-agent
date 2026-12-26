@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
@@ -172,7 +171,7 @@ func TestTitleOnlyUpdateValidatesAndPersists(t *testing.T) {
 			if err == nil {
 				t.Fatal("invalid or failed rename was reported successful")
 			}
-			if fault == "stale-revision" && connect.CodeOf(err) != connect.CodeAborted {
+			if fault == "stale-revision" && ErrorKindOf(err) != ErrorKindAborted {
 				t.Fatalf("lost revision conflict: %v", err)
 			}
 			h.d.syncStateDir = nil

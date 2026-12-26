@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 )
@@ -76,7 +75,7 @@ func TestMCPTakenOverTasksVisibleButReadOnly(t *testing.T) {
 			}
 			for _, op := range []string{"get", "update", "pause", "resume", "run", "cancel"} {
 				_, err = scopedSchedule(t, h, op, task.ID, &spec)
-				if connect.CodeOf(err) != connect.CodePermissionDenied || !strings.Contains(err.Error(), "transferred it to user management") || !strings.Contains(err.Error(), "remote-agent schedule") || !strings.Contains(err.Error(), via) {
+				if ErrorKindOf(err) != ErrorKindPermissionDenied || !strings.Contains(err.Error(), "transferred it to user management") || !strings.Contains(err.Error(), "remote-agent schedule") || !strings.Contains(err.Error(), via) {
 					t.Fatalf("%s: %v", op, err)
 				}
 			}

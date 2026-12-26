@@ -40,23 +40,31 @@ func (d *Daemon) machineRoots() map[int]string {
 	}
 	return out
 }
-func (h *handler) GetMachineStatus(ctx context.Context, _ *connect.Request[pb.GetMachineStatusRequest]) (*connect.Response[pb.MachineStatus], error) {
-	h.d.quota.noteViewed(time.Now())
-	if h.d.statusCollector == nil {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New(i18n.MachineStatusUnavailable("zh-CN")))
+func (d *Daemon) machineStatus(ctx context.Context) (*pb.MachineStatus, error) {
+	d.quota.noteViewed(time.Now())
+	if d.statusCollector == nil {
+		return nil, errors.New(i18n.MachineStatusUnavailable("zh-CN"))
 	}
-	s, e := h.d.statusCollector.Get(ctx)
+	s, e := d.statusCollector.Get(ctx)
+	if e != nil {
+		return nil, e
+	}
+	if guard := d.diskGuard; guard != nil {
+		if disk := guard.Snapshot(); disk != nil && s.Disk != nil {
+			s.Disk.EmergencyReserveBytes = disk.EmergencyReserveBytes
+			s.Disk.DeferredWritesPaused = disk.DeferredWritesPaused
+		}
+	}
+	return s, nil
+}
+
+func (h *handler) GetMachineStatus(ctx context.Context, _ *connect.Request[pb.GetMachineStatusRequest]) (*connect.Response[pb.MachineStatus], error) {
+	s, e := h.d.machineStatus(ctx)
 	if e != nil {
 		if errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
 			return nil, rpcErr(e)
 		}
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New(i18n.MachineStatusUnavailable("zh-CN")))
-	}
-	if guard := h.d.diskGuard; guard != nil {
-		if disk := guard.Snapshot(); disk != nil && s.Disk != nil {
-			s.Disk.EmergencyReserveBytes = disk.EmergencyReserveBytes
-			s.Disk.DeferredWritesPaused = disk.DeferredWritesPaused
-		}
 	}
 	return connect.NewResponse(s), nil
 }
@@ -147,21 +155,30 @@ func (u *usageService) close() error {
 	return uc.Close()
 }
 
-func (h *handler) GetUsageStats(ctx context.Context, req *connect.Request[pb.GetUsageStatsRequest]) (*connect.Response[pb.UsageStatsResponse], error) {
-	uc := h.d.usage.ensure()
+var errUsageStatsUnavailable = errors.New("usage stats unavailable")
+
+func (d *Daemon) usageStats(ctx context.Context, req *pb.GetUsageStatsRequest) (*pb.UsageStatsResponse, error) {
+	uc := d.usage.ensure()
 	if uc == nil {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("usage stats unavailable"))
+		return nil, errUsageStatsUnavailable
 	}
-	st, err := h.d.settingsStore.GetContext(ctx)
+	st, err := d.settingsStore.GetContext(ctx)
 	var disabled []pb.Agent
 	if err == nil && st != nil {
 		disabled = st.DisabledAgents
 	}
-	resp, err := uc.Query(ctx, req.Msg, usagestats.QueryOptions{
-		Installed: settings.InstalledKinds(h.d.adapterList()),
+	return uc.Query(ctx, req, usagestats.QueryOptions{
+		Installed: settings.InstalledKinds(d.adapterList()),
 		Disabled:  disabled,
 	})
+}
+
+func (h *handler) GetUsageStats(ctx context.Context, req *connect.Request[pb.GetUsageStatsRequest]) (*connect.Response[pb.UsageStatsResponse], error) {
+	resp, err := h.d.usageStats(ctx, req.Msg)
 	if err != nil {
+		if errors.Is(err, errUsageStatsUnavailable) {
+			return nil, connect.NewError(connect.CodeUnavailable, err)
+		}
 		if errors.Is(err, usagestats.ErrInvalidArgument) {
 			return nil, connect.NewError(connect.CodeInvalidArgument, err)
 		}

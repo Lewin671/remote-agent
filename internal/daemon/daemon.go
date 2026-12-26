@@ -931,7 +931,6 @@ func projectSummaries(sessions []*session) []*pb.ProjectSummary {
 
 // installed lists the CLIs on this machine and their versions.
 func (d *Daemon) installed() []*pb.AgentInfo {
-	d.settingsStore.ReconcileEnabledAgents()
 	var out []*pb.AgentInfo
 	for _, a := range d.adapterList() {
 		if a == nil || a.Bin() == "" {
@@ -1085,11 +1084,15 @@ func (d *Daemon) learnCLI(kind pb.Agent, bin string) {
 	if st, err := os.Stat(bin); err != nil || st.IsDir() {
 		return
 	}
-	if ag.Bin() == bin {
+	oldBin := ag.Bin()
+	if oldBin == bin {
 		return
 	}
 	ag.SetBin(bin)
 	slog.Info("a session resolved its CLI", "agent", ag.Name(), "bin", bin)
+	if oldBin == "" {
+		d.settingsStore.ReconcileEnabledAgents()
+	}
 }
 
 // terminalCLI is the CLI a session started from a terminal runs: what

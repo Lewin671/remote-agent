@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"connectrpc.com/connect"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/shared/outcome"
 )
@@ -18,7 +17,7 @@ var ErrMCPMinimumInterval = errors.New("MCP recurring tasks require interval_sec
 const mcpMinimumIntervalSeconds = 300
 
 func mcpScheduleDenied() error {
-	return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, errors.New("MCP scheduling is limited to this session's own tasks, project, CLI and exact standard permissions; use the user CLI or remote client for other targets")))
+	return outcome.FinalError(domainError(ErrorKindPermissionDenied, errors.New("MCP scheduling is limited to this session's own tasks, project, CLI and exact standard permissions; use the user CLI or remote client for other targets")))
 }
 
 // restrictMCPTaskWithSnapshot bounds the capability delegated through an MCP
@@ -32,10 +31,10 @@ func restrictMCPTaskWithSnapshot(t *schedule.Task, source *SessionSnapshot, free
 		return mcpScheduleDenied()
 	}
 	if tr := t.Spec.Trigger; tr.Type == "interval" && tr.IntervalSeconds < mcpMinimumIntervalSeconds {
-		return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, ErrMCPMinimumInterval))
+		return outcome.FinalError(domainError(ErrorKindPermissionDenied, ErrMCPMinimumInterval))
 	}
 	if source.ObservationStale {
-		return outcome.FinalError(connect.NewError(connect.CodeUnavailable, ErrModeObservationUnavailable))
+		return outcome.FinalError(domainError(ErrorKindUnavailable, ErrModeObservationUnavailable))
 	}
 	info := source.ScheduleInfo
 	if info == nil {
@@ -85,7 +84,7 @@ func mcpTaskAccessDenied(t *schedule.Task, scope string) error {
 		if t.Takeover.Via == "client" {
 			via = "client"
 		}
-		return outcome.FinalError(connect.NewError(connect.CodePermissionDenied, fmt.Errorf("this task is now read-only to the agent: a user operation in the %s transferred it to user management; the agent can no longer access or modify it through MCP. Ask the user to edit it in the client or use remote-agent schedule …", via)))
+		return outcome.FinalError(domainError(ErrorKindPermissionDenied, fmt.Errorf("this task is now read-only to the agent: a user operation in the %s transferred it to user management; the agent can no longer access or modify it through MCP. Ask the user to edit it in the client or use remote-agent schedule …", via)))
 	}
 	return mcpScheduleDenied()
 }

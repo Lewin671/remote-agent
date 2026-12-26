@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
 	"github.com/Lewin671/remote-agent/internal/contextio"
@@ -45,6 +44,24 @@ var (
 	ErrCannotDisableLastAgent       = errors.New("cannot_disable_last_agent: at least one installed CLI must remain enabled")
 	ErrAgentDisabled          error = agentDisabledError{errors.New("agent_disabled: this CLI is disabled on this machine")}
 )
+
+// InvalidArgumentError marks settings validation failures so the RPC layer can
+// map them to InvalidArgument without coupling settings to connectrpc.
+type InvalidArgumentError struct{ Err error }
+
+func (e *InvalidArgumentError) Error() string {
+	if e == nil || e.Err == nil {
+		return ""
+	}
+	return e.Err.Error()
+}
+
+func (e *InvalidArgumentError) Unwrap() error {
+	if e == nil {
+		return nil
+	}
+	return e.Err
+}
 
 // ErrOrchestratorUnsupported formats the shared orchestrator-unsupported validation error.
 func ErrOrchestratorUnsupported(agentName string) error {
@@ -287,10 +304,10 @@ func (s *Store) UpdateContext(ctx context.Context, req *pb.UpdateSettingsRequest
 		}
 	}()
 	if req == nil || (req.Settings == nil && req.ToggleAgent == nil) {
-		return nil, errors.New("settings are required")
+		return nil, &InvalidArgumentError{Err: errors.New("settings are required")}
 	}
 	if req.ToggleAgent != nil && req.ToggleEnabled == nil {
-		return nil, errors.New("toggle_enabled is required with toggle_agent")
+		return nil, &InvalidArgumentError{Err: errors.New("toggle_enabled is required with toggle_agent")}
 	}
 
 	adapters := s.host.Adapters()
@@ -309,7 +326,7 @@ func (s *Store) UpdateContext(ctx context.Context, req *pb.UpdateSettingsRequest
 			return nil, err
 		}
 		if err := s.validateSettings(st, adapters); err != nil {
-			return nil, err
+			return nil, &InvalidArgumentError{Err: err}
 		}
 		s.commitMu.Lock()
 		defer s.commitMu.Unlock()
@@ -319,7 +336,7 @@ func (s *Store) UpdateContext(ctx context.Context, req *pb.UpdateSettingsRequest
 		}
 		st.DisabledAgents = append([]pb.Agent(nil), cur.DisabledAgents...)
 		if len(installed) > 0 && EnabledCount(st.DisabledAgents, installed) == 0 {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, ErrCannotDisableLastAgent)
+			return nil, ErrCannotDisableLastAgent
 		}
 		st.Revision = cur.Revision + 1
 		saving = true
@@ -353,10 +370,10 @@ func (s *Store) UpdateContext(ctx context.Context, req *pb.UpdateSettingsRequest
 	}
 	st.DisabledAgents = NormalizeDisabledAgents(nextDisabled)
 	if err := s.validateSettings(st, adapters); err != nil {
-		return nil, err
+		return nil, &InvalidArgumentError{Err: err}
 	}
 	if len(installed) > 0 && EnabledCount(st.DisabledAgents, installed) == 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, ErrCannotDisableLastAgent)
+		return nil, ErrCannotDisableLastAgent
 	}
 	st.Revision = cur.Revision + 1
 	saving = true

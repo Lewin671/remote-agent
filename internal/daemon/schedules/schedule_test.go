@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/schedule"
 	"github.com/Lewin671/remote-agent/shared/outcome"
@@ -376,7 +375,7 @@ func TestExecuteRunsSlowIOBeforeAdmissionAndRejectsStaleAdmission(t *testing.T) 
 	_, err = mgr.Execute(context.Background(), &pb.ScheduleRequest{
 		Operation: "create", SessionId: "sess-1", SpecJson: raw,
 	}, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_LOCAL}, "sess-1")
-	if connect.CodeOf(err) != connect.CodePermissionDenied || admitCount != 2 {
+	if ErrorKindOf(err) != ErrorKindPermissionDenied || admitCount != 2 {
 		t.Fatalf("expected re-admission permission denied after stale snapshot, got err=%v admitCount=%d", err, admitCount)
 	}
 }
@@ -418,7 +417,7 @@ func TestUnknownScheduleOperationOnExistingTaskReturnsFinalError(t *testing.T) {
 	_, err = mgr.Execute(context.Background(), &pb.ScheduleRequest{
 		Operation: "bogus_op", TaskId: task.ID,
 	}, &pb.Origin{Kind: pb.OriginKind_ORIGIN_KIND_LOCAL}, "")
-	if err == nil || connect.CodeOf(err) == connect.CodeAborted || !outcome.IsFinalError(err) {
-		t.Fatalf("expected final unknown-operation error (not CodeAborted), got %v", err)
+	if err == nil || ErrorKindOf(err) == ErrorKindAborted || !outcome.IsFinalError(err) {
+		t.Fatalf("expected final unknown-operation error (not aborted), got %v", err)
 	}
 }
