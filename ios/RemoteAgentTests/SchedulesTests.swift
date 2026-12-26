@@ -459,4 +459,51 @@ import UIKit
         try await awaitObservable("another requested run") { probe.attempts == 3 }
         #expect(probe.attempts == 3)
     }
+
+    @Test func sessionScheduleWatchReleasesTokenEvenOnImmediateCancellation() async throws {
+        await WindowTestGate.shared.acquire(); defer { WindowTestGate.shared.release() }
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let suite = "ra-sched-watch-cancel-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let account = Account(server: "http://127.0.0.1:1", deviceId: "dev-sw", accountId: "acct-sw")
+        let remote = try Remote(account: account, http: HTTP(), allowPlainHttp: true)
+        let context = AccountContext(account: account, remote: remote, preferenceDefaults: defaults)
+        try await withAsyncCleanup({ await context.coreHost.closeAsync() }) {
+            let hostView = UIHostingController(
+                rootView: Text("session")
+                    .modifier(SessionScheduleWatch(sessionID: "s-cancel"))
+                    .environment(context)
+            )
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+            window.rootViewController = hostView
+            window.isHidden = false
+            // Tear down immediately to exercise the rapid appear/disappear cancellation window.
+            hostView.view.layoutIfNeeded()
+            await Task.yield()
+            window.rootViewController = nil
+            window.isHidden = true
+
+            // Also directly verify the structured acquire/cancel/release pattern never leaks.
+            let watchTask = Task {
+                let acquired = await context.coreHost.acquireScheduleStripWatch("s-cancel-2")
+                if Task.isCancelled {
+                    await context.coreHost.releaseScheduleStripWatch(acquired)
+                    return
+                }
+                await waitUntilCancelled()
+                await context.coreHost.releaseScheduleStripWatch(acquired)
+            }
+            watchTask.cancel()
+            await watchTask.value
+
+            for _ in 0..<200 {
+                if await context.coreHost.scheduleStripWatchCountForTesting == 0 { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(await context.coreHost.scheduleStripWatchCountForTesting == 0)
+        }
+    }
 }

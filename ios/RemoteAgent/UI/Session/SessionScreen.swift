@@ -16,18 +16,17 @@ private struct CoreSessionModifier: ViewModifier {
         content
             .task(id: sessionID) {
                 guard !sessionID.isEmpty else { return }
-                await context.coreHost.openSession(sessionID, refreshModels: refreshModels)
-                let token = await context.coreHost.acquireSessionWatch(sessionID, initialWindow: window)
+                let host = context.coreHost
+                await host.openSession(sessionID, refreshModels: refreshModels)
+                let token = await host.acquireSessionWatch(sessionID, initialWindow: window)
+                if Task.isCancelled {
+                    await host.releaseSessionWatch(token)
+                    return
+                }
                 watchToken = token
-                defer {
-                    Task {
-                        if watchToken == token { watchToken = nil }
-                        await context.coreHost.releaseSessionWatch(token)
-                    }
-                }
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(3600))
-                }
+                await waitUntilCancelled()
+                if watchToken == token { watchToken = nil }
+                await host.releaseSessionWatch(token)
             }
             .onChange(of: refreshModels) { _, want in
                 guard want, !sessionID.isEmpty else { return }
@@ -126,13 +125,14 @@ struct SessionScreen: View {
         .followCoreSession(id, refreshModels: menu || sheet == .model, window: windowRequest)
         .task(id: VisibleSessionKey(id: id, active: scenePhase == .active)) {
             guard scenePhase == .active, !id.isEmpty else { return }
-            let token = await context.coreHost.enterVisibleSession(id)
-            defer {
-                Task { await context.coreHost.leaveVisibleSession(token) }
+            let host = context.coreHost
+            let token = await host.enterVisibleSession(id)
+            if Task.isCancelled {
+                await host.leaveVisibleSession(token)
+                return
             }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3600))
-            }
+            await waitUntilCancelled()
+            await host.leaveVisibleSession(token)
         }
         .sessionSamples(id)
         .task(id: "\(id):\(header.machineID):\(scenePhase == .active)") {

@@ -58,26 +58,24 @@ struct CoreDirPicker: View {
             }
         )
         .task(id: "\(pickerKey)|\(machine ?? "")") {
-            let token = await context.coreHost.acquireDirPicker(key: pickerKey)
+            let host = context.coreHost
+            let key = pickerKey
+            let token = await host.acquireDirPicker(key: key)
+            if Task.isCancelled {
+                await host.releaseDirPicker(token)
+                return
+            }
             let initialPath = HomeLaunch.value("-dirPath") ?? ""
             context.dispatch {
                 $0.navigation.projectOpenDirPicker = .with {
                     $0.machineID = machine ?? ""
                     $0.path = initialPath
-                    $0.pickerKey = pickerKey
+                    $0.pickerKey = key
                 }
             }
-            defer {
-                let host = context.coreHost
-                let key = pickerKey
-                Task {
-                    await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })
-                    await host.releaseDirPicker(token)
-                }
-            }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3600))
-            }
+            await waitUntilCancelled()
+            await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })
+            await host.releaseDirPicker(token)
         }
         .debugSignal("dir.first") {
             if let first = picker.dirs.first {

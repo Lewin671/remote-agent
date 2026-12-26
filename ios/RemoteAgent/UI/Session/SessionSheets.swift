@@ -307,15 +307,15 @@ private struct SessionRename: ViewModifier {
             }
             .task(id: isPresented && watchSession ? sessionID : "") {
                 guard isPresented, watchSession, !sessionID.isEmpty else { return }
-                await context.coreHost.openSession(sessionID, refreshModels: false)
-                let token = await context.coreHost.acquireSessionWatch(sessionID)
-                defer {
-                    let host = context.coreHost
-                    Task { await host.releaseSessionWatch(token) }
+                let host = context.coreHost
+                await host.openSession(sessionID, refreshModels: false)
+                let token = await host.acquireSessionWatch(sessionID)
+                if Task.isCancelled {
+                    await host.releaseSessionWatch(token)
+                    return
                 }
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .seconds(3600))
-                }
+                await waitUntilCancelled()
+                await host.releaseSessionWatch(token)
             }
             .onChange(of: isPresented) { _, shown in
                 initialSucceededSeq = shown ? cmd.succeededSeq : nil

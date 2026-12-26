@@ -4,6 +4,7 @@ import RACore
 import RAProto
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct AddDeviceScreen: View {
     var replacing = ""
@@ -112,7 +113,7 @@ struct AddDeviceScreen: View {
                 IconText(Mark.progress, L10n.securityWaitingForTheNewDeviceToEnterThePairing()).padding(.top, 14)
                 // Leaving the page takes the code back.
                 TextAction(L10n.securityIosCopyPairingCode(), alignment: .center) {
-                    UIPasteboard.general.string = vm.rawCode
+                    Self.copyPairingCode(vm.rawCode)
                 }
                 .padding(.top, 8)
             }
@@ -212,6 +213,18 @@ struct AddDeviceScreen: View {
                 .frame(maxWidth: .infinity).padding(.top, 8)
             }
         }
+    }
+
+    /// Copies a live device-enrollment pairing code locally with a 5-minute expiration so it never syncs via Universal Clipboard.
+    @MainActor
+    static func copyPairingCode(_ code: String, pasteboard: UIPasteboard = .general) {
+        pasteboard.setItems(
+            [[UTType.utf8PlainText.identifier: code]],
+            options: [
+                .localOnly: true,
+                .expirationDate: Date().addingTimeInterval(300),
+            ]
+        )
     }
 }
 

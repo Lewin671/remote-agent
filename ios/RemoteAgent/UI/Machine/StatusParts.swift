@@ -592,7 +592,7 @@ struct StatusChart: View {
         if idx != lastIndex {
             lastIndex = idx
             onScrub(Int32(idx), false)
-            UISelectionFeedbackGenerator().selectionChanged()
+            Haptics.selection()
         }
     }
 
@@ -623,7 +623,9 @@ struct StatusChart: View {
                 .onChanged { pick($0.location.x) }
         )
         .onChange(of: pressing) { _, now in
-            if !now && lastIndex != nil {
+            if now {
+                Haptics.prepareSelection()
+            } else if lastIndex != nil {
                 lastIndex = nil
                 onScrub(0, true)
             }

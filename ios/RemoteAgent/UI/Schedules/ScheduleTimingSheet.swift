@@ -298,11 +298,29 @@ struct ScheduleTimingContent: View {
         .presentationDetents([.large])
     }
 
+    private struct FormatterKey: Hashable {
+        let format: String
+        let timeZoneID: String
+    }
+
+    private static var formatterCache: [FormatterKey: DateFormatter] = [:]
+
     private var displayedOnce: (date: String, time: String) { ScheduleZones.displayedOnceDateTime(draft: draft, atDirty: atDirty) }
     private var displayedUntilDate: String { ScheduleZones.displayedUntilDate(draft: draft, untilDirty: untilDirty) }
     private var activeTimeZone: TimeZone { ScheduleZones.resolveTimeZone(draft.zone) ?? .current }
     private func zoneLabel(_ id: String) -> String { id == Self.commonZoneIDs[0] ? L10n.scheduleBeijingTime() : id == Self.commonZoneIDs[1] ? L10n.scheduleTokyoTime() : id }
-    private func formatter(_ fmt: String) -> DateFormatter { let f = DateFormatter(); f.locale = Self.posix; f.timeZone = activeTimeZone; f.dateFormat = fmt; return f }
+    private func formatter(_ fmt: String) -> DateFormatter {
+        let tz = activeTimeZone
+        let key = FormatterKey(format: fmt, timeZoneID: tz.identifier)
+        if let cached = Self.formatterCache[key] { return cached }
+        if Self.formatterCache.count >= 32 { Self.formatterCache.removeAll(keepingCapacity: true) }
+        let f = DateFormatter()
+        f.locale = Self.posix
+        f.timeZone = tz
+        f.dateFormat = fmt
+        Self.formatterCache[key] = f
+        return f
+    }
     private func parse(_ text: String, format: String) -> Date { formatter(format).date(from: text) ?? Date() }
     private func format(_ date: Date, _ fmt: String) -> String { formatter(fmt).string(from: date) }
 }

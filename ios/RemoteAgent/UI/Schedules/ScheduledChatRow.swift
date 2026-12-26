@@ -22,21 +22,18 @@ struct SessionScheduleBar: View {
 struct SessionScheduleWatch: ViewModifier {
     let sessionID: String
     @Environment(AccountContext.self) private var context
-    @State private var token: UUID?
 
     func body(content: Content) -> some View {
         content
             .task(id: sessionID) {
-                if let prev = token {
-                    token = nil
-                    await context.coreHost.releaseScheduleStripWatch(prev)
+                let host = context.coreHost
+                let acquired = await host.acquireScheduleStripWatch(sessionID)
+                if Task.isCancelled {
+                    await host.releaseScheduleStripWatch(acquired)
+                    return
                 }
-                token = await context.coreHost.acquireScheduleStripWatch(sessionID)
-            }
-            .onDisappear {
-                let last = token
-                token = nil
-                Task { await context.coreHost.releaseScheduleStripWatch(last) }
+                await waitUntilCancelled()
+                await host.releaseScheduleStripWatch(acquired)
             }
     }
 }

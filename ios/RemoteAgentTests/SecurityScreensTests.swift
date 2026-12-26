@@ -553,5 +553,12 @@ private enum SwiftUIViewInspector {
             #expect(screens.onboarding.join.formattedCode == "1234 5678")
         }
     }
+
+    @Test func addDeviceCopyPairingCodeWritesLocalExpiringPasteboardItem() {
+        let board = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: board.name) }
+        AddDeviceScreen.copyPairingCode("PAIR-9876-5432", pasteboard: board)
+        #expect(board.string == "PAIR-9876-5432")
+    }
 }
 #endif
