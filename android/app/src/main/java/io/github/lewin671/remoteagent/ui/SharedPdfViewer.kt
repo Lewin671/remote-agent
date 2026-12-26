@@ -158,7 +158,7 @@ private fun SharedPdfPages(document: SharedPdfDocument, onUnsupported: () -> Uni
             try {
                 snapshotFlow { visible }.distinctUntilChanged().collectLatest { indices ->
                     val retain = pdfRetainedPages(indices, document.pages.size)
-                    bitmaps.keys.toList().filter { it !in retain }.forEach { bitmaps.remove(it)?.recycle() }
+                    bitmaps.keys.toList().filter { it !in retain }.forEach { bitmaps.remove(it) }
                     // Visible pages first, then the one-page buffer on either side.
                     for (index in indices + retain.filter { it !in indices }) {
                         if (index !in bitmaps) bitmaps[index] = document.render(index, viewportWidth)
@@ -171,7 +171,6 @@ private fun SharedPdfPages(document: SharedPdfDocument, onUnsupported: () -> Uni
             } catch (_: OutOfMemoryError) {
                 unsupported()
             } finally {
-                bitmaps.values.forEach { it.recycle() }
                 bitmaps.clear()
             }
         }

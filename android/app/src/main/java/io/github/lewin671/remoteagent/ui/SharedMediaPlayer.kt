@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -439,6 +440,7 @@ internal fun SharedMediaPlayerPage(
         }
     }
     val chromeVisible = failed || !video || !playing || controlsVisible
+    val currentChromeVisible by rememberUpdatedState(chromeVisible)
     val chromeAlpha by animateFloatAsState(
         targetValue = if (chromeVisible) 1f else 0f,
         animationSpec = Motion.fadeInSpec(),
@@ -466,7 +468,7 @@ internal fun SharedMediaPlayerPage(
             .pointerInput(video, failed) {
                 detectTapGestures {
                     if (video && !failed) {
-                        controlsVisible = !chromeVisible
+                        controlsVisible = !currentChromeVisible
                         interaction++
                     }
                 }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -72,7 +73,6 @@ sealed interface Big {
 
     class Ready(
         val bitmap: ImageBitmap,
-        val bytes: ByteArray,
         val format: ImageFormat,
     ) : Big
 
@@ -217,11 +217,12 @@ internal fun PagedImageViewer(
                 pager.scrollToPage(target)
             }
         }
+        val currentOnPageSettled by rememberUpdatedState(onPageSettled)
         if (onPageSettled != null) {
             LaunchedEffect(pager) {
                 snapshotFlow { pager.settledPage }
                     .distinctUntilChanged()
-                    .collect { settled -> onPageSettled(settled) }
+                    .collect { settled -> currentOnPageSettled?.invoke(settled) }
             }
         }
         var drag by remember { mutableFloatStateOf(0f) }
@@ -264,9 +265,46 @@ internal fun PagedImageViewer(
 
 /**
  * Images decrypted while the viewer is open, by session and image, so paging back does not fetch
- * again.
+ * again. Stores bounded display bitmaps only; original bytes are read on demand when saving/sharing.
  */
-internal val ViewerImages = AccountCache<Big.Ready>(6)
+internal val ViewerImages = AccountCache<Big.Ready>(4)
+
+internal const val VIEWER_MAX_LONG_SIDE = 2048
+internal const val VIEWER_MAX_PIXELS = 4_194_304L
+
+internal fun viewerSampleSize(
+    width: Int,
+    height: Int,
+    maxLongSide: Int = VIEWER_MAX_LONG_SIDE,
+    maxPixels: Long = VIEWER_MAX_PIXELS,
+): Int {
+    if (width <= 0 || height <= 0) return 1
+    var sample = 1
+    while (maxOf(width, height) / sample > maxLongSide ||
+        (width.toLong() / sample) * (height.toLong() / sample) > maxPixels
+    ) {
+        sample *= 2
+    }
+    return sample
+}
+
+internal fun decodeBoundedViewerBitmap(
+    bytes: ByteArray,
+    maxLongSide: Int = VIEWER_MAX_LONG_SIDE,
+    maxPixels: Long = VIEWER_MAX_PIXELS,
+): android.graphics.Bitmap? {
+    if (bytes.isEmpty()) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val sample = viewerSampleSize(bounds.outWidth, bounds.outHeight, maxLongSide, maxPixels)
+    return BitmapFactory.decodeByteArray(
+        bytes,
+        0,
+        bytes.size,
+        BitmapFactory.Options().apply { inSampleSize = sample },
+    )
+}
 
 @Composable
 private fun ViewerPage(
@@ -349,14 +387,14 @@ private suspend fun load(
             is Remote.ImageResult.Loaded -> {
                 val bytes = r.data.toByteArray()
                 val bmp = withContext(Dispatchers.Default) {
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    decodeBoundedViewerBitmap(bytes)
                 } ?: return Big.Note(
                     MessageText.Computed { resolve ->
                         resolve(UiMessages.imageVerifyFailedReason(reason = resolve(UiMessages.imageAndroidCannotDecodeImage())))
                     },
                     canRetry = false,
                 )
-                Big.Ready(bmp.asImageBitmap(), bytes, r.format).also {
+                Big.Ready(bmp.asImageBitmap(), r.format).also {
                     ViewerImages.put(remote, cacheKey, it)
                 }
             }
@@ -391,8 +429,14 @@ private fun ViewerActions(
     val mime = img.mimeType.ifEmpty { "image/jpeg" }
     val downloadName = img.downloadName
 
-    fun bytes(): ByteArray? {
-        ViewerImages.get(remote, "$sid/${img.imageId}")?.let { return it.bytes }
+    suspend fun loadBytes(): ByteArray? {
+        if (img.hasDisplayCopy && img.imageId.isNotEmpty()) {
+            val loaded = runCatching { remote.image(sid, img.imageId) }.getOrNull()
+            if (loaded is Remote.ImageResult.Loaded) {
+                val raw = loaded.data.toByteArray()
+                if (raw.isNotEmpty()) return raw
+            }
+        }
         val p = previewBytes.toByteArray()
         return if (p.isEmpty()) null else p
     }
@@ -404,8 +448,8 @@ private fun ViewerActions(
     val actionColor = if (canLeave) darkLink else darkLink.copy(alpha = 0.4f)
 
     fun doSave() {
-        val data = bytes() ?: return
         scope.launch {
+            val data = loadBytes() ?: return@launch
             msg = try {
                 withContext(Dispatchers.IO) {
                     save(context, data, mime, downloadName)
@@ -448,8 +492,8 @@ private fun ViewerActions(
         TextButton(
             enabled = canLeave,
             onClick = {
-                val data = bytes() ?: return@TextButton
                 scope.launch {
+                    val data = loadBytes() ?: return@launch
                     try {
                         val uri = withContext(Dispatchers.IO) { shareFile(context, data, downloadName) }
                         context.startActivity(

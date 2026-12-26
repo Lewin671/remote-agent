@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -616,5 +617,25 @@ class SharedMediaPlayerTest {
         assertTrue(engine.failed)
         assertFalse(engine.playing)
         engine.release()
+    }
+
+    @Test
+    fun tappingPlayingVideoAfterControlsAutoHideBringsControlsBack() {
+        val engine = FakePlayerEngine(video = true)
+        engine.playing = true
+        page(engine, "clip.mp4", video = true)
+        ui.waitForIdle()
+        ui.onAllNodesWithTag("player-top-shade").assertCountEquals(1)
+
+        // Advance past auto-hide delay and fade-out duration so video chrome disappears.
+        ui.mainClock.advanceTimeBy(SharedPlayerSpec.AutoHideMs + 1_000L)
+        ui.waitForIdle()
+        ui.onAllNodesWithTag("player-top-shade").assertCountEquals(0)
+
+        // Tap video surface: chrome must become visible again (never stuck hidden by stale capture).
+        ui.onNodeWithTag(SharedPlayerPageTag).performTouchInput { click() }
+        ui.mainClock.advanceTimeBy(500L)
+        ui.waitForIdle()
+        ui.onAllNodesWithTag("player-top-shade").assertCountEquals(1)
     }
 }
