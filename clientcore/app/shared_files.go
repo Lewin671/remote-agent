@@ -134,6 +134,9 @@ func (mgr *sfManager) markScanMutated(key sfKey) {
 func (m *Model) ensureSharedFiles() *sfManager {
 	if m.sharedFiles == nil {
 		m.sharedFiles = newSFManager()
+		if m.seedSFOpID > m.sharedFiles.nextOpID {
+			m.sharedFiles.nextOpID = m.seedSFOpID
+		}
 	}
 	return m.sharedFiles
 }

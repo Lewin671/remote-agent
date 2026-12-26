@@ -137,6 +137,21 @@ func NewEngine(supported bool) *Engine {
 	}
 }
 
+// LastRound returns the monotonic round ID high-water mark.
+func (e *Engine) LastRound() RoundID {
+	if e == nil {
+		return 0
+	}
+	return e.lastRound
+}
+
+// SetLastRound seeds the round ID counter above a previous account's high-water mark.
+func (e *Engine) SetLastRound(v RoundID) {
+	if e != nil && v > e.lastRound {
+		e.lastRound = v
+	}
+}
+
 // Handle applies one event at now (ms) and returns the effects to run in order.
 func (e *Engine) Handle(now int64, ev Event) []Effect {
 	e.out, e.changed = nil, false

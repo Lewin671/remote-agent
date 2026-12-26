@@ -2197,6 +2197,25 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 	c.nextRelayOpSeq = max(c.nextRelayOpSeq, c.m.sync.NextRelayOpSeq())
 	c.nextLegSeq = max(c.nextLegSeq, c.m.sync.NextLegSeq())
 	c.nextSecOpID = max(c.nextSecOpID, c.m.sync.SecurityEngine().NextOpID())
+	c.nextTimerSeq = max(c.nextTimerSeq, c.m.sync.NextTimerSeq())
+	c.nextDirectSendSeq = max(c.nextDirectSendSeq, c.m.sync.NextDirectSendSeq())
+	tc := c.m.sync.TransportCounters()
+	c.nextPCID = max(c.nextPCID, tc.NextPCID)
+	c.nextTransportAgreeOp = max(c.nextTransportAgreeOp, tc.NextAgreeOp)
+	c.nextTransportSignOp = max(c.nextTransportSignOp, tc.NextSignOp)
+	c.nextTicketID = max(c.nextTicketID, tc.NextTicketID)
+	c.nextTransportRound = max(c.nextTransportRound, tc.NextRound)
+	c.nextScheduleCacheOpID = max(c.nextScheduleCacheOpID, c.m.nextScheduleCacheOpID)
+	if c.m.attachments != nil {
+		c.nextAttOpID = max(c.nextAttOpID, c.m.attachments.nextOpID)
+	}
+	if c.m.sharedFiles != nil {
+		c.nextSFOpID = max(c.nextSFOpID, c.m.sharedFiles.nextOpID)
+	}
+	if c.m.settings != nil {
+		c.nextPushApplyOpID = max(c.nextPushApplyOpID, c.m.settings.NextPushApplyOpID)
+		c.nextDirectPrefOpID = max(c.nextDirectPrefOpID, c.m.settings.NextDirectPrefOpID)
+	}
 
 	c.initModel()
 	if nowMs > 0 || monoMs > 0 {

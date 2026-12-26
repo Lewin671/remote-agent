@@ -13,6 +13,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -986,6 +987,112 @@ func TestExternalLogoutResetsCoreInPlaceAndIsolatesNewAccount(t *testing.T) {
 	}
 	if dv.GetDevices().AuthorityDeviceId != "dev-b" || len(dv.GetDevices().Computers) != 1 || dv.GetDevices().Computers[0].MachineId != "mach-b" {
 		t.Fatalf("Account B contaminated after ExternalLogout: auth=%q computers=%+v", dv.GetDevices().AuthorityDeviceId, dv.GetDevices().Computers)
+	}
+}
+
+func TestInPlaceExitResetPreservesAllMonotonicCounters(t *testing.T) {
+	c := New()
+	bootstrapCoreToReady(t, c, "https://acct-a.example.com", "en", 30_000)
+
+	// Advance all 12 shell-visible monotonic counters in Account A.
+	prev, sctx := c.m.sync.BeginStep()
+	oldTimerID := c.m.sync.ScheduleAppTimer(sctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, "acct-a-timer", 5_000)
+	c.m.sync.EndStep(prev, sctx)
+	if oldTimerID == 0 {
+		t.Fatal("expected non-zero Account A timer ID")
+	}
+
+	c.m.sync.SetNextDirectSendSeq(11)
+	c.m.sync.SetTransportCounters(transport.CoordinatorCounters{
+		NextAgreeOp:  12,
+		NextSignOp:   13,
+		NextPCID:     14,
+		NextTicketID: 15,
+		NextRound:    16,
+	})
+	c.m.nextScheduleCacheOpID = 17
+	oldAttOpID := c.m.ensureAttachments().allocOpID()
+	oldSFOpID := c.m.ensureSharedFiles().allocOpID()
+	extraA := c.m.ensureSettings()
+	extraA.NextPushApplyOpID = 18
+	extraA.NextDirectPrefOpID = 19
+
+	// Trigger in-place exit reset via ExternalLogout.
+	c.Dispatch(&corev1.Event{
+		NowMs:  30_500,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
+	})
+
+	// Verify all 12 counters on Account B stay strictly above Account A's high-water marks.
+	prevB, sctxB := c.m.sync.BeginStep()
+	newTimerID := c.m.sync.ScheduleAppTimer(sctxB, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, "acct-b-timer", 5_000)
+	c.m.sync.EndStep(prevB, sctxB)
+	if newTimerID <= oldTimerID {
+		t.Fatalf("new timer ID %d <= old timer ID %d", newTimerID, oldTimerID)
+	}
+	if got := c.m.sync.NextDirectSendSeq(); got < 11 {
+		t.Fatalf("NextDirectSendSeq = %d, want >= 11", got)
+	}
+	tc := c.m.sync.TransportCounters()
+	if tc.NextAgreeOp < 12 || tc.NextSignOp < 13 || tc.NextPCID < 14 || tc.NextTicketID < 15 || tc.NextRound < 16 {
+		t.Fatalf("transport counters not preserved: %+v", tc)
+	}
+	if c.m.nextScheduleCacheOpID < 17 {
+		t.Fatalf("nextScheduleCacheOpID = %d, want >= 17", c.m.nextScheduleCacheOpID)
+	}
+	if newAttOpID := c.m.ensureAttachments().allocOpID(); newAttOpID <= oldAttOpID {
+		t.Fatalf("new attachment op ID %d <= old %d", newAttOpID, oldAttOpID)
+	}
+	if newSFOpID := c.m.ensureSharedFiles().allocOpID(); newSFOpID <= oldSFOpID {
+		t.Fatalf("new shared-file op ID %d <= old %d", newSFOpID, oldSFOpID)
+	}
+	extraB := c.m.ensureSettings()
+	if extraB.NextPushApplyOpID < 18 || extraB.NextDirectPrefOpID < 19 {
+		t.Fatalf("settings op IDs not preserved: push=%d directPref=%d", extraB.NextPushApplyOpID, extraB.NextDirectPrefOpID)
+	}
+
+	// Late shell callbacks carrying Account A's IDs must not collide with Account B's state.
+	c.Dispatch(&corev1.Event{
+		NowMs: 30_600,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: oldTimerID, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: "acct-b-timer"},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 30_610,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
+			DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: oldAttOpID, Ok: false},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 30_620,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: 14, SendId: 11, Ok: false},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 30_630,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcClosed{
+			DirectPcClosed: &corev1.DirectPcClosedEvent{PcId: 14, Reason: "stale-acct-a"},
+		}}},
+	})
+	if mustViewAppRoot(t, c).Stage != corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING {
+		t.Fatalf("late Account A shell callbacks corrupted Account B stage: %v", mustViewAppRoot(t, c).Stage)
+	}
+
+	// Second reset must preserve counters even when Account B never touched attachments/sharedFiles/settings.
+	c.Dispatch(&corev1.Event{
+		NowMs:  30_700,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{ExternalLogout: &corev1.ExternalLogoutEvent{}}}},
+	})
+	if c.m.ensureAttachments().allocOpID() <= oldAttOpID+1 {
+		t.Fatal("attachment op ID regressed across consecutive resets")
+	}
+	if c.m.ensureSharedFiles().allocOpID() <= oldSFOpID+1 {
+		t.Fatal("shared-file op ID regressed across consecutive resets")
+	}
+	if extraC := c.m.ensureSettings(); extraC.NextPushApplyOpID < 18 || extraC.NextDirectPrefOpID < 19 {
+		t.Fatalf("settings op IDs regressed across consecutive resets: push=%d directPref=%d", extraC.NextPushApplyOpID, extraC.NextDirectPrefOpID)
 	}
 }
 

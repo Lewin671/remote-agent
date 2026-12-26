@@ -43,6 +43,12 @@ func (d *settingsDirtyFlags) markAll() {
 func (m *Model) ensureSettings() *screens.SettingsExtra {
 	if m.settings == nil {
 		m.settings = screens.NewSettingsExtra()
+		if m.seedPushApplyOpID > m.settings.NextPushApplyOpID {
+			m.settings.NextPushApplyOpID = m.seedPushApplyOpID
+		}
+		if m.seedDirectPrefOpID > m.settings.NextDirectPrefOpID {
+			m.settings.NextDirectPrefOpID = m.seedDirectPrefOpID
+		}
 	}
 	return m.settings
 }

@@ -76,6 +76,10 @@ type Model struct {
 	schedConfigUpdated    bool
 	schedRefreshPending   bool
 	nextScheduleCacheOpID uint64
+	seedAttOpID           uint64
+	seedSFOpID            uint64
+	seedPushApplyOpID     uint64
+	seedDirectPrefOpID    uint64
 	frozenSchedOps        map[string]frozenSchedOp
 	drainingSettled       bool
 	pendingSettled        []sync.SettledCommand

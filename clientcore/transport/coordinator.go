@@ -444,6 +444,56 @@ func (c *Coordinator) take() []CoordEffect {
 	return out
 }
 
+// CoordinatorCounters snapshots monotonic shell-visible ID counters so in-place
+// account exit resets preserve high-water marks across account transitions.
+type CoordinatorCounters struct {
+	NextAgreeOp  uint64
+	NextSignOp   uint64
+	NextPCID     uint64
+	NextTicketID uint64
+	NextRound    RoundID
+}
+
+// Counters returns the current monotonic high-water marks owned by Coordinator and its Engine.
+func (c *Coordinator) Counters() CoordinatorCounters {
+	if c == nil {
+		return CoordinatorCounters{}
+	}
+	var nextRound RoundID
+	if c.engine != nil {
+		nextRound = c.engine.LastRound()
+	}
+	return CoordinatorCounters{
+		NextAgreeOp:  c.nextAgreeOp,
+		NextSignOp:   c.nextSignOp,
+		NextPCID:     c.nextPCID,
+		NextTicketID: c.nextTicketID,
+		NextRound:    nextRound,
+	}
+}
+
+// SetCounters seeds monotonic high-water marks above an exited account's allocated IDs.
+func (c *Coordinator) SetCounters(v CoordinatorCounters) {
+	if c == nil {
+		return
+	}
+	if v.NextAgreeOp > c.nextAgreeOp {
+		c.nextAgreeOp = v.NextAgreeOp
+	}
+	if v.NextSignOp > c.nextSignOp {
+		c.nextSignOp = v.NextSignOp
+	}
+	if v.NextPCID > c.nextPCID {
+		c.nextPCID = v.NextPCID
+	}
+	if v.NextTicketID > c.nextTicketID {
+		c.nextTicketID = v.NextTicketID
+	}
+	if c.engine != nil {
+		c.engine.SetLastRound(v.NextRound)
+	}
+}
+
 // Engine exposes the underlying Engine for testing and status inspection.
 func (c *Coordinator) Engine() *Engine { return c.engine }
 

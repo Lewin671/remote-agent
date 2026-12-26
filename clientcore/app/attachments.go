@@ -314,6 +314,9 @@ func newAttManager() *attManager {
 func (m *Model) ensureAttachments() *attManager {
 	if m.attachments == nil {
 		m.attachments = newAttManager()
+		if m.seedAttOpID > m.attachments.nextOpID {
+			m.attachments.nextOpID = m.seedAttOpID
+		}
 	}
 	return m.attachments
 }

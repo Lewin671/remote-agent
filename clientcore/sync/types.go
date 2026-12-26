@@ -868,6 +868,51 @@ func (e *Engine) SetNextLegSeq(v uint64) {
 	}
 }
 
+// NextTimerSeq returns the monotonic timer ID high-water mark for in-place reset preservation.
+func (e *Engine) NextTimerSeq() uint64 {
+	if e == nil {
+		return 0
+	}
+	return e.nextTimerSeq
+}
+
+// SetNextTimerSeq seeds the timer ID counter above an exited account's high-water mark.
+func (e *Engine) SetNextTimerSeq(v uint64) {
+	if e != nil && v > e.nextTimerSeq {
+		e.nextTimerSeq = v
+	}
+}
+
+// NextDirectSendSeq returns the monotonic direct data-channel send ID high-water mark.
+func (e *Engine) NextDirectSendSeq() uint64 {
+	if e == nil {
+		return 0
+	}
+	return e.nextDirectSendSeq
+}
+
+// SetNextDirectSendSeq seeds the direct send ID counter above an exited account's high-water mark.
+func (e *Engine) SetNextDirectSendSeq(v uint64) {
+	if e != nil && v > e.nextDirectSendSeq {
+		e.nextDirectSendSeq = v
+	}
+}
+
+// TransportCounters returns the transport coordinator's monotonic ID high-water marks.
+func (e *Engine) TransportCounters() transport.CoordinatorCounters {
+	if e == nil || e.transportCoord == nil {
+		return transport.CoordinatorCounters{}
+	}
+	return e.transportCoord.Counters()
+}
+
+// SetTransportCounters seeds the transport coordinator's monotonic ID counters.
+func (e *Engine) SetTransportCounters(v transport.CoordinatorCounters) {
+	if e != nil && e.transportCoord != nil {
+		e.transportCoord.SetCounters(v)
+	}
+}
+
 // Foreground reports the engine's current foreground visibility state.
 func (e *Engine) Foreground() bool {
 	if e == nil {

@@ -16,6 +16,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/outcome"
@@ -32,16 +33,28 @@ func mustMarshal(m proto.Message) []byte {
 
 // Core wraps the unified sync Engine and screen ViewModel builders behind a single Dispatch/View API.
 type Core struct {
-	m                  *Model
-	clientCfg          *clientInitConfig
-	nextSyncOpSeq      uint64
-	nextRelayOpSeq     uint64
-	nextLegSeq         uint64
-	nextSecOpID        uint64
-	nextSecActionID    uint64
-	nextSecEffectOp    uint64
-	nextMachinePollGen uint64
-	nextScheduleSeenOp uint64
+	m                     *Model
+	clientCfg             *clientInitConfig
+	nextSyncOpSeq         uint64
+	nextRelayOpSeq        uint64
+	nextLegSeq            uint64
+	nextSecOpID           uint64
+	nextTimerSeq          uint64
+	nextDirectSendSeq     uint64
+	nextPCID              uint64
+	nextTransportAgreeOp  uint64
+	nextTransportSignOp   uint64
+	nextTicketID          uint64
+	nextTransportRound    transport.RoundID
+	nextScheduleCacheOpID uint64
+	nextAttOpID           uint64
+	nextSFOpID            uint64
+	nextPushApplyOpID     uint64
+	nextDirectPrefOpID    uint64
+	nextSecActionID       uint64
+	nextSecEffectOp       uint64
+	nextMachinePollGen    uint64
+	nextScheduleSeenOp    uint64
 }
 
 func (c *Core) nextPollGeneration() uint64 {
@@ -75,6 +88,26 @@ func (c *Core) initModel() {
 	if c.nextSecOpID > 0 {
 		c.m.sync.SecurityEngine().SetNextOpID(c.nextSecOpID)
 	}
+	if c.nextTimerSeq > 0 {
+		c.m.sync.SetNextTimerSeq(c.nextTimerSeq)
+	}
+	if c.nextDirectSendSeq > 0 {
+		c.m.sync.SetNextDirectSendSeq(c.nextDirectSendSeq)
+	}
+	c.m.sync.SetTransportCounters(transport.CoordinatorCounters{
+		NextAgreeOp:  c.nextTransportAgreeOp,
+		NextSignOp:   c.nextTransportSignOp,
+		NextPCID:     c.nextPCID,
+		NextTicketID: c.nextTicketID,
+		NextRound:    c.nextTransportRound,
+	})
+	if c.nextScheduleCacheOpID > c.m.nextScheduleCacheOpID {
+		c.m.nextScheduleCacheOpID = c.nextScheduleCacheOpID
+	}
+	c.m.seedAttOpID = c.nextAttOpID
+	c.m.seedSFOpID = c.nextSFOpID
+	c.m.seedPushApplyOpID = c.nextPushApplyOpID
+	c.m.seedDirectPrefOpID = c.nextDirectPrefOpID
 	c.m.state.DraftViewFn = func(scope *corev1.DraftScope) *corev1.AttachmentDraftView {
 		return c.buildAttachmentDraftView(scope, false)
 	}
