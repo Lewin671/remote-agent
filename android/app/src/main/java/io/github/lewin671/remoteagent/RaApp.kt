@@ -256,12 +256,18 @@ class RaApp : Application() {
         }
     }
 
+    private fun evictIdleHttpConnectionsAsync() {
+        if (httpLazy.isInitialized()) {
+            scope.launch(Dispatchers.IO) { evictIdleHttpConnections() }
+        }
+    }
+
     internal fun acquireBackgroundRemoteLease(remote: Remote): BackgroundRemoteLease =
         remoteLeases.acquire(remote) { _remote.value === remote }
 
     internal fun onForegroundStart() {
         remoteLeases.setForeground(true)
-        evictIdleHttpConnections()
+        evictIdleHttpConnectionsAsync()
         prewarmRtcIfAccountPresent()
         val host = ensureForegroundCoreHost()
         host.sendSecurityForeground(true)
@@ -396,7 +402,7 @@ class RaApp : Application() {
         }
         val changed = cur != null && (cur.signature != snapshot.signature || cur.available != snapshot.available)
         observedNetwork = ObservedNetwork(snapshot.signature, snapshot.available, snapshot)
-        if (changed) evictIdleHttpConnections()
+        if (changed) evictIdleHttpConnectionsAsync()
         _remote.value?.networkChanged(snapshot.signature, snapshot.available)
     }
 
@@ -405,7 +411,7 @@ class RaApp : Application() {
         val cur = observedNetwork
         val changed = cur != null && (cur.signature != signature || cur.available != available)
         observedNetwork = ObservedNetwork(signature, available)
-        if (changed) evictIdleHttpConnections()
+        if (changed) evictIdleHttpConnectionsAsync()
         _remote.value?.networkChanged(signature, available)
     }
 

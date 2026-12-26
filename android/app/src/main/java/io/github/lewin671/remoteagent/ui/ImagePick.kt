@@ -128,25 +128,17 @@ internal fun dispatchPickedUris(
     forceFile: Boolean,
 ) {
     if (uris.isEmpty()) return
-    val reservationId = newRequestId()
-    val (imageSlots, fileSlots) = if (forceFile) {
-        0 to uris.size
-    } else {
-        var videos = 0
-        for (uri in uris) {
-            val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty()
-            if (mime.startsWith("video/", ignoreCase = true)) videos++
-        }
-        (uris.size - videos) to videos
+    val appScope = RaApp.scopeOrNull() ?: return
+    val reservationId = if (forceFile) newRequestId() else ""
+    if (forceFile) {
+        remote.reserveDraftSlots(
+            scope = scope,
+            reservationId = reservationId,
+            imageSlots = 0,
+            fileSlots = uris.size,
+        )
     }
-    remote.reserveDraftSlots(
-        scope = scope,
-        reservationId = reservationId,
-        imageSlots = imageSlots,
-        fileSlots = fileSlots,
-    )
-    val appScope = RaApp.scopeOrNull()
-    val work: suspend () -> Unit = {
+    appScope.launch {
         try {
             val pickedItems = withContext(Dispatchers.IO) {
                 uris.map { uri ->
@@ -174,16 +166,11 @@ internal fun dispatchPickedUris(
             }
             remote.addDraftItems(scope, pickedItems, reservationId = reservationId)
         } catch (e: CancellationException) {
-            remote.releaseDraftSlots(scope, reservationId)
+            if (reservationId.isNotEmpty()) remote.releaseDraftSlots(scope, reservationId)
             throw e
         } catch (_: Throwable) {
-            remote.releaseDraftSlots(scope, reservationId)
+            if (reservationId.isNotEmpty()) remote.releaseDraftSlots(scope, reservationId)
         }
-    }
-    if (appScope != null) {
-        appScope.launch { work() }
-    } else {
-        remote.releaseDraftSlots(scope, reservationId)
     }
 }
 

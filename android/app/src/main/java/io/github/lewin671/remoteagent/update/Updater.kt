@@ -119,13 +119,13 @@ object Updater {
         _checking.value = UpdateCheck(running = true)
         job = app.scope.launch {
             refresh(manual, installedCode(app), { Updates(app.http).latest() }) {
-                File(app.filesDir, UPDATES_DIR).deleteRecursively()
+                withContext(Dispatchers.IO) { File(app.filesDir, UPDATES_DIR).deleteRecursively() }
             }
         }
     }
 
     /** One look. A release already on screen is left alone unless a newer one takes its place. */
-    internal suspend fun refresh(manual: Boolean, installedCode: Long, latest: suspend () -> Release, clearDownloads: () -> Unit) {
+    internal suspend fun refresh(manual: Boolean, installedCode: Long, latest: suspend () -> Release, clearDownloads: suspend () -> Unit) {
         val before = _state.value
         _checking.value = UpdateCheck(running = true)
         try {
@@ -174,7 +174,7 @@ object Updater {
                 }
                 val refused = withContext(Dispatchers.IO) { notThisApp(app, file, release) }
                 if (refused != null) {
-                    file.delete()
+                    withContext(Dispatchers.IO) { file.delete() }
                     throw java.io.IOException(refused)
                 }
                 _state.value = UpdateState.Ready(release, file)

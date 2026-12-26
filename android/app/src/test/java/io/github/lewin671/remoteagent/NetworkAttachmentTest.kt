@@ -238,6 +238,14 @@ class NetworkAttachmentTest {
             assertTrue("expected pooled idle connection", app.http.connectionPool.idleConnectionCount() >= 1)
         }
 
+        fun awaitIdleConnectionsEvicted() {
+            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5)
+            while (app.http.connectionPool.idleConnectionCount() > 0 && System.nanoTime() < deadline) {
+                Thread.sleep(10L)
+            }
+            assertEquals(0, app.http.connectionPool.idleConnectionCount())
+        }
+
         try {
             // 1) Initial network observation + duplicate observation keep pooled connection.
             app.observeNetwork("wifi-a", true)
@@ -245,14 +253,14 @@ class NetworkAttachmentTest {
             app.observeNetwork("wifi-a", true)
             assertTrue("duplicate network observation must not evict", app.http.connectionPool.idleConnectionCount() >= 1)
 
-            // 2) Switching network evicts idle HTTP connections.
+            // 2) Switching network evicts idle HTTP connections asynchronously off Main.
             app.observeNetwork("cellular-b", true)
-            assertEquals(0, app.http.connectionPool.idleConnectionCount())
+            awaitIdleConnectionsEvicted()
 
-            // 3) Returning to foreground evicts stale idle HTTP connections.
+            // 3) Returning to foreground evicts stale idle HTTP connections asynchronously off Main.
             seedIdleConnection()
             app.onForegroundStart()
-            assertEquals(0, app.http.connectionPool.idleConnectionCount())
+            awaitIdleConnectionsEvicted()
         } finally {
             runCatching { server.close() }
             synchronized(sockets) { sockets.forEach { runCatching { it.close() } } }
