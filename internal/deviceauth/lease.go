@@ -8,14 +8,6 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-func leaseValid(r record, now uint64) error {
-	h, _ := chainHead(r).Hash()
-	if r.Lease == nil || r.Lease.Head != h {
-		return devicesec.ErrStale
-	}
-	return r.Lease.ValidPQ(chainHead(r), r.PQKeys.AuthorityPQPub, now)
-}
-
 func (e *Endpoint) leaseValidLocked(now uint64) error {
 	if e.data.Lease == nil || !e.cachedHeadHashOK || e.data.Lease.Head != e.cachedHeadHash {
 		return devicesec.ErrStale
@@ -38,43 +30,79 @@ func (e *Endpoint) leaseValidLocked(now uint64) error {
 
 // InstallLease durably accepts a verified certificate. A newer member head
 // invalidates the prior certificate automatically; the signed chain is untouched.
+// SQLite persistence is serialized via persistMu outside e.mu so concurrent
+// hot-path operations do not block on disk fsyncs.
 func (e *Endpoint) InstallLease(l devicesec.LeaseCertificate, now uint64) error {
+	e.persistMu.Lock()
+	defer e.persistMu.Unlock()
+
 	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.closed {
+	if e.closed || e.db == nil {
+		e.mu.Unlock()
 		return ErrStorage
 	}
-	if err := l.VerifyPQ(chainHead(e.data), e.data.PQKeys.AuthorityPQPub); err != nil {
+	head := chainHead(e.data)
+	if err := l.VerifyPQ(head, e.data.PQKeys.AuthorityPQPub); err != nil {
+		e.mu.Unlock()
 		return err
 	}
 	if e.data.Lease != nil && e.data.Lease.Head == l.Head && e.data.Lease.IssuedAt == l.IssuedAt && e.data.Lease.NotAfter == l.NotAfter && bytes.Equal(e.data.Lease.Signature, l.Signature) && bytes.Equal(e.data.Lease.PQSignature, l.PQSignature) {
 		if now > e.data.Floor {
 			e.data.Floor = now
 		}
+		e.mu.Unlock()
 		return nil
 	}
 	raw, err := l.MarshalBinary()
 	if err != nil {
+		e.mu.Unlock()
 		return err
 	}
-	tx, err := e.db.Begin()
+	db := e.db
+	headEpoch := e.data.HeadEpoch
+	headHash := e.cachedHeadHash
+	if !e.cachedHeadHashOK {
+		headHash, err = head.Hash()
+		if err != nil {
+			e.mu.Unlock()
+			return err
+		}
+	}
+	memberID := e.data.MemberID
+	oldFloor := e.data.Floor
+	e.mu.Unlock()
+
+	tx, err := db.Begin()
 	if err != nil {
 		return ErrStorage
 	}
 	defer tx.Rollback()
-	if err := checkPersistedHead(tx, e.data); err != nil {
+	if err := checkPersistedHeadHash(tx, headHash, memberID); err != nil {
 		return err
 	}
-	floor, err := writeLeaseTx(tx, e.data.Floor, l, raw, now)
+	floor, err := writeLeaseTx(tx, oldFloor, l, raw, now)
 	if err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {
 		return ErrStorage
 	}
-	e.data.Lease = &l
-	e.data.Floor = floor
-	e.data.FloorSaved = floor
+
+	leaseCopy := l
+	leaseCopy.Signature = bytes.Clone(l.Signature)
+	leaseCopy.PQSignature = bytes.Clone(l.PQSignature)
+
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.closed || e.db != db {
+		return ErrStorage
+	}
+	if e.data.HeadEpoch != headEpoch || !e.cachedHeadHashOK || e.cachedHeadHash != headHash {
+		return devicesec.ErrStale
+	}
+	e.data.Lease = &leaseCopy
+	e.data.Floor = max(e.data.Floor, floor)
+	e.data.FloorSaved = max(e.data.FloorSaved, floor)
 	e.cachedLeaseVerified = true
 	e.cachedLeasePtr = e.data.Lease
 	return nil

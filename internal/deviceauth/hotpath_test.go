@@ -443,3 +443,105 @@ func BenchmarkPrepareAndOpenTerminal(b *testing.B) {
 		}
 	}
 }
+
+func TestHotPathNotBlockedByTouchOrInstallLease(t *testing.T) {
+	c := newCurrentChain(t)
+	path := filepath.Join(t.TempDir(), "machine.db")
+	machine := c.machineEndpoint(t, path)
+	defer machine.Close()
+	machine.floorFlushC = make(chan time.Time)
+
+	now := uint64(time.Now().UnixMilli())
+	pin, head, cachedHash, id := machine.SnapshotWithHash()
+	wantHash, err := head.Hash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cachedHash != wantHash || id != c.machine.ID || pin.Account == "" {
+		t.Fatalf("SnapshotWithHash mismatch: hash=%x want=%x id=%q", cachedHash, wantHash, id)
+	}
+	gotHash, ok := machine.HeadHash()
+	if !ok || gotHash != wantHash {
+		t.Fatalf("HeadHash = (%x, %v), want (%x, true)", gotHash, ok, wantHash)
+	}
+
+	// 1. Touch holds only floorWriteMu (not e.mu) during SQLite persistence.
+	machine.floorWriteMu.Lock()
+	touchDone := make(chan error, 1)
+	go func() {
+		touchDone <- machine.Touch(now + floorWriteInterval + 500)
+	}()
+
+	hotPathCheck := func(label string) {
+		t.Helper()
+		done := make(chan error, 1)
+		go func() {
+			if _, ok := machine.HeadHash(); !ok {
+				done <- errors.New("HeadHash false")
+				return
+			}
+			if _, _, _, _ = machine.SnapshotWithHash(); false {
+				return
+			}
+			if err := machine.CheckPeer(c.machine, c.client, wantHash, now); err != nil {
+				done <- err
+				return
+			}
+			outPlain, _ := proto.Marshal(&pb.TerminalFrame{Kind: &pb.TerminalFrame_Output{Output: []byte("ok")}})
+			_, err := machine.Prepare(devicesec.Header{
+				Kind:    uint32(devicesec.TerminalOutput.Kind()),
+				Purpose: devicesec.TerminalOutput,
+				Machine: c.machine.ID,
+				Session: "sess-touch",
+				Request: "stream-0123456789abcdef",
+				Seq:     1,
+			}, bytes.Repeat([]byte{0x66}, 32), outPlain)
+			done <- err
+		}()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("%s: hot path failed: %v", label, err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatalf("%s: hot path blocked while disk write was stalled", label)
+		}
+	}
+
+	hotPathCheck("during Touch")
+	machine.floorWriteMu.Unlock()
+	if err := <-touchDone; err != nil {
+		t.Fatalf("Touch failed: %v", err)
+	}
+
+	// 2. InstallLease holds only persistMu (not e.mu) during SQLite persistence.
+	newLease, err := testBuildLease(head, c.phoneEd, now+floorWriteInterval+1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	machine.persistMu.Lock()
+	leaseDone := make(chan error, 1)
+	go func() {
+		leaseDone <- machine.InstallLease(newLease, now+floorWriteInterval+1000)
+	}()
+	hotPathCheck("during InstallLease")
+	machine.persistMu.Unlock()
+	if err := <-leaseDone; err != nil {
+		t.Fatalf("InstallLease failed: %v", err)
+	}
+	if got := machine.LeaseExpiration(); got != newLease.NotAfter {
+		t.Fatalf("LeaseExpiration = %d, want %d", got, newLease.NotAfter)
+	}
+}
+
+func BenchmarkHeadHash(b *testing.B) {
+	c := newCurrentChain(&testing.T{})
+	ep := c.machineEndpoint(&testing.T{}, "")
+	defer ep.Close()
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, ok := ep.HeadHash(); !ok {
+			b.Fatal("missing head hash")
+		}
+	}
+}

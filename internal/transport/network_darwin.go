@@ -117,32 +117,3 @@ func formatDarwinAddr(a route.Addr) string {
 		return fmt.Sprintf("%#v", a)
 	}
 }
-
-func routesFromRIB(b []byte) []string {
-	msgs, err := route.ParseRIB(route.RIBType(syscall.NET_RT_DUMP), b)
-	if err != nil {
-		return nil
-	}
-	var routes []string
-	for _, msg := range msgs {
-		m, ok := msg.(*route.RouteMessage)
-		if !ok {
-			continue
-		}
-		addrs := m.Addrs
-		if len(addrs) <= syscall.RTAX_GATEWAY {
-			continue
-		}
-		zero := false
-		switch a := addrs[syscall.RTAX_DST].(type) {
-		case *route.Inet4Addr:
-			zero = a.IP == [4]byte{}
-		case *route.Inet6Addr:
-			zero = a.IP == [16]byte{}
-		}
-		if zero {
-			routes = append(routes, fmt.Sprintf("%d/%#v", m.Index, addrs[syscall.RTAX_GATEWAY]))
-		}
-	}
-	return routes
-}

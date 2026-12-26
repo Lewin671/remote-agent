@@ -254,12 +254,6 @@ func (t *localNetworkTracker) Denied() bool {
 	return t != nil && t.denied.Load()
 }
 
-func (t *localNetworkTracker) Clear() {
-	if t != nil {
-		t.denied.Store(false)
-	}
-}
-
 // Observe evaluates one path's send summary. Only darwin infers Local Network
 // permission denial; other platforms count send errors without setting the
 // denied flag or emitting the macOS-specific warning.

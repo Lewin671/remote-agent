@@ -28,15 +28,15 @@ func TestDarwinRouteSnapshotAcceptsUnalignedRecords(t *testing.T) {
 		return b
 	}
 	raw := bytes.Join([][]byte{message(7, [4]byte{}, 1), message(9, [4]byte{}, 2), message(11, [4]byte{192, 0, 2, 7}, 3)}, nil)
-	want := []string{"7/&route.Inet4Addr{IP:[4]uint8{0xc0, 0x0, 0x2, 0x1}}", "9/&route.Inet4Addr{IP:[4]uint8{0xc0, 0x0, 0x2, 0x2}}"}
+	want := []defaultRoute{{IfIndex: 7, Family: "v4", Gateway: "192.0.2.1"}}
 	for offset := 0; offset < 8; offset++ {
 		buffer := make([]byte, len(raw)+offset)
 		copy(buffer[offset:], raw)
-		if got := routesFromRIB(buffer[offset:]); !reflect.DeepEqual(got, want) {
-			t.Fatalf("offset %d: default route identities changed: got %v", offset, got)
+		if got := defaultRouteEntriesFromRIB(buffer[offset:]); !reflect.DeepEqual(got, want) {
+			t.Fatalf("offset %d: default route identities changed: got %+v, want %+v", offset, got, want)
 		}
 	}
-	if got := routesFromRIB(raw[:len(raw)-1]); got != nil {
+	if got := defaultRouteEntriesFromRIB(raw[:len(raw)-1]); got != nil {
 		t.Fatal("truncated route table accepted")
 	}
 }
