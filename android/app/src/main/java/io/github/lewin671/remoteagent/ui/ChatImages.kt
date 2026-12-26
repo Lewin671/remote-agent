@@ -2,7 +2,6 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 import android.graphics.BitmapFactory
-import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,16 +48,21 @@ import kotlinx.coroutines.withContext
 
 /** Account-scoped LRU cache for decoded chat image previews (cleared via [AccountMemory.clear]). */
 internal object PreviewBitmapCache {
-    private val cache = LruCache<String, ImageBitmap>(64)
+    private const val MAX_ENTRIES = 64
+    private val lock = Any()
+    private val cache = object : LinkedHashMap<String, ImageBitmap>(MAX_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?): Boolean =
+            size > MAX_ENTRIES
+    }
 
-    fun get(key: String): ImageBitmap? = cache.get(key)
+    fun get(key: String): ImageBitmap? = synchronized(lock) { cache[key] }
 
     fun put(key: String, bitmap: ImageBitmap) {
-        cache.put(key, bitmap)
+        synchronized(lock) { cache[key] = bitmap }
     }
 
     fun clear() {
-        cache.evictAll()
+        synchronized(lock) { cache.clear() }
     }
 }
 
