@@ -431,7 +431,16 @@ func (cal Calendar) OffsetMinutesAt(ms int64) int32 {
 	if ds := cal.DayStartsMs; len(ds) >= 2 && ms >= ds[0] && ms < ds[len(ds)-1] {
 		todayIdx := calendarTodayIdx(cal)
 		idx := searchDayStartIdx(ds, ms)
-		off0 := cal.EffectiveUTCOffsetMinutes()
+		// Derive the UTC offset at ds[todayIdx] (local midnight) rather than
+		// using the current time's offset, which shifts by 1h on DST days.
+		cur := cal.EffectiveUTCOffsetMinutes()
+		midnightMod := ((ds[todayIdx]/60_000)%1440 + 1440) % 1440
+		rawOff := int32(-midnightMod)
+		diff := ((rawOff-cur)%1440 + 1440) % 1440
+		if diff > 720 {
+			diff -= 1440
+		}
+		off0 := cur + diff
 		expectedMs := ds[todayIdx] + int64(idx-todayIdx)*86_400_000
 		return off0 + int32((expectedMs-ds[idx])/60_000)
 	}

@@ -283,7 +283,7 @@ func (c *Core) hasRetainedSessionUIState(sid string, ui *screens.SessionUIState)
 		len(ui.LocalResolvedRequestID) > 0 ||
 		len(ui.LocalSucceededItems) > 0 ||
 		ui.ExternalResolution != nil ||
-		(len(ui.DismissedInputIDs) > 0 && c.m.sync.Buffer(sid) != nil) ||
+		len(ui.DismissedInputIDs) > 0 ||
 		len(ui.SteerVisibleAfterMs) > 0 ||
 		hasActiveSharedFileTransfer(ui.SharedFiles) ||
 		ui.ViewerOpen {

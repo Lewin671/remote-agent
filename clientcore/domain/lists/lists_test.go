@@ -966,6 +966,26 @@ func TestEndedGroupForDSTTransitionWeeksLosAngeles(t *testing.T) {
 	if marCal.SameLocalDay(fri2330Mar, sat1200Mar) {
 		t.Fatal("SameLocalDay via DayStartsMs(Fri 23:30 PST, Sat 12:00 PST) must be false")
 	}
+	// Fallback without TZTransitions ON the DST transition day itself (after 02:00 spring-forward):
+	// TodayStartMs is 00:00 PST (-480), while UTCOffsetMinutes at noon is PDT (-420).
+	dstDayNoon := time.Date(2026, time.March, 8, 12, 0, 0, 0, loc)
+	dstDayStarts := make([]int64, 0, 5)
+	for d := -2; d <= 2; d++ {
+		dstDayStarts = append(dstDayStarts, time.Date(2026, time.March, 8+d, 0, 0, 0, 0, loc).UnixMilli())
+	}
+	dstDayCal := Calendar{
+		NowMs:            dstDayNoon.UnixMilli(),
+		TodayStartMs:     time.Date(2026, time.March, 8, 0, 0, 0, 0, loc).UnixMilli(),
+		UTCOffsetMinutes: -420,
+		HasUTCOffset:     true,
+		DayStartsMs:      dstDayStarts,
+	}
+	if got := dstDayCal.OffsetMinutesAt(time.Date(2026, time.March, 7, 12, 0, 0, 0, loc).UnixMilli()); got != -480 {
+		t.Fatalf("OffsetMinutesAt(day before spring-forward, no transitions) = %d, want -480", got)
+	}
+	if got := dstDayCal.OffsetMinutesAt(time.Date(2026, time.March, 9, 12, 0, 0, 0, loc).UnixMilli()); got != -420 {
+		t.Fatalf("OffsetMinutesAt(day after spring-forward, no transitions) = %d, want -420", got)
+	}
 }
 
 func TestCompareUTF16InvalidUTF8DoesNotSkipBytes(t *testing.T) {

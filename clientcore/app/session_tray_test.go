@@ -1082,8 +1082,17 @@ func TestSessionUIStatePruningAndGC(t *testing.T) {
 	if !c.hasRetainedSessionUIState(sid, sui) {
 		t.Fatal("paused shared file must retain SessionUIState")
 	}
-	// Once settled and unbuffered/unwatched, UI state is no longer retained.
+	// Settled shared files do not retain UI state once DismissedInputIDs is empty,
+	// while an active DismissedInputID stays retained across buffer eviction for a live session.
 	sui.SharedFiles["f-active"].Status = sharedfiles.TransferStatusDownloaded
+	if !c.hasRetainedSessionUIState(sid, sui) {
+		t.Fatal("active DismissedInputIDs must retain SessionUIState for a live session")
+	}
+	delete(sui.DismissedInputIDs, "old-dismissed")
+	if c.hasRetainedSessionUIState(sid, sui) {
+		t.Fatal("settled SharedFiles alone must not retain SessionUIState")
+	}
+	sui.DismissedInputIDs["old-dismissed"] = true
 	c.Dispatch(&corev1.Event{
 		NowMs: 20_000,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
