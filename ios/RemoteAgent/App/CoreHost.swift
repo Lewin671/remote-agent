@@ -967,7 +967,7 @@ actor CoreHost {
             for sid in Set(screenRegistry.scheduleStripWatches.values) {
                 if let vm = fetchView(.scheduleStrip(sid), {
                     $0.scheduleSessionStrip = .with { $0.sessionID = sid }
-                }) { $0.scheduleSessionStrip } {
+                }, extract: { $0.scheduleSessionStrip }) {
                     scheduleStripVMs[sid] = vm
                 }
             }
