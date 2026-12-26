@@ -33,6 +33,7 @@ import {
 import { NoticeKind } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
 import { t } from "../i18n";
+import { useLongPress } from "../hooks";
 import { Box, Check, ChevronDown, ChevronRight, Clock, CloudOff, GitForkIcon, LoaderCircle, MessageCircle, Plus, Search, Settings, SquarePen, TerminalIcon, TrashIcon, X } from "../icons";
 import { useFresh } from "../motion";
 import { type Remote } from "../remote";
@@ -398,55 +399,36 @@ function HomeTile({
   onOpen: () => void;
   onOpenMenu: (tile: HomeTileView, el: HTMLElement) => void;
 }) {
-  const timerRef = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
-  const startPt = useRef(undefined as { x: number; y: number } | undefined);
-  const firedLongPress = useRef(false);
+  const longPress = useLongPress({
+    delayMs: 480,
+    moveThresholdPx: 10,
+    onLongPress: (target: HTMLElement) => {
+      onOpenMenu(tile, target);
+    },
+  });
 
-  const cancelPress = () => {
-    if (timerRef.current !== undefined) {
-      clearTimeout(timerRef.current);
-      timerRef.current = undefined;
-    }
-  };
-
-  useEffect(() => {
-    return cancelPress;
-  }, []);
+  const cancelPress = longPress.cancel;
 
   const handleTouchStart = (e: TouchEvent<HTMLButtonElement>) => {
     if (e.touches.length !== 1 || tile.menuItems.length === 0) return;
     const touch = e.touches[0];
-    const target = e.currentTarget;
-    startPt.current = { x: touch.clientX, y: touch.clientY };
-    firedLongPress.current = false;
-    cancelPress();
-    timerRef.current = setTimeout(() => {
-      timerRef.current = undefined;
-      firedLongPress.current = true;
-      onOpenMenu(tile, target);
-    }, 480);
+    longPress.start(touch.clientX, touch.clientY, e.currentTarget);
   };
 
   const handleTouchMove = (e: TouchEvent<HTMLButtonElement>) => {
-    const pt = startPt.current;
-    if (!pt || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - pt.x;
-    const dy = e.touches[0].clientY - pt.y;
-    if (dx * dx + dy * dy >= 100) cancelPress();
+    if (e.touches.length !== 1) return;
+    longPress.move(e.touches[0].clientX, e.touches[0].clientY);
   };
 
   const handleContextMenu = (e: MouseEvent<HTMLButtonElement>) => {
     if (tile.menuItems.length === 0) return;
     e.preventDefault();
-    cancelPress();
+    longPress.cancel();
     onOpenMenu(tile, e.currentTarget);
   };
 
   const handleClick = () => {
-    if (firedLongPress.current) {
-      firedLongPress.current = false;
-      return;
-    }
+    if (longPress.consumeSuppressed()) return;
     onOpen();
   };
 

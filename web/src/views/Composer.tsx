@@ -18,6 +18,7 @@ import { renderText } from "../core/text";
 import type { AttachmentDraftView } from "../gen/remoteagent/core/v1/attachments_pb";
 import type { SessionComposerView } from "../gen/remoteagent/core/v1/session_view_pb";
 import { SendMode } from "../gen/remoteagent/v1/event_pb";
+import { useLongPress } from "../hooks";
 import { ArrowUp, Square } from "../icons";
 import { easeBetween, easing, heightNow, stopEasing, Swap } from "../motion";
 import { Alert, Banner, isImeComposing, queueKeys, sendKeys, usePointerFine } from "../ui";
@@ -123,9 +124,12 @@ export function Composer({
   const [slash, setSlash] = useState(undefined as SendMode | undefined);
   const [altOpen, setAltOpen] = useState(false);
   const sendWrapRef = useRef<HTMLDivElement>(null);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const longPressed = useRef(false);
-  const pressOrigin = useRef<{ x: number; y: number } | undefined>(undefined);
+  const longPress = useLongPress({
+    delayMs: LONG_PRESS_MS,
+    moveThresholdPx: 8,
+    onLongPress: () => setAltOpen(true),
+  });
+  const clearLongPress = longPress.cancel;
   useComposerMenuDismiss(altOpen, sendWrapRef, () => setAltOpen(false));
 
   const input = ref;
@@ -145,20 +149,6 @@ export function Composer({
   useEffect(() => {
     if (!hasAltMode && altOpen) setAltOpen(false);
   }, [hasAltMode, altOpen]);
-
-  useEffect(() => {
-    return () => {
-      if (longPressTimer.current) clearTimeout(longPressTimer.current);
-    };
-  }, []);
-
-  const clearLongPress = () => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current);
-      longPressTimer.current = undefined;
-    }
-    pressOrigin.current = undefined;
-  };
 
   const submit = (force = false, sendMode: SendMode = defaultMode) => {
     setAltOpen(false);
@@ -187,23 +177,14 @@ export function Composer({
 
   const onSendPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     keepComposerFocus(e);
-    longPressed.current = false;
-    clearLongPress();
+    longPress.resetSuppressed();
+    longPress.cancel();
     if (!hasAltMode || e.button !== 0) return;
-    pressOrigin.current = { x: e.clientX, y: e.clientY };
-    longPressTimer.current = setTimeout(() => {
-      longPressTimer.current = undefined;
-      longPressed.current = true;
-      setAltOpen(true);
-    }, LONG_PRESS_MS);
+    longPress.start(e.clientX, e.clientY, undefined);
   };
 
   const onSendPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const start = pressOrigin.current;
-    if (!start || !longPressTimer.current) return;
-    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) {
-      clearLongPress();
-    }
+    longPress.move(e.clientX, e.clientY);
   };
 
   const send = stopping ? (
@@ -251,10 +232,7 @@ export function Composer({
           setAltOpen((open) => !open);
         }}
         onClick={() => {
-          if (longPressed.current) {
-            longPressed.current = false;
-            return;
-          }
+          if (longPress.consumeSuppressed()) return;
           submit(false, defaultMode);
         }}
         aria-label={i18n.t("composer.send")}

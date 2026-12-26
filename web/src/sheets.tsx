@@ -14,12 +14,26 @@ import { Check, ChevronDown, ChevronRight, LoaderCircle } from "./icons";
 import { Alert, Banner, InputDialog, LoadingRow, Segmented, Sheet } from "./ui";
 
 /** Asks before switching to full access; used wherever it can be chosen. */
-function FullAccessAlert({ onOk, onCancel, forNew }: { onOk: () => void; onCancel: () => void; forNew?: boolean }) {
+export function FullAccessAlert({
+  onOk,
+  onCancel,
+  forNew,
+  title,
+  text,
+  ok,
+}: {
+  onOk: () => void;
+  onCancel: () => void;
+  forNew?: boolean;
+  title?: string;
+  text?: string;
+  ok?: string;
+}) {
   return (
     <Alert
-      title={i18n.t("modes.full_title")}
-      text={forNew ? i18n.t("modes.full_new_note") : i18n.t("modes.full_current_note")}
-      ok={i18n.t("modes.switch")}
+      title={title ?? i18n.t("modes.full_title")}
+      text={text ?? (forNew ? i18n.t("modes.full_new_note") : i18n.t("modes.full_current_note"))}
+      ok={ok ?? i18n.t("modes.switch")}
       danger
       onCancel={onCancel}
       onOk={onOk}

@@ -35,6 +35,7 @@ import {
 import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import { ImageFormat } from "../gen/remoteagent/v1/event_pb";
 import { ChevronLeft, ChevronRight, X } from "../icons";
+import { useCachedBlob } from "../hooks";
 import { matchesFormat, mimeOf } from "../imageview";
 import { errorText, type Remote } from "../remote";
 import { saveBlobAsDownload } from "../shared-files";
@@ -105,56 +106,12 @@ export function useLocalAttachmentBlob(
   attachments: AttachmentExecutor | undefined,
   ref: string | undefined,
 ): Blob | undefined {
-  const [blob, setBlob] = useState<Blob | undefined>(() => (ref ? attachments?.cachedBlob(ref) : undefined));
-  useEffect(() => {
-    if (!attachments || !ref) {
-      setBlob(undefined);
-      return;
-    }
-    let alive = true;
-    let loaded = false;
-    let loadedEpoch = attachments.blobClearEpoch;
-    let inFlight = false;
-    const loadFromStore = () => {
-      if (inFlight) return;
-      inFlight = true;
-      const reqEpoch = attachments.blobClearEpoch;
-      void attachments.ensureBlob(ref).then((resolved) => {
-        inFlight = false;
-        if (!alive) return;
-        if (reqEpoch === attachments.blobClearEpoch) {
-          loaded = true;
-          loadedEpoch = reqEpoch;
-          setBlob(resolved);
-        } else {
-          sync();
-        }
-      });
-    };
-    const sync = () => {
-      const curEpoch = attachments.blobClearEpoch;
-      const hit = attachments.cachedBlob(ref);
-      if (hit) {
-        loaded = true;
-        loadedEpoch = curEpoch;
-        if (alive) setBlob(hit);
-        return;
-      }
-      // Do not re-fetch on LRU cache eviction while this component already holds the loaded Blob;
-      // only reload after an explicit clear/release (clearEpoch change) or initial load.
-      if (loaded && curEpoch === loadedEpoch) return;
-      loaded = false;
-      if (alive) setBlob(undefined);
-      loadFromStore();
-    };
-    sync();
-    const unsub = attachments.subscribeBlobs(sync);
-    return () => {
-      alive = false;
-      unsub();
-    };
-  }, [attachments, ref]);
-  return blob;
+  return useCachedBlob(
+    attachments,
+    ref ?? "",
+    () => (attachments && ref ? attachments.cachedBlob(ref) : undefined),
+    () => (attachments && ref ? attachments.ensureBlob(ref) : Promise.resolve(undefined)),
+  );
 }
 
 /** A view's embedded preview, if it is what it claims to be.

@@ -38,6 +38,7 @@ import {
   X,
 } from "../icons";
 import { errorText, type Remote } from "../remote";
+import { useCachedBlob, useLongPress } from "../hooks";
 import { saveBlobAsDownload } from "../shared-files";
 import { GlassButton, OverlayPortal, Sheet, useDialogFocus, useEscape, useWide } from "../ui";
 import { ImageViewer, useObjectUrl } from "./Images";
@@ -66,57 +67,12 @@ function useLocalBlob(
 ): Blob | undefined {
   const executor = remote ? getCoreHost(remote).sharedFiles : undefined;
   const isDownloaded = file.status === SharedFileCardStatus.DOWNLOADED;
-  const [blob, setBlob] = useState<Blob | undefined>(() =>
-    executor && isDownloaded ? executor.cachedBlob(sessionId, file.fileId) : undefined,
+  return useCachedBlob(
+    executor,
+    isDownloaded ? `${sessionId}\0${file.fileId}` : "",
+    () => (executor && isDownloaded ? executor.cachedBlob(sessionId, file.fileId) : undefined),
+    () => (executor && isDownloaded ? executor.ensureBlob(sessionId, file.fileId, { reportMissing: true }) : Promise.resolve(undefined)),
   );
-  useEffect(() => {
-    if (!executor || !isDownloaded) {
-      setBlob(undefined);
-      return;
-    }
-    let alive = true;
-    let loaded = false;
-    let loadedEpoch = executor.blobClearEpoch;
-    let inFlight = false;
-    const load = () => {
-      if (inFlight) return;
-      inFlight = true;
-      const reqEpoch = executor.blobClearEpoch;
-      void executor.ensureBlob(sessionId, file.fileId, { reportMissing: true }).then((resolved) => {
-        inFlight = false;
-        if (!alive) return;
-        if (reqEpoch === executor.blobClearEpoch) {
-          loaded = true;
-          loadedEpoch = reqEpoch;
-          setBlob(resolved);
-        } else {
-          sync();
-        }
-      });
-    };
-    const sync = () => {
-      const curEpoch = executor.blobClearEpoch;
-      const hit = executor.cachedBlob(sessionId, file.fileId);
-      if (hit) {
-        loaded = true;
-        loadedEpoch = curEpoch;
-        if (alive) setBlob(hit);
-        return;
-      }
-      // Retain mounted card's loaded blob across LRU cache evictions; only reload/clear when deleted/cleared.
-      if (loaded && curEpoch === loadedEpoch) return;
-      loaded = false;
-      if (alive) setBlob(undefined);
-      load();
-    };
-    sync();
-    const unsub = executor.subscribeBlobs(sync);
-    return () => {
-      alive = false;
-      unsub();
-    };
-  }, [executor, isDownloaded, sessionId, file.fileId]);
-  return blob;
 }
 
 function useLocalMediaThumb(
@@ -504,15 +460,17 @@ export function SharedFileCard({
   const { openFile, onToast } = useContext(SharedFileViewContext);
   const wide = useWide();
 
-  const suppressNextClick = useRef(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const longPressTimer = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
-  const pressOrigin = useRef(undefined as { x: number; y: number } | undefined);
   const [menuState, setMenuState] = useState(undefined as { rect: DOMRect } | undefined);
-
-  useEffect(() => {
-    return () => clearTimeout(longPressTimer.current);
-  }, []);
+  const openMenuAtCard = () => {
+    const rect = cardRef.current?.getBoundingClientRect();
+    if (rect) setMenuState({ rect });
+  };
+  const longPress = useLongPress({
+    delayMs: 480,
+    moveThresholdPx: 8,
+    onLongPress: openMenuAtCard,
+  });
 
   const displayName = file.displayName;
   const subtitle = renderText(file.subtitle);
@@ -590,10 +548,7 @@ export function SharedFileCard({
     file.primaryEnabled && file.primaryAction !== SharedFilePrimaryAction.UNSPECIFIED;
 
   const handlePrimaryAction = () => {
-    if (suppressNextClick.current) {
-      suppressNextClick.current = false;
-      return;
-    }
+    if (longPress.consumeSuppressed()) return;
     if (!interactive || !remote) return;
     const host = getCoreHost(remote);
     switch (file.primaryAction) {
@@ -616,39 +571,20 @@ export function SharedFileCard({
     }
   };
 
-  const openMenuAtCard = () => {
-    const rect = cardRef.current?.getBoundingClientRect();
-    if (rect) setMenuState({ rect });
-  };
-
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    suppressNextClick.current = false;
-    pressOrigin.current = { x: e.clientX, y: e.clientY };
-    clearTimeout(longPressTimer.current);
-    longPressTimer.current = setTimeout(() => {
-      suppressNextClick.current = true;
-      openMenuAtCard();
-    }, 480);
+    longPress.start(e.clientX, e.clientY, undefined);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const origin = pressOrigin.current;
-    if (!origin) return;
-    if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 8) {
-      clearTimeout(longPressTimer.current);
-      pressOrigin.current = undefined;
-    }
+    longPress.move(e.clientX, e.clientY);
   };
 
-  const clearLongPress = () => {
-    clearTimeout(longPressTimer.current);
-    pressOrigin.current = undefined;
-  };
+  const clearLongPress = longPress.cancel;
 
   const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
-    clearLongPress();
+    longPress.cancel();
     openMenuAtCard();
   };
 

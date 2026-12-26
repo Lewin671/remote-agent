@@ -17,6 +17,7 @@ import {
   type MachineListCardView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import type { Remote } from "../remote";
+import { useClipboardCopy } from "../hooks";
 import { Alert, Banner, StateMark, Sheet } from "../ui";
 import { LoaderCircle } from "../icons";
 import { StatusDotMark } from "./MachineSettings";
@@ -162,7 +163,7 @@ export function ConnCheckScreenView({
   onResetQuality?: () => void;
   onClose: () => void;
 }) {
-  const [copyState, setCopyState] = useState<0 | 1 | 2>(0);
+  const { state: copyState, copy } = useClipboardCopy({ okMs: 1500, failMs: 2500 });
   const [clearConfirm, setClearConfirm] = useState(false);
   const down = cc?.connState !== ConnState.CONNECTED;
   const onStartCheckRef = useRef(onStartCheck);
@@ -181,25 +182,10 @@ export function ConnCheckScreenView({
     };
   }, []);
 
-  useEffect(() => {
-    if (!copyState) return;
-    const timer = setTimeout(() => setCopyState(0), copyState === 2 ? 2500 : 1500);
-    return () => clearTimeout(timer);
-  }, [copyState]);
-
   const busy = !!cc?.busy;
   const qualityGroups = cc?.qualityGroups ?? [];
   const noticeText = fmt(cc?.disconnectedHintText);
-  const copyQuality = () => {
-    if (typeof navigator === "undefined" || !navigator.clipboard) {
-      setCopyState(2);
-      return;
-    }
-    navigator.clipboard.writeText(fmt(cc?.qualityCopyText)).then(
-      () => setCopyState(1),
-      () => setCopyState(2),
-    );
-  };
+  const copyQuality = () => copy(fmt(cc?.qualityCopyText));
 
   return (
     <>
@@ -259,10 +245,10 @@ export function ConnCheckScreenView({
               );
             })}
             <div className="btns conn-again conn-quality-actions">
-              <button type="button" className={copyState === 2 ? "btn err" : "btn"} onClick={copyQuality}>
-                {copyState === 1
+              <button type="button" className={copyState === "fail" ? "btn err" : "btn"} onClick={copyQuality}>
+                {copyState === "ok"
                   ? l10n.t("common.copied")
-                  : copyState === 2
+                  : copyState === "fail"
                     ? l10n.t("transport.diag_copy_permission")
                     : l10n.t("connection.quality_copy")}
               </button>

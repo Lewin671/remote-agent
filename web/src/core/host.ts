@@ -81,7 +81,7 @@ import {
   AddDeviceActionKind, AddDeviceActionSchema, AddDeviceCloseActionSchema,
   AddDeviceOpenActionSchema, AddDeviceScreenRequestSchema, AppRootDismissUpgradeNoticeActionSchema,
   AppRootRetryBootstrapActionSchema, AppRootScreenRequestSchema, AppRootVerifyPendingOpActionSchema,
-  ClientInitEventSchema, DeleteAccountActionSchema, ExitConfirmActionSchema,
+  ClientInitEventSchema, ExitConfirmActionSchema,
   ExitConfirmScreenRequestSchema, ExitIntentKind, ExitPushUnregisterMode, ExitRequestActionSchema,
   HandoffActionKind, HandoffActionSchema, HandoffScreenRequestSchema,
   OnboardingCreateEditActionSchema, OnboardingCreateSubmitActionSchema,
@@ -284,7 +284,6 @@ export class CoreHost {
   }
 
   get remote(): Remote | undefined { return this._remote; }
-  get remoteVersion(): number { return this.remoteGeneration; }
   getRemoteVersion = (): number => this.remoteGeneration;
   isRemoteDetached(remote: Remote): boolean { return this.detachedRemotes.has(remote); }
   subscribeRemote = (fn: () => void): (() => void) => {
@@ -603,7 +602,6 @@ export class CoreHost {
   }
   exitRequest(intent: ExitIntentKind, server = ""): void { this.dispatchSecurity({ case: "exitRequest", value: create(ExitRequestActionSchema, { intent, server }) }); }
   exitConfirm(confirm: boolean): void { this.dispatchSecurity({ case: "exitConfirm", value: create(ExitConfirmActionSchema, { confirm }) }); }
-  deleteAccount(clearError = false): void { if (!this.closed) this.dispatchSecurity({ case: "deleteAccount", value: create(DeleteAccountActionSchema, { clearError }) }); }
 
   // --- Schedule Intents ---
 

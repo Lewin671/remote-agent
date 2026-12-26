@@ -98,7 +98,6 @@ it("detachRemote deletes WeakMap mapping and prevents disposed Remote from resur
     // Calling lifecycle helpers on a disposed Remote must remain no-ops and never allocate a fresh CoreHost.
     r.start();
     r.setNetwork(true);
-    expect(await r.loadMoreSessions()).toBe(false);
     await expect(r.loadDevices()).resolves.toBeUndefined();
   } finally {
     host.dispose();

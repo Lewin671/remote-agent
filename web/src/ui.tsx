@@ -827,10 +827,3 @@ export function Switch({
     </>
   );
 }
-
-/** A page headline whose count is the one coloured thing in it. */
-export function CountTitle({ text, count = 0 }: { text: string; count?: number }) {
-  const n = count ? String(count) : "";
-  const at = n ? text.indexOf(n) : -1;
-  return <h1 className="hl">{at === -1 ? text : [text.slice(0, at), <em key="n">{n}</em>, text.slice(at + n.length)]}</h1>;
-}

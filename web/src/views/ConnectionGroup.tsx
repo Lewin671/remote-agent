@@ -8,6 +8,7 @@ import {
   type ConnectionGroupView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import { Check, Copy, LoaderCircle } from "../icons";
+import { useClipboardCopy } from "../hooks";
 import { Banner, Sheet, StateMark, Switch, type Mark } from "../ui";
 import type { Remote } from "../remote";
 import { stageToMark } from "./direct-status";
@@ -57,8 +58,14 @@ export function DirectSettingsSheet({
 }) {
   const host = useCoreHost(remote);
   const diagVm = useDirectDiagnosticsView(host, id);
-  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
   const [liveMsg, setLiveMsg] = useState("");
+  const { state: copied, copy } = useClipboardCopy({
+    okMs: 1500,
+    failMs: 2500,
+    onResult: (res) => {
+      setLiveMsg(res === "ok" ? t("transport.row_diag_copied") : t("transport.diag_copy_permission"));
+    },
+  });
   const armed = useRef(false);
   const prevTrying = useRef(false);
 
@@ -80,12 +87,6 @@ export function DirectSettingsSheet({
     prevTrying.current = diagVm.trying;
   }, [diagVm.trying, diagVm.connected, diagVm.showDiagnostics, diagVm.titleText]);
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(""), copied === "fail" ? 2500 : 1500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
   if (!cg) return null;
 
   const error = renderCoreMsg(diagVm.prefError);
@@ -98,24 +99,7 @@ export function DirectSettingsSheet({
   const showDiag = diagVm.showDiagnostics && diagVm.checks.length > 0;
   const retryLabel = renderCoreMsg(diagVm.retryLabel);
 
-  const copyDiag = () => {
-    if (typeof navigator === "undefined" || !navigator.clipboard) {
-      setCopied("fail");
-      setLiveMsg(t("transport.diag_copy_permission"));
-      return;
-    }
-    const report = renderCoreMsg(diagVm.reportText);
-    navigator.clipboard.writeText(report).then(
-      () => {
-        setCopied("ok");
-        setLiveMsg(t("transport.row_diag_copied"));
-      },
-      () => {
-        setCopied("fail");
-        setLiveMsg(t("transport.diag_copy_permission"));
-      },
-    );
-  };
+  const copyDiag = () => copy(renderCoreMsg(diagVm.reportText));
 
   return (
     <Sheet onClose={onClose} title={t("transport.direct")} action={{ label: t("common.done"), onClick: onClose }}>

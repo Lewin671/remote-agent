@@ -109,7 +109,6 @@ type SessionView = {
   endedMs: bigint;
 };
 type DemoConnState = "connecting" | "online" | "offline";
-import { newRequestID } from "../crypto";
 import type { DaemonSettings, ListModelsResponse } from "../gen/remoteagent/v1/local_pb";
 
 export type CommandKind = MessageInitShape<typeof CommandSchema>["kind"];
@@ -117,7 +116,6 @@ export type Outcome = "not_sent" | "executed" | "conflict" | "rejected" | "unkno
 export class RequestSlot {
   constructor(public requestId: string, public deadline: number) {}
 }
-export const newSlot = (now = Date.now()) => new RequestSlot(newRequestID(), now + 60_000);
 export class CommandError extends Error {
   constructor(
     readonly code: string,

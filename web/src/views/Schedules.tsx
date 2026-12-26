@@ -18,8 +18,10 @@ import {
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
 } from "../core/host";
 import { renderText } from "../core/text";
+import { useLongPress } from "../hooks";
 import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
+import { FullAccessAlert } from "../sheets";
 import { Alert, Banner, DiscardAlert, Exp, GlassButton, InputDialog, LoadingRow, NavBar, Segmented, Sheet, Switch, useWide, WIDE_MEDIA_QUERY } from "../ui";
 import { Check, ChevronDown, ChevronRight, Clock, CloudOff, Ellipsis, ExclamationMark, LoaderCircle, PauseIcon, PlayMenuIcon, Repeat, Settings as SettingsIcon, TrashIcon, UnreadDotIcon, X } from "../icons";
 import { TilePopoverMenu, type TilePopoverMenuItem, type TilePopoverMenuRect } from "./TilePopoverMenu";
@@ -66,10 +68,6 @@ function PickValue({ label, value, disabled, options, onPick }: { label: string;
       <ChevronDown />
     </span>
   );
-}
-
-function FullAccessAlert({ vm, onCancel, onConfirm }: { vm: ScheduleFormViewModel; onCancel: () => void; onConfirm: () => void }) {
-  return <Alert title={renderText(vm.fullAccessConfirmTitle)} text={renderText(vm.fullAccessConfirmBody)} ok={renderText(vm.fullAccessConfirmAction)} danger onCancel={onCancel} onOk={onConfirm} />;
 }
 
 // --- Browser WASM Intl timezone & DST resolution (WASM builds lack tzdata) ---
@@ -319,31 +317,23 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
   tile: ScheduleTileView; selected?: boolean; actions: ScheduleListActions;
 }) {
   const btnRef = useRef<HTMLButtonElement>(null);
-  const timerRef = useRef(undefined as ReturnType<typeof setTimeout> | undefined);
-  const startRef = useRef<{ x: number; y: number } | null>(null);
-  const consumedRef = useRef(false);
   const [menuRect, setMenuRect] = useState<TilePopoverMenuRect | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const clearPress = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = undefined;
-    }
-    startRef.current = null;
-  };
 
   const openTileMenu = (el: HTMLElement | null) => {
     if (!el) return;
     const r = el.getBoundingClientRect();
     setMenuRect({ left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height });
   };
+
+  const longPress = useLongPress({
+    delayMs: TILE_LONG_PRESS_MS,
+    moveThresholdPx: 10,
+    onLongPress: (target: HTMLElement) => {
+      openTileMenu(target);
+    },
+  });
+  const clearPress = longPress.cancel;
 
   const isSelected = tile.selected || selected;
   const isFull = tile.span === ScheduleTileSpan.FULL;
@@ -430,21 +420,12 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
         className={buildCls(false, menuOpen)}
         onPointerDown={(e) => {
           if (e.pointerType === "mouse" && e.button !== 0) return;
-          consumedRef.current = false;
+          longPress.resetSuppressed();
           if (!hasMenu || e.pointerType === "mouse") return;
-          const target = e.currentTarget;
-          startRef.current = { x: e.clientX, y: e.clientY };
-          clearTimeout(timerRef.current);
-          timerRef.current = setTimeout(() => {
-            timerRef.current = undefined;
-            consumedRef.current = true;
-            openTileMenu(target);
-          }, TILE_LONG_PRESS_MS);
+          longPress.start(e.clientX, e.clientY, e.currentTarget);
         }}
         onPointerMove={(e) => {
-          const s = startRef.current;
-          if (!s || !timerRef.current) return;
-          if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) clearPress();
+          longPress.move(e.clientX, e.clientY);
         }}
         onPointerUp={clearPress}
         onPointerCancel={clearPress}
@@ -455,10 +436,7 @@ function ScheduleTileCard({ tile, selected = false, actions }: {
           openTileMenu(e.currentTarget);
         }}
         onClick={() => {
-          if (consumedRef.current) {
-            consumedRef.current = false;
-            return;
-          }
+          if (longPress.consumeSuppressed()) return;
           if (run?.canOpenSession) {
             actions.onOpenRun(tile.machineId, tile.taskId, run.runId, run.sessionId);
           } else {
@@ -1061,7 +1039,15 @@ function ScheduleConfigSheet({ host, vm, focus, saves = false, onClose }: { host
           {retry}
         </>
       )}
-      {confirmFull && <FullAccessAlert vm={vm} onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); submit(true); }} />}
+      {confirmFull && (
+        <FullAccessAlert
+          title={renderText(vm.fullAccessConfirmTitle)}
+          text={renderText(vm.fullAccessConfirmBody)}
+          ok={renderText(vm.fullAccessConfirmAction)}
+          onCancel={() => setConfirmFull(false)}
+          onOk={() => { setConfirmFull(false); submit(true); }}
+        />
+      )}
     </Sheet>
   );
 }
@@ -1520,7 +1506,15 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, onClose =
         </>
       )}
       {said.length > 0 && <div className="gf">{said.map((n, i) => <p key={i}>{renderText(n.text)}</p>)}</div>}
-      {confirmFull && <FullAccessAlert vm={vm} onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); actions.onSubmit(true); }} />}
+      {confirmFull && (
+        <FullAccessAlert
+          title={renderText(vm.fullAccessConfirmTitle)}
+          text={renderText(vm.fullAccessConfirmBody)}
+          ok={renderText(vm.fullAccessConfirmAction)}
+          onCancel={() => setConfirmFull(false)}
+          onOk={() => { setConfirmFull(false); actions.onSubmit(true); }}
+        />
+      )}
     </>
   );
   if (sessionScoped) {

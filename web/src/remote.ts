@@ -307,12 +307,6 @@ export class Remote implements CoreExecutor {
     this.changed(true);
   }
 
-  loadMoreSessions(): Promise<boolean> {
-    if (this.disposed) return Promise.resolve(false);
-    this.ensureHost().homeRetryLoad();
-    return Promise.resolve(true);
-  }
-
   protected sessionMachineId(sid: string): string {
     return this.host?.viewSessionHeader(sid)?.machineId || "";
   }

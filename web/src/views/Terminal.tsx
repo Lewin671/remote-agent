@@ -23,15 +23,7 @@ import {
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
 import { errorText, TermConfirmKind, TerminalOpenError, type Remote, type TermConn } from "../remote";
-import { ArrowLeft as LArrowLeft, ArrowRight as LArrowRight, CornerDownLeft as LCornerDownLeft, Keyboard as LKeyboard, Maximize2 as LMaximize2, SquareTerminal as LSquareTerminal } from "lucide-react";
-import { ArrowDown, ArrowUp, CloudOff, icon, LoaderCircle } from "../icons";
-
-const ArrowLeft = icon(LArrowLeft);
-const ArrowRight = icon(LArrowRight);
-const CornerDownLeft = icon(LCornerDownLeft);
-const Keyboard = icon(LKeyboard);
-const Maximize2 = icon(LMaximize2);
-const TerminalIcon = icon(LSquareTerminal);
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CloudOff, CornerDownLeft, KeyboardIcon as Keyboard, LoaderCircle, Maximize2, SquareTerminalIcon as TerminalIcon } from "../icons";
 
 let nextTerminalStreamId = 0;
 

@@ -4,13 +4,19 @@
 
 import {
   ArrowDown as LArrowDown,
+  ArrowLeft as LArrowLeft,
+  ArrowRight as LArrowRight,
   ArrowUp as LArrowUp,
   Bell as LBell,
   Check as LCheck,
   Copy as LCopy,
+  CornerDownLeft as LCornerDownLeft,
+  Cpu as LCpu,
   Clock as LClock,
+  Gauge as LGauge,
   SquareCheck as LSquareCheck,
   SquarePen as LSquarePen,
+  SquareTerminal as LSquareTerminal,
   ChevronDown as LChevronDown,
   ChevronLeft as LChevronLeft,
   ChevronRight as LChevronRight,
@@ -21,6 +27,8 @@ import {
   CloudOff as LCloudOff,
   CircleDashed as LCircleDashed,
   LoaderCircle as LLoaderCircle,
+  Maximize2 as LMaximize2,
+  MemoryStick as LMemoryStick,
   MessageCircle as LMessageCircle,
   Minus as LMinus,
   Paperclip as LPaperclip,
@@ -48,7 +56,6 @@ import {
   Zap as LZap,
   Terminal as LTerminal,
   GitFork as LGitFork,
-  CircleAlert as LCircleAlert,
   Keyboard as LKeyboard,
 } from "lucide-react";
 
@@ -145,10 +152,17 @@ export const DiskIcon = icon(LHardDrive);
 export const Zap = icon(LZap);
 /** Terminal pane or open-in-terminal action. */
 export const TerminalIcon = icon(LTerminal);
+export const SquareTerminalIcon = icon(LSquareTerminal);
+/** Terminal key strip & hardware status icons. */
+export const ArrowLeft = icon(LArrowLeft);
+export const ArrowRight = icon(LArrowRight);
+export const CornerDownLeft = icon(LCornerDownLeft);
+export const Maximize2 = icon(LMaximize2);
+export const CpuIcon = icon(LCpu);
+export const MemoryIcon = icon(LMemoryStick);
+export const GaugeIcon = icon(LGauge);
 /** Fork session action. */
 export const GitForkIcon = icon(LGitFork);
-/** Warning / attention circle indicator (for inline non-circle text contexts). */
-export const AlertIcon = icon(LCircleAlert);
 /** Pure exclamation mark (no outer circle) centered inside 28px .ban-ic circles (~13px glyph height, 2.4 stroke). */
 export function ExclamationMark(p: import("react").SVGProps<SVGSVGElement>) {
   const { className, ...rest } = p;

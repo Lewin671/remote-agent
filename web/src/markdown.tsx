@@ -12,6 +12,7 @@ import {
   MarkdownTaskState,
 } from "./gen/remoteagent/core/v1/markdown_pb";
 import { t } from "./i18n";
+import { useClipboardCopy } from "./hooks";
 import { Box, BoxChecked, Check, ChevronDown, ChevronUp, Copy, X } from "./icons";
 import { useRowExpanded } from "./views/RowState";
 
@@ -105,26 +106,11 @@ function CellLines({ lines }: { lines: MarkdownLine[] }) {
 
 /** Copies a code block; the icon says for a moment how it went. */
 export function CopyButton({ text }: { text: string }) {
-  const [state, setState] = useState<"" | "ok" | "fail">("");
-  useEffect(() => {
-    if (!state) return;
-    const timer = setTimeout(() => setState(""), 1500);
-    return () => clearTimeout(timer);
-  }, [state]);
-  const copy = () => {
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-      setState("fail");
-      return;
-    }
-    navigator.clipboard.writeText(text).then(
-      () => setState("ok"),
-      () => setState("fail"),
-    );
-  };
+  const { state, copy } = useClipboardCopy();
   return (
     <button
       className="cp"
-      onClick={copy}
+      onClick={() => copy(text)}
       aria-label={state === "ok" ? t("common.copied") : state === "fail" ? t("markdown.copy_failed") : t("markdown.copy_code")}
     >
       {state === "ok" ? <Check /> : state === "fail" ? <X /> : <Copy />}
