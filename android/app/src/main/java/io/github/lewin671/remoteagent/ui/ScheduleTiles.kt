@@ -344,7 +344,6 @@ internal fun SwipeToMarkTile(
     canMarkRead: Boolean,
     onMarkRead: () -> Unit,
     modifier: Modifier = Modifier,
-    markAsRead: Boolean = true,
     content: @Composable (swipeOpen: Boolean, closeSwipe: () -> Unit) -> Unit,
 ) {
     val copy = uiText()
@@ -399,7 +398,7 @@ internal fun SwipeToMarkTile(
                         .background(p.link)
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = copy(if (markAsRead) UiMessages.scheduleMarkAsRead() else UiMessages.scheduleMarkAsUnread()),
+                            onClickLabel = copy(UiMessages.scheduleMarkAsRead()),
                         ) {
                             offset = 0f
                             onMarkRead()
@@ -412,12 +411,10 @@ internal fun SwipeToMarkTile(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (markAsRead) {
-                            Ic(Lucide.Check, 16.dp, p.priInk)
-                            Spacer(Modifier.width(4.dp))
-                        }
+                        Ic(Lucide.Check, 16.dp, p.priInk)
+                        Spacer(Modifier.width(4.dp))
                         Text(
-                            copy(if (markAsRead) UiMessages.scheduleAndroidRead() else UiMessages.scheduleAndroidUnread()),
+                            copy(UiMessages.scheduleAndroidRead()),
                             style = T.s15b,
                             color = p.priInk,
                             maxLines = 1,

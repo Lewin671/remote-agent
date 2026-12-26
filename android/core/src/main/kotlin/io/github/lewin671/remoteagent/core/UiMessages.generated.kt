@@ -827,7 +827,6 @@ object UiMessages {
     fun scheduleAndroidTaskNotFoundItMayHaveBeenDeletedOnAnother(): UiMessage = UiMessage("schedule.android_task_not_found_it_may_have_been_deleted_on_another")
     fun scheduleAndroidTheEndDateIsInThePast(): UiMessage = UiMessage("schedule.android_the_end_date_is_in_the_past")
     fun scheduleAndroidUnknownTime(): UiMessage = UiMessage("schedule.android_unknown_time")
-    fun scheduleAndroidUnread(): UiMessage = UiMessage("schedule.android_unread")
     fun scheduleAndroidUpdateRemoteAgentOnThisComputerToManageScheduledTasks(): UiMessage = UiMessage("schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks")
     fun scheduleAttentionResume(reason: String): UiMessage = UiMessage("schedule.attention_resume", mapOf("reason" to reason))
     fun scheduleAttentionUncertain(reason: String): UiMessage = UiMessage("schedule.attention_uncertain", mapOf("reason" to reason))

@@ -902,7 +902,6 @@ const KeyScheduleAndroidStopFutureSchedulingSentMessagesAndOpenedConversationsAr
 const KeyScheduleAndroidTaskNotFoundItMayHaveBeenDeletedOnAnother = "schedule.android_task_not_found_it_may_have_been_deleted_on_another"
 const KeyScheduleAndroidTheEndDateIsInThePast = "schedule.android_the_end_date_is_in_the_past"
 const KeyScheduleAndroidUnknownTime = "schedule.android_unknown_time"
-const KeyScheduleAndroidUnread = "schedule.android_unread"
 const KeyScheduleAndroidUpdateRemoteAgentOnThisComputerToManageScheduledTasks = "schedule.android_update_remote_agent_on_this_computer_to_manage_scheduled_tasks"
 const KeyScheduleAttentionResume = "schedule.attention_resume"
 const KeyScheduleAttentionUncertain = "schedule.attention_uncertain"
