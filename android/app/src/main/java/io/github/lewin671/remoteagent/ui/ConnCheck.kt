@@ -46,9 +46,12 @@ import kotlinx.coroutines.delay
 @Composable
 fun ConnCheckSheet(onClose: () -> Unit) {
     val remote = LocalRemote.current
-    val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
-    val rawVm by remote.settingsView.collectAsState()
-    val settingsView = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
+    val settingsView = rememberCoreScreenView(
+        remote.settingsView,
+        SettingsViewModel.getDefaultInstance(),
+        remote,
+        onRefresh = { remote.coreHost.refreshScreenAsync(io.github.lewin671.remoteagent.core.proto.ScreenTarget.SCREEN_TARGET_SETTINGS) },
+    )
     ConnCheckSheet(
         settingsView = settingsView,
         onClose = onClose,

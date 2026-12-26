@@ -818,4 +818,82 @@ class CoreHostSmokeTest {
             extScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         }
     }
+
+    @Test
+    fun watchSessionComputesViewOnWorkerThreadOnlyAndNeverDuplicatesOnCallerThread() = runBlocking {
+        val workerExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "core-host-test-worker")
+        }
+        val workerDispatcher = workerExecutor.asCoroutineDispatcher()
+        val h = CoreHost(
+            workerDispatcher = workerDispatcher,
+            clock = { nowMs },
+            monotonic = { 1_000L },
+            zone = { ZoneId.of("UTC") },
+        )
+        try {
+            val machineMeta = MachineMeta.newBuilder()
+                .setHostname("Laptop")
+                .setProtocolVersion(PEER_PROTOCOL_VERSION)
+                .build()
+            val sessionMeta = Session.newBuilder()
+                .setId("s1")
+                .setCwd("/work/app")
+                .setTitle("Fix tests")
+                .setAgent(Agent.AGENT_CODEX)
+                .setStatus(SessionStatus.SESSION_STATUS_RUNNING)
+                .setCreatedAt(Timestamp.newBuilder().setSeconds(nowMs / 1000 - 60))
+                .build()
+            h.dispatchAndWait(
+                CoreEvent.newBuilder()
+                    .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
+                        SeedDemoWorldEvent.newBuilder()
+                            .addMachines(
+                                io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
+                                    .setMachineId("m1")
+                                    .setOnline(true)
+                                    .setLastSeenMs(nowMs)
+                                    .setRawMeta(machineMeta.toByteString()),
+                            )
+                            .addSessions(
+                                io.github.lewin671.remoteagent.core.proto.DemoSession.newBuilder()
+                                    .setSessionId("s1")
+                                    .setMachineId("m1")
+                                    .setLastSeq(1L)
+                                    .setUpdatedMs(nowMs)
+                                    .setRawMeta(sessionMeta.toByteString()),
+                            ),
+                    ))
+                    .build(),
+            )
+
+            val callerThread = Thread.currentThread()
+            val sessionViewCalls = java.util.Collections.synchronizedList(mutableListOf<Thread>())
+            h.onViewCallForTest = { screen, thread ->
+                if (screen.screenCase == io.github.lewin671.remoteagent.core.proto.Screen.ScreenCase.SESSION) {
+                    sessionViewCalls += thread
+                }
+            }
+
+            // Cached read before watch must NOT invoke core.view() on caller thread.
+            assertEquals(null, h.cachedSessionView("s1"))
+            assertEquals(0, sessionViewCalls.size)
+
+            // Watching the session populates the view on the worker thread without blocking the caller thread on core.view().
+            val vm = kotlinx.coroutines.withTimeout(5_000L) {
+                h.watchSession("s1").first { it.header.found }
+            }
+            assertEquals("Fix tests", vm.header.title.literal)
+            assertTrue("Expected at least one worker session view call", sessionViewCalls.isNotEmpty())
+            assertEquals("Expected single coalesced worker view call, got ${sessionViewCalls.size}", 1, sessionViewCalls.size)
+            assertTrue(
+                "Session core.view() must run on worker thread, not caller thread",
+                sessionViewCalls.none { it === callerThread },
+            )
+        } finally {
+            h.onViewCallForTest = null
+            h.close()
+            workerExecutor.shutdownNow()
+        }
+    }
 }

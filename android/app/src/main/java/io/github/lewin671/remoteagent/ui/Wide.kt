@@ -233,11 +233,15 @@ internal fun WideNewSessionLanding(
         return
     }
 
-    val initialView = remember(remote, effectiveKey) { remote.coreHost.snapshotNewSessionView(effectiveKey) }
+    val liveView = rememberCoreScreenView(
+        remote.newSessionView,
+        io.github.lewin671.remoteagent.core.proto.NewSessionViewModel.getDefaultInstance(),
+        remote,
+        effectiveKey,
+        matches = { it.projectKey == effectiveKey },
+    )
     LaunchedEffect(effectiveKey) { remote.coreHost.openNewSession(effectiveKey) }
     DisposableEffect(remote, effectiveKey) { onDispose { remote.coreHost.closeNewSession(effectiveKey) } }
-    val rawView by remote.newSessionView.collectAsState()
-    val liveView = if (rawView.projectKey == effectiveKey) rawView else initialView
     var pickProjectOpen by remember { mutableStateOf(false) }
     val fallbackProject = uiText(homeVm.scopeTitle).ifEmpty { copy(UiMessages.homeAllProjects()) }
 

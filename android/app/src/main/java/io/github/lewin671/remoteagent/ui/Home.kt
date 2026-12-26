@@ -552,16 +552,14 @@ internal fun HomeScreenContent(
 
     renamingSession?.let { (sid, title) ->
         LaunchedEffect(remote, sid) { remote.openSession(sid) }
-        val sessionVm by remember(remote, sid) { remote.watchSession(sid) }
-            .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
+        val sessionVm = rememberCoreSessionView(remote, sid)
         RenameDialog(sid, sessionVm, title, onClose = { renamingSession = null })
     }
 
     stoppingSession?.let { sid ->
         LaunchedEffect(remote, sid) { remote.openSession(sid) }
         val copy = uiText()
-        val sessionVm by remember(remote, sid) { remote.watchSession(sid) }
-            .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
+        val sessionVm = rememberCoreSessionView(remote, sid)
         Alert(
             title = copy(UiMessages.sessionEndTitle()),
             text = uiText(sessionVm.actions.endConfirmNote),

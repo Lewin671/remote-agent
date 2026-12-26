@@ -40,11 +40,15 @@ import kotlinx.coroutines.launch
 fun ProjectScreen(key: String, focus: Boolean) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val initialView = remember(remote, key) { remote.coreHost.snapshotNewSessionView(key) }
+    val view = rememberCoreScreenView(
+        remote.newSessionView,
+        NewSessionViewModel.getDefaultInstance(),
+        remote,
+        key,
+        matches = { key.isEmpty() || it.projectKey == key },
+    )
     LaunchedEffect(key) { remote.coreHost.openNewSession(key) }
     DisposableEffect(remote, key) { onDispose { remote.coreHost.closeNewSession(key) } }
-    val rawView by remote.newSessionView.collectAsState()
-    val view = if (key.isEmpty() || rawView.projectKey == key) rawView else initialView
     val home by remote.homeView.collectAsState()
     var picking by remember { mutableStateOf(false) }
 
@@ -381,11 +385,15 @@ fun CoreProjectSettingsSheet(
 ) {
     val p = pal
     val remote = LocalRemote.current
-    val initialView = remember(remote, projectKey) { remote.coreHost.snapshotNewSessionView(projectKey) }
+    val view = rememberCoreScreenView(
+        remote.newSessionView,
+        NewSessionViewModel.getDefaultInstance(),
+        remote,
+        projectKey,
+        matches = { projectKey.isEmpty() || it.projectKey == projectKey },
+    )
     LaunchedEffect(projectKey) { remote.coreHost.openNewSession(projectKey) }
     DisposableEffect(remote, projectKey) { onDispose { remote.coreHost.closeNewSession(projectKey) } }
-    val rawView by remote.newSessionView.collectAsState()
-    val view = if (projectKey.isEmpty() || rawView.projectKey == projectKey) rawView else initialView
     val panel = view.modelPanel
     val blockedPrefsText = if (view.prefsBlocked) uiText(view.prefsBlockedReason) else null
     val manyMachines = panel.machineChoicesCount > 1

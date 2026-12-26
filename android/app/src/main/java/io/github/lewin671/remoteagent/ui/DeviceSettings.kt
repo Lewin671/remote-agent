@@ -55,9 +55,13 @@ fun DeviceScreen(
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val initialVm = remember(remote, id) { remote.coreHost.snapshotMachineSettingsView(id) }
-    val rawVm by remote.machineSettingsView.collectAsState()
-    val vm = if (rawVm.machineId == id) rawVm else initialVm
+    val vm = rememberCoreScreenView(
+        remote.machineSettingsView,
+        MachineSettingsViewModel.getDefaultInstance(),
+        remote,
+        id,
+        matches = { it.machineId == id },
+    )
     val doneMsg = uiText(vm.management.action.succeededText)
     val diagVm by remote.coreHost.directDiagnosticsView.collectAsState()
     LaunchedEffect(remote, id) {

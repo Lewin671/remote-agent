@@ -112,9 +112,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
         onDispose { closeCoreOnly() }
     }
 
-    val vm by remember(remote, sid) { remote.watchSession(sid) }.collectAsState(
-        initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() },
-    )
+    val vm = rememberCoreSessionView(remote, sid)
     val all = vm.timeline.viewerImagesList
     val viewer = vm.imageViewer
 

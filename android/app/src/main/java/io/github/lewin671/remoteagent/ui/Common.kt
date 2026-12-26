@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -29,9 +30,54 @@ import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.proto.ConnBannerKind
 import io.github.lewin671.remoteagent.core.proto.ConnBannerView
 import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
+import io.github.lewin671.remoteagent.core.proto.SessionViewModel
+import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 
 val LocalRemote = staticCompositionLocalOf<Remote> { error("no remote") }
+
+/**
+ * Observes a Core screen [StateFlow] without blocking composition on `coreLock`.
+ * When the current slot value matches [matches], it renders immediately; otherwise [default]
+ * is returned until the worker thread publishes the updated view via [onRefresh] or the screen's
+ * `open*()` effect.
+ */
+@Composable
+internal fun <V> rememberCoreScreenView(
+    flow: StateFlow<V>,
+    default: V,
+    vararg keys: Any?,
+    matches: (V) -> Boolean = { it != default },
+    onRefresh: (() -> Unit)? = null,
+): V {
+    val raw by flow.collectAsState()
+    val matched = matches(raw)
+    if (onRefresh != null) {
+        LaunchedEffect(*keys) {
+            if (!matched) onRefresh()
+        }
+    }
+    return if (matched) raw else default
+}
+
+/**
+ * Observes a Core [SessionViewModel] without invoking synchronous `core.view()` on the Main thread.
+ */
+@Composable
+internal fun rememberCoreSessionView(
+    remote: Remote,
+    sessionId: String,
+    initialWindow: SessionWindowRequest? = null,
+): SessionViewModel {
+    val initial = remember(remote, sessionId) {
+        remote.coreHost.cachedSessionView(sessionId) ?: SessionViewModel.getDefaultInstance()
+    }
+    val vm by remember(remote, sessionId, initialWindow) {
+        remote.watchSession(sessionId, initialWindow)
+    }.collectAsState(initial = initial)
+    return vm
+}
 
 /** Navigation actions shared by the screens. */
 data class Nav(

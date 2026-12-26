@@ -101,15 +101,13 @@ fun UsageScreen(
 ) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val initialView = remember(remote, machineId, focusAgent, focusModel) {
-        remote.coreHost.snapshotUsageView(
-            machineId = machineId,
-            focusAgent = focusAgent,
-            focusModel = focusModel,
-        )
-    }
-    val rawView by remote.usageView.collectAsState()
-    val view = if (rawView.machineId == machineId) rawView else initialView
+    val view = rememberCoreScreenView(
+        remote.usageView,
+        UsageViewModel.getDefaultInstance(),
+        remote,
+        machineId,
+        matches = { it.machineId == machineId },
+    )
 
     LaunchedEffect(remote, machineId, focusAgent, focusModel) {
         remote.coreHost.openUsageScreen(

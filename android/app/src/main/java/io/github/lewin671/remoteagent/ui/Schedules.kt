@@ -1376,9 +1376,14 @@ fun ScheduleDetailScreen(machine: String, id: String, embedded: Boolean = false)
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val connView by remote.coreHost.connectionView.collectAsState()
-    val initialVm = remember(remote, machine, id) { remote.coreHost.snapshotScheduleDetailView(machine, id) }
-    val rawVm by remote.scheduleDetailView.collectAsState()
-    val vm = if (rawVm.machineId == machine && rawVm.taskId == id) rawVm else initialVm
+    val vm = rememberCoreScreenView(
+        remote.scheduleDetailView,
+        ScheduleDetailViewModel.getDefaultInstance(),
+        remote,
+        machine,
+        id,
+        matches = { it.machineId == machine && it.taskId == id },
+    )
     val formVm by remote.scheduleFormView.collectAsState()
     val home by remote.homeView.collectAsState()
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(SCHEDULE_FORM_PICKER_KEY) }

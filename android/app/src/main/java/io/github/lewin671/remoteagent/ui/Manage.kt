@@ -153,9 +153,13 @@ fun ManageProjectsScreen(machineId: String = "") {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     var activeMachineId by remember(machineId) { mutableStateOf(machineId) }
-    val initialView = remember(remote, activeMachineId) { remote.coreHost.snapshotProjectView(activeMachineId) }
-    val rawView by remote.projectView.collectAsState()
-    val projectView = if (rawView.hasManage() && rawView.manage.filterMachineId == activeMachineId) rawView else initialView
+    val projectView = rememberCoreScreenView(
+        remote.projectView,
+        io.github.lewin671.remoteagent.core.proto.ProjectViewModel.getDefaultInstance(),
+        remote,
+        activeMachineId,
+        matches = { it.hasManage() && it.manage.filterMachineId == activeMachineId },
+    )
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(MANAGE_PICKER_KEY) }
         .collectAsState(initial = projectView.manage.dirPicker)
     LaunchedEffect(activeMachineId) { remote.coreHost.openManageProjects(activeMachineId) }

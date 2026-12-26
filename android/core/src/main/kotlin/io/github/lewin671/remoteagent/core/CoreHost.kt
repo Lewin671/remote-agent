@@ -905,8 +905,11 @@ class CoreHost(
         if (vm.viewCase == ViewModel.ViewCase.ATTACHMENT_DRAFT) watcher.flow.value = vm.attachmentDraft.draft
     }
 
+    @Volatile internal var onViewCallForTest: ((Screen, Thread) -> Unit)? = null
+
     internal fun viewOnWorker(screen: Screen): ViewModel? {
         if (closed.get() || testOverrideViews) return null
+        onViewCallForTest?.invoke(screen, Thread.currentThread())
         val rawScreen = screen.toByteArray()
         val rawVm: ByteArray? = synchronized(coreLock) {
             if (closed.get() || testOverrideViews) return null
@@ -914,6 +917,10 @@ class CoreHost(
         }
         if (rawVm == null || rawVm.isEmpty()) return null
         return ViewModel.parseFrom(rawVm)
+    }
+
+    fun refreshScreenAsync(target: ScreenTarget) {
+        dispatchAction { refreshScreenOnWorker(target) }
     }
 
     private class KeyedWatchFlow<V, K>(
@@ -996,6 +1003,10 @@ class CoreHost(
         if (updated) dispatchAction { refreshSessionOnWorker(sessionId) }
     }
 
+    fun cachedSessionView(sessionId: String): SessionViewModel? = synchronized(sessionWatchers) {
+        sessionWatchers[sessionId]?.flow?.value ?: testSessionViews[sessionId]
+    }
+
     fun currentSessionView(sessionId: String): SessionViewModel? =
         currentSessionView(sessionId, initialWindow = null)
 
@@ -1040,10 +1051,6 @@ class CoreHost(
 
     private fun acquireSessionWatcher(sessionId: String, initialWindow: SessionWindowRequest?): KeyedWatcher<SessionViewModel, SessionWindowRequest> {
         var needsWindowRefresh = false
-        val needsSeed = synchronized(sessionWatchers) {
-            sessionWatchers[sessionId] == null && testSessionViews[sessionId] == null
-        }
-        val initialView = if (needsSeed) computeSessionView(sessionId, initialWindow) else null
         val (watcher, becameActive) = synchronized(sessionWatchers) {
             val existing = sessionWatchers[sessionId]
             if (existing != null) {
@@ -1055,7 +1062,7 @@ class CoreHost(
                 existing to false
             } else {
                 val created = KeyedWatcher(
-                    MutableStateFlow(testSessionViews[sessionId] ?: initialView ?: SessionViewModel.getDefaultInstance()),
+                    MutableStateFlow(testSessionViews[sessionId] ?: SessionViewModel.getDefaultInstance()),
                     initialWindow ?: DEFAULT_SESSION_WINDOW,
                     refCount = 1,
                 )
@@ -1065,9 +1072,17 @@ class CoreHost(
         }
         if (becameActive) dispatchAction {
             sendOnWorker { setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId(sessionId).setWatched(true))) }
-            refreshSessionOnWorker(sessionId)
+            if (coalescingRenders) {
+                synchronized(pendingRenders) { pendingRenders.add(ScreenTarget.SCREEN_TARGET_SESSION) }
+            } else {
+                refreshSessionOnWorker(sessionId)
+            }
         } else if (needsWindowRefresh) dispatchAction {
-            refreshSessionOnWorker(sessionId)
+            if (coalescingRenders) {
+                synchronized(pendingRenders) { pendingRenders.add(ScreenTarget.SCREEN_TARGET_SESSION) }
+            } else {
+                refreshSessionOnWorker(sessionId)
+            }
         }
         return watcher
     }
@@ -1120,21 +1135,7 @@ class CoreHost(
         return watcher
     }
 
-    private fun computeDraftView(scope: DraftScope): AttachmentDraftView? {
-        if (testOverrideViews || closed.get()) return null
-        val vm = viewOnWorker(
-            Screen.newBuilder()
-                .setAttachmentDraft(AttachmentDraftScreenRequest.newBuilder().setScope(scope))
-                .build(),
-        ) ?: return null
-        return if (vm.viewCase == ViewModel.ViewCase.ATTACHMENT_DRAFT) vm.attachmentDraft.draft else null
-    }
-
     private fun acquireDraftWatcher(scopeKey: String, scope: DraftScope): KeyedWatcher<AttachmentDraftView, DraftScope> {
-        val needsSeed = synchronized(draftWatchers) {
-            draftWatchers[scopeKey] == null && testDraftViews[scopeKey] == null
-        }
-        val initialView = if (needsSeed) computeDraftView(scope) else null
         val (watcher, becameActive) = synchronized(draftWatchers) {
             val existing = draftWatchers[scopeKey]
             if (existing != null) {
@@ -1142,7 +1143,7 @@ class CoreHost(
                 existing to false
             } else {
                 val created = KeyedWatcher(
-                    MutableStateFlow(testDraftViews[scopeKey] ?: initialView ?: AttachmentDraftView.getDefaultInstance()),
+                    MutableStateFlow(testDraftViews[scopeKey] ?: AttachmentDraftView.getDefaultInstance()),
                     scope,
                     refCount = 1,
                 )
@@ -1150,7 +1151,13 @@ class CoreHost(
                 created to true
             }
         }
-        if (becameActive) dispatchAction { refreshDraftOnWorker(scopeKey) }
+        if (becameActive) dispatchAction {
+            if (coalescingRenders) {
+                synchronized(pendingRenders) { pendingRenders.add(ScreenTarget.SCREEN_TARGET_ATTACHMENT_DRAFT) }
+            } else {
+                refreshDraftOnWorker(scopeKey)
+            }
+        }
         return watcher
     }
 

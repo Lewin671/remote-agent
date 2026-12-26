@@ -143,8 +143,7 @@ fun SessionScreen(sid: String, embedded: Boolean = false) {
     }
     LaunchedEffect(remote, sid, windowReq) { remote.updateSessionWindow(sid, windowReq) }
 
-    val vm by remember(remote, sid, initialWindow) { remote.watchSession(sid, initialWindow) }
-        .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
+    val vm = rememberCoreSessionView(remote, sid, initialWindow)
     val header = vm.header
 
     LaunchedEffect(remote, sid, header.machineId) {

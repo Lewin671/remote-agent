@@ -37,12 +37,14 @@ import io.github.lewin671.remoteagent.core.proto.DevicesViewModel
 fun DevicesScreen() {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val initialVm = remember(remote) { remote.coreHost.snapshotDevicesView() }
-    val rawVm by remote.devicesView.collectAsState()
-    val vm = if (rawVm != DevicesViewModel.getDefaultInstance()) rawVm else initialVm
-    LaunchedEffect(Unit) {
-        remote.coreHost.openDevices()
-        if (vm.online) remote.refreshDevices()
+    val vm = rememberCoreScreenView(remote.devicesView, DevicesViewModel.getDefaultInstance(), remote)
+    LaunchedEffect(remote) { remote.coreHost.openDevices() }
+    var refreshed by remember(remote) { mutableStateOf(false) }
+    LaunchedEffect(remote, vm.online) {
+        if (vm.online && !refreshed) {
+            refreshed = true
+            remote.refreshDevices()
+        }
     }
     DisposableEffect(remote) {
         onDispose { remote.coreHost.clearDeviceAction("") }
@@ -173,9 +175,13 @@ fun ClientScreen(id: String) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val ctx = LocalContext.current
-    val initialVm = remember(remote, id) { remote.coreHost.snapshotClientDetailView(id) }
-    val rawVm by remote.clientDetailView.collectAsState()
-    val vm = if (rawVm.deviceId == id) rawVm else initialVm
+    val vm = rememberCoreScreenView(
+        remote.clientDetailView,
+        ClientDetailViewModel.getDefaultInstance(),
+        remote,
+        id,
+        matches = { it.deviceId == id },
+    )
     val doneMsg = uiText(vm.management.action.succeededText)
     val latestSucceeded by rememberUpdatedState(vm.management.action.succeededSeq > 0L)
     LaunchedEffect(remote, id) {

@@ -821,9 +821,13 @@ fun MachineStatusContent(
 fun MachineStatusScreen(id: String) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val initialView = remember(remote, id) { remote.coreHost.snapshotMachineStatusView(id) }
-    val rawView by remote.machineStatusView.collectAsState()
-    val view = if (rawView.machineId == id) rawView else initialView
+    val view = rememberCoreScreenView(
+        remote.machineStatusView,
+        MachineStatusViewModel.getDefaultInstance(),
+        remote,
+        id,
+        matches = { it.machineId == id },
+    )
     var visible by remember { mutableStateOf(false) }
     val watcherId = remember(remote, id) { UUID.randomUUID().toString() }
 

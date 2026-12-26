@@ -360,7 +360,6 @@ class Remote(
     val settingsView: StateFlow<SettingsViewModel> get() = coreHost.settingsView
     val machineStatusView: StateFlow<MachineStatusViewModel> get() = coreHost.machineStatusView
     val machineSettingsView: StateFlow<MachineSettingsViewModel> get() = coreHost.machineSettingsView
-    val directDiagnosticsView: StateFlow<DirectDiagnosticsViewModel> get() = coreHost.directDiagnosticsView
     val quotaView: StateFlow<QuotaViewModel> get() = coreHost.quotaView
     val devicesView: StateFlow<DevicesViewModel> get() = coreHost.devicesView
     val clientDetailView: StateFlow<ClientDetailViewModel> get() = coreHost.clientDetailView
@@ -373,7 +372,6 @@ class Remote(
     fun restoreComposerEvents(sessionId: String): Flow<SessionRestoreComposerEffect> = coreHost.restoreComposerEvents(sessionId)
     val connectionView: StateFlow<ConnectionViewModel> get() = coreHost.connectionView
     val securityClient: SecurityClient get() = coreHost.securityClient
-    val securityStatus: StateFlow<SecurityWorkflowStatus?> get() = coreHost.securityClient.status
 
     fun watchSession(sid: String, initialWindow: SessionWindowRequest? = null): Flow<SessionViewModel> = coreHost.watchSession(sid, initialWindow)
     fun currentSessionView(sid: String): SessionViewModel? = coreHost.currentSessionView(sid)
@@ -387,7 +385,6 @@ class Remote(
     fun retryTrayItem(sid: String, requestId: String) = coreHost.retryTrayItem(sid, requestId)
     fun resumeTrayItem(sid: String, requestId: String) = coreHost.resumeTrayItem(sid, requestId)
     fun cancelAllPaused(sid: String) = coreHost.cancelAllPaused(sid)
-    fun setSessionQuestionIndex(sid: String, questionId: String, index: Int) = coreHost.setSessionQuestionIndex(sid, questionId, index)
     fun loadEarlierSessionHistory(sid: String, auto: Boolean = false, windowFirstSeq: Long = 0L) = coreHost.loadEarlierSessionHistory(sid, auto, windowFirstSeq)
     fun editApprovalDeny(sid: String, approvalId: String, denyingOpen: Boolean) = coreHost.editApprovalDeny(sid, approvalId, denyingOpen)
     fun reportApprovalLayout(
@@ -1110,7 +1107,6 @@ class Remote(
     fun deleteSharedFileLocal(sessionId: String, fileId: String) = coreHost.deleteSharedFileLocal(sessionId, fileId)
     fun setVisibleSession(ownerId: String, sessionId: String) = coreHost.setVisibleSession(ownerId, sessionId)
     fun forgetSharedFileSession(sessionId: String) = coreHost.forgetSharedFileSession(sessionId)
-    fun clearAllSharedFiles() = coreHost.clearAllSharedFiles()
     suspend fun clearAllSharedFilesAndWait() = coreHost.clearAllSharedFilesAndWait()
     fun reportSharedFileDurationProbed(sessionId: String, fileId: String, durationMs: Long) = coreHost.reportSharedFileDurationProbed(sessionId, fileId, durationMs)
     fun reportSharedFileLocalMissing(sessionId: String, fileId: String) = coreHost.reportSharedFileLocalMissing(sessionId, fileId)
@@ -1123,7 +1119,6 @@ class Remote(
     fun retryDraftItem(scope: DraftScope, itemId: String) = coreHost.retryDraftItem(scope, itemId)
     fun setDraftOriginal(scope: DraftScope, original: Boolean) = coreHost.setDraftOriginal(scope, original)
     fun forgetDraftSession(sessionId: String) = coreHost.forgetDraftSession(sessionId)
-    fun clearAllDrafts() = coreHost.clearAllDrafts()
     suspend fun clearAllDraftsAndWait() = coreHost.clearAllDraftsAndWait()
     fun showDraftNotice(scope: DraftScope, text: String) = coreHost.showDraftNotice(scope, text)
     fun pauseAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.pauseAttachmentUpload(scope, itemId)

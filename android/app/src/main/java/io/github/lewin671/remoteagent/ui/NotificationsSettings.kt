@@ -27,9 +27,7 @@ import io.github.lewin671.remoteagent.push.Push
 fun NotificationsScreen() {
     val app = RaApp.instance
     val remote = LocalRemote.current
-    val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
-    val rawVm by remote.settingsView.collectAsState()
-    val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
+    val vm = rememberCoreScreenView(remote.settingsView, SettingsViewModel.getDefaultInstance(), remote)
     LaunchedEffect(Unit) { remote.coreHost.openSettings() }
     // Read again on the way back from the system page, so the notice goes once the switch is on.
     var autostartOff by remember { mutableStateOf(false) }

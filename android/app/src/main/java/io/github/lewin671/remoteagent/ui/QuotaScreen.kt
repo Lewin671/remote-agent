@@ -84,9 +84,13 @@ internal fun QuotaRowItem(r: QuotaRowView) {
 @Composable
 fun QuotaScreen(id: String) {
     val remote = LocalRemote.current
-    val initialView = remember(remote, id) { remote.coreHost.snapshotQuotaView(id) }
-    val rawView by remote.quotaView.collectAsState()
-    val view = if (rawView.machineId == id) rawView else initialView
+    val view = rememberCoreScreenView(
+        remote.quotaView,
+        QuotaViewModel.getDefaultInstance(),
+        remote,
+        id,
+        matches = { it.machineId == id },
+    )
     LaunchedEffect(id) { remote.coreHost.openQuota(id) }
     QuotaScreenContent(view)
 }

@@ -42,9 +42,13 @@ import kotlinx.coroutines.withContext
 @Composable
 fun MachineAttachmentStorageScreen(id: String) {
     val remote = LocalRemote.current
-    val initialVm = remember(remote, id) { remote.coreHost.snapshotMachineSettingsView(id) }
-    val rawVm by remote.machineSettingsView.collectAsState()
-    val vm = if (rawVm.machineId == id) rawVm else initialVm
+    val vm = rememberCoreScreenView(
+        remote.machineSettingsView,
+        MachineSettingsViewModel.getDefaultInstance(),
+        remote,
+        id,
+        matches = { it.machineId == id },
+    )
     LaunchedEffect(id) { remote.coreHost.openMachineSettings(id) }
     MachineAttachmentStorageScreenContent(
         vm = vm,
@@ -233,9 +237,12 @@ fun PhoneImageStoragePage() {
     val remote = LocalRemote.current
     val p = pal
     val scope = rememberCoroutineScope()
-    val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
-    val rawVm by remote.settingsView.collectAsState()
-    val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
+    val vm = rememberCoreScreenView(
+        remote.settingsView,
+        SettingsViewModel.getDefaultInstance(),
+        remote,
+        onRefresh = { remote.coreHost.refreshScreenAsync(io.github.lewin671.remoteagent.core.proto.ScreenTarget.SCREEN_TARGET_SETTINGS) },
+    )
     val ls = vm.localStorage
     var confirming by remember { mutableStateOf(false) }
 

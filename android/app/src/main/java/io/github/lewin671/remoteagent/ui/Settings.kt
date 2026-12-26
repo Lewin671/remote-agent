@@ -78,9 +78,7 @@ fun SettingsScreen(embedded: Boolean = false) {
     val nav = LocalNav.current
     val copy = uiText()
     val connView by remote.coreHost.connectionView.collectAsState()
-    val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
-    val rawVm by remote.settingsView.collectAsState()
-    val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
+    val vm = rememberCoreScreenView(remote.settingsView, SettingsViewModel.getDefaultInstance(), remote)
     var checking by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
