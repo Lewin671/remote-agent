@@ -590,6 +590,7 @@ extension CoreHost {
             break
         }
         await renderTargets([.connection, .home, .project, .newSession, .session, .schedules, .settings, .devices, .machineSettings, .quota, .clientDetail])
+        guard !closed else { return }
         let demoRoot = PBAppRootViewModel.with {
             $0.stage = demoWorld.removed ? .removed : .ready
             $0.server = self.account.server
@@ -607,11 +608,14 @@ extension CoreHost {
             }
         }
         let demoSeq = nextRenderSeq()
-        await MainActor.run { [screens, demoRoot, demoSeq] in
+        let closedFlag = self.closedFlag
+        await MainActor.run { [screens, demoRoot, demoSeq, closedFlag] in
+            guard !closedFlag.withLock({ $0 }) else { return }
             if screens.acceptRender(.appRoot, seq: demoSeq) {
                 screens.appRoot = demoRoot
             }
         }
+        guard !closed else { return }
         if !screenRegistry.activeMachineSettingsID.isEmpty {
             await openMachineSettings(machineID: screenRegistry.activeMachineSettingsID)
         }
@@ -679,6 +683,7 @@ extension CoreHost {
             }
         }
         await renderTargets([.connection, .home, .project, .newSession, .session, .schedules, .settings, .devices, .machineSettings, .quota, .clientDetail])
+        guard !closed else { return }
         let demoRoot = PBAppRootViewModel.with {
             $0.stage = demoWorld.removed ? .removed : .ready
             $0.server = self.account.server
@@ -696,11 +701,14 @@ extension CoreHost {
             }
         }
         let demoSeq = nextRenderSeq()
-        await MainActor.run { [screens, demoRoot, demoSeq] in
+        let closedFlag = self.closedFlag
+        await MainActor.run { [screens, demoRoot, demoSeq, closedFlag] in
+            guard !closedFlag.withLock({ $0 }) else { return }
             if screens.acceptRender(.appRoot, seq: demoSeq) {
                 screens.appRoot = demoRoot
             }
         }
+        guard !closed else { return }
         if !screenRegistry.activeMachineSettingsID.isEmpty {
             await openMachineSettings(machineID: screenRegistry.activeMachineSettingsID)
         }

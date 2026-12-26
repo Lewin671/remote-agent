@@ -678,6 +678,10 @@ final class AppModel {
     func logout(pairing: Bool = false) async {
         if isDemo {
             generation += 1
+            #if DEBUG
+            demoSeedTask?.cancel()
+            demoSeedTask = nil
+            #endif
             await enqueueRuntimeWork { model in
                 model.closeTerminals()
                 let leavingContext = model.context
@@ -725,6 +729,8 @@ final class AppModel {
     // MARK: Sample data
 
     #if DEBUG
+        @ObservationIgnored private var demoSeedTask: Task<Void, Never>?
+
         func showDemo(
             account: Account, remote: Remote, world: DemoWorld,
             events: [String: [PBEvent]] = [:],
@@ -733,6 +739,8 @@ final class AppModel {
         ) {
             isDemo = true
             generation += 1
+            let demoGen = generation
+            demoSeedTask?.cancel()
             let models = Dictionary(
                 Demo.models.map { ("\($0.machineId)/\($0.agent.rawValue)", $0.models) },
                 uniquingKeysWith: { _, rhs in rhs }
@@ -777,10 +785,11 @@ final class AppModel {
             let initialTheme = settings.settings.theme
             let initialPalette = settings.settings.palette.pbPreference
             let initialRunningSend = settings.settings.runningSend
-            Task { [weak self] in
+            demoSeedTask = Task { [weak self] in
+                guard let self, self.generation == demoGen, !Task.isCancelled else { return }
                 await host.setAttachmentHandlers(imageCenter.handlers())
                 await host.setSharedFileHandlers(sharedCenter.handlers())
-                await host.setPersistClientPrefsHandler { eff in
+                await host.setPersistClientPrefsHandler { [weak self] eff in
                     self?.settings.keep(eff)
                 }
                 await host.configureAttachments(
@@ -788,13 +797,14 @@ final class AppModel {
                     persistOutbox: true,
                     scanStorage: false
                 )
-                guard self != nil else { return }
+                guard self.generation == demoGen, !Task.isCancelled else { return }
                 await host.seedDemo(
                     world: world,
                     events: events,
                     schedules: schedules,
                     scheduleSeen: scheduleSeen
                 )
+                guard self.generation == demoGen, !Task.isCancelled else { return }
                 await host.reportAppearancePref(initialTheme, hydrate: true)
                 await host.reportPalettePref(initialPalette, hydrate: true)
                 await host.reportRunningSendPref(initialRunningSend, hydrate: true)
