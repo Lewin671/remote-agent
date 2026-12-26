@@ -613,6 +613,10 @@ class CoreHost(
 
     internal fun pendingWorkerBarriersForTest(): Int = synchronized(workerBarriers) { workerBarriers.size }
 
+    internal fun activeTimerCountForTest(): Int = synchronized(timers) { timers.size }
+
+    internal fun activeMachinePollTimerCountForTest(): Int = synchronized(machinePollTimers) { machinePollTimers.size }
+
     internal fun <T> runOnWorkerBlocking(block: () -> T): T {
         if (Thread.currentThread() === workerThread) return block()
         val future = CompletableFuture<T>()
@@ -766,13 +770,13 @@ class CoreHost(
         return b.build()
     }
 
-    private fun scheduleTimer(eff: ScheduleTimerEffect) {
+    internal fun scheduleTimer(eff: ScheduleTimerEffect) {
         val id = eff.timerId
         val kind = eff.kind
         val key = eff.key
         val delayMs = eff.delayMs.coerceAtLeast(0L)
         lateinit var job: Job
-        job = scope.launch {
+        job = scope.launch(start = CoroutineStart.LAZY) {
             if (delayMs > 0L) delay(delayMs)
             if (!isActive || closed.get()) return@launch
             dispatchAction {
@@ -780,9 +784,19 @@ class CoreHost(
                 if (active) sendOnWorker { setLifecycle(LifecycleEvent.newBuilder().setTimerFired(TimerFiredEvent.newBuilder().setTimerId(id).setKind(kind).setKey(key))) }
             }
         }
-        synchronized(timers) {
-            timers.remove(id)?.cancel()
-            timers[id] = job
+        val shouldStart = synchronized(timers) {
+            if (closed.get()) {
+                false
+            } else {
+                timers.remove(id)?.cancel()
+                timers[id] = job
+                true
+            }
+        }
+        if (shouldStart) {
+            job.start()
+        } else {
+            job.cancel()
         }
     }
 

@@ -761,4 +761,61 @@ class CoreHostSmokeTest {
             h.close()
         }
     }
+
+    @Test
+    fun zeroDelayTimersFireDeterministicallyAndCloseLeaksNoExternalScopeJobs() = runBlocking {
+        val extScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Unconfined)
+        val h = CoreHost(
+            workerDispatcher = Dispatchers.Unconfined,
+            externalScope = extScope,
+            clock = { nowMs },
+            monotonic = { 1_000L },
+            zone = { ZoneId.of("UTC") },
+        )
+        try {
+            h.scheduleTimer(
+                io.github.lewin671.remoteagent.core.proto.ScheduleTimerEffect.newBuilder()
+                    .setTimerId(42L)
+                    .setDelayMs(0L)
+                    .setKey("zero-delay")
+                    .build(),
+            )
+            h.flushMailboxForTest()
+            assertEquals("Zero-delay timer must fire and remove itself cleanly", 0, h.activeTimerCountForTest())
+
+            h.scheduleMachinePoll(
+                ScheduleMachinePollEffect.newBuilder()
+                    .setMachineId("m-zero")
+                    .setGeneration(1L)
+                    .setDelayMs(0L)
+                    .build(),
+            )
+            h.flushMailboxForTest()
+            assertEquals("Zero-delay machine poll timer must fire and remove itself cleanly", 0, h.activeMachinePollTimerCountForTest())
+
+            // Close and attempt to schedule delayed timers on the shared externalScope -> must NOT leak jobs.
+            h.close()
+            h.scheduleTimer(
+                io.github.lewin671.remoteagent.core.proto.ScheduleTimerEffect.newBuilder()
+                    .setTimerId(99L)
+                    .setDelayMs(60_000L)
+                    .setKey("after-close")
+                    .build(),
+            )
+            h.scheduleMachinePoll(
+                ScheduleMachinePollEffect.newBuilder()
+                    .setMachineId("m-after-close")
+                    .setGeneration(2L)
+                    .setDelayMs(60_000L)
+                    .build(),
+            )
+            assertEquals(0, h.activeTimerCountForTest())
+            assertEquals(0, h.activeMachinePollTimerCountForTest())
+            val activeChildren = extScope.coroutineContext[kotlinx.coroutines.Job]!!.children.count { it.isActive }
+            assertEquals("Closed CoreHost must leave zero active timer jobs on external scope", 0, activeChildren)
+        } finally {
+            h.close()
+            extScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        }
+    }
 }

@@ -7,6 +7,7 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -422,7 +423,7 @@ internal fun CoreHost.scheduleMachinePoll(eff: ScheduleMachinePollEffect) {
     val gen = eff.generation
     val delayMs = eff.delayMs.coerceAtLeast(0L)
     lateinit var job: Job
-    job = scope.launch {
+    job = scope.launch(start = CoroutineStart.LAZY) {
         if (delayMs > 0L) delay(delayMs)
         if (!isActive || closed.get()) return@launch
         dispatchAction {
@@ -440,9 +441,19 @@ internal fun CoreHost.scheduleMachinePoll(eff: ScheduleMachinePollEffect) {
             }
         }
     }
-    synchronized(machinePollTimers) {
-        machinePollTimers.remove(id)?.cancel()
-        machinePollTimers[id] = job
+    val shouldStart = synchronized(machinePollTimers) {
+        if (closed.get()) {
+            false
+        } else {
+            machinePollTimers.remove(id)?.cancel()
+            machinePollTimers[id] = job
+            true
+        }
+    }
+    if (shouldStart) {
+        job.start()
+    } else {
+        job.cancel()
     }
 }
 
