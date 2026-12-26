@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -184,9 +185,13 @@ class MainActivity : ComponentActivity() {
         val nav = rememberNavController()
         val focus = LocalFocusManager.current
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-        val leave = { io.github.lewin671.remoteagent.ui.dismissPageInput(focus, keyboard) }
+        val currentFocus by rememberUpdatedState(focus)
+        val currentKeyboard by rememberUpdatedState(keyboard)
+        val leave = remember {
+            { io.github.lewin671.remoteagent.ui.dismissPageInput(currentFocus, currentKeyboard) }
+        }
         // Start dismissing input and navigating in the same callback; neither waits for the IME.
-        val actions = remember(nav, remote, leave)
+        val actions = remember(nav, remote, leave) { buildNav(nav, remote, leave) }
         val wideProjectHandler = remember { mutableStateOf<((String) -> Unit)?>(null) }
         val setWideProjectHandler: (((String) -> Unit)?) -> Unit = remember { { wideProjectHandler.value = it } }
         val wideScheduleHandler = remember { mutableStateOf<((String?) -> Unit)?>(null) }
@@ -426,7 +431,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun remember(nav: NavHostController, remote: Remote, leave: () -> Unit): Nav {
+    private fun buildNav(nav: NavHostController, remote: Remote, leave: () -> Unit): Nav {
         // The page already on top is not opened over itself, so a double tap opens one.
         fun go(route: String) {
             leave()

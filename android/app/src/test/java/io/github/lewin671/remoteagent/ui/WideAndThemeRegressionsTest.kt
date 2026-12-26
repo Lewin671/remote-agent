@@ -1083,4 +1083,49 @@ class WideAndThemeRegressionsTest {
         ui.onNodeWithText("Claude Code · Opus 4.7", substring = true).assertDoesNotExist()
         ui.onNodeWithText("Opus 4.7", substring = true).assertIsDisplayed()
     }
+
+    @Test
+    fun homeWideLayoutKeepsStableLocalNavAndSkipsSessionRecompositionOnHomeUpdates() {
+        var homeVm by mutableStateOf(
+            HomeViewModel.newBuilder()
+                .setScopeTitle(lit("All Projects"))
+                .setSubtitle(lit("tick-0"))
+                .build(),
+        )
+        var sessionCompositions = 0
+        val observedNavs = mutableListOf<Nav>()
+        val spySession: @androidx.compose.runtime.Composable (String) -> Unit = { sid ->
+            sessionCompositions++
+            observedNavs += LocalNav.current
+            androidx.compose.material3.Text("embedded-$sid")
+        }
+
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav, LocalMessageLocale provides "zh-CN") {
+                    HomeWideLayout(
+                        homeVm = homeVm,
+                        main = "s-session-1",
+                        onMainChange = {},
+                        hereNav = nav,
+                        sessionContent = spySession,
+                    )
+                }
+            }
+        }
+        ui.waitForIdle()
+        assertEquals(1, sessionCompositions)
+
+        repeat(10) { i ->
+            ui.runOnIdle {
+                homeVm = HomeViewModel.newBuilder()
+                    .setScopeTitle(lit("All Projects"))
+                    .setSubtitle(lit("tick-${i + 1}"))
+                    .build()
+            }
+            ui.waitForIdle()
+        }
+        assertEquals("Home updates must not recompose embedded session pane", 1, sessionCompositions)
+        assertEquals(1, observedNavs.size)
+    }
 }

@@ -27,12 +27,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,18 +84,21 @@ fun HomeOrWide(onProjectRoute: (((String) -> Unit)?) -> Unit = {}) {
         onProjectRoute { main = "n$it" }
         onDispose { onProjectRoute(null) }
     }
-    val here = nav.copy(
-        session = { main = "s$it" },
-        startedSession = { main = "s$it" },
-        sessionTerminal = { OpenTerminal.requested[it] = true; main = "s$it" },
-        project = { main = "n$it" },
-        projectNew = { main = "n$it" },
-        settings = { main = "g" },
-    )
+    val here = remember(nav) {
+        nav.copy(
+            session = { main = "s$it" },
+            startedSession = { main = "s$it" },
+            sessionTerminal = { OpenTerminal.requested[it] = true; main = "s$it" },
+            project = { main = "n$it" },
+            projectNew = { main = "n$it" },
+            settings = { main = "g" },
+        )
+    }
+    val onMainChange = remember { { next: String? -> main = next } }
     HomeWideLayout(
         homeVm = homeVm,
         main = main,
-        onMainChange = { main = it },
+        onMainChange = onMainChange,
         hereNav = here,
     )
 }
@@ -104,9 +109,16 @@ internal fun HomeWideLayout(
     main: String?,
     onMainChange: (String?) -> Unit,
     hereNav: Nav = LocalNav.current,
+    sessionContent: @Composable (String) -> Unit = { SessionScreen(it, embedded = true) },
 ) {
     val p = pal
     val reduce = LocalReduceTransparency.current
+    val currentOnMainChange by rememberUpdatedState(onMainChange)
+    val mainNav = remember(hereNav) {
+        hereNav.copy(back = { currentOnMainChange(null) })
+    }
+    val onPickProject = remember { { nextKey: String -> currentOnMainChange("n$nextKey") } }
+    val homeVmState = rememberUpdatedState(homeVm)
     WallBox(
         WallKind.WIDE,
         Modifier.fillMaxSize(),
@@ -146,25 +158,42 @@ internal fun HomeWideLayout(
                 }
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                CompositionLocalProvider(LocalNav provides hereNav.copy(back = { onMainChange(null) })) {
-                    key(main) {
-                        val arg = main?.drop(1).orEmpty()
-                        when (main?.firstOrNull()) {
-                            's' -> SessionScreen(arg, embedded = true)
-                            'g' -> SettingsScreen(embedded = true)
-                            'n' -> WideNewSessionLanding(
-                                homeVm = homeVm,
-                                requestedProjectKey = arg,
-                                onPickProject = { nextKey -> onMainChange("n$nextKey") },
-                            )
-                            else -> WideNewSessionLanding(
-                                homeVm = homeVm,
-                                requestedProjectKey = "",
-                                onPickProject = { nextKey -> onMainChange("n$nextKey") },
-                            )
-                        }
-                    }
-                }
+                HomeWideDetailPane(
+                    main = main,
+                    mainNav = mainNav,
+                    homeVmState = homeVmState,
+                    onPickProject = onPickProject,
+                    sessionContent = sessionContent,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeWideDetailPane(
+    main: String?,
+    mainNav: Nav,
+    homeVmState: State<HomeViewModel>,
+    onPickProject: (String) -> Unit,
+    sessionContent: @Composable (String) -> Unit,
+) {
+    CompositionLocalProvider(LocalNav provides mainNav) {
+        key(main) {
+            val arg = main?.drop(1).orEmpty()
+            when (main?.firstOrNull()) {
+                's' -> sessionContent(arg)
+                'g' -> SettingsScreen(embedded = true)
+                'n' -> WideNewSessionLanding(
+                    homeVm = homeVmState.value,
+                    requestedProjectKey = arg,
+                    onPickProject = onPickProject,
+                )
+                else -> WideNewSessionLanding(
+                    homeVm = homeVmState.value,
+                    requestedProjectKey = "",
+                    onPickProject = onPickProject,
+                )
             }
         }
     }
