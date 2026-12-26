@@ -543,4 +543,36 @@ class TerminalTeardownTest {
             terminal.dispose(); scope.cancel(); remote.close()
         }
     }
+
+    @Test fun disposeClearsViewOnScreenAndCancelsQueuedMainCallbacks() {
+        val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+        val scope = CoroutineScope(SupervisorJob())
+        val terminal = RemoteTerminal(remote, "session", scope)
+        val mainField = RemoteTerminal::class.java.getDeclaredField("main").apply { isAccessible = true }
+        val mainHandler = mainField.get(terminal) as android.os.Handler
+        var screenUpdates = 0
+        var queuedRan = false
+        try {
+            val context = org.robolectric.RuntimeEnvironment.getApplication()
+            terminal.view = com.termux.view.TerminalView(context, null)
+            terminal.onScreen = { screenUpdates++ }
+            mainHandler.postDelayed({ queuedRan = true }, 5_000L)
+
+            terminal.dispose()
+
+            assertNull("dispose() must clear view reference", terminal.view)
+            assertNull("dispose() must clear onScreen callback", terminal.onScreen)
+
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(10))
+            assertFalse("dispose() must cancel queued main-handler callbacks", queuedRan)
+
+            // Post-dispose screen updates must be safe no-ops.
+            val clientField = com.termux.terminal.TerminalSession::class.java.getDeclaredField("mClient").apply { isAccessible = true }
+            (clientField.get(terminal.session) as com.termux.terminal.TerminalSessionClient).onTextChanged(terminal.session)
+            assertEquals(0, screenUpdates)
+        } finally {
+            scope.cancel()
+            remote.close()
+        }
+    }
 }

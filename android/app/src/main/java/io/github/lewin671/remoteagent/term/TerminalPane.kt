@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -381,9 +382,16 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 if (bottom > scroll.value + heightPx || em.cursorRow * lineHeightPx < scroll.value) scope.launch { scroll.scrollTo(target) }
             }
             LaunchedEffect(imeVisible, heightPx) { followCursor() }
-            term.onScreen = {
+            val currentOnScreen by rememberUpdatedState {
                 followCursor()
                 if (term.history.value.entered) newOutput = true
+            }
+            DisposableEffect(term) {
+                val listener: () -> Unit = { currentOnScreen() }
+                term.onScreen = listener
+                onDispose {
+                    if (term.onScreen === listener) term.onScreen = null
+                }
             }
             Box(Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) {
                 AndroidView(
@@ -411,6 +419,9 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                             v.setTextSize(fontPx)
                             v.tag = fontPx
                         }
+                    },
+                    onRelease = { v ->
+                        if (term.view === v) term.view = null
                     },
                     modifier = Modifier.fillMaxWidth().height(with(density) { contentPx.toDp() }).padding(start = gridInset),
                 )

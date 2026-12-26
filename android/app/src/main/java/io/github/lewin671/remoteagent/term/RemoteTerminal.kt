@@ -529,6 +529,9 @@ class RemoteTerminal(
         unsubHistoryReq = null
         unsubHistoryUpd?.invoke()
         unsubHistoryUpd = null
+        view = null
+        onScreen = null
+        main.removeCallbacksAndMessages(null)
         remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_DISPOSED, false)
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISPOSED)
         stopTransport()

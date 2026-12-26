@@ -162,9 +162,12 @@ fun CommandBlock(text: String, modifier: Modifier = Modifier, maxLines: Int = In
     val style = if (wide) T.mono13 else T.mono14
     val measurer = rememberTextMeasurer()
     var width by remember { mutableIntStateOf(0) }
-    if (width > 0) {
-        val lines = remember(text, style, width) { measurer.measure(text, style, constraints = Constraints(maxWidth = width)).lineCount }
-        onLines(lines)
+    val currentOnLines by rememberUpdatedState(onLines)
+    val lines = remember(text, style, width) {
+        if (width > 0) measurer.measure(text, style, constraints = Constraints(maxWidth = width)).lineCount else null
+    }
+    LaunchedEffect(lines) {
+        if (lines != null) currentOnLines(lines)
     }
     Box(
         modifier.fillMaxWidth().clip(if (wide) Radii.R10 else Radii.R14).background(pal.code)

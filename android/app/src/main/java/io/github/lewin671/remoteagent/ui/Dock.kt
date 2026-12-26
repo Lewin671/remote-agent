@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -283,8 +284,12 @@ private fun PendingCoreDock(
 @Composable
 fun ApprovalContent(a: SessionApprovalDockView, maxLines: Int = Int.MAX_VALUE, onLines: (Int) -> Unit = {}) {
     val body = a.body.trim()
-    if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines, onLines = onLines)
-    else onLines(0)
+    val currentOnLines by rememberUpdatedState(onLines)
+    if (body.isNotEmpty()) {
+        CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines, onLines = currentOnLines)
+    } else {
+        LaunchedEffect(Unit) { currentOnLines(0) }
+    }
     if (a.bodyTruncated) Text(uiText(UiMessages.approvalTruncated()), style = T.s13, color = CardInk.red, modifier = Modifier.cardText().padding(top = 8.dp))
     if (a.description.isNotEmpty()) {
         Text(a.description.trim(), style = T.s15, color = CardInk.text2, modifier = Modifier.cardText().padding(top = 12.dp))
