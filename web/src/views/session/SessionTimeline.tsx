@@ -1,11 +1,15 @@
+import { equals, type DescMessage, type MessageShape } from "@bufbuild/protobuf";
 import * as i18n from "../../i18n";
 import { compatWebBase, isArchivedWeb, openCompatWeb, openLatestWeb } from "../../compat-web";
 import { renderText } from "../../core/text";
 import {
+  SessionPendingTrayViewSchema,
   SessionTimelineRevealState,
+  SessionTimelineViewSchema,
   type SessionTimelineItem,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
+import { TextSchema } from "../../gen/remoteagent/core/v1/text_pb";
 import { ArrowDown } from "../../icons";
 import { canAnimate, useExit, useVacated } from "../../motion";
 import { type Remote } from "../../remote";
@@ -28,6 +32,92 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 export const EMPTY_ITEMS: SessionTimelineItem[] = [];
 const LOCAL_SCROLL = new WeakMap<object, Map<string, { top: number; stick: boolean }>>();
 
+interface RetainedReasonItem {
+  id: string;
+  reason: string;
+}
+
+interface ChatBodyProps {
+  vm: SessionViewModel;
+  remote?: Remote;
+  sent: number;
+  retainedReasons?: RetainedReasonItem[];
+  pendingFooter?: ReactNode;
+  pendingVersion?: string;
+  onRestoreText?: (requestId: string) => void;
+  onTerminal?: () => void;
+  onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
+  onRetrySession?: () => void;
+  onExpandGroup: (groupId: string) => void;
+  onScheduleRevealed?: () => void;
+}
+
+type AnyProtoMessage = MessageShape<DescMessage>;
+
+function sameOptionalProto(
+  schema: DescMessage,
+  a: unknown,
+  b: unknown,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return equals(schema, a as AnyProtoMessage, b as AnyProtoMessage);
+}
+
+function retainedReasonsEqual(
+  a?: RetainedReasonItem[],
+  b?: RetainedReasonItem[],
+): boolean {
+  if (a === b) return true;
+  const la = a?.length ?? 0;
+  const lb = b?.length ?? 0;
+  if (la !== lb) return false;
+  for (let i = 0; i < la; i++) {
+    if (a![i]!.id !== b![i]!.id || a![i]!.reason !== b![i]!.reason) return false;
+  }
+  return true;
+}
+
+function areChatBodyPropsEqual(prev: ChatBodyProps, next: ChatBodyProps): boolean {
+  if (
+    prev.remote !== next.remote ||
+    prev.sent !== next.sent ||
+    prev.pendingVersion !== next.pendingVersion ||
+    prev.onRestoreText !== next.onRestoreText ||
+    prev.onTerminal !== next.onTerminal ||
+    prev.onLoadEarlier !== next.onLoadEarlier ||
+    prev.onRetrySession !== next.onRetrySession ||
+    prev.onExpandGroup !== next.onExpandGroup ||
+    prev.onScheduleRevealed !== next.onScheduleRevealed ||
+    !retainedReasonsEqual(prev.retainedReasons, next.retainedReasons)
+  ) {
+    return false;
+  }
+  if (prev.vm === next.vm) {
+    return prev.pendingFooter === next.pendingFooter;
+  }
+  if (prev.vm.sessionId !== next.vm.sessionId) return false;
+  if (
+    prev.vm.header?.status !== next.vm.header?.status ||
+    prev.vm.header?.protocolMismatch !== next.vm.header?.protocolMismatch ||
+    !sameOptionalProto(TextSchema, prev.vm.header?.protocolMismatchText, next.vm.header?.protocolMismatchText)
+  ) {
+    return false;
+  }
+  if (!sameOptionalProto(SessionPendingTrayViewSchema, prev.vm.composer?.pendingTray, next.vm.composer?.pendingTray)) {
+    return false;
+  }
+  if (Boolean(prev.pendingFooter) !== Boolean(next.pendingFooter)) return false;
+  if (
+    prev.pendingFooter !== next.pendingFooter &&
+    !prev.vm.composer?.pendingTray &&
+    !next.vm.composer?.pendingTray
+  ) {
+    return false;
+  }
+  return sameOptionalProto(SessionTimelineViewSchema, prev.vm.timeline, next.vm.timeline);
+}
+
 export const ChatBody = memo(function ChatBody({
   vm,
   remote,
@@ -41,20 +131,7 @@ export const ChatBody = memo(function ChatBody({
   onRetrySession,
   onExpandGroup,
   onScheduleRevealed,
-}: {
-  vm: SessionViewModel;
-  remote?: Remote;
-  sent: number;
-  retainedReasons?: Array<{ id: string; reason: string }>;
-  pendingFooter?: ReactNode;
-  pendingVersion?: string;
-  onRestoreText?: (requestId: string) => void;
-  onTerminal?: () => void;
-  onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
-  onRetrySession?: () => void;
-  onExpandGroup: (groupId: string) => void;
-  onScheduleRevealed?: () => void;
-}) {
+}: ChatBodyProps) {
   const sid = vm.sessionId;
   const header = vm.header;
   const timeline = vm.timeline;
@@ -521,7 +598,7 @@ export const ChatBody = memo(function ChatBody({
       )}
     </div>
   );
-});
+}, areChatBodyPropsEqual);
 
 function NewMessages({ n, onClick }: { n: number; onClick: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);

@@ -124,7 +124,16 @@ export function SessionPage({
   };
 
   const approvalId = vm.dock?.detail.case === "approval" ? vm.dock.detail.value.approvalId : "";
+  const [, setApprovalReasonRev] = useState(0);
   const approvalReason = approvalId ? (remote.approvalReasons.get(approvalId) ?? "") : "";
+  const onApprovalReasonChange = useCallback(
+    (id: string, v: string) => {
+      if (v) remote.approvalReasons.set(id, v);
+      else remote.approvalReasons.delete(id);
+      setApprovalReasonRev((n) => n + 1);
+    },
+    [remote],
+  );
 
   const onEditApprovalDeny = useCallback(
     (approvalId: string, open: boolean) => host.sessionEditApprovalDeny(sessionId, approvalId, open),
@@ -222,11 +231,7 @@ export function SessionPage({
       composerRef={composerRef}
       composerKey={composerKey}
       approvalReason={approvalReason}
-      onApprovalReasonChange={(id, v) => {
-        if (v) remote.approvalReasons.set(id, v);
-        else remote.approvalReasons.delete(id);
-        remote.touch();
-      }}
+      onApprovalReasonChange={onApprovalReasonChange}
       toast={toast}
       onToast={setToast}
       onClearToast={() => setToast("")}

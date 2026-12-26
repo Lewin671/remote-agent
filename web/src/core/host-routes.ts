@@ -47,67 +47,101 @@ export function scheduleLocalContext(nowMs = Date.now()) {
   });
 }
 
+interface CachedCalendarDay {
+  key: string;
+  todayStartMs: bigint;
+  yesterdayStartMs: bigint;
+  weekStartMs: bigint;
+  nowYear: number;
+  months: MonthStart[];
+  timezone: string;
+  tzOffsetMinutes: number;
+  dayStartsMs: bigint[];
+  tzTransitionAtMs: bigint[];
+  tzTransitionOffsetMinutes: number[];
+}
+
+let cachedCalendarDay: CachedCalendarDay | undefined;
+
 /** Computes local-timezone calendar boundaries (months + DST-exact day midnights) sized by Core's shell_requirements. */
 export function localCalendar(nowMs = Date.now(), monthHistory = 0, dayHistory = 0): LocalCalendar {
   const d = new Date(nowMs);
   const y = d.getFullYear();
   const m = d.getMonth();
   const day = d.getDate();
-  const todayStart = new Date(y, m, day).getTime();
-  const yesterdayStart = new Date(y, m, day - 1).getTime();
-  const weekStart = new Date(y, m, day - 6).getTime();
-  const months: MonthStart[] = [];
-  for (let i = monthHistory - 1; i >= 0; i--) {
-    const md = new Date(y, m - i, 1);
-    months.push(
-      create(MonthStartSchema, {
-        year: md.getFullYear(),
-        month: md.getMonth() + 1,
-        startMs: BigInt(md.getTime()),
-      }),
-    );
-  }
-  const dayStartsMs: bigint[] = [];
-  const tzTransitionAtMs: bigint[] = [];
-  const tzTransitionOffsetMinutes: number[] = [];
-  if (dayHistory > 0) {
-    let prevMs = 0;
-    let prevOff = 0;
-    for (let off = -(dayHistory - 1); off <= 1; off++) {
-      const ms = new Date(y, m, day + off).getTime();
-      const tzOff = localTzOffsetMinutes(ms);
-      dayStartsMs.push(BigInt(ms));
-      if (tzTransitionAtMs.length === 0) {
-        tzTransitionAtMs.push(BigInt(ms));
-        tzTransitionOffsetMinutes.push(tzOff);
-      } else if (tzOff !== prevOff) {
-        let lo = Math.floor(prevMs / 60_000);
-        let hi = Math.floor(ms / 60_000);
-        while (lo < hi) {
-          const mid = Math.floor((lo + hi) / 2);
-          if (localTzOffsetMinutes(mid * 60_000) === prevOff) lo = mid + 1;
-          else hi = mid;
-        }
-        tzTransitionAtMs.push(BigInt(lo * 60_000));
-        tzTransitionOffsetMinutes.push(tzOff);
-      }
-      prevMs = ms;
-      prevOff = tzOff;
+  const timezone = localTimeZoneId();
+  const tzOffsetMinutes = localTzOffsetMinutes(nowMs);
+  const cacheKey = `${y}-${m}-${day}|${timezone}|${tzOffsetMinutes}|${monthHistory}|${dayHistory}`;
+  if (cachedCalendarDay?.key !== cacheKey) {
+    const todayStart = new Date(y, m, day).getTime();
+    const yesterdayStart = new Date(y, m, day - 1).getTime();
+    const weekStart = new Date(y, m, day - 6).getTime();
+    const months: MonthStart[] = [];
+    for (let i = monthHistory - 1; i >= 0; i--) {
+      const md = new Date(y, m - i, 1);
+      months.push(
+        create(MonthStartSchema, {
+          year: md.getFullYear(),
+          month: md.getMonth() + 1,
+          startMs: BigInt(md.getTime()),
+        }),
+      );
     }
+    const dayStartsMs: bigint[] = [];
+    const tzTransitionAtMs: bigint[] = [];
+    const tzTransitionOffsetMinutes: number[] = [];
+    if (dayHistory > 0) {
+      let prevMs = 0;
+      let prevOff = 0;
+      for (let off = -(dayHistory - 1); off <= 1; off++) {
+        const ms = new Date(y, m, day + off).getTime();
+        const tzOff = localTzOffsetMinutes(ms);
+        dayStartsMs.push(BigInt(ms));
+        if (tzTransitionAtMs.length === 0) {
+          tzTransitionAtMs.push(BigInt(ms));
+          tzTransitionOffsetMinutes.push(tzOff);
+        } else if (tzOff !== prevOff) {
+          let lo = Math.floor(prevMs / 60_000);
+          let hi = Math.floor(ms / 60_000);
+          while (lo < hi) {
+            const mid = Math.floor((lo + hi) / 2);
+            if (localTzOffsetMinutes(mid * 60_000) === prevOff) lo = mid + 1;
+            else hi = mid;
+          }
+          tzTransitionAtMs.push(BigInt(lo * 60_000));
+          tzTransitionOffsetMinutes.push(tzOff);
+        }
+        prevMs = ms;
+        prevOff = tzOff;
+      }
+    }
+    cachedCalendarDay = {
+      key: cacheKey,
+      todayStartMs: BigInt(todayStart),
+      yesterdayStartMs: BigInt(yesterdayStart),
+      weekStartMs: BigInt(weekStart),
+      nowYear: y,
+      months,
+      timezone,
+      tzOffsetMinutes,
+      dayStartsMs,
+      tzTransitionAtMs,
+      tzTransitionOffsetMinutes,
+    };
   }
   return create(LocalCalendarSchema, {
     nowMs: BigInt(nowMs),
-    todayStartMs: BigInt(todayStart),
-    yesterdayStartMs: BigInt(yesterdayStart),
-    weekStartMs: BigInt(weekStart),
-    nowYear: y,
-    months,
-    timezone: localTimeZoneId(),
-    tzOffsetMinutes: localTzOffsetMinutes(nowMs),
+    todayStartMs: cachedCalendarDay.todayStartMs,
+    yesterdayStartMs: cachedCalendarDay.yesterdayStartMs,
+    weekStartMs: cachedCalendarDay.weekStartMs,
+    nowYear: cachedCalendarDay.nowYear,
+    months: cachedCalendarDay.months,
+    timezone: cachedCalendarDay.timezone,
+    tzOffsetMinutes: cachedCalendarDay.tzOffsetMinutes,
     hasTzOffset: true,
-    dayStartsMs,
-    tzTransitionAtMs,
-    tzTransitionOffsetMinutes,
+    dayStartsMs: cachedCalendarDay.dayStartsMs,
+    tzTransitionAtMs: cachedCalendarDay.tzTransitionAtMs,
+    tzTransitionOffsetMinutes: cachedCalendarDay.tzTransitionOffsetMinutes,
   });
 }
 

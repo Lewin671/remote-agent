@@ -775,6 +775,32 @@ it("measures the cell at the size it is drawn, whatever the display density", ()
   expect(80 * terminalCellWidth(size + 0.1, sfMono)).toBeGreaterThan(366);
 });
 
+it("reuses a single cached canvas element when measuring terminal cell widths", async () => {
+  vi.resetModules();
+  const { terminalCellWidth: freshCellWidth } = await import("./Terminal");
+  const origCreate = document.createElement.bind(document);
+  let canvasCount = 0;
+  const fakeCtx = {
+    font: "",
+    measureText: () => ({ width: 7.5 }),
+  } as unknown as CanvasRenderingContext2D;
+  const createSpy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+    if (tag === "canvas") {
+      canvasCount++;
+      return { getContext: () => fakeCtx } as unknown as HTMLCanvasElement;
+    }
+    return origCreate(tag);
+  }) as typeof document.createElement);
+  try {
+    expect(freshCellWidth(12)).toBe(7.5);
+    expect(freshCellWidth(14)).toBe(7.5);
+    expect(freshCellWidth(16)).toBe(7.5);
+    expect(canvasCount).toBe(1);
+  } finally {
+    createSpy.mockRestore();
+  }
+});
+
 it("detects Android hardware-back keyboard dismissal via visualViewport and blurs before refocusing on first keyboard tap", async () => {
   const listeners = new Set<() => void>();
   const vv = {

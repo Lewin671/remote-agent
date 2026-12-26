@@ -11,7 +11,9 @@ import {
   useClientDetailView,
   useCoreHost,
   useMachineSettingsView,
+  type CoreHost,
 } from "../core/host";
+import type { DeviceManagementActionsView } from "../gen/remoteagent/core/v1/settings_view_pb";
 import { renderText as fmt } from "../core/text";
 import { errorText, type Remote } from "../remote";
 import { Alert, Banner, NavBar, RoundCheck } from "../ui";
@@ -31,24 +33,31 @@ export function useDeviceActionSucceeded(id: string, succeededSeq: bigint | unde
   }, [id, seq, onRemoved]);
 }
 
-export function DeviceActions({
-  remote,
-  id,
-  machine,
-  go,
-  onRemoved,
-}: {
+export interface DeviceActionsProps {
   remote: Remote;
   id: string;
   machine?: boolean;
+  mgmt?: DeviceManagementActionsView;
+  go?: (r: string) => void;
+  onRemoved?: () => void;
+}
+
+function DeviceActionsContent({
+  host,
+  id,
+  machine,
+  mgmt,
+  go,
+  onRemoved,
+}: {
+  host: CoreHost;
+  id: string;
+  machine?: boolean;
+  mgmt?: DeviceManagementActionsView;
   go?: (r: string) => void;
   onRemoved?: () => void;
 }) {
-  const host = useCoreHost(remote);
-  const machineVm = useMachineSettingsView(host, machine ? id : "");
-  const clientVm = useClientDetailView(host, machine ? "" : id);
   const [confirm, setConfirm] = useState<"remove" | "delete" | undefined>();
-  const mgmt = machine ? machineVm.management : clientVm.management;
   const action = mgmt?.action;
   const busy = !!action?.busy;
   const error = fmt(action?.errorText);
@@ -109,6 +118,54 @@ export function DeviceActions({
         />
       )}
     </>
+  );
+}
+
+function MachineDeviceActionsConnected({ remote, id, go, onRemoved }: Omit<DeviceActionsProps, "machine" | "mgmt">) {
+  const host = useCoreHost(remote);
+  const vm = useMachineSettingsView(host, id);
+  return <DeviceActionsContent host={host} id={id} machine mgmt={vm.management} go={go} onRemoved={onRemoved} />;
+}
+
+function ClientDeviceActionsConnected({ remote, id, go, onRemoved }: Omit<DeviceActionsProps, "machine" | "mgmt">) {
+  const host = useCoreHost(remote);
+  const vm = useClientDetailView(host, id);
+  return <DeviceActionsContent host={host} id={id} mgmt={vm.management} go={go} onRemoved={onRemoved} />;
+}
+
+export function MachineDeviceActions({ remote, id, mgmt, go, onRemoved }: Omit<DeviceActionsProps, "machine">) {
+  const host = useCoreHost(remote);
+  if (mgmt !== undefined) {
+    return <DeviceActionsContent host={host} id={id} machine mgmt={mgmt} go={go} onRemoved={onRemoved} />;
+  }
+  return <MachineDeviceActionsConnected remote={remote} id={id} go={go} onRemoved={onRemoved} />;
+}
+
+export function ClientDeviceActions({ remote, id, mgmt, go, onRemoved }: Omit<DeviceActionsProps, "machine">) {
+  const host = useCoreHost(remote);
+  if (mgmt !== undefined) {
+    return <DeviceActionsContent host={host} id={id} mgmt={mgmt} go={go} onRemoved={onRemoved} />;
+  }
+  return <ClientDeviceActionsConnected remote={remote} id={id} go={go} onRemoved={onRemoved} />;
+}
+
+export function DeviceActions(props: DeviceActionsProps) {
+  return props.machine ? (
+    <MachineDeviceActions
+      remote={props.remote}
+      id={props.id}
+      mgmt={props.mgmt}
+      go={props.go}
+      onRemoved={props.onRemoved}
+    />
+  ) : (
+    <ClientDeviceActions
+      remote={props.remote}
+      id={props.id}
+      mgmt={props.mgmt}
+      go={props.go}
+      onRemoved={props.onRemoved}
+    />
   );
 }
 export function PairCodePage({

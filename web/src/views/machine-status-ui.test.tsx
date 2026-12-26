@@ -482,3 +482,13 @@ describe("ChartTimeline playback rule", () => {
     expect(tl.advance(105_100, 90_000, 100_000, false, 2_500)).toBe(100_000);
   });
 });
+
+it("MachineStatusPage does not subscribe to ScreenTarget.PROJECT until cleanup dir picker opens", async () => {
+  const { ScreenTarget } = await import("../gen/remoteagent/core/v1/app_pb");
+  const { getCoreHost } = await import("../core/host");
+  const r = demo("ms=ok");
+  const core = getCoreHost(r);
+  const subSpy = vi.spyOn(core, "subscribe");
+  mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
+  expect(subSpy.mock.calls.filter(([t]) => t === ScreenTarget.PROJECT)).toHaveLength(0);
+});

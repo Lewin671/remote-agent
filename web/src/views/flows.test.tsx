@@ -2611,3 +2611,65 @@ it("subscribes Home/Sidebar RenameDialog to ScreenTarget.SESSION while open and 
   await act(async () => { emitSessionOnly(); });
   expect(document.querySelector(".input-dialog")).toBeNull();
 });
+
+it("keeps approval-deny typing local without calling remote.touch() and avoids re-rendering ChatBody on dock-only SessionViewModel updates", async () => {
+  const { ChatBody } = await import("./session/SessionTimeline");
+  const timelineRow = await import("./session/SessionTimelineRow");
+  const { SessionDisplayStatus } = await import("../gen/remoteagent/core/v1/home_view_pb");
+  const { SessionDockViewSchema, SessionHeaderViewSchema, SessionTimelineViewSchema, SessionViewModelSchema } =
+    await import("../gen/remoteagent/core/v1/session_view_pb");
+
+  // 1) ChatBody custom comparator skips re-render when vm.dock changes while timeline is unchanged.
+  const flattenSpy = vi.spyOn(timelineRow, "flattenTimelineItems");
+  const onLoadEarlier = () => undefined;
+  const onExpandGroup = () => undefined;
+  const mkVm = (dockOpen: boolean) =>
+    create(SessionViewModelSchema, {
+      sessionId: "s-memo-chat",
+      header: create(SessionHeaderViewSchema, { status: SessionDisplayStatus.RUNNING }),
+      timeline: create(SessionTimelineViewSchema, { loaded: true }),
+      dock: create(SessionDockViewSchema, { hasItem: dockOpen }),
+    });
+  mount(
+    <ChatBody
+      vm={mkVm(false)}
+      sent={0}
+      onLoadEarlier={onLoadEarlier}
+      onExpandGroup={onExpandGroup}
+    />,
+  );
+  const callsAfterMount = flattenSpy.mock.calls.length;
+  expect(callsAfterMount).toBeGreaterThan(0);
+  await act(async () => {
+    root!.render(
+      <ChatBody
+        vm={mkVm(true)}
+        sent={0}
+        onLoadEarlier={onLoadEarlier}
+        onExpandGroup={onExpandGroup}
+      />,
+    );
+  });
+  expect(flattenSpy.mock.calls.length).toBe(callsAfterMount);
+  flattenSpy.mockRestore();
+
+  // 2) Typing in approval-deny draft updates remote.approvalReasons locally without calling remote.touch().
+  const r = demo();
+  const core = getCoreHost(r);
+  const approvalSid = [...demoSessions(r).keys()].find((id) => core.viewSession(id).dock?.detail.case === "approval")!;
+  expect(approvalSid).toBeDefined();
+  const touchSpy = vi.spyOn(r, "touch");
+  await mountAsync(<SessionPage remote={r} sessionId={approvalSid} onBack={() => undefined} wide />);
+  const dock = core.viewSession(approvalSid).dock;
+  expect(dock?.detail.case).toBe("approval");
+  if (dock?.detail.case === "approval") {
+    const approvalId = dock.detail.value.approvalId;
+    await act(async () => { core.sessionEditApprovalDeny(approvalSid, approvalId, true); });
+    const reasonInput = host.querySelector<HTMLTextAreaElement>(".dock textarea, .dcard textarea")!;
+    expect(reasonInput).not.toBeNull();
+    touchSpy.mockClear();
+    await reviewType(reasonInput, "not right now");
+    expect(r.approvalReasons.get(approvalId)).toBe("not right now");
+    expect(touchSpy).not.toHaveBeenCalled();
+  }
+});

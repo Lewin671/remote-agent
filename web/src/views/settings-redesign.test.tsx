@@ -1058,4 +1058,36 @@ describe("Browser notification prefs sync on direct subroute visit and visibilit
       r.dispose();
     }
   });
+
+  it("skips OVERVIEW polling on MachinePage storage section and avoids duplicate machineSettingsOpen or cross-screen subscriptions in DeviceActions", async () => {
+    const { DemoRemote } = await import("../dev/demo");
+    const { getCoreHost } = await import("../core/host");
+    const { ScreenTarget } = await import("../gen/remoteagent/core/v1/app_pb");
+    const { MachinePage } = await import("./MachineSettings");
+    const { DeviceActions } = await import("./DeviceManagement");
+    const r = DemoRemote.create(new URLSearchParams(), async () => undefined);
+    const core = getCoreHost(r);
+    const watchStatusSpy = vi.spyOn(core, "watchMachineStatus");
+    const openSettingsSpy = vi.spyOn(core, "machineSettingsOpen");
+    const subSpy = vi.spyOn(core, "subscribe");
+    try {
+      await mountAsync(<MachinePage remote={r} id="mac" section="storage" go={() => undefined} onBack={() => undefined} />);
+      expect(watchStatusSpy).not.toHaveBeenCalled();
+      expect(openSettingsSpy).toHaveBeenCalledTimes(1);
+      expect(subSpy.mock.calls.filter(([t]) => t === ScreenTarget.CLIENT_DETAIL)).toHaveLength(0);
+      expect(subSpy.mock.calls.filter(([t]) => t === ScreenTarget.MACHINE_STATUS)).toHaveLength(0);
+
+      subSpy.mockClear();
+      await mountAsync(<DeviceActions remote={r} id="mac" machine />);
+      expect(subSpy.mock.calls.filter(([t]) => t === ScreenTarget.CLIENT_DETAIL)).toHaveLength(0);
+
+      subSpy.mockClear();
+      await mountAsync(<DeviceActions remote={r} id="dev-1" />);
+      expect(subSpy.mock.calls.filter(([t]) => t === ScreenTarget.MACHINE_SETTINGS)).toHaveLength(0);
+    } finally {
+      await act(async () => { root?.unmount(); });
+      root = undefined;
+      r.dispose();
+    }
+  });
 });

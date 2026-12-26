@@ -491,10 +491,46 @@ export function MachineStatusScreenView({ id, vm, visible = true, reduced = fals
 
 const MACHINE_STATUS_PICKER_KEY = "machine-status";
 
+function MachineStatusDirPicker({
+  host,
+  remote,
+  id,
+  cleanupPrompt,
+  go,
+  onClose,
+}: {
+  host: ReturnType<typeof useCoreHost>;
+  remote: Remote;
+  id: string;
+  cleanupPrompt: string;
+  go: Go;
+  onClose: () => void;
+}) {
+  const picker = useProjectView(host, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
+  if (!picker?.open) return null;
+  return (
+    <DirPickerSheet
+      picker={picker}
+      fixedMachine={id}
+      onNavigate={(mid, path) => host.projectDirNavigate(mid, path, MACHINE_STATUS_PICKER_KEY)}
+      onClose={onClose}
+      onConfirm={(path) => {
+        host.projectAdd(path, MACHINE_STATUS_PICKER_KEY);
+        host.projectCloseDirPicker(MACHINE_STATUS_PICKER_KEY);
+        onClose();
+        host.appendNewSessionPrompt(path, cleanupPrompt);
+        remote.draftMachines.set(path, id);
+        remote.focusProject = path;
+        remote.touch();
+        go(routeForProject(path));
+      }}
+    />
+  );
+}
+
 export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; id: string; go: Go; onBack: () => void }) {
   const host = useCoreHost(remote, go), visible = usePageVisible(), reduced = useReducedMotion();
   const vm = useMachineStatusView(host, id, visible ? MachinePollMode.LIVE : MachinePollMode.OFF);
-  const picker = useProjectView(host, "", MACHINE_STATUS_PICKER_KEY).manage?.dirPicker;
   const [cleanupPrompt, setCleanupPrompt] = useState<string | null>(null);
   useEffect(() => host.onCleanupPicker((eff) => {
     if (eff.machineId === id) {
@@ -515,19 +551,14 @@ export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; 
       onScrub={(kind, idx, clear) => host.scrubMachineStatus(id, kind, idx, clear)}
       onStepScrub={(kind, delta) => host.stepMachineStatusScrub(id, kind, delta)}
       onCleanup={() => host.cleanupMachineStatus(id)}
-      overlaySlot={cleanupPrompt !== null && picker?.open && (
-        <DirPickerSheet
-          picker={picker}
-          fixedMachine={id}
-          onNavigate={(mid, path) => host.projectDirNavigate(mid, path, MACHINE_STATUS_PICKER_KEY)}
+      overlaySlot={cleanupPrompt !== null && (
+        <MachineStatusDirPicker
+          host={host}
+          remote={remote}
+          id={id}
+          cleanupPrompt={cleanupPrompt}
+          go={go}
           onClose={closeCleanupPicker}
-          onConfirm={(path) => {
-            host.projectAdd(path, MACHINE_STATUS_PICKER_KEY);
-            host.projectCloseDirPicker(MACHINE_STATUS_PICKER_KEY);
-            setCleanupPrompt(null);
-            host.appendNewSessionPrompt(path, cleanupPrompt);
-            remote.draftMachines.set(path, id); remote.focusProject = path; remote.touch(); go(routeForProject(path));
-          }}
         />
       )}
     />

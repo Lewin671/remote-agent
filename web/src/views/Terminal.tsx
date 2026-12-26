@@ -37,12 +37,19 @@ let nextTerminalStreamId = 0;
 
 const enc = new TextEncoder();
 
+let measureCanvasDoc: Document | undefined;
+let measureCanvasCtx: CanvasRenderingContext2D | null | undefined;
+
 /** Width of a W in `font`, or 0 where there is no canvas. */
 function measureW(font: string): number {
-  const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx) return 0;
-  ctx.font = font;
-  return ctx.measureText("W").width;
+  if (typeof document === "undefined") return 0;
+  if (measureCanvasDoc !== document || measureCanvasCtx === undefined) {
+    measureCanvasDoc = document;
+    measureCanvasCtx = document.createElement("canvas").getContext("2d");
+  }
+  if (!measureCanvasCtx) return 0;
+  measureCanvasCtx.font = font;
+  return measureCanvasCtx.measureText("W").width;
 }
 
 /** Width of one terminal cell at `fontSize`, measured as xterm measures it. SF Mono is relatively

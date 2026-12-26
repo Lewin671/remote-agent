@@ -2011,3 +2011,32 @@ test("Remote.sessionMachineId reuses cached windowed viewSessionHeader with zero
   expect(machineId).toBe("m-cached");
   expect(coreViewSpy).not.toHaveBeenCalled();
 });
+
+test("localCalendar memoizes month/day/DST boundary arrays across same-day minute ticks", async () => {
+  const { localCalendar } = await import("./host-routes");
+  const t1 = new Date(2026, 6, 15, 10, 0, 0).getTime();
+  const t2 = t1 + 60_000;
+  const nextDay = new Date(2026, 6, 16, 10, 0, 0).getTime();
+
+  const tzSpy = vi.spyOn(Date.prototype, "getTimezoneOffset");
+  try {
+    const c1 = localCalendar(t1, 36, 180);
+    const missCalls = tzSpy.mock.calls.length;
+    expect(missCalls).toBeGreaterThan(100);
+
+    tzSpy.mockClear();
+    const c2 = localCalendar(t2, 36, 180);
+    expect(c2.nowMs).toBe(BigInt(t2));
+    expect(c2.months).toEqual(c1.months);
+    expect(c2.dayStartsMs).toEqual(c1.dayStartsMs);
+    expect(c2.tzTransitionAtMs).toEqual(c1.tzTransitionAtMs);
+    // Same-day minute tick only checks current offset once, skipping the 181-day DST scan.
+    expect(tzSpy.mock.calls.length).toBeLessThanOrEqual(2);
+
+    const c3 = localCalendar(nextDay, 36, 180);
+    expect(c3.todayStartMs).toBeGreaterThan(c1.todayStartMs);
+    expect(c3.dayStartsMs).not.toEqual(c1.dayStartsMs);
+  } finally {
+    tzSpy.mockRestore();
+  }
+});

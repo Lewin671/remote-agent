@@ -30,7 +30,7 @@ import {
 import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { DirectSettingsSheet } from "./ConnectionGroup";
-import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
+import { MachineDeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { OrchestratorRoleEditor, orchestratorRoleValue, type ModelSelectionPatch, type OrchestratorRole } from "./NewTaskModels";
 import { Cpu as LCpu, Gauge as LGauge, MemoryStick as LMemoryStick } from "lucide-react";
 import {
@@ -884,6 +884,55 @@ export function MachineSettingsScreenView({
   );
 }
 
+function MachinePageBody({
+  host,
+  remote,
+  id,
+  vm,
+  section,
+  subParam,
+  go,
+  onBack,
+  statusRingsOverride,
+}: {
+  host: ReturnType<typeof useCoreHost>;
+  remote: Remote;
+  id: string;
+  vm: MachineSettingsViewModel;
+  section?: string;
+  subParam?: string;
+  go: Go;
+  onBack: () => void;
+  statusRingsOverride?: ReturnType<typeof useMachineStatusView>["rings"];
+}) {
+  return (
+    <MachineSettingsScreenView
+      id={id}
+      vm={vm}
+      section={section}
+      subParam={subParam}
+      go={go}
+      onBack={onBack}
+      onRetrySettings={() => host.machineSettingsOpen(id)}
+      onSelectAgent={(a) => host.machineSettingsSelectAgent(id, a)}
+      onToggleAgent={(a, enabled) => host.toggleMachineAgent(id, a, enabled)}
+      onUpdateAgentDefaults={(a, p) => host.updateMachineAgentDefaults(id, a, p)}
+      onUpdateDaemonSettings={(p) => host.updateMachineDaemonSettings(id, p)}
+      statusRingsOverride={statusRingsOverride}
+      directOpenDefault={remote.demoFlag("diagsheet")}
+      renderDirectSheet={(close) => (
+        <DirectSettingsSheet remote={remote} id={id} connection={vm.connection} onClose={close} />
+      )}
+      deviceActionsSlot={<MachineDeviceActions remote={remote} id={id} mgmt={vm.management} go={go} />}
+    />
+  );
+}
+
+function MachinePageOverview(props: Omit<Parameters<typeof MachinePageBody>[0], "statusRingsOverride">) {
+  const statusVm = useMachineStatusView(props.host, props.id, MachinePollMode.OVERVIEW);
+  return <MachinePageBody {...props} statusRingsOverride={statusVm.rings} />;
+}
+
 export function MachinePage({
   remote,
   id,
@@ -901,28 +950,32 @@ export function MachinePage({
 }) {
   const host = useCoreHost(remote);
   const vm = useMachineSettingsView(host, id);
-  const statusVm = useMachineStatusView(host, id, MachinePollMode.OVERVIEW);
   useDeviceActionSucceeded(id, vm.management?.action?.succeededSeq, onBack);
 
+  if (section === "storage") {
+    return (
+      <MachinePageBody
+        host={host}
+        remote={remote}
+        id={id}
+        vm={vm}
+        section={section}
+        subParam={subParam}
+        go={go}
+        onBack={onBack}
+      />
+    );
+  }
   return (
-    <MachineSettingsScreenView
+    <MachinePageOverview
+      host={host}
+      remote={remote}
       id={id}
       vm={vm}
       section={section}
       subParam={subParam}
       go={go}
       onBack={onBack}
-      onRetrySettings={() => host.machineSettingsOpen(id)}
-      onSelectAgent={(a) => host.machineSettingsSelectAgent(id, a)}
-      onToggleAgent={(a, enabled) => host.toggleMachineAgent(id, a, enabled)}
-      onUpdateAgentDefaults={(a, p) => host.updateMachineAgentDefaults(id, a, p)}
-      onUpdateDaemonSettings={(p) => host.updateMachineDaemonSettings(id, p)}
-      statusRingsOverride={statusVm.rings}
-      directOpenDefault={remote.demoFlag("diagsheet")}
-      renderDirectSheet={(close) => (
-        <DirectSettingsSheet remote={remote} id={id} connection={vm.connection} onClose={close} />
-      )}
-      deviceActionsSlot={<DeviceActions remote={remote} id={id} machine go={go} />}
     />
   );
 }

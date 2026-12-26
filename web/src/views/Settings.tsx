@@ -43,7 +43,7 @@ import {
 } from "../core/host";
 import { renderText } from "../core/text";
 import type { Remote } from "../remote";
-import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
+import { ClientDeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
 import { applyUpdate, useUpdate } from "../update";
 import { Banner, GlassButton, InputDialog, NavBar, Segmented, Switch } from "../ui";
@@ -781,7 +781,7 @@ export function ClientsPage({
                 {trailing && <span className={d.trailingWarning ? "v warn-txt" : "v"}>{trailing}</span>}
               </div>
             </div>
-            {d.canRemove && <DeviceActions remote={remote} id={d.deviceId} />}
+            {d.canRemove && <ClientDeviceActions remote={remote} id={d.deviceId} />}
           </div>
         );
       })}
@@ -969,7 +969,7 @@ export function ClientPage({
       onUpdateName={(name, clear) => host.updateClientName(id, name, clear)}
       onClearRenameError={() => host.clearClientRenameError(id)}
       onOpenLeave={() => host.exitRequest(ExitIntentKind.LEAVE_ACCOUNT, remote.account.server)}
-      removeSlot={<DeviceActions remote={remote} id={id} />}
+      removeSlot={<ClientDeviceActions remote={remote} id={id} mgmt={vm.management} />}
     />
   );
 }
