@@ -623,7 +623,8 @@ func buildSessionTimeline(
 		machineName:         machineName,
 	}
 
-	replies := replyTexts(events)
+	var replies map[string][]string
+	repliesReady := false
 
 	var prevInputTokens, prevOutputTokens int64
 	var turnStartInputTokens, turnStartOutputTokens int64
@@ -802,6 +803,10 @@ func buildSessionTimeline(
 			}
 			tools.flush(&rawItems)
 			recordTurnID(e.Seq, e.TurnId)
+			if !repliesReady {
+				replies = replyTexts(events)
+				repliesReady = true
+			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
 				Id:     key,
 				Seq:    e.Seq,

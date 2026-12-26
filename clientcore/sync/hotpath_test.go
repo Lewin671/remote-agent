@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
@@ -509,5 +510,72 @@ func TestPrefsQueueHeadZeroing(t *testing.T) {
 	}
 	if backing[0].OpID != "" || backing[0].Op != nil {
 		t.Fatalf("expected popped prefsQueue backing slot zeroed, got %+v", backing[0])
+	}
+}
+
+func TestIngestDecodedEventsRebuildsReducerOnceForBatchSkeletonReplacement(t *testing.T) {
+	e := NewEngine()
+	sid := "s-skel-batch"
+	e.sessions[sid] = &SessionEntry{
+		Session: lists.Session{
+			ID:        sid,
+			MachineID: "m1",
+			Info:      &v1.Session{Id: sid, Agent: v1.Agent_AGENT_CODEX},
+		},
+	}
+	b := &EventBuffer{
+		SessionID:       sid,
+		windowStartSeq:  1,
+		verifiedSeqs:    make(map[uint64]bool),
+		unavailableSeqs: make(map[uint64]bool),
+		pending:         make(map[uint64]*v1.Event),
+	}
+	// Seed 200 events where seq 1..100 are skeletons and 101..200 are normal events.
+	for seq := uint64(1); seq <= 200; seq++ {
+		if seq <= 100 {
+			b.events = append(b.events, &v1.Event{
+				Seq:  seq,
+				Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: projection.SkeletonNote}},
+			})
+		} else {
+			b.events = append(b.events, &v1.Event{
+				Seq:  seq,
+				Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "ok"}},
+			})
+		}
+	}
+	b.rebuildReducer(v1.Agent_AGENT_CODEX)
+	e.buffers[sid] = b
+
+	// Replace all 100 skeletons in one batch plus append seq 201.
+	items := make([]decodedEventItem, 0, 101)
+	for seq := uint64(1); seq <= 100; seq++ {
+		items = append(items, decodedEventItem{
+			Seq:      seq,
+			Verified: true,
+			Event:    &v1.Event{Seq: seq, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "real msg"}}},
+		})
+	}
+	items = append(items, decodedEventItem{
+		Seq:      201,
+		Verified: true,
+		Event:    &v1.Event{Seq: 201, Kind: &v1.Event_TurnStarted{TurnStarted: &v1.TurnStarted{}}},
+	})
+
+	prev, ctx := e.BeginStep()
+	ok := e.ingestDecodedEvents(ctx, sid, b, items, false, false, true, true)
+	_ = e.EndStep(prev, ctx)
+	if !ok {
+		t.Fatal("ingestDecodedEvents returned false")
+	}
+	if len(b.events) != 201 {
+		t.Fatalf("len(b.events) = %d, want 201", len(b.events))
+	}
+	if got := b.events[0].GetUserMessage().GetText(); got != "real msg" {
+		t.Fatalf("replaced skeleton text = %q, want %q", got, "real msg")
+	}
+	snap := e.SessionSnapshot(sid)
+	if snap.Projection == nil || !snap.Projection.Running {
+		t.Fatalf("expected rebuilt projection Running=true after batch replacement + seq 201 TurnStarted, got %+v", snap.Projection)
 	}
 }

@@ -242,6 +242,63 @@ func NewSessionUIState() *SessionUIState {
 	}
 }
 
+// BuildSessionPendingTray builds only the composer pending-input tray without
+// running timeline, Markdown, image-viewer, or managed-window side effects.
+func BuildSessionPendingTray(
+	in world.SessionSnapshot,
+	st *State,
+	sid string,
+	ui *SessionUIState,
+) *corev1.SessionPendingTrayView {
+	if !in.Found {
+		return nil
+	}
+	if ui == nil {
+		ui = NewSessionUIState()
+	}
+	ls := findListSession(st, sid, in.Session)
+	lm := findListMachine(st, ls, in.Machine)
+	agent := sessionEffectiveAgent(ls, in.Session)
+	caps := lists.AgentInfo(agent)
+	header := buildSessionHeader(in, st, ls, lm, caps, nil, false)
+	waitingAnswer := false
+	if p := in.Projection; p != nil {
+		for _, pa := range p.Approvals {
+			if pa != nil && !ui.LocalSucceededItems["approval:"+pa.ApprovalId] {
+				waitingAnswer = true
+				break
+			}
+		}
+		if !waitingAnswer && len(p.Questions) > 0 {
+			waitingAnswer = true
+		}
+	}
+	starting := ls != nil && ls.Info != nil && ls.Info.Status == v1.SessionStatus_SESSION_STATUS_STARTING
+	inputWait := ""
+	if ls != nil && ls.Info != nil {
+		inputWait = ls.Info.InputWait
+	}
+	nowMs := int64(0)
+	if st != nil {
+		nowMs = st.Cal.NowMs
+	}
+	return buildSessionPendingTray(trayBuildParams{
+		sid:           ls.ID,
+		in:            in,
+		st:            st,
+		lm:            lm,
+		caps:          caps,
+		ui:            ui,
+		onlineReady:   header.Capabilities.CanSend,
+		exited:        header.Exited,
+		starting:      starting,
+		runningTurn:   in.Projection != nil && in.Projection.Running,
+		waitingAnswer: waitingAnswer,
+		inputWait:     inputWait,
+		nowMs:         nowMs,
+	})
+}
+
 // BuildSessionView constructs the full SessionViewModel from sync state, world state, and UI state.
 func BuildSessionView(
 	in world.SessionSnapshot,

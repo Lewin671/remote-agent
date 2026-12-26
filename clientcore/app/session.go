@@ -1772,8 +1772,7 @@ func (c *Core) findTrayViewAndItem(store *sessionStore, sid, reqID string) (*scr
 	ui := store.ensureUI(sid)
 	snap := c.m.sync.SessionSnapshot(sid)
 	reconcileSessionSnapshot(snap, ui)
-	vm := screens.BuildSessionView(snap, c.m.state, &corev1.SessionScreenRequest{SessionId: sid}, ui)
-	tray := vm.GetComposer().GetPendingTray()
+	tray := screens.BuildSessionPendingTray(snap, c.m.state, sid, ui)
 	var found *corev1.SessionTrayItemView
 	if tray != nil && reqID != "" {
 		for _, it := range tray.GetOrderedItems() {

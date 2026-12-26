@@ -2125,3 +2125,120 @@ func TestDSTExactQuietFoldingAndCalendarDayFormatting(t *testing.T) {
 		t.Fatalf("expected 1 folded QuietScheduledGroup with 2 runs across DST, got %+v", items)
 	}
 }
+
+func TestBuildSessionPendingTrayPreservesManagedWindowAndMatchesFullView(t *testing.T) {
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: 1_700_000_000_000}
+	m := &lists.Machine{ID: "m1", Online: true, LastSeenMs: st.Cal.NowMs, Meta: &v1.MachineMeta{Hostname: "Mac"}}
+	ls := &lists.Session{
+		ID:        "s-tray-light",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s-tray-light", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE},
+	}
+	st.World.Machines = []*lists.Machine{m}
+	st.World.Sessions = []*lists.Session{ls}
+
+	in := world.SessionSnapshot{
+		Found:      true,
+		LiveLoaded: true,
+		Conn:       lists.ConnConnected,
+		EventRev:   5,
+		Session:    ls,
+		Machine:    m,
+		Events: []*v1.Event{
+			{Seq: 1, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "hi"}}},
+			{Seq: 2, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "**bold**"}}},
+		},
+		Projection: &projection.State{
+			PendingInputs: []*projection.PendingInput{
+				{RequestId: "req-1", Text: "queued", Mode: v1.SendMode_SEND_MODE_QUEUE},
+			},
+		},
+	}
+
+	ui := NewSessionUIState()
+	ui.ManagedValid = true
+	ui.ManagedEventRev = 99
+	ui.ManagedFirstSeq = 42
+	ui.ManagedTotalItems = 123
+	ui.ManagedHasLocalEarlier = true
+
+	lightTray := BuildSessionPendingTray(in, st, "s-tray-light", ui)
+	if ui.ManagedEventRev != 99 || ui.ManagedFirstSeq != 42 || ui.ManagedTotalItems != 123 || !ui.ManagedHasLocalEarlier {
+		t.Fatalf("BuildSessionPendingTray mutated ui.Managed*: rev=%d first=%d total=%d earlier=%v",
+			ui.ManagedEventRev, ui.ManagedFirstSeq, ui.ManagedTotalItems, ui.ManagedHasLocalEarlier)
+	}
+	if ui.timeline != nil {
+		t.Fatal("BuildSessionPendingTray must not populate timeline cache")
+	}
+
+	fullVM := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-tray-light"}, NewSessionUIState())
+	if !proto.Equal(lightTray, fullVM.GetComposer().GetPendingTray()) {
+		t.Fatalf("lightweight tray differs from full BuildSessionView tray:\ngot:  %v\nwant: %v", lightTray, fullVM.GetComposer().GetPendingTray())
+	}
+}
+
+func TestCollapsedQuietGroupSkipsMarkdownAndKeepsViewerImages(t *testing.T) {
+	st := NewState(nil)
+	baseSec := int64(1_770_000_000)
+	st.Cal = lists.Calendar{NowMs: baseSec * 1000}
+	ls := &lists.Session{
+		ID:        "s-quiet-md",
+		MachineID: "m1",
+		Info:      &v1.Session{Id: "s-quiet-md", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_IDLE},
+	}
+	events := []*v1.Event{
+		{Seq: 1, SessionId: "s-quiet-md", Time: &timestamppb.Timestamp{Seconds: baseSec}, Origin: &v1.Origin{ScheduledTaskId: "t1", ScheduledRunId: "r1"}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "check 1", Images: []*v1.ImageRef{{ImageId: "img-1", Path: "/tmp/a.png", Format: v1.ImageFormat_IMAGE_FORMAT_PNG, Sync: v1.ImageSync_IMAGE_SYNC_SYNCED}}}}},
+		{Seq: 2, SessionId: "s-quiet-md", Time: &timestamppb.Timestamp{Seconds: baseSec + 5}, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "**quiet answer 1**"}}},
+		{Seq: 3, SessionId: "s-quiet-md", Time: &timestamppb.Timestamp{Seconds: baseSec + 10}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{ScheduledTaskId: "t1", ScheduledRunId: "r1", Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
+		{Seq: 4, SessionId: "s-quiet-md", Time: &timestamppb.Timestamp{Seconds: baseSec + 60}, Origin: &v1.Origin{ScheduledTaskId: "t1", ScheduledRunId: "r2"}, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "check 2"}}},
+		{Seq: 5, SessionId: "s-quiet-md", Time: &timestamppb.Timestamp{Seconds: baseSec + 65}, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "**quiet answer 2**"}}},
+		{Seq: 6, SessionId: "s-quiet-md", Time: &timestamppb.Timestamp{Seconds: baseSec + 70}, Kind: &v1.Event_TurnEnded{TurnEnded: &v1.TurnEnded{ScheduledTaskId: "t1", ScheduledRunId: "r2", Outcome: v1.TurnOutcome_TURN_OUTCOME_COMPLETED}}},
+	}
+	in := world.SessionSnapshot{
+		Found:      true,
+		LiveLoaded: true,
+		EventRev:   1,
+		Session:    ls,
+		Events:     events,
+		Projection: projection.Derive(events, v1.Agent_AGENT_CODEX),
+	}
+	ui := NewSessionUIState()
+
+	// Collapsed: child AgentMessage.Document must remain nil, while ViewerImages retains img-1.
+	collapsedVM := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-quiet-md"}, ui)
+	grp := collapsedVM.GetTimeline().GetItems()[0].GetQuietScheduledGroup()
+	if grp == nil || grp.Expanded {
+		t.Fatalf("expected collapsed QuietScheduledGroup, got %+v", grp)
+	}
+	foundAgent := false
+	for _, sub := range grp.Items {
+		if am := sub.GetAgentMessage(); am != nil {
+			foundAgent = true
+			if am.Document != nil {
+				t.Fatalf("collapsed QuietScheduledGroup child should skip Markdown parsing, got Document=%+v", am.Document)
+			}
+		}
+	}
+	if !foundAgent {
+		t.Fatal("expected AgentMessage inside QuietScheduledGroup")
+	}
+	if len(collapsedVM.GetTimeline().GetViewerImages()) != 1 || collapsedVM.GetTimeline().GetViewerImages()[0].GetImageId() != "img-1" {
+		t.Fatalf("expected ViewerImages to preserve img-1 inside collapsed group, got %+v", collapsedVM.GetTimeline().GetViewerImages())
+	}
+
+	// Expanded: child AgentMessage.Document must be parsed.
+	expandedVM := BuildSessionView(in, st, &corev1.SessionScreenRequest{
+		SessionId: "s-quiet-md",
+		Window:    &corev1.SessionWindowRequest{ExpandedGroupIds: []string{grp.GroupId}},
+	}, ui)
+	expGrp := expandedVM.GetTimeline().GetItems()[0].GetQuietScheduledGroup()
+	if expGrp == nil || !expGrp.Expanded {
+		t.Fatalf("expected expanded QuietScheduledGroup, got %+v", expGrp)
+	}
+	for _, sub := range expGrp.Items {
+		if am := sub.GetAgentMessage(); am != nil && am.Document == nil {
+			t.Fatalf("expanded QuietScheduledGroup child missing Markdown Document: %+v", am)
+		}
+	}
+}

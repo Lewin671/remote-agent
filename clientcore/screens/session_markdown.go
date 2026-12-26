@@ -46,7 +46,7 @@ func populateTimelineMarkdown(st *State, items []*corev1.SessionTimelineItem) {
 				p.Document = parseScreenMarkdown(st, p.Markdown)
 			}
 		case *corev1.SessionTimelineItem_QuietScheduledGroup:
-			if g := k.QuietScheduledGroup; g != nil {
+			if g := k.QuietScheduledGroup; g != nil && g.Expanded {
 				populateTimelineMarkdown(st, g.Items)
 			}
 		}

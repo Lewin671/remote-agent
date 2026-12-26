@@ -129,7 +129,7 @@ func (t *opCASTask) step(e *Engine, ev *secEvent) error {
 			if err != nil || rec.MemberID != t.expectedMemberID {
 				return devicesec.ErrStale
 			}
-			states, _, _, err := parseAndVerifyChain(rec.Pin, rec.States, rec.RecoveryProofs)
+			states, _, _, _, err := parseAndVerifyLocalRecordChain(rec.Pin, rec.States, rec.RecoveryProofs, rec.MemberID, rec.DeviceMLKemPub)
 			if err != nil {
 				return devicesec.ErrStale
 			}

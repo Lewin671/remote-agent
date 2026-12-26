@@ -240,7 +240,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		stepRes.Merge(uiRes)
 	}
 
-	extra, extraDirty := c.processSyncStep(stepRes)
+	extra, extraDirty := c.processSyncStep(stepRes, ev.GetMedia() != nil)
 	stepRes.Dirty.Merge(extraDirty)
 
 	effects := make([]*corev1.Effect, 0, len(stepRes.Effects)+len(tailEffects)+len(extra)+1)
@@ -782,7 +782,7 @@ func (c *Core) handleSettledBatch(batch []sync.SettledCommand, effects *[]*corev
 	}
 }
 
-func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.DirtyFlags) {
+func (c *Core) processSyncStep(res sync.StepResult, mediaEvent bool) ([]*corev1.Effect, sync.DirtyFlags) {
 	c.m.decodeScopeIfReady()
 
 	var effects []*corev1.Effect
@@ -891,8 +891,18 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	c.reconcileDirPickers(&effects, &dirty)
 	c.processSchedulesSyncStep(res, &effects, &dirty)
 	c.reconcilePendingNotifTap(&effects, &dirty)
-	c.reconcileSharedFileDownloads(&effects, &dirty)
-	c.reconcileAttachments(&effects, &dirty)
+	worldChanged := res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Sessions ||
+		res.Dirty.SessionData || res.Dirty.Security || res.Dirty.Home ||
+		dirty.Connection || dirty.Machines || dirty.Sessions ||
+		dirty.SessionData || dirty.Security || dirty.Home
+	if c.m.sharedFiles.needsReconcile() && (worldChanged || mediaEvent) {
+		c.reconcileSharedFileDownloads(&effects, &dirty)
+	}
+	if c.m.attachments.hasReconcileWork() &&
+		(worldChanged || res.Dirty.NewSession || dirty.NewSession || mediaEvent ||
+			c.m.attachments.dirtyDraftScreen || (c.m.sessions != nil && c.m.sessions.pendingDirty)) {
+		c.reconcileAttachments(&effects, &dirty)
+	}
 	c.reconcileDirectSheets(res.Effects, res.Dirty.Direct || dirty.Direct, &effects, &dirty)
 	if res.Dirty.Home || res.Dirty.SessionData || res.Dirty.Sessions || res.Dirty.Calendar ||
 		dirty.Home || dirty.SessionData || dirty.Sessions || dirty.Calendar ||

@@ -1530,8 +1530,23 @@ func (c *Core) refreshAllExpiredDraftsOnForeground(effects *[]*corev1.Effect, di
 	*effects = append(*effects, localEffects...)
 }
 
+func (mgr *attManager) hasReconcileWork() bool {
+	if mgr == nil {
+		return false
+	}
+	if len(mgr.outbox) > 0 || len(mgr.resendJobs) > 0 || len(mgr.prepareQueue) > 0 || len(mgr.fileUploadQueue) > 0 {
+		return true
+	}
+	for _, d := range mgr.drafts {
+		if d != nil && (len(d.items) > 0 || d.expiryTimerTargetMs != 0) {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Core) reconcileAttachments(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
-	if c.m.attachments == nil {
+	if !c.m.attachments.hasReconcileWork() {
 		return
 	}
 	mgr := c.m.attachments

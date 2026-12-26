@@ -1801,6 +1801,7 @@ func (e *Engine) ingestDecodedEvents(
 	var maxSeq uint64
 	advancedPrefix := false
 	changedEvents := false
+	needRebuildReducer := false
 	ok := true
 
 	for _, pe := range items {
@@ -1862,7 +1863,7 @@ func (e *Engine) ingestDecodedEvents(
 				b.windowStartSeq = pe.Seq
 			}
 			b.events = append(b.events, ev)
-			if b.reducer != nil && pe.Seq > b.anchorSeq {
+			if !needRebuildReducer && b.reducer != nil && pe.Seq > b.anchorSeq {
 				b.reducer.AppendOne(ev)
 				b.cachedSnap = nil
 				b.cachedOverlay = nil
@@ -1877,7 +1878,7 @@ func (e *Engine) ingestDecodedEvents(
 				}
 				delete(b.pending, next)
 				b.events = append(b.events, nxtEv)
-				if b.reducer != nil && next > b.anchorSeq {
+				if !needRebuildReducer && b.reducer != nil && next > b.anchorSeq {
 					b.reducer.AppendOne(nxtEv)
 					b.cachedSnap = nil
 					b.cachedOverlay = nil
@@ -1902,11 +1903,7 @@ func (e *Engine) ingestDecodedEvents(
 				idx := int(pe.Seq - b.windowStartSeq)
 				if pe.Verified && idx < len(b.events) && projection.IsSkeleton(b.events[idx]) && !projection.IsSkeleton(ev) {
 					b.events[idx] = ev
-					var agent v1.Agent
-					if s.Info != nil {
-						agent = s.Info.Agent
-					}
-					b.rebuildReducer(agent)
+					needRebuildReducer = true
 					advancedPrefix = true
 					changedEvents = true
 				}
@@ -1916,6 +1913,14 @@ func (e *Engine) ingestDecodedEvents(
 		if canSave && (pe.Verified || pe.Unavailable) && pe.RawStored != nil && (pe.RawStored.Seq != 0 || pe.RawStored.Envelope != nil) {
 			rawStored = append(rawStored, pe.RawStored)
 		}
+	}
+
+	if needRebuildReducer {
+		var agent v1.Agent
+		if s.Info != nil {
+			agent = s.Info.Agent
+		}
+		b.rebuildReducer(agent)
 	}
 
 	if changedEvents {

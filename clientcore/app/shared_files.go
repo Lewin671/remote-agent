@@ -1317,10 +1317,27 @@ func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 	}
 }
 
+func (mgr *sfManager) needsReconcile() bool {
+	if mgr == nil || len(mgr.entries) == 0 {
+		return false
+	}
+	for _, entry := range mgr.entries {
+		if entry == nil {
+			continue
+		}
+		if entry.status != sharedfiles.TransferStatusUnspecified &&
+			entry.status != sharedfiles.TransferStatusDownloaded &&
+			entry.status != sharedfiles.TransferStatusCleanedUp {
+			return true
+		}
+	}
+	return false
+}
+
 // reconcileSharedFileDownloads reacts to world state updates (machine reconnection, session exit).
 func (c *Core) reconcileSharedFileDownloads(effects *[]*corev1.Effect, dirty *sync.DirtyFlags) {
 	mgr := c.m.sharedFiles
-	if !mgr.hasTrackedEntries() {
+	if !mgr.needsReconcile() {
 		return
 	}
 
