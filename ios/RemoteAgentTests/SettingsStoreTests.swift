@@ -74,4 +74,21 @@ import Testing
         #expect(PBThemePreference.light.colorScheme == .light)
         #expect(PBThemePreference.dark.colorScheme == .dark)
     }
+
+    @Test func updatePersistsWideSidebarCollapsedAcrossReloads() {
+        defer {
+            defaults().removePersistentDomain(forName: suite)
+            DS.setPalette(.defaultPalette)
+        }
+        let store = SettingsStore(defaults: defaults())
+        #expect(!store.settings.wideSidebarCollapsed)
+
+        store.update { $0.wideSidebarCollapsed = true }
+        #expect(store.settings.wideSidebarCollapsed)
+        #expect(SettingsStore(defaults: defaults()).settings.wideSidebarCollapsed)
+
+        store.update { $0.wideSidebarCollapsed = false }
+        #expect(!store.settings.wideSidebarCollapsed)
+        #expect(!SettingsStore(defaults: defaults()).settings.wideSidebarCollapsed)
+    }
 }

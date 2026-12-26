@@ -40,6 +40,8 @@ final class CipherStore: CipherCache {
         var openSessions: Set<String> = []
         var pendingOpens: [String: Int] = [:]
         var trimTimer: DispatchSourceTimer?
+        var trackedEventBytes: Int64?
+        var eventBytesEpoch: UInt64 = 0
         #if DEBUG
         var onTrimWriteForTesting: (@Sendable () -> Void)?
         var onTrimCompleteForTesting: (@Sendable () -> Void)?
@@ -288,40 +290,67 @@ final class CipherStore: CipherCache {
     func putEvents(sessionId: String, rows: [CachedEventRow]) async {
         let valid = rows.filter { $0.seq > 0 && !$0.raw.isEmpty }
         guard !sessionId.isEmpty, !valid.isEmpty else { return }
-        let wrote = await writeResult { db in
+        let wrote = await writeResult { [self] db in
+            var addedBytes: Int64 = 0
             for row in valid {
                 try db.execute(
                     sql: "INSERT OR IGNORE INTO events (sessionId, seq, data) VALUES (?, ?, ?)",
                     arguments: [sessionId, Int64(bitPattern: row.seq), row.raw])
+                if db.changesCount > 0 {
+                    addedBytes += Int64(row.raw.count)
+                }
+            }
+            if addedBytes > 0 {
+                let delta = addedBytes
+                self.trimState.withLock { state in
+                    state.eventBytesEpoch &+= 1
+                    if let current = state.trackedEventBytes {
+                        state.trackedEventBytes = current + delta
+                    }
+                }
             }
         }
-        if wrote {
+        if wrote && shouldScheduleTrim() {
             scheduleTrim()
         }
     }
 
     func dropEvents(sessionId: String) async {
-        await write { db in
+        await write { [self] db in
+            let removed = try Int64.fetchOne(
+                db,
+                sql: "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM events WHERE sessionId = ?",
+                arguments: [sessionId]) ?? 0
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [sessionId])
             try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [sessionId])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + sessionId])
+            self.recordEventBytesRemoved(removed)
         }
     }
 
     func dropMachineEventCaches(machineId: String) async {
-        await write { db in
+        await write { [self] db in
+            let removed = try Int64.fetchOne(
+                db,
+                sql: "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)",
+                arguments: [machineId]) ?? 0
             try db.execute(
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
             try db.execute(
                 sql: "DELETE FROM session_access WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [machineId])
             try db.execute(
                 sql: "DELETE FROM blobs WHERE name IN (SELECT 'snapshot/' || id FROM sessions WHERE machineId = ?)", arguments: [machineId])
+            self.recordEventBytesRemoved(removed)
         }
     }
 
     func removeMachine(id: String) async {
-        await write { db in
+        await write { [self] db in
             let sids = try String.fetchAll(db, sql: "SELECT id FROM sessions WHERE machineId = ?", arguments: [id])
+            let removed = try Int64.fetchOne(
+                db,
+                sql: "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)",
+                arguments: [id]) ?? 0
             // Rows that are not listed stay to say which machine their events are of, so that they go here.
             try db.execute(
                 sql: "DELETE FROM events WHERE sessionId IN (SELECT id FROM sessions WHERE machineId = ?)", arguments: [id])
@@ -332,21 +361,28 @@ final class CipherStore: CipherCache {
             try db.execute(sql: "DELETE FROM sessions WHERE machineId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM machines WHERE id = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["schedules/" + id])
-            if !sids.isEmpty {
-                self.trimState.withLock { state in
-                    for sid in sids { state.openSessions.remove(sid) }
+            self.trimState.withLock { state in
+                state.eventBytesEpoch &+= 1
+                if let current = state.trackedEventBytes {
+                    state.trackedEventBytes = max(0, current - removed)
                 }
+                for sid in sids { state.openSessions.remove(sid) }
             }
         }
     }
 
     func removeSession(id: String) async {
         trimState.withLock { _ = $0.openSessions.remove(id) }
-        await write { db in
+        await write { [self] db in
+            let removed = try Int64.fetchOne(
+                db,
+                sql: "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM events WHERE sessionId = ?",
+                arguments: [id]) ?? 0
             try db.execute(sql: "DELETE FROM events WHERE sessionId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [id])
             try db.execute(sql: "DELETE FROM blobs WHERE name = ?", arguments: ["snapshot/" + id])
             try db.execute(sql: "DELETE FROM sessions WHERE id = ?", arguments: [id])
+            self.recordEventBytesRemoved(removed)
         }
     }
 
@@ -397,7 +433,8 @@ final class CipherStore: CipherCache {
         } else {
             let shouldSchedule = trimState.withLock { state -> Bool in
                 state.openSessions.remove(sessionId)
-                return !state.closed
+                guard !state.closed else { return false }
+                return state.trackedEventBytes == nil || state.trackedEventBytes! > eventLimit
             }
             if shouldSchedule {
                 scheduleTrim()
@@ -488,8 +525,61 @@ final class CipherStore: CipherCache {
         }
     }
 
+    private func recordEventBytesRemoved(_ removed: Int64) {
+        trimState.withLock { state in
+            state.eventBytesEpoch &+= 1
+            if let current = state.trackedEventBytes {
+                state.trackedEventBytes = max(0, current - removed)
+            }
+        }
+    }
+
+    private func shouldScheduleTrim() -> Bool {
+        trimState.withLock { state in
+            guard !state.closed else { return false }
+            guard let tracked = state.trackedEventBytes else { return true }
+            return tracked > eventLimit
+        }
+    }
+
+    private func resolveTrackedEventBytes() -> Int64? {
+        for _ in 0..<2 {
+            let (cached, startEpoch, isClosed) = trimState.withLock {
+                ($0.trackedEventBytes, $0.eventBytesEpoch, $0.closed)
+            }
+            if isClosed { return nil }
+            if let cached { return cached }
+            do {
+                let sum = try pool.read { db in
+                    try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM events") ?? 0
+                }
+                let stored = trimState.withLock { state -> Int64? in
+                    guard !state.closed else { return nil }
+                    if let existing = state.trackedEventBytes { return existing }
+                    if state.eventBytesEpoch == startEpoch {
+                        state.trackedEventBytes = sum
+                        return sum
+                    }
+                    return nil
+                }
+                if let stored { return stored }
+            } catch {
+                return nil
+            }
+        }
+        return nil
+    }
+
     private func trimEventsSync() {
         guard !trimState.withLock({ $0.closed }) else { return }
+        if let tracked = resolveTrackedEventBytes(), tracked <= eventLimit {
+            #if DEBUG
+            if let hook = trimState.withLock({ $0.onTrimCompleteForTesting }) {
+                hook()
+            }
+            #endif
+            return
+        }
         do {
             try pool.write { db in
                 #if DEBUG
@@ -534,8 +624,17 @@ final class CipherStore: CipherCache {
                         try db.execute(sql: "DELETE FROM session_access WHERE sessionId = ?", arguments: [sid])
                     }
                 }
+                let remaining = total
+                trimState.withLock { state in
+                    state.eventBytesEpoch &+= 1
+                    state.trackedEventBytes = remaining
+                }
             }
         } catch {
+            trimState.withLock { state in
+                state.eventBytesEpoch &+= 1
+                state.trackedEventBytes = nil
+            }
             Self.log.warning("cache trim failed: \(String(describing: error), privacy: .public)")
         }
         #if DEBUG
@@ -570,6 +669,10 @@ final class CipherStore: CipherCache {
             try await pool.write(body)
             return true
         } catch {
+            trimState.withLock { state in
+                state.eventBytesEpoch &+= 1
+                state.trackedEventBytes = nil
+            }
             Self.log.error("cache write failed: \(String(describing: error), privacy: .public)")
             return false
         }

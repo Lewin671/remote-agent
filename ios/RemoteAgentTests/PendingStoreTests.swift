@@ -416,4 +416,47 @@ import Testing
         // Re-erasing when cache, pending, sharedFiles, and connection-quality files are already absent must succeed idempotently.
         try LocalAccountData.erase(vault: vault, cacheRoot: cacheRoot, sharedFiles: sharedFilesRoot, pending: s, connQualityFiles: qualityFiles)
     }
+
+    @Test func incrementalTrackedBytesMatchesOnDiskUsageAcrossLifecycleWithoutRescans() throws {
+        defer { cleanUp() }
+        let s = store()
+        let srcFile = FileManager.default.temporaryDirectory.appending(path: "ra-inc-\(UUID().uuidString).bin")
+        try Data(repeating: 0x33, count: 4096).write(to: srcFile)
+        defer { try? FileManager.default.removeItem(at: srcFile) }
+
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        #expect(s.directoryWalkCountForTesting == 1)
+
+        // Create, overwrite, delete draft & outbox records.
+        #expect(s.write(opID: 1, bucket: .draft, key: "k1", data: Data(repeating: 1, count: 120)).ok)
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        #expect(s.write(opID: 2, bucket: .draft, key: "k1", data: Data(repeating: 2, count: 300)).ok)
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        #expect(s.write(opID: 3, bucket: .outbox, key: "o1", data: Data(repeating: 3, count: 80)).ok)
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+
+        // Blobs (memory + streaming) and bookmarks (create + update).
+        let blob1 = try s.storeBlob(Data(repeating: 4, count: 512), prefix: "prep")
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        let blob2 = try s.storeBlob(from: srcFile, prefix: "vid")
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        let bmk = try s.storeBookmark(Data("bookmark-v1".utf8))
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        try s.updateBookmark(bmk, bookmark: Data("bookmark-v2-longer-payload".utf8))
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+
+        // Deletions & local ref releases.
+        s.delete(bucket: .outbox, key: "o1")
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+        s.releaseLocal(refs: [blob1, blob2, bmk])
+        #expect(s.usedBytes() == ImageDiskPolicy.bytes(dir))
+
+        // Zero additional directory walks occurred after the initial lazy scan.
+        #expect(s.directoryWalkCountForTesting == 1)
+
+        // clearAll resets tracked bytes to 0 cleanly.
+        try s.clearAll()
+        #expect(s.usedBytes() == 0)
+        #expect(ImageDiskPolicy.bytes(dir) == 0)
+    }
 }

@@ -539,6 +539,38 @@ extension CipherCache {
         #expect(!FileManager.default.fileExists(atPath: root.path))
     }
 
+    @Test func trimSkipsWriteLockAndFullScanWhenBelowEventLimit() async throws {
+        defer { cleanUp() }
+        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+        let store = try open(eventLimit: 250, trimDelayMs: 60_000, clock: clock)
+        defer { try? store.close() }
+        let payload100 = Data(repeating: 0xEF, count: 100)
+
+        let writeScans = OSAllocatedUnfairLock(initialState: 0)
+        store.setTrimHooksForTesting(onWrite: {
+            writeScans.withLock { $0 += 1 }
+        })
+
+        // Initial trim on empty store populates running byte count via read-only query; zero pool.write scans.
+        await store.trimEventsNow()
+        #expect(writeScans.withLock { $0 } == 0)
+
+        // Two 100-byte batches stay under 250-byte limit: trim skips pool.write completely.
+        await store.putEvents(sessionId: "s1", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.putEvents(sessionId: "s2", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.trimEventsNow()
+        #expect(writeScans.withLock { $0 } == 0)
+
+        // Crossing limit (300 > 250) triggers exactly one pool.write eviction pass and brings total back to 200.
+        await store.putEvents(sessionId: "s3", rows: [CachedEventRow(seq: 1, raw: payload100)])
+        await store.trimEventsNow()
+        #expect(writeScans.withLock { $0 } == 1)
+
+        // Subsequent trim while back below limit skips pool.write again.
+        await store.trimEventsNow()
+        #expect(writeScans.withLock { $0 } == 1)
+    }
+
     /// §1.3 #6: SQLite read failures must propagate a non-empty `error` in `CacheBootstrapLoadedEvent`
     /// and `CacheEventsLoadedEvent` instead of being swallowed as empty data so Core can recover.
     @Test func sqliteReadFailureReportsErrorToCoreInsteadOfSwallowingAsEmpty() async throws {

@@ -135,6 +135,7 @@ final class SettingsStore {
         let themeChanged = next.theme != settings.theme
         let paletteChanged = next.palette != settings.palette
         let runningSendChanged = next.runningSend != settings.runningSend
+        let wideSidebarCollapsedChanged = next.wideSidebarCollapsed != settings.wideSidebarCollapsed
         var tx = Transaction()
         tx.disablesAnimations = true
         withTransaction(tx) {
@@ -153,7 +154,7 @@ final class SettingsStore {
         if runningSendChanged {
             defaults.set(next.runningSend.storageValue, forKey: Key.runningSend)
         }
-        if next.wideSidebarCollapsed != settings.wideSidebarCollapsed {
+        if wideSidebarCollapsedChanged {
             defaults.set(next.wideSidebarCollapsed, forKey: Key.wideSidebarCollapsed)
         }
     }
