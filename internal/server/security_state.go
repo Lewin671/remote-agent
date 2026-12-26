@@ -36,10 +36,11 @@ type securityRow struct {
 
 // cachedSecurityHead holds the parsed current head of an account's security
 // chain (or pinned == false when no genesis has been pinned yet).
-// Callers must treat state and members as immutable.
+// Callers must treat state, raw, and members as immutable.
 type cachedSecurityHead struct {
 	pinned  bool
 	state   devicesec.State
+	raw     []byte
 	hash    devicesec.Hash
 	members map[string]struct{}
 	pqKeys  devicesec.ChainPQKeys
@@ -62,6 +63,44 @@ func (c *securityHeadCache) invalidate(acct string) {
 	c.mu.Unlock()
 }
 
+func (c *securityHeadCache) set(acct string, entry *cachedSecurityHead) {
+	c.mu.Lock()
+	c.gen++
+	if c.entries == nil {
+		c.entries = make(map[string]*cachedSecurityHead)
+	}
+	c.entries[acct] = entry
+	c.mu.Unlock()
+}
+
+func (c *securityHeadCache) pqKeysForHash(acct string, headHash devicesec.Hash) (devicesec.ChainPQKeys, bool) {
+	c.mu.RLock()
+	e := c.entries[acct]
+	c.mu.RUnlock()
+	if e == nil || !e.pinned || e.hash != headHash {
+		return devicesec.ChainPQKeys{}, false
+	}
+	if len(e.pqKeys.AuthorityPQPub) != devicesec.MLDSA65PublicKeySize || len(e.pqKeys.RecoveryPQPub) != devicesec.MLDSA65PublicKeySize {
+		return devicesec.ChainPQKeys{}, false
+	}
+	return e.pqKeys.Clone(), true
+}
+
+func newCachedSecurityHead(s devicesec.State, raw []byte, hash devicesec.Hash, pqKeys devicesec.ChainPQKeys) *cachedSecurityHead {
+	members := make(map[string]struct{}, len(s.Core.Members))
+	for _, m := range s.Core.Members {
+		members[m.ID] = struct{}{}
+	}
+	return &cachedSecurityHead{
+		pinned:  true,
+		state:   s,
+		raw:     bytes.Clone(raw),
+		hash:    hash,
+		members: members,
+		pqKeys:  pqKeys.Clone(),
+	}
+}
+
 func (c *securityHeadCache) clear() {
 	c.mu.Lock()
 	c.gen++
@@ -82,7 +121,7 @@ func (t *tstore) securityGenesis(ctx context.Context) ([]byte, devicesec.State, 
 	return raw, s, err
 }
 
-func resolveChainPQKeysTx(ctx context.Context, q querier, acct string, head devicesec.State) (devicesec.ChainPQKeys, error) {
+func resolveChainPQKeysTx(ctx context.Context, q querier, cache *securityHeadCache, acct string, head devicesec.State) (devicesec.ChainPQKeys, error) {
 	if !head.Core.IsPQ() {
 		return devicesec.ChainPQKeys{}, nil
 	}
@@ -93,26 +132,71 @@ func resolveChainPQKeysTx(ctx context.Context, q querier, acct string, head devi
 		}
 		return keys, nil
 	}
-	rows, err := q.QueryContext(ctx, `SELECT state FROM security_states WHERE account_id = ? ORDER BY epoch`, acct)
-	if err != nil {
-		return devicesec.ChainPQKeys{}, err
+	if cache != nil {
+		if headHash, err := head.Hash(); err == nil {
+			if cached, ok := cache.pqKeysForHash(acct, headHash); ok {
+				return cached, nil
+			}
+		}
 	}
-	defer rows.Close()
 	var keys devicesec.ChainPQKeys
-	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
+	tryCollect := func(s devicesec.State) {
+		if len(keys.AuthorityPQPub) == 0 && len(s.AuthorityPQPub) == devicesec.MLDSA65PublicKeySize {
+			if h, err := devicesec.PQPubHashMLDSA65(s.AuthorityPQPub); err == nil && h == head.Core.AuthorityPQHash {
+				keys.AuthorityPQPub = bytes.Clone(s.AuthorityPQPub)
+			}
+		}
+		if len(keys.RecoveryPQPub) == 0 && len(s.RecoveryPQPub) == devicesec.MLDSA65PublicKeySize {
+			if h, err := devicesec.PQPubHashMLDSA65(s.RecoveryPQPub); err == nil && h == head.Core.RecoveryPQHash {
+				keys.RecoveryPQPub = bytes.Clone(s.RecoveryPQPub)
+			}
+		}
+	}
+	haveBoth := func() bool {
+		return len(keys.AuthorityPQPub) == devicesec.MLDSA65PublicKeySize && len(keys.RecoveryPQPub) == devicesec.MLDSA65PublicKeySize
+	}
+	tryCollect(head)
+	if !haveBoth() && head.Core.Epoch > 1 {
+		// Check epoch 1 first: most PQ chains never rotate authority or recovery
+		// keys after genesis, avoiding a multi-row scan on cold cache.
+		var genRaw []byte
+		err := q.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id = ? AND epoch = 1`, acct).Scan(&genRaw)
+		if err == nil {
+			if gen, perr := devicesec.ParseState(genRaw); perr == nil && gen.Core.IsPQ() {
+				tryCollect(gen)
+			}
+		} else if !errors.Is(err, errNoRows) {
 			return devicesec.ChainPQKeys{}, err
 		}
-		s, err := devicesec.ParseState(raw)
+	}
+	if !haveBoth() && head.Core.Epoch > 1 {
+		rows, err := q.QueryContext(ctx, `SELECT state FROM security_states WHERE account_id = ? AND epoch < ? ORDER BY epoch DESC`, acct, head.Core.Epoch)
 		if err != nil {
 			return devicesec.ChainPQKeys{}, err
 		}
-		if err := keys.Advance(s); err != nil {
+		defer rows.Close()
+		for rows.Next() {
+			var raw []byte
+			if err := rows.Scan(&raw); err != nil {
+				return devicesec.ChainPQKeys{}, err
+			}
+			s, err := devicesec.ParseState(raw)
+			if err != nil {
+				return devicesec.ChainPQKeys{}, err
+			}
+			if !s.Core.IsPQ() {
+				break
+			}
+			tryCollect(s)
+			if haveBoth() {
+				break
+			}
+		}
+		if err := rows.Err(); err != nil {
 			return devicesec.ChainPQKeys{}, err
 		}
 	}
-	if err := rows.Err(); err != nil {
+	if err := keys.Advance(head); err != nil {
 		return devicesec.ChainPQKeys{}, err
 	}
 	return keys, nil
@@ -135,15 +219,11 @@ func (t *tstore) loadSecurityHeadEntry(ctx context.Context) (*cachedSecurityHead
 	if err != nil {
 		return nil, err
 	}
-	pqKeys, err := resolveChainPQKeysTx(ctx, t.reader, t.acct, s)
+	pqKeys, err := resolveChainPQKeysTx(ctx, t.reader, nil, t.acct, s)
 	if err != nil {
 		return nil, err
 	}
-	members := make(map[string]struct{}, len(s.Core.Members))
-	for _, m := range s.Core.Members {
-		members[m.ID] = struct{}{}
-	}
-	return &cachedSecurityHead{pinned: true, state: s, hash: h, members: members, pqKeys: pqKeys}, nil
+	return newCachedSecurityHead(s, raw, h, pqKeys), nil
 }
 
 // securityHeadEntry returns the cached head entry for t.acct, loading via the
@@ -393,6 +473,18 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 			return nil, connect.NewError(connect.CodePermissionDenied, errors.New("invalid head lease"))
 		}
 	}
+	if len(accepted) == 0 {
+		if len(req.Msg.Lease) > 0 {
+			headEpoch, headRaw, err := t.store.putSecurityLease(ctx, req.Msg.Lease)
+			if err != nil {
+				return nil, err
+			}
+			return connect.NewResponse(&pb.PutSecurityStateResponse{HeadEpoch: headEpoch, Head: headRaw}), nil
+		}
+		if headEntry.pinned && len(headEntry.raw) > 0 {
+			return connect.NewResponse(&pb.PutSecurityStateResponse{HeadEpoch: head.Core.Epoch, Head: headEntry.raw}), nil
+		}
+	}
 	last, removed, err := t.store.commitSecurityStates(ctx, accepted)
 	if err != nil {
 		return nil, err
@@ -408,16 +500,12 @@ func (c *clientService) PutSecurityState(ctx context.Context, req *connect.Reque
 	}
 
 	if len(req.Msg.Lease) > 0 {
-		if err := t.store.putSecurityLease(ctx, req.Msg.Lease); err != nil {
+		if _, _, err := t.store.putSecurityLease(ctx, req.Msg.Lease); err != nil {
 			return nil, err
 		}
 	}
-	raw, err := last.state.MarshalBinary()
-	if err != nil {
-		return nil, internal(err)
-	}
 
-	return connect.NewResponse(&pb.PutSecurityStateResponse{HeadEpoch: last.epoch, Head: raw}), nil
+	return connect.NewResponse(&pb.PutSecurityStateResponse{HeadEpoch: last.epoch, Head: last.raw}), nil
 }
 
 // commitSecurityStates applies the already validated upload in one transaction.
@@ -438,7 +526,7 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 		if err != nil {
 			return securityRow{}, nil, internal(err)
 		}
-		pqKeys, err = resolveChainPQKeysTx(ctx, tx, t.acct, last.state)
+		pqKeys, err = resolveChainPQKeysTx(ctx, tx, t.secHeads, t.acct, last.state)
 		if err != nil {
 			return securityRow{}, nil, internal(err)
 		}
@@ -516,7 +604,9 @@ func (t *tstore) commitSecurityStates(ctx context.Context, accepted []securityRo
 	if err := tx.Commit(); err != nil {
 		return securityRow{}, nil, internal(err)
 	}
-	t.invalidateSecurityHead()
+	if t.secHeads != nil {
+		t.secHeads.set(t.acct, newCachedSecurityHead(last.state, last.raw, last.hash, pqKeys))
+	}
 	if len(removed) > 0 {
 		t.bumpAuthEpoch()
 	}

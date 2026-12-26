@@ -88,6 +88,8 @@ type attemptPermit struct {
 	ledger *attemptLedger
 	entry  *attemptRecord
 	id     string
+	cmd    *pb.Envelope
+	header *pb.Header
 }
 
 func newAttemptLedger() *attemptLedger {
@@ -112,17 +114,23 @@ func (s *Server) prepareAttempt(dev *device, req *pb.ForwardRequest, header stri
 		return nil, attemptUnknown("attempt_unsealed")
 	}
 	// This exception is determined by immutable body bytes, never live state.
-	if _, err := checkEnvelope(req.Command, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_COMMAND, MachineId: req.MachineId}); err != nil {
+	h, err := checkEnvelope(req.Command, &pb.Header{Kind: pb.PayloadKind_PAYLOAD_KIND_COMMAND, MachineId: req.MachineId})
+	if err != nil {
 		return nil, notForwarded(err, req.AttemptId, l.epoch, "invalid_envelope")
 	}
-	h := headerOf(req.Command)
 	// Hash only opaque envelope/routing bytes, never command plaintext.
 	raw, err := proto.Marshal(req)
 	if err != nil {
 		return nil, attemptUnknown("attempt_unsealed")
 	}
 	digest := sha256.Sum256(raw)
-	return l.reserve(dev.account, dev.id, req.AttemptId, req.RelayEpoch, h.DeadlineMs, digest)
+	permit, err := l.reserve(dev.account, dev.id, req.AttemptId, req.RelayEpoch, h.DeadlineMs, digest)
+	if err != nil {
+		return nil, err
+	}
+	permit.cmd = req.Command
+	permit.header = h
+	return permit, nil
 }
 func (l *attemptLedger) reserve(account, _, id, epoch string, deadline int64, body [32]byte) (*attemptPermit, error) {
 	l.mu.Lock()

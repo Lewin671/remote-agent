@@ -57,7 +57,7 @@ func parseApproval(raw, signature, pqSignature []byte) (*enrollmentApproval, err
 	}, nil
 }
 
-func checkApprover(ctx context.Context, tx *sql.Tx, ea *enrollmentApproval) error {
+func (s *store) checkApprover(ctx context.Context, tx *sql.Tx, ea *enrollmentApproval) error {
 	a := ea.info
 	var pub []byte
 	var state int
@@ -89,7 +89,7 @@ func checkApprover(ctx context.Context, tx *sql.Tx, ea *enrollmentApproval) erro
 	if err != nil || !head.Core.IsPQ() || head.Core.AuthorityID != a.ApproverDeviceId {
 		return errAdmissionRequired
 	}
-	pqKeys, err := resolveChainPQKeysTx(ctx, tx, a.AccountId, head)
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, s.secHeads, a.AccountId, head)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 		return err
 	}
 	defer tx.Rollback()
-	if err := checkApprover(ctx, tx, a); err != nil {
+	if err := s.checkApprover(ctx, tx, a); err != nil {
 		return err
 	}
 	if err := deleteExpiredAdmissionsTx(ctx, tx, now); err != nil {
@@ -186,7 +186,7 @@ func (s *store) approveAdmission(ctx context.Context, a *enrollmentApproval, can
 
 // consumeAdmission is deliberately called inside addDevice's insertion
 // transaction, including when a concurrent first-device request lost bootstrap.
-func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *pb.DeviceRegistration, a *enrollmentApproval, diskLow bool) error {
+func (s *store) consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *pb.DeviceRegistration, a *enrollmentApproval, diskLow bool) error {
 	if a == nil {
 		return errAdmissionRequired
 	}
@@ -195,7 +195,7 @@ func consumeAdmission(ctx context.Context, tx *sql.Tx, account, id string, reg *
 	if p.AccountId != account || e2e.DeviceID(p.CandidateDevicePublicKey) != id || !bytes.Equal(p.CandidateDevicePublicKey, reg.DevicePublicKey) || p.CandidateKind != reg.Kind || !approvalWindowValid(p.ExpiresMs, now) {
 		return errAdmissionRequired
 	}
-	if err := checkApprover(ctx, tx, a); err != nil {
+	if err := s.checkApprover(ctx, tx, a); err != nil {
 		return err
 	}
 	if err := deleteExpiredAdmissionsTx(ctx, tx, now); err != nil {

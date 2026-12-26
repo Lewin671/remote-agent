@@ -321,12 +321,17 @@ func (c *clientService) Forward(ctx context.Context, req *connect.Request[pb.For
 	// The sender in the sealed header must be the device that is logged
 	// in. The daemon checks the device's signature itself; this catches a
 	// client that claims to be another device early.
-	if _, err := checkEnvelope(req.Msg.Command, &pb.Header{
-		Kind: pb.PayloadKind_PAYLOAD_KIND_COMMAND, MachineId: req.Msg.MachineId,
-	}); err != nil {
-		return nil, permit.refuse(err, "invalid_envelope")
+	h := permit.header
+	if h == nil || permit.cmd != req.Msg.Command {
+		var err error
+		h, err = checkEnvelope(req.Msg.Command, &pb.Header{
+			Kind: pb.PayloadKind_PAYLOAD_KIND_COMMAND, MachineId: req.Msg.MachineId,
+		})
+		if err != nil {
+			return nil, permit.refuse(err, "invalid_envelope")
+		}
 	}
-	if h := headerOf(req.Msg.Command); h.Sender != dev.id {
+	if h.Sender != dev.id {
 		return nil, permit.refuse(connect.NewError(connect.CodePermissionDenied, errors.New("the command's sender is not the logged-in device")), "sender_mismatch")
 	}
 	t := c.s.tenantOf(dev)
@@ -511,14 +516,6 @@ func (m *machineService) ListSessionHeads(ctx context.Context, req *connect.Requ
 		return nil, internal(err)
 	}
 	return connect.NewResponse(&pb.ListSessionHeadsResponse{Sessions: heads}), nil
-}
-
-// headerOf decodes an envelope's plaintext header; checkEnvelope has
-// accepted it before.
-func headerOf(env *pb.Envelope) *pb.Header {
-	h := &pb.Header{}
-	_ = proto.Unmarshal(env.GetHeader(), h)
-	return h
 }
 
 // validDeviceID reports whether id looks like e2e.DeviceID's output.

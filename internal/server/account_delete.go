@@ -46,7 +46,7 @@ func (c *clientService) DeleteAccount(ctx context.Context, req *connect.Request[
 		return nil, relayError(connect.CodePermissionDenied, errors.New("use the current authority client to delete the account"), pb.RelayErrorReason_RELAY_ERROR_REASON_NOT_AUTHORITY)
 	}
 	if head.Core.IsPQ() {
-		pqKeys, err := resolveChainPQKeysTx(ctx, tx, d.account, head)
+		pqKeys, err := resolveChainPQKeysTx(ctx, tx, c.s.store.secHeads, d.account, head)
 		if err != nil {
 			return nil, internal(err)
 		}

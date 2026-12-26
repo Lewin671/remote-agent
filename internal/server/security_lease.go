@@ -11,46 +11,50 @@ import (
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 )
 
-func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) error {
+func (t *tstore) putSecurityLease(ctx context.Context, raw []byte) (uint64, []byte, error) {
 	l, err := devicesec.ParseLease(raw)
 	if err != nil {
-		return invalid("invalid lease")
+		return 0, nil, invalid("invalid lease")
 	}
 	tx, err := t.db.BeginTx(ctx, nil)
 	if err != nil {
-		return internal(err)
+		return 0, nil, internal(err)
 	}
 	defer tx.Rollback()
+	var headEpoch uint64
 	var stateRaw []byte
-	if err := tx.QueryRowContext(ctx, `SELECT state FROM security_states WHERE account_id=? ORDER BY epoch DESC LIMIT 1`, t.acct).Scan(&stateRaw); err != nil {
-		return internal(err)
+	if err := tx.QueryRowContext(ctx, `SELECT epoch, state FROM security_states WHERE account_id=? ORDER BY epoch DESC LIMIT 1`, t.acct).Scan(&headEpoch, &stateRaw); err != nil {
+		return 0, nil, internal(err)
 	}
 	head, err := devicesec.ParseState(stateRaw)
 	if err != nil {
-		return internal(err)
+		return 0, nil, internal(err)
 	}
 	if !head.Core.IsPQ() {
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
+		return 0, nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("account security state is still on retired v3; upgrade to PQ v4 on v0.118.x first"))
 	}
-	pqKeys, err := resolveChainPQKeysTx(ctx, tx, t.acct, head)
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, t.secHeads, t.acct, head)
 	if err != nil || l.ValidPQ(head, pqKeys.AuthorityPQPub, uint64(nowMs())) != nil {
-		return connect.NewError(connect.CodePermissionDenied, errors.New("lease does not bind the current head"))
+		return 0, nil, connect.NewError(connect.CodePermissionDenied, errors.New("lease does not bind the current head"))
 	}
 	var oldRaw []byte
 	if err := tx.QueryRowContext(ctx, `SELECT certificate FROM security_leases WHERE account_id=?`, t.acct).Scan(&oldRaw); err == nil {
 		// Treat any retired v3 lease left in the table as absent so a fresh PQ lease can replace it.
 		if old, err := devicesec.ParseLease(oldRaw); err == nil {
 			if old.Head == l.Head && (old.IssuedAt > l.IssuedAt || old.NotAfter > l.NotAfter || old.IssuedAt == l.IssuedAt && !bytes.Equal(oldRaw, raw)) {
-				return connect.NewError(connect.CodeFailedPrecondition, errors.New("lease rollback or conflict"))
+				return 0, nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("lease rollback or conflict"))
 			}
 		}
 	} else if !errors.Is(err, errNoRows) {
-		return internal(err)
+		return 0, nil, internal(err)
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO security_leases(account_id,certificate) VALUES(?,?)`, t.acct, raw); err != nil {
-		return internal(err)
+		return 0, nil, internal(err)
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return 0, nil, internal(err)
+	}
+	return headEpoch, stateRaw, nil
 }
 
 // DeleteMachineRecords is explicitly separate from security revocation. It

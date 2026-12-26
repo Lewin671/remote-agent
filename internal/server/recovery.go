@@ -411,7 +411,7 @@ func (rs *recoveryService) SubmitRecovery(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return nil, internal(err)
 	}
-	pqKeys, err := resolveChainPQKeysTx(ctx, tx, stmt.Account, head)
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, rs.s.store.secHeads, stmt.Account, head)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -580,7 +580,7 @@ func (rs *recoveryService) completeRecovery(ctx context.Context, req *connect.Re
 	if err != nil {
 		return nil, internal(err)
 	}
-	pqKeys, err := resolveChainPQKeysTx(ctx, tx, row.account, head)
+	pqKeys, err := resolveChainPQKeysTx(ctx, tx, rs.s.store.secHeads, row.account, head)
 	if err != nil {
 		return nil, internal(err)
 	}

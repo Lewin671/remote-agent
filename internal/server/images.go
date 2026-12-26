@@ -37,6 +37,8 @@ CREATE INDEX IF NOT EXISTS images_expiry ON images (expires_ms) WHERE envelope I
 -- Added to existing stores by createSchema's idempotent transaction. Keep
 -- envelopes out of this index: usage must not read the image table's blobs.
 CREATE INDEX IF NOT EXISTS images_account_usage ON images (account_id, expires_ms, bytes);
+CREATE INDEX IF NOT EXISTS images_tombstone_expiry ON images (expires_ms) WHERE envelope IS NULL;
+CREATE INDEX IF NOT EXISTS images_account_live_expiry ON images (account_id, expires_ms) WHERE envelope IS NOT NULL;
 `
 
 // Envelopes are cleared only after expiry. Count by that same deadline so

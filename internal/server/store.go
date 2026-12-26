@@ -655,7 +655,7 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 		// replacement for the same device key/kind is that same device, not
 		// a new admission; otherwise require a fresh unused admission.
 		if approval == nil || !bytes.Equal(priorPub, reg.DevicePublicKey) {
-			if err := consumeAdmission(ctx, tx, account, id, reg, approval, s.isDiskLow()); err != nil {
+			if err := s.consumeAdmission(ctx, tx, account, id, reg, approval, s.isDiskLow()); err != nil {
 				return "", err
 			}
 		} else {
@@ -663,7 +663,7 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 			// approval and the stored admission it names. Without this a
 			// recovery-code holder could wipe another device's tokens and
 			// push targets by re-registering its public key.
-			if err := checkApprover(ctx, tx, approval); err != nil {
+			if err := s.checkApprover(ctx, tx, approval); err != nil {
 				return "", err
 			}
 			if err := requireAdmission(ctx, tx, approval, account, id, reg.Kind); err != nil {
@@ -699,7 +699,7 @@ func (s *store) addDevice(ctx context.Context, account string, create *newAccoun
 		return "", err
 	}
 	if !created {
-		if err := consumeAdmission(ctx, tx, account, id, reg, approval, s.isDiskLow()); err != nil {
+		if err := s.consumeAdmission(ctx, tx, account, id, reg, approval, s.isDiskLow()); err != nil {
 			return "", err
 		}
 	}

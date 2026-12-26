@@ -1611,3 +1611,91 @@ func TestServerPutDevicePQKeysRejectsRemovedDeviceInTxAndFiltersRecoveryContext(
 		t.Fatalf("PutDevicePQKeys wrote orphaned device_pq_keys row: count=%d err=%v", count, err)
 	}
 }
+
+func TestServerResolveChainPQKeysReverseEarlyStopAndLeaseOnlyPath(t *testing.T) {
+	ts, acct, auth, authMLDSA, _, _, mlkemByID, head, secret, authAPI, _, _ := setupPQUpgradedAccount(t)
+	ctx := context.Background()
+
+	// Seed a 200-epoch PQ chain in SQLite with authority/recovery keys rotated at epoch 195
+	// and omitted from epochs 196..200.
+	cur := head
+	const totalEpochs = 200
+	rotatedRec := newPQMemberKeys(t, true)
+	rotatedRecHash, _ := devicesec.PQPubHashMLDSA65(rotatedRec.mldsaPub)
+	_, rotatedRecEdPriv, _ := ed25519.GenerateKey(rand.Reader)
+	var rotatedRecEd [32]byte
+	copy(rotatedRecEd[:], rotatedRecEdPriv.Public().(ed25519.PublicKey))
+
+	// Construct chain rows directly so the test runs deterministically in milliseconds.
+	for ep := cur.Core.Epoch + 1; ep <= totalEpochs; ep++ {
+		ph, _ := cur.Hash()
+		nextCore := cur.Core
+		nextCore.Epoch = ep
+		nextCore.Parent = ph
+		nextCore.IssuedAt = cur.Core.IssuedAt + 1
+		var attachRec []byte
+		if ep == totalEpochs-5 {
+			nextCore.RecoveryEd = rotatedRecEd
+			nextCore.RecoveryPQHash = rotatedRecHash
+			attachRec = rotatedRec.mldsaPub
+		}
+		var err error
+		nextCore, ch, err := devicesec.PreparePQCore(nextCore, secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Keep grants empty on historical synthetic rows except the final head (or keep minimal valid grants).
+		nextState, err := devicesec.NewStateForCorePQ(nextCore, secret, nil, buildPQWraps(t, nextCore, ch, mlkemByID), nil, attachRec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		nextState = signPQState(t, nextState, auth.phoneEd, authMLDSA.mldsaSeed)
+		nextRaw, _ := nextState.MarshalBinary()
+		nextHash, _ := nextState.Hash()
+		if _, err := ts.srv.store.db.ExecContext(ctx, `INSERT INTO security_states (account_id, epoch, state, hash) VALUES (?, ?, ?, ?)`,
+			acct, ep, nextRaw, nextHash[:]); err != nil {
+			t.Fatal(err)
+		}
+		cur = nextState
+	}
+	ts.srv.store.invalidateSecurityHead(acct)
+
+	// Cold-cache resolution must find AuthorityPQPub (from earlier chain) and rotated RecoveryPQPub (at epoch 195).
+	gotKeys, err := resolveChainPQKeysTx(ctx, ts.srv.store.reader, ts.srv.store.secHeads, acct, cur)
+	if err != nil {
+		t.Fatalf("resolveChainPQKeysTx cold cache: %v", err)
+	}
+	if !bytes.Equal(gotKeys.AuthorityPQPub, authMLDSA.mldsaPub) {
+		t.Fatal("resolved wrong AuthorityPQPub")
+	}
+	if !bytes.Equal(gotKeys.RecoveryPQPub, rotatedRec.mldsaPub) {
+		t.Fatal("resolved wrong RecoveryPQPub")
+	}
+
+	// Warm the cache via securityHeadEntry, then verify lease-only PutSecurityState succeeds and returns exact canonical head bytes.
+	entry, err := ts.tenant().securityHeadEntry(ctx)
+	if err != nil || !entry.pinned || entry.state.Core.Epoch != totalEpochs {
+		t.Fatalf("securityHeadEntry = (%+v, %v)", entry, err)
+	}
+	lease := signPQLease(t, cur, auth.phoneEd, authMLDSA.mldsaSeed)
+	resp, err := authAPI.PutSecurityState(ctx, connect.NewRequest(&pb.PutSecurityStateRequest{Lease: lease}))
+	if err != nil {
+		t.Fatalf("lease-only PutSecurityState: %v", err)
+	}
+	if resp.Msg.HeadEpoch != totalEpochs {
+		t.Fatalf("HeadEpoch = %d, want %d", resp.Msg.HeadEpoch, totalEpochs)
+	}
+	curRaw, _ := cur.MarshalBinary()
+	if !bytes.Equal(resp.Msg.Head, curRaw) {
+		t.Fatal("lease-only PutSecurityState returned non-matching head bytes")
+	}
+
+	// Verify hash-matched cache fast path avoids DB entirely (passing nil querier panics if DB is touched).
+	cachedKeys, err := resolveChainPQKeysTx(ctx, nil, ts.srv.store.secHeads, acct, cur)
+	if err != nil {
+		t.Fatalf("resolveChainPQKeysTx cached path failed: %v", err)
+	}
+	if !bytes.Equal(cachedKeys.AuthorityPQPub, authMLDSA.mldsaPub) || !bytes.Equal(cachedKeys.RecoveryPQPub, rotatedRec.mldsaPub) {
+		t.Fatal("cached PQ keys mismatch")
+	}
+}
