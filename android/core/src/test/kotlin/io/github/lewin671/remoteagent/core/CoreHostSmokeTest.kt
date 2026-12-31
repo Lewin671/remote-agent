@@ -357,6 +357,21 @@ class CoreHostSmokeTest {
         }
     }
 
+    /** A screen the core cannot build must not end the worker loop, which would take the app down. */
+    @Test
+    fun coreErrorKeepsWorkerAlive() {
+        val h = CoreHost(clock = { nowMs }, monotonic = { 10_000L })
+        try {
+            val view = h.runOnWorkerBlocking {
+                h.viewOnWorker(io.github.lewin671.remoteagent.core.proto.Screen.getDefaultInstance())
+            }
+            assertEquals(null, view)
+            assertEquals("alive", h.runOnWorkerBlocking { "alive" })
+        } finally {
+            h.close()
+        }
+    }
+
     @Test
     fun runOnWorkerBlockingUnblocksOnCloseAndFailsAfterClose() {
         val h = CoreHost(clock = { nowMs }, monotonic = { 10_000L })

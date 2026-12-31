@@ -379,7 +379,7 @@ class CoreHost(
         val rawEvent = stamped.toByteArray()
         val rawEffects: ByteArray? = synchronized(coreLock) {
             if (closed.get()) return EffectBatch.getDefaultInstance()
-            core.dispatch(rawEvent)
+            callCore { core.dispatch(rawEvent) }
         }
         val batch = if (rawEffects == null || rawEffects.isEmpty()) EffectBatch.getDefaultInstance()
         else EffectBatch.parseFrom(rawEffects)
@@ -395,10 +395,20 @@ class CoreHost(
         val rawScreen = screen.toByteArray()
         val rawVm: ByteArray? = synchronized(coreLock) {
             if (closed.get() || screens.testOverrideViews) return null
-            core.view(rawScreen)
+            callCore { core.view(rawScreen) }
         }
         if (rawVm == null || rawVm.isEmpty()) return null
         return ViewModel.parseFrom(rawVm)
+    }
+
+    /**
+     * Returns null when the core rejects a call: thrown on, its error would end the mailbox loop
+     * and the app with it. Only the core's own call is covered, not what the shell does with the result.
+     */
+    private inline fun callCore(call: () -> ByteArray?): ByteArray? = try {
+        call()
+    } catch (_: Exception) {
+        null
     }
 
     private fun handleEffectOnWorker(effect: Effect) {
