@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Lewin671/remote-agent/clientcore/pqverify"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -223,6 +224,8 @@ func urlQueryEscape(s string) string {
 	return b.String()
 }
 
+// urlQueryUnescape decodes s, refusing what does not decode to UTF-8: protobuf
+// cannot encode such a string.
 func urlQueryUnescape(s string) (string, bool) {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -244,7 +247,7 @@ func urlQueryUnescape(s string) (string, bool) {
 			b.WriteByte(s[i])
 		}
 	}
-	return b.String(), true
+	return b.String(), utf8.ValidString(b.String())
 }
 
 func is8Digits(s string) bool {
