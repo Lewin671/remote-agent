@@ -1,9 +1,11 @@
 package daemon
 
 import (
+	"bytes"
 	"errors"
 	"log/slog"
 	"os"
+	"unicode/utf8"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/agent"
@@ -180,7 +182,13 @@ func (s *session) readBatch() (more, ok bool) {
 			s.parser.SkipLine()
 			evs = nil
 		} else {
-			evs, err = s.parser.Parse(l.Data)
+			data := l.Data
+			if !utf8.Valid(data) {
+				// An event holding such bytes cannot be logged, and the
+				// line would be retried for good.
+				data = bytes.ToValidUTF8(data, []byte("\uFFFD"))
+			}
+			evs, err = s.parser.Parse(data)
 			if u, ok := s.parser.(agent.UnreadSource); ok {
 				unread = u.Unread()
 			}

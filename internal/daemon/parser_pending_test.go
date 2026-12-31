@@ -22,6 +22,26 @@ func TestParseErrorsKeepPendingImages(t *testing.T) {
 	}
 }
 
+// An event with a string that is not UTF-8 cannot be logged. The reader would
+// then retry the same line for good and never reach what follows it.
+func TestInvalidUTF8LineDoesNotBlockTranscript(t *testing.T) {
+	h := newHarness(t, Config{})
+	h.writeRollout(
+		`{"type":"event_msg","payload":{"type":"task_started","turn_id":"t"}}`,
+		`{"type":"event_msg","payload":{"type":"item_completed","turn_id":"t","item":{"type":"future","id":"x","value":[{"k":"`+"\xea"+`"}]}}}`,
+		`{"type":"event_msg","payload":{"type":"task_complete","turn_id":"t"}}`)
+	h.s.bindRollout("cli", filepath.Join(h.dir, "rollout.jsonl"))
+	for range 3 {
+		h.s.readRollout()
+	}
+	for _, e := range h.events() {
+		if e.GetTurnEnded() != nil {
+			return
+		}
+	}
+	t.Fatal("the line after the invalid one was never read")
+}
+
 func TestDiagnosticRetryKeepsPendingImages(t *testing.T) {
 	checkPendingImagesAfterBadRecord(t, `{"type":"future_record"}`, true)
 }
