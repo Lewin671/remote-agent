@@ -135,14 +135,23 @@ func cleanDisplayName(rawName, effort string) string {
 	}
 	// Strip an effort suffix such as " (Low)" or " (XHigh)" if present
 	for _, eff := range efforts {
-		target := fmt.Sprintf("(%s)", strings.ToLower(eff))
-		idx := strings.Index(strings.ToLower(rawName), target)
-		if idx >= 0 {
+		if idx := indexFold(rawName, "("+eff+")"); idx >= 0 {
 			rawName = strings.TrimSpace(rawName[:idx])
 			break
 		}
 	}
 	return strings.TrimSpace(rawName)
+}
+
+// indexFold is strings.Index ignoring the case of the ASCII sub. It searches s
+// itself: an offset into a lowercased copy need not be one into s.
+func indexFold(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if strings.EqualFold(s[i:i+len(sub)], sub) {
+			return i
+		}
+	}
+	return -1
 }
 
 func formatDefaultName(baseID string) string {

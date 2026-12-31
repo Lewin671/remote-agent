@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -100,6 +101,18 @@ func TestParseModels(t *testing.T) {
 	orch := models[6]
 	if orch.DisplayName != "Orchestrator (Carbon)" || len(orch.Efforts) != 0 || orch.DefaultEffort != "" {
 		t.Errorf("unexpected orchestrator model info: %+v", orch)
+	}
+}
+
+// Lowercasing can lengthen a name ("Ⱥ" takes two bytes, "ⱥ" three), so an
+// offset found in the lowercased copy may lie past the end of the original.
+func TestParseModelsNameThatGrowsInLowercase(t *testing.T) {
+	models, err := ParseModels("model-x-low " + strings.Repeat("Ⱥ", 8) + " (Low)\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := models[0].DisplayName, strings.Repeat("Ⱥ", 8); got != want {
+		t.Fatalf("display name = %q, want %q", got, want)
 	}
 }
 
