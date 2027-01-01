@@ -46,6 +46,22 @@ class ScheduleResultLayoutTest {
         ui.onNodeWithText("fmt.Println(1)", substring = true).assertExists()
     }
 
+    @Test fun aListThatDoesNotFitBelowTheFirstParagraphIsFoldedWhole() {
+        val items = (1..12).map { "检查项目 $it" }
+        ui.setContent {
+            RaTheme(ThemeMode.DARK) {
+                Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
+                    ScheduleResultMarkdown(parseMarkdownDocument("无需操作\n\n" + items.joinToString("\n") { "- $it" }))
+                }
+            }
+        }
+        ui.onNodeWithText("无需操作").assertExists()
+        ui.onNodeWithText(items.first()).assertDoesNotExist()
+        ui.onNodeWithText("展开全文").performClick()
+        ui.onNodeWithText(items.last()).assertExists()
+        ui.onNodeWithText("展开全文").assertDoesNotExist()
+    }
+
     @Test fun aSingleOversizeParagraphPreviewsEightWholeLinesBeforeExpanding() {
         val text = "这是同一个完整段落，需要按整段保留。".repeat(60)
         ui.setContent { RaTheme(ThemeMode.LIGHT) { Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) { ScheduleResultMarkdown(parseMarkdownDocument("---\n\n$text\n\n---")) } } }

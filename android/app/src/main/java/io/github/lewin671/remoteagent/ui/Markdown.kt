@@ -294,22 +294,23 @@ internal fun ScheduleResultMarkdown(doc: MarkdownDocument) {
                             placed += clipped; height += clipped.height; count++
                             break
                         }
+                    } else if (collapse && index > 0) {
+                        // A slot can be composed only once per pass, so a block that may not fit is measured in
+                        // its own, kept out of semantics and selection.
+                        val probe = subcompose("probe-$index") {
+                            Box(Modifier.clearAndSetSemantics {}.padding(top = gap.dp)) {
+                                DisableSelection { Blocks(listOf(block), color, Place.REPLY) }
+                            }
+                        }.single().measure(childConstraints)
+                        if (height + probe.height > limit) break
                     }
                     val child = subcompose("block-$index") {
                         Box(Modifier.padding(top = gap.dp)) {
                             Blocks(listOf(block), color, Place.REPLY)
                         }
                     }.single().measure(childConstraints)
-                    if (collapse && height + child.height > limit) {
-                        if (index > 0) {
-                            // Clear slot so the overflowing block is not kept in semantics or selection.
-                            subcompose("block-$index") {}
-                            break
-                        }
-                        placed += child; height += child.height; count++
-                        break
-                    }
                     placed += child; height += child.height; count++
+                    if (collapse && height > limit) break
                 }
                 if (count < rows.size || clippedParagraph) {
                     val more = subcompose("expand") {
